@@ -1,9 +1,11 @@
+using System.Reflection;
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.addons.mega_text;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Nodes.Combat;
+using STS2RitsuLib.Patching.Core;
 using STS2RitsuLib.Patching.Models;
 using STS2RitsuLib.Utils;
 
@@ -11,12 +13,10 @@ namespace STS2RitsuLib.Combat.HealthBars.Patches
 {
     /// <summary>
     ///     <para xml:lang="en">
-    ///         Renders RitsuLib and imported legacy BaseLib forecasts on <see cref="NHealthBar" /> while BaseLib's
-    ///         current renderer has not taken ownership.
+    ///         Renders native poison and forecast segments from both registries on <see cref="NHealthBar" />.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         在 BaseLib 当前版本的渲染器尚未接管时，于 <see cref="NHealthBar" /> 上渲染 RitsuLib 预测，
-    ///         以及从旧版 BaseLib 导入的预测。
+    ///         在 <see cref="NHealthBar" /> 上绘制原版中毒和两个注册表提供的预测片段。
     ///     </para>
     /// </summary>
     internal static class NHealthBarForecastPatchHelper
@@ -30,14 +30,7 @@ namespace STS2RitsuLib.Combat.HealthBars.Patches
 
         public static void RefreshForegroundOverlay(NHealthBar healthBar)
         {
-            BaseLibHealthBarForecastBridge.TryRegisterSecondary();
             BaseLibVisualGraftBridge.TryRegisterSecondary();
-            if (BaseLibHealthBarForecastBridge.ShouldRitsuRendererStandDown())
-            {
-                HideAllCustomSegments(healthBar);
-                return;
-            }
-
             var suppressBaseLibRenderer = BaseLibHealthBarForecastBridge.ShouldSuppressBaseLibRenderer();
             var creature = healthBar._creature;
             if (creature.CurrentHp <= 0 || creature.IsInfiniteHpDisplayed())
@@ -204,9 +197,6 @@ namespace STS2RitsuLib.Combat.HealthBars.Patches
 
         public static void RefreshMiddlegroundOverlay(NHealthBar healthBar)
         {
-            if (BaseLibHealthBarForecastBridge.ShouldRitsuRendererStandDown())
-                return;
-
             var state = UiStates[healthBar];
             if (state == null)
                 return;
@@ -262,9 +252,6 @@ namespace STS2RitsuLib.Combat.HealthBars.Patches
         /// </param>
         public static void SnapMiddlegroundToForecast(NHealthBar healthBar)
         {
-            if (BaseLibHealthBarForecastBridge.ShouldRitsuRendererStandDown())
-                return;
-
             var state = UiStates[healthBar];
             if (state == null || !state.LastRender.HasRightForecast)
                 return;
@@ -283,9 +270,6 @@ namespace STS2RitsuLib.Combat.HealthBars.Patches
 
         public static void RefreshTextOverlay(NHealthBar healthBar)
         {
-            if (BaseLibHealthBarForecastBridge.ShouldRitsuRendererStandDown())
-                return;
-
             var state = UiStates[healthBar];
             if (state == null)
                 return;
@@ -863,32 +847,44 @@ namespace STS2RitsuLib.Combat.HealthBars.Patches
         }
     }
 
-    internal sealed class BaseLibForecastRendererOwnershipPatch : IPatchMethod
+    internal static class BaseLibForecastRendererOwnershipPatch
     {
-        public static string PatchId => "baselib_forecast_renderer_ownership";
-        public static string Description => "Prevent duplicate BaseLib rendering while RitsuLib imports forecasts";
-        public static bool IsCritical => false;
+        private static readonly Harmony Harmony = new($"{Const.ModId}.interop.health_bar_forecast");
 
-        public static ModPatchTarget[] GetTargets()
+        // Target the rendering bodies. The short BaseLib postfixes may already be inlined into
+        // Harmony's NHealthBar wrappers by the time all mods have loaded.
+        internal static bool TryInstall(Assembly assembly)
         {
-            var type = Type.GetType("BaseLib.Patches.UI.HealthBarForecastPatch, BaseLib");
+            var type = assembly.GetType("BaseLib.Patches.UI.HealthBarForecastPatch");
             if (type == null)
-                return [];
-            string[] methods =
-            [
-                "RefreshForegroundPostfix", "RefreshMiddlegroundPostfix", "RefreshTextPostfix",
-                "SetHpBarContainerSizeWithOffsetsImmediatelyPostfix",
-            ];
-            return
-            [
-                .. methods.Where(name => AccessTools.DeclaredMethod(type, name, [typeof(NHealthBar)]) != null)
-                    .Select(name => new ModPatchTarget(type, name, [typeof(NHealthBar)])),
-            ];
+                return false;
+
+            List<string> names = ["RefreshForegroundOverlay", "RefreshMiddlegroundOverlay", "RefreshTextOverlay"];
+            var resizePostfix = AccessTools.DeclaredMethod(type,
+                "SetHpBarContainerSizeWithOffsetsImmediatelyPostfix", [typeof(NHealthBar)]);
+            if (resizePostfix != null)
+                names.Add("SnapMiddlegroundToForecast");
+
+            var prefix = typeof(BaseLibForecastRendererOwnershipPatch)
+                .GetMethod(nameof(AllowBaseLibRendering), BindingFlags.NonPublic | BindingFlags.Static)!;
+            foreach (var name in names)
+            {
+                var target = AccessTools.DeclaredMethod(type, name, [typeof(NHealthBar)]);
+                if (target is not { IsStatic: true } || target.ReturnType != typeof(void))
+                    return false;
+
+                if (Harmony.GetPatchInfo(target)?.Prefixes.Any(p => p.PatchMethod == prefix) == true)
+                    continue;
+
+                PatchInliningGuard.Prepare(target);
+                Harmony.Patch(target, prefix: new(prefix));
+            }
+
+            return true;
         }
 
-        public static bool Prefix()
+        private static bool AllowBaseLibRendering()
         {
-            BaseLibHealthBarForecastBridge.TryRegisterPrimary();
             return !BaseLibHealthBarForecastBridge.ShouldSuppressBaseLibRenderer();
         }
     }
@@ -908,7 +904,7 @@ namespace STS2RitsuLib.Combat.HealthBars.Patches
 
         public static void Postfix(NHealthBar __instance)
         {
-            BaseLibHealthBarForecastBridge.TryRegisterPrimary();
+            BaseLibHealthBarForecastBridge.TryRegister();
             BaseLibVisualGraftBridge.TryRegisterPrimary();
         }
     }
