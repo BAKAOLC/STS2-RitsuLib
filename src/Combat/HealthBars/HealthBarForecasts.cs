@@ -374,12 +374,45 @@ namespace STS2RitsuLib.Combat.HealthBars
             Color? overlaySelfModulate,
             bool affectsHpLabel)
         {
-            if (amount <= 0)
+            return Add(amount, color, direction, order, overlayMaterial, overlaySelfModulate,
+                HealthBarForecastLeftOriginLayout.Chained, 0, affectsHpLabel, null);
+        }
+
+        /// <summary>
+        ///     <para xml:lang="en">
+        ///         Appends a segment with the layout, appearance, and timing of a
+        ///         <see cref="HealthBarForecastSegment" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">按指定的布局、外观和结算时机追加一个 <see cref="HealthBarForecastSegment" />。</para>
+        /// </summary>
+        public HealthBarForecastSequenceBuilder Add(
+            int amount,
+            Color color,
+            HealthBarForecastGrowthDirection direction,
+            int order,
+            Material? overlayMaterial,
+            Color? overlaySelfModulate,
+            HealthBarForecastLeftOriginLayout leftOriginLayout,
+            int leftExclusiveZGroup,
+            bool affectsHpLabel,
+            HealthBarForecastTiming? timing)
+        {
+            return Add(new(amount, color, direction, order, overlayMaterial, overlaySelfModulate, leftOriginLayout,
+                leftExclusiveZGroup, affectsHpLabel, timing));
+        }
+
+        /// <summary>
+        ///     <para xml:lang="en">
+        ///         Appends a positive segment, merging adjacent segments with matching timing and display
+        ///         properties.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">追加数值为正的片段，并合并相邻且时机和显示属性相同的片段。</para>
+        /// </summary>
+        public HealthBarForecastSequenceBuilder Add(HealthBarForecastSegment segment)
+        {
+            if (segment.Amount <= 0)
                 return this;
 
-            var segment =
-                new HealthBarForecastSegment(amount, color, direction, order, overlayMaterial, overlaySelfModulate,
-                    AffectsHpLabel: affectsHpLabel);
             if (_segments.Count > 0)
             {
                 var last = _segments[^1];
@@ -682,6 +715,7 @@ namespace STS2RitsuLib.Combat.HealthBars
             return left.Color == right.Color &&
                    left.Direction == right.Direction &&
                    left.Order == right.Order &&
+                   left.Timing == right.Timing &&
                    left.OverlaySelfModulate == right.OverlaySelfModulate &&
                    left.LeftOriginLayout == right.LeftOriginLayout &&
                    left.LeftExclusiveZGroup == right.LeftExclusiveZGroup &&
