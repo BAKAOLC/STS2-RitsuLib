@@ -303,6 +303,44 @@ namespace STS2RitsuLib.Combat.HealthBars
         ///     <para xml:lang="en">Initializes a segment with the supplied HP-label behavior and default timing.</para>
         ///     <para xml:lang="zh-CN">初始化使用指定生命值文本行为和默认时机的片段。</para>
         /// </summary>
+        /// <param name="amount">
+        ///     <para xml:lang="en">The amount of HP represented by the segment.</para>
+        ///     <para xml:lang="zh-CN">片段表示的生命值数值。</para>
+        /// </param>
+        /// <param name="color">
+        ///     <para xml:lang="en">The lethal HP-label color and fallback overlay color.</para>
+        ///     <para xml:lang="zh-CN">预测致命时的生命值文本颜色，也是覆盖层的默认颜色。</para>
+        /// </param>
+        /// <param name="direction">
+        ///     <para xml:lang="en">The edge and direction in which the segment extends.</para>
+        ///     <para xml:lang="zh-CN">片段的起始边缘和延伸方向。</para>
+        /// </param>
+        /// <param name="order">
+        ///     <para xml:lang="en">The sort order within the segment's timing group.</para>
+        ///     <para xml:lang="zh-CN">片段在同一时机组内的排序值。</para>
+        /// </param>
+        /// <param name="overlayMaterial">
+        ///     <para xml:lang="en">The optional material applied to the overlay.</para>
+        ///     <para xml:lang="zh-CN">应用于覆盖层的可选材质。</para>
+        /// </param>
+        /// <param name="overlaySelfModulate">
+        ///     <para xml:lang="en">The overlay tint. When null, the overlay uses <paramref name="color" />.</para>
+        ///     <para xml:lang="zh-CN">覆盖层的调制色；为空时使用 <paramref name="color" />。</para>
+        /// </param>
+        /// <param name="leftOriginLayout">
+        ///     <para xml:lang="en">How FromLeft segments share the empty edge.</para>
+        ///     <para xml:lang="zh-CN">FromLeft 片段共享空白侧边缘时使用的布局。</para>
+        /// </param>
+        /// <param name="leftExclusiveZGroup">
+        ///     <para xml:lang="en">
+        ///         The draw group for overlapping FromLeft or InwardFromMaxHp bands. Higher groups draw on top.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">重叠的 FromLeft 片段或 InwardFromMaxHp 片段所属的绘制组。组值越大，绘制层越靠上。</para>
+        /// </param>
+        /// <param name="affectsHpLabel">
+        ///     <para xml:lang="en">Whether lethal FromRight or FromLeft damage may recolor the HP label.</para>
+        ///     <para xml:lang="zh-CN">FromRight 或 FromLeft 片段预测致命时是否可以改变生命值文本颜色。</para>
+        /// </param>
         public HealthBarForecastSegment(
             int amount,
             Color color,

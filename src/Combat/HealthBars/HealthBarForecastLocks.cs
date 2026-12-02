@@ -50,6 +50,10 @@ namespace STS2RitsuLib.Combat.HealthBars
         ///         新句柄继续生效。治疗、死亡、最大生命值变化或血条扩展生命值变化时结束锁定。
         ///     </para>
         /// </remarks>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en"><paramref name="creature" /> is null.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="creature" /> 为空。</para>
+        /// </exception>
         public static IDisposable? TryLock(Creature creature)
         {
             ArgumentNullException.ThrowIfNull(creature);
