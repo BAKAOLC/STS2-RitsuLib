@@ -675,6 +675,7 @@ namespace STS2RitsuLib
             patcher.RegisterPatch<NBadgeCreateIconPatch>();
             patcher.RegisterPatch<BadgeIconGetterPatch>();
             RegisterFrameworkPatcher(FrameworkPatcherArea.ContentAssets, patcher);
+            ModelAssetInliningProtection.RegisterCallSiteRepairs(patcher);
         }
 
         private static void RegisterSettingsUiPatches()
@@ -757,6 +758,7 @@ namespace STS2RitsuLib
             patcher.RegisterPatch<CardLibraryCompendiumPatch>();
             patcher.RegisterPatch<StatsScreenCharacterStatsPatch>();
             RegisterFrameworkPatcher(FrameworkPatcherArea.CharacterAssets, patcher);
+            ModelAssetInliningProtection.RegisterCallSiteRepairs(patcher);
         }
 
         private static void RegisterContentRegistryPatches()
@@ -789,6 +791,8 @@ namespace STS2RitsuLib
             patcher.RegisterPatch<AllRelicsPatch>();
             patcher.RegisterPatch<AllPotionPoolsPatch>();
             patcher.RegisterPatch<ModelDbModdedEntryPatch>();
+            patcher.RegisterPatch<ModelDbModdedIdPatch>();
+            patcher.RegisterPatch<ModelDbIdentityCallSitePatch>();
             patcher.RegisterPatch<StartupPoolCachePatch>();
             patcher.RegisterPatch<StartupPoolRegistrationPatch>();
 #if !STS2_AT_LEAST_0_108_0

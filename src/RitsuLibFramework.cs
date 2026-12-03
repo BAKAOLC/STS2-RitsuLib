@@ -429,6 +429,8 @@ namespace STS2RitsuLib
                 Logger.Info($"Framework Name: {Const.Name}");
                 Logger.Info(BuildVersionLogText());
                 Logger.Info("Initializing shared framework...");
+                RitsuLibStartupAudit.Measure("modelAssetInliningProtection",
+                    ModelAssetInliningProtection.PrepareSharedAccessors);
 
 #if STS2_AT_LEAST_0_107_0 && !STS2_AT_LEAST_0_108_0
                 RitsuLibStartupAudit.Measure("legacyInputMapCompat", LegacyInputMapCompat.EnsureRegistered);
@@ -436,6 +438,8 @@ namespace STS2RitsuLib
                 RitsuLibStartupAudit.Measure("harmonyPatchAllTypeLoadGuard",
                     () => HarmonyPatchAllTypeLoadGuard.Install(message => Logger.Warn(message)));
                 RitsuLibStartupAudit.Measure("harmonyInitSetterCompat", HarmonyInitSetterCompat.Install);
+                RitsuLibStartupAudit.Measure("harmonyRuntimeCompat",
+                    () => HarmonyRuntimeCompat.Install(message => Logger.Warn(message)));
                 RitsuLibStartupAudit.Measure("settingsStore", RitsuLibSettingsStore.Initialize);
                 RitsuLibStartupAudit.Measure("legacyGeneratedDataCleanup",
                     RitsuLibLegacyGeneratedDataCleanup.RunOnce);

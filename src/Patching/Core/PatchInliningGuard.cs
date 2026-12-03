@@ -1,4 +1,5 @@
 ﻿using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Runtime.Loader;
 using HarmonyLib;
 
@@ -7,15 +8,21 @@ namespace STS2RitsuLib.Patching.Core
     internal static class PatchInliningGuard
     {
         private static readonly Lock Gate = new();
+        private static readonly ConditionalWeakTable<MethodBase, object> PreparedTargets = new();
+        private static readonly object Prepared = new();
         private static readonly Func<MethodBase, bool> DisableInlining = CreateInliningDisabler();
 
         internal static void Prepare(MethodBase target)
         {
             lock (Gate)
             {
+                if (PreparedTargets.TryGetValue(target, out _))
+                    return;
+
                 if (!DisableInlining(target))
                     throw new PlatformNotSupportedException(
                         $"The Harmony runtime cannot preserve the patch boundary for {target.DeclaringType?.FullName}.{target.Name}.");
+                PreparedTargets.Add(target, Prepared);
             }
         }
 
