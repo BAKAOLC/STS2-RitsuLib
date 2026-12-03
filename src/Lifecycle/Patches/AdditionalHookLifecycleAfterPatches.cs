@@ -562,8 +562,10 @@ namespace STS2RitsuLib.Lifecycle.Patches
 #if !STS2_AT_LEAST_0_106_0
                 new(typeof(Hook), nameof(Hook.BeforeTurnEnd), [typeof(CombatStateCompat), typeof(CombatSide)]),
 #elif STS2_AT_LEAST_0_108_0
-                new(typeof(Hook), nameof(Hook.BeforeSideTurnEnd),
-                    [typeof(CombatStateCompat), typeof(CombatSide), typeof(IEnumerable<Creature>)]),
+                PatchTarget.OptionalMethod(typeof(Hook), nameof(Hook.BeforeSideTurnEnd),
+                    typeof(CombatStateCompat), typeof(CombatSide), typeof(IEnumerable<Creature>)),
+                PatchTarget.OptionalMethod(typeof(Hook), nameof(Hook.BeforeSideTurnEnd),
+                    typeof(CombatStateCompat), typeof(CombatSide), typeof(IEnumerable<Creature>), typeof(Action)),
 #else
                 new(typeof(Hook), nameof(Hook.BeforeTurnEnd),
                     [typeof(CombatStateCompat), typeof(CombatSide), typeof(IEnumerable<Creature>)]),
