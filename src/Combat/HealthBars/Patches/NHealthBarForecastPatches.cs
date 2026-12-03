@@ -1,9 +1,11 @@
+using System.Reflection;
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.addons.mega_text;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Nodes.Combat;
+using STS2RitsuLib.Patching.Core;
 using STS2RitsuLib.Patching.Models;
 using STS2RitsuLib.Utils;
 
@@ -11,36 +13,29 @@ namespace STS2RitsuLib.Combat.HealthBars.Patches
 {
     /// <summary>
     ///     <para xml:lang="en">
-    ///         Renders RitsuLib and imported legacy BaseLib forecasts on <see cref="NHealthBar" /> while BaseLib's
-    ///         current renderer has not taken ownership.
+    ///         Renders native poison and forecast segments from both registries on <see cref="NHealthBar" />.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         在 BaseLib 当前版本的渲染器尚未接管时，于 <see cref="NHealthBar" /> 上渲染 RitsuLib 预测，
-    ///         以及从旧版 BaseLib 导入的预测。
+    ///         在 <see cref="NHealthBar" /> 上绘制原版中毒和两个注册表提供的预测片段。
     ///     </para>
     /// </summary>
     internal static class NHealthBarForecastPatchHelper
     {
-        private const long BaseLibImportedSequenceOrderOffset = 500_000_000L;
         private static readonly AttachedState<NHealthBar, HealthBarForecastUiState?> UiStates = new(() => null);
 
+        private static readonly Color PoisonLethalTextColor = new("76FF40");
+        private static readonly Color PoisonLethalOutlineColor = new("074700");
         private static readonly Color DoomLethalTextColor = new("FB8DFF");
         private static readonly Color DoomLethalOutlineColor = new("2D1263");
 
         public static void RefreshForegroundOverlay(NHealthBar healthBar)
         {
-            BaseLibHealthBarForecastBridge.TryRegisterSecondary();
             BaseLibVisualGraftBridge.TryRegisterSecondary();
-            if (BaseLibHealthBarForecastBridge.ShouldRitsuRendererStandDown())
-            {
-                HideAllCustomSegments(healthBar);
-                return;
-            }
-
             var suppressBaseLibRenderer = BaseLibHealthBarForecastBridge.ShouldSuppressBaseLibRenderer();
             var creature = healthBar._creature;
             if (creature.CurrentHp <= 0 || creature.IsInfiniteHpDisplayed())
             {
+                HealthBarForecastLocks.Record(healthBar, null);
                 if (suppressBaseLibRenderer)
                     HideBaseLibForecastContainers(healthBar);
                 HideAllCustomSegments(healthBar);
@@ -48,109 +43,47 @@ namespace STS2RitsuLib.Combat.HealthBars.Patches
             }
 
             var customSegments = GetCustomSegments(creature);
-            if (customSegments.Length == 0)
+            var graftHp = Math.Max(0, HealthBarVisualGraftRegistry.Aggregate(creature).GraftHp);
+            var locked = HealthBarForecastLocks.GetLocked(healthBar, graftHp);
+            var layout = locked ?? HealthBarForecastRightLayout.Capture(
+                customSegments,
+                creature.CombatState?.CurrentSide,
+                creature.Side,
+                creature.CurrentHp,
+                creature.MaxHp,
+                graftHp,
+                Math.Max(0, creature.GetPower<PoisonPower>()?.CalculateTotalDamageNextTurn() ?? 0));
+
+            if (customSegments.Length == 0 && locked == null)
             {
+                // The game has just drawn the vanilla poison strip, even when no mod supplied forecasts.
+                HealthBarForecastLocks.Record(healthBar, layout);
                 if (suppressBaseLibRenderer)
                     HideBaseLibForecastContainers(healthBar);
                 HideAllCustomSegments(healthBar);
                 return;
             }
 
-            if (!EnsureUiState(healthBar))
+            if (!EnsureUiState(healthBar) || UiStates[healthBar] is not { } state)
+            {
+                HealthBarForecastLocks.Record(healthBar, null);
                 return;
-
-            var state = UiStates[healthBar];
-            if (state == null)
-                return;
+            }
 
             EnsureOverlayOrder(healthBar, state);
-
-            var graftAgg = HealthBarVisualGraftRegistry.Aggregate(creature);
-            var graftHp = Math.Max(0, graftAgg.GraftHp);
-            var visualDenom = Math.Max(creature.MaxHp, SaturatingAddNonNegative(creature.CurrentHp, graftHp));
-
+            var visualHp = HealthBarForecastRightLayout.WithGraft(creature.CurrentHp, graftHp);
+            var visualDenom = Math.Max(creature.MaxHp, visualHp);
             var maxWidth = GetMaxFgWidth(healthBar);
-            var hpForeground = healthBar._hpForeground;
             PlaceOvercapSegments(healthBar, state, customSegments, maxWidth, visualDenom);
-            var poisonDamage = creature.HasPower<PoisonPower>()
-                ? Math.Max(0, creature.GetPower<PoisonPower>()?.CalculateTotalDamageNextTurn() ?? 0)
-                : 0;
-            var baseHp = Math.Max(0, creature.CurrentHp - poisonDamage);
+            var right = PlaceRightSegments(healthBar, state, layout, locked != null, graftHp, maxWidth, visualDenom);
+            if (locked == null)
+                HealthBarForecastLocks.Record(healthBar, layout);
 
-            var rightSegments = customSegments
-                .Where(segment => segment.Direction == HealthBarForecastGrowthDirection.FromRight)
-                .OrderBy(segment => segment.Order)
-                .ThenBy(segment => segment.SequenceOrder)
-                .ToArray();
-
-            var remainingHp = SaturatingAddNonNegative(baseHp, graftHp);
-            var rightForecastEdgeOffsetRight = hpForeground.OffsetRight;
-            Color? lethalRightColor = null;
-            var rightIndex = 0;
-
-            foreach (var segment in rightSegments)
-            {
-                if (remainingHp <= 0)
-                    break;
-
-                var visibleAmount = Math.Min(segment.Amount, remainingHp);
-                if (visibleAmount <= 0)
-                    continue;
-
-                EnsureSegmentCount(state.RightSegments, state.RightContainer, rightIndex + 1, state.RightTemplate);
-                var node = state.RightSegments[rightIndex];
-                var previousHp = remainingHp;
-                remainingHp -= visibleAmount;
-
-                var leftWidth = GetFgWidth(healthBar, remainingHp, visualDenom);
-                var rightWidth = GetFgWidth(healthBar, previousHp, visualDenom);
-                node.Visible = true;
-                ApplyForecastSegmentAppearance(
-                    node,
-                    segment.Color,
-                    segment.OverlayMaterial,
-                    segment.OverlaySelfModulate);
-                node.OffsetLeft = remainingHp > 0 ? Math.Max(0f, leftWidth - node.PatchMarginLeft) : 0f;
-                node.OffsetRight = rightWidth - maxWidth;
-
-                if (rightIndex == 0)
-                    rightForecastEdgeOffsetRight = node.OffsetRight;
-
-                if (remainingHp <= 0)
-                    lethalRightColor = segment.AffectsHpLabel ? segment.Color : null;
-
-                rightIndex++;
-            }
-
-            HideSegments(state.RightSegments, rightIndex);
-
-            if (rightIndex > 0)
-            {
-                if (remainingHp > 0)
-                {
-                    hpForeground.Visible = true;
-                    hpForeground.OffsetRight = GetFgWidth(healthBar, remainingHp, visualDenom) - maxWidth;
-                }
-                else
-                {
-                    hpForeground.Visible = false;
-                }
-
-                var doomForeground = healthBar._doomForeground;
-                if (doomForeground.Visible)
-                {
-                    if (remainingHp > 0)
-                        doomForeground.OffsetRight =
-                            Math.Min(doomForeground.OffsetRight, hpForeground.OffsetRight);
-                    else
-                        doomForeground.Visible = false;
-                }
-            }
-
+            var remainingHp = right.RemainingHpAfterRight;
             if (remainingHp <= 0)
             {
                 HideSegments(state.LeftSegments);
-                state.LastRender = new(true, rightForecastEdgeOffsetRight, lethalRightColor, null, 0);
+                state.LastRender = right;
                 if (suppressBaseLibRenderer)
                     HideBaseLibForecastContainers(healthBar);
                 return;
@@ -159,7 +92,6 @@ namespace STS2RitsuLib.Combat.HealthBars.Patches
             var leftSegments = customSegments
                 .Where(segment => segment.Direction == HealthBarForecastGrowthDirection.FromLeft)
                 .OrderBy(segment => segment.Order)
-                .ThenBy(segment => segment.SequenceOrder)
                 .ToArray();
 
             state.OverlapLeftZ.Clear();
@@ -173,8 +105,8 @@ namespace STS2RitsuLib.Combat.HealthBars.Patches
                 chainedLeft,
                 remainingHp,
                 maxWidth,
-                rightIndex,
-                rightForecastEdgeOffsetRight,
+                right.HasRightForecast,
+                right.RightForecastEdgeOffsetRight,
                 visualDenom,
                 ref leftIndex);
 
@@ -187,25 +119,131 @@ namespace STS2RitsuLib.Combat.HealthBars.Patches
                 overlapLeft,
                 remainingHp,
                 maxWidth,
-                rightIndex,
-                rightForecastEdgeOffsetRight,
+                right.HasRightForecast,
+                right.RightForecastEdgeOffsetRight,
                 visualDenom,
                 ref leftIndex);
 
             HideSegments(state.LeftSegments, leftIndex);
             var lethalLeftColor = ResolveLeftLethalColor(creature, remainingHp, leftSegments, state.OverlapLeftZ);
-            state.LastRender =
-                new(rightIndex > 0, rightForecastEdgeOffsetRight, lethalRightColor, lethalLeftColor, remainingHp);
+            state.LastRender = right with { LethalLeftColor = lethalLeftColor ?? right.LethalLeftColor };
 
             if (suppressBaseLibRenderer)
                 HideBaseLibForecastContainers(healthBar);
         }
 
+        private static HealthBarForecastRenderResult PlaceRightSegments(
+            NHealthBar healthBar,
+            HealthBarForecastUiState state,
+            HealthBarForecastRightLayout.Snapshot? layout,
+            bool locked,
+            int graftHp,
+            float maxWidth,
+            int visualDenom)
+        {
+            var creature = healthBar._creature;
+            var hp = creature.CurrentHp;
+            var visualHp = HealthBarForecastRightLayout.WithGraft(hp, graftHp);
+            var hpForeground = healthBar._hpForeground;
+            var nativePoison = layout?.VanillaPoison?.Clip(hp);
+            var remainingHp = HealthBarForecastRightLayout.WithGraft(nativePoison?.EndHp ?? hp, graftHp);
+            if (layout == null || (!locked && layout.Slices.Length == 0))
+            {
+                HideSegments(state.RightSegments);
+                return new(false, hpForeground.OffsetRight, null, null, remainingHp);
+            }
+
+            var poison = (NinePatchRect)healthBar._poisonForeground;
+            if (locked || layout.Timed)
+                poison.Visible = false;
+            if (locked && nativePoison is { } vanilla)
+                Place(vanilla, poison);
+
+            var edgeHp = remainingHp;
+            var poisonLethal = locked && nativePoison?.EndHp == 0;
+            var shouldClearTint = locked;
+            var arrangedVisible = false;
+            Color? lethalColor = null;
+            var rightIndex = 0;
+            foreach (var original in layout.Slices)
+            {
+                if (original.Clip(visualHp) is not { } slice)
+                    continue;
+
+                if (!arrangedVisible)
+                    edgeHp = slice.StartHp;
+                arrangedVisible = true;
+                if (slice.Source is { } segment)
+                {
+                    EnsureSegmentCount(state.RightSegments, state.RightContainer, rightIndex + 1, state.RightTemplate);
+                    var node = state.RightSegments[rightIndex++];
+                    ApplyForecastSegmentAppearance(node, segment.Color, segment.OverlayMaterial,
+                        segment.OverlaySelfModulate);
+                    Place(slice, node);
+                    if (slice.EndHp == 0)
+                    {
+                        lethalColor = segment.AffectsHpLabel ? segment.Color : null;
+                        if (segment.AffectsHpLabel)
+                            poisonLethal = false;
+                        shouldClearTint |= layout.Timed && !segment.AffectsHpLabel;
+                    }
+                }
+                else
+                {
+                    Place(slice, poison);
+                    poisonLethal = slice.EndHp == 0;
+                }
+
+                remainingHp = slice.EndHp;
+            }
+
+            HideSegments(state.RightSegments, rightIndex);
+            var foregroundHp = arrangedVisible ? remainingHp : nativePoison?.EndHp ?? hp;
+            hpForeground.Visible = foregroundHp > 0;
+            hpForeground.OffsetRight = GetFgWidth(healthBar, foregroundHp, visualDenom) - maxWidth;
+            Color? nativeDoomColor = null;
+            if (locked)
+            {
+                // The native refresh used the current poison amount. Doom still uses its live amount.
+                var doom = (NinePatchRect)healthBar._doomForeground;
+                var doomHp = creature.GetPowerAmount<DoomPower>();
+                doom.Visible = doomHp > 0 && foregroundHp > 0;
+                if (doom.Visible)
+                {
+                    var doomEdge = GetFgWidth(healthBar, doomHp, visualDenom) - maxWidth + doom.PatchMarginRight;
+                    doom.OffsetRight = Math.Min(hpForeground.OffsetRight, doomEdge);
+                    if (doomHp >= foregroundHp)
+                    {
+                        doom.OffsetRight = hpForeground.OffsetRight;
+                        nativeDoomColor = DoomLethalTextColor;
+                        if (!arrangedVisible)
+                            hpForeground.Visible = false;
+                    }
+                }
+            }
+            else if (healthBar._doomForeground is { Visible: true } doom)
+            {
+                doom.Visible = foregroundHp > 0;
+                doom.OffsetRight = Math.Min(doom.OffsetRight, hpForeground.OffsetRight);
+            }
+
+            if (!arrangedVisible && nativePoison is { } outer)
+                edgeHp = outer.StartHp;
+            return new(arrangedVisible || nativePoison.HasValue, GetFgWidth(healthBar, edgeHp, visualDenom) - maxWidth,
+                lethalColor, nativeDoomColor, remainingHp, poisonLethal, shouldClearTint);
+
+            void Place(HealthBarForecastRightLayout.Slice slice, NinePatchRect node)
+            {
+                node.Visible = true;
+                node.OffsetLeft = slice.EndHp > 0
+                    ? Math.Max(0f, GetFgWidth(healthBar, slice.EndHp, visualDenom) - node.PatchMarginLeft)
+                    : 0f;
+                node.OffsetRight = GetFgWidth(healthBar, slice.StartHp, visualDenom) - maxWidth;
+            }
+        }
+
         public static void RefreshMiddlegroundOverlay(NHealthBar healthBar)
         {
-            if (BaseLibHealthBarForecastBridge.ShouldRitsuRendererStandDown())
-                return;
-
             var state = UiStates[healthBar];
             if (state == null)
                 return;
@@ -261,9 +299,6 @@ namespace STS2RitsuLib.Combat.HealthBars.Patches
         /// </param>
         public static void SnapMiddlegroundToForecast(NHealthBar healthBar)
         {
-            if (BaseLibHealthBarForecastBridge.ShouldRitsuRendererStandDown())
-                return;
-
             var state = UiStates[healthBar];
             if (state == null || !state.LastRender.HasRightForecast)
                 return;
@@ -282,9 +317,6 @@ namespace STS2RitsuLib.Combat.HealthBars.Patches
 
         public static void RefreshTextOverlay(NHealthBar healthBar)
         {
-            if (BaseLibHealthBarForecastBridge.ShouldRitsuRendererStandDown())
-                return;
-
             var state = UiStates[healthBar];
             if (state == null)
                 return;
@@ -293,14 +325,35 @@ namespace STS2RitsuLib.Combat.HealthBars.Patches
             if (creature.CurrentHp <= 0 || creature.IsInfiniteHpDisplayed())
                 return;
 
-            var lethalColor = state.LastRender.LethalRightColor ?? state.LastRender.LethalLeftColor;
             var hpLabel = healthBar._hpLabel;
+            if (state.LastRender.PoisonLethal)
+            {
+                hpLabel.AddThemeColorOverride(ThemeConstants.Label.FontColor, PoisonLethalTextColor);
+                hpLabel.AddThemeColorOverride(ThemeConstants.Label.FontOutlineColor, PoisonLethalOutlineColor);
+                return;
+            }
+
+            var lethalColor = state.LastRender.LethalRightColor ?? state.LastRender.LethalLeftColor;
             if (!lethalColor.HasValue)
             {
-                if (!IsDoomLethalAfterRight(healthBar, creature))
-                    return;
-                hpLabel.AddThemeColorOverride(ThemeConstants.Label.FontColor, DoomLethalTextColor);
-                hpLabel.AddThemeColorOverride(ThemeConstants.Label.FontOutlineColor, DoomLethalOutlineColor);
+                if (IsDoomLethalAfterRight(healthBar, creature))
+                {
+                    hpLabel.AddThemeColorOverride(ThemeConstants.Label.FontColor, DoomLethalTextColor);
+                    hpLabel.AddThemeColorOverride(ThemeConstants.Label.FontOutlineColor, DoomLethalOutlineColor);
+                }
+                else if (state.LastRender.ClearNativeLethalTint)
+                {
+                    var color = hpLabel.GetThemeColor(ThemeConstants.Label.FontColor);
+                    if (color == PoisonLethalTextColor || color == DoomLethalTextColor)
+                    {
+                        hpLabel.AddThemeColorOverride(ThemeConstants.Label.FontColor, NHealthBar._defaultFontColor);
+                        hpLabel.AddThemeColorOverride(ThemeConstants.Label.FontOutlineColor,
+                            healthBar._blockOutline.Visible
+                                ? NHealthBar._blockOutlineColor
+                                : NHealthBar._defaultFontOutlineColor);
+                    }
+                }
+
                 return;
             }
 
@@ -312,10 +365,10 @@ namespace STS2RitsuLib.Combat.HealthBars.Patches
         private static void PlaceChainedLeftSegments(
             NHealthBar healthBar,
             HealthBarForecastUiState state,
-            CustomSegment[] chainedOrdered,
+            HealthBarForecastSegment[] chainedOrdered,
             int remainingHp,
             float maxWidth,
-            int rightIndex,
+            bool hasRightForecast,
             float rightForecastEdgeOffsetRight,
             int visualDenom,
             ref int leftIndex)
@@ -344,7 +397,7 @@ namespace STS2RitsuLib.Combat.HealthBars.Patches
                     segment.OverlaySelfModulate);
                 node.OffsetLeft = segmentStart > 0 ? Math.Max(0f, startWidth - node.PatchMarginLeft) : 0f;
                 var leftOffsetRight = Math.Min(0f, endWidth - maxWidth + node.PatchMarginRight);
-                if (rightIndex > 0)
+                if (hasRightForecast)
                     leftOffsetRight = Math.Min(leftOffsetRight, rightForecastEdgeOffsetRight);
                 node.OffsetRight = leftOffsetRight;
 
@@ -355,10 +408,10 @@ namespace STS2RitsuLib.Combat.HealthBars.Patches
         private static void PlaceOverlapLeftSegments(
             NHealthBar healthBar,
             HealthBarForecastUiState state,
-            CustomSegment[] overlapSegments,
+            HealthBarForecastSegment[] overlapSegments,
             int remainingHp,
             float maxWidth,
-            int rightIndex,
+            bool hasRightForecast,
             float rightForecastEdgeOffsetRight,
             int visualDenom,
             ref int leftIndex)
@@ -374,7 +427,6 @@ namespace STS2RitsuLib.Combat.HealthBars.Patches
                 var sorted = grp
                     .OrderByDescending(s => s.Amount)
                     .ThenBy(s => s.Order)
-                    .ThenBy(s => s.SequenceOrder)
                     .ToArray();
 
                 foreach (var segment in sorted)
@@ -396,7 +448,7 @@ namespace STS2RitsuLib.Combat.HealthBars.Patches
                         segment.OverlaySelfModulate);
                     node.OffsetLeft = 0f;
                     var leftOffsetRight = Math.Min(0f, endWidth - maxWidth + node.PatchMarginRight);
-                    if (rightIndex > 0)
+                    if (hasRightForecast)
                         leftOffsetRight = Math.Min(leftOffsetRight, rightForecastEdgeOffsetRight);
                     node.OffsetRight = leftOffsetRight;
 
@@ -406,7 +458,7 @@ namespace STS2RitsuLib.Combat.HealthBars.Patches
         }
 
         private static void PlaceOvercapSegments(NHealthBar healthBar, HealthBarForecastUiState state,
-            CustomSegment[] segments, float maxWidth, int visualDenom)
+            HealthBarForecastSegment[] segments, float maxWidth, int visualDenom)
         {
             var maxHp = Math.Max(0, healthBar._creature.MaxHp);
             if (maxHp == 0 || maxWidth <= 0f)
@@ -420,7 +472,6 @@ namespace STS2RitsuLib.Combat.HealthBars.Patches
                 .OrderBy(segment => segment.LeftExclusiveZGroup)
                 .ThenByDescending(segment => segment.Amount)
                 .ThenBy(segment => segment.Order)
-                .ThenBy(segment => segment.SequenceOrder)
                 .ToArray();
             var boundary = maxHp;
             foreach (var segment in inward)
@@ -430,8 +481,7 @@ namespace STS2RitsuLib.Combat.HealthBars.Patches
             var index = 0;
             foreach (var segment in segments
                          .Where(segment => segment.Direction == HealthBarForecastGrowthDirection.OutwardFromCurrentHp)
-                         .OrderBy(segment => segment.Order)
-                         .ThenBy(segment => segment.SequenceOrder))
+                         .OrderBy(segment => segment.Order))
             {
                 if (edge >= boundary)
                     break;
@@ -446,7 +496,7 @@ namespace STS2RitsuLib.Combat.HealthBars.Patches
             HideSegments(state.OvercapSegments, index);
             return;
 
-            void Place(CustomSegment segment, int start, int end)
+            void Place(HealthBarForecastSegment segment, int start, int end)
             {
                 EnsureSegmentCount(state.OvercapSegments, state.OvercapContainer, index + 1, state.OvercapTemplate);
                 var node = state.OvercapSegments[index++];
@@ -458,40 +508,17 @@ namespace STS2RitsuLib.Combat.HealthBars.Patches
             }
         }
 
-        private static CustomSegment[] GetCustomSegments(Creature creature)
+        private static HealthBarForecastSegment[] GetCustomSegments(Creature creature)
         {
-            var ritsuSegments = HealthBarForecastRegistry.GetSegments(creature)
-                .Select(registered => new CustomSegment(
-                    registered.Segment.Amount,
-                    registered.Segment.Color,
-                    registered.Segment.Direction,
-                    registered.Segment.Order,
-                    registered.SequenceOrder,
-                    registered.Segment.OverlayMaterial,
-                    registered.Segment.OverlaySelfModulate,
-                    registered.Segment.LeftOriginLayout,
-                    registered.Segment.LeftExclusiveZGroup,
-                    registered.Segment.AffectsHpLabel));
-
-            var baseLibSegments = BaseLibHealthBarForecastBridge.GetImportedSegments(creature)
-                .Select(segment => new CustomSegment(
-                    segment.Amount,
-                    segment.Color,
-                    segment.Direction,
-                    segment.Order,
-                    OffsetBaseLibSequenceOrder(segment.SequenceOrder),
-                    segment.OverlayMaterial,
-                    segment.OverlaySelfModulate,
-                    segment.LeftOriginLayout,
-                    segment.LeftExclusiveZGroup,
+            var ritsu = HealthBarForecastRegistry.GetSegments(creature);
+            var imported = BaseLibHealthBarForecastBridge.GetImportedSegments(creature)
+                .OrderBy(segment => segment.SequenceOrder)
+                .Select(segment => new HealthBarForecastSegment(
+                    segment.Amount, segment.Color, segment.Direction, segment.Order, segment.OverlayMaterial,
+                    segment.OverlaySelfModulate, segment.LeftOriginLayout, segment.LeftExclusiveZGroup,
                     segment.AffectsHpLabel));
 
-            return
-            [
-                .. ritsuSegments
-                    .Concat(baseLibSegments)
-                    .Where(segment => segment.Amount > 0),
-            ];
+            return [.. ritsu.Select(entry => entry.Segment), .. imported];
         }
 
         private static void HideBaseLibForecastContainers(NHealthBar healthBar)
@@ -730,8 +757,8 @@ namespace STS2RitsuLib.Combat.HealthBars.Patches
         private static Color? ResolveLeftLethalColor(
             Creature creature,
             int remainingHp,
-            IReadOnlyList<CustomSegment> leftSegments,
-            List<(CustomSegment seg, int drawIndex)> overlapZ)
+            IReadOnlyList<HealthBarForecastSegment> leftSegments,
+            List<(HealthBarForecastSegment seg, int drawIndex)> overlapZ)
         {
             if (remainingHp <= 0)
                 return null;
@@ -761,20 +788,18 @@ namespace STS2RitsuLib.Combat.HealthBars.Patches
                     Amount: > 0, Direction: HealthBarForecastGrowthDirection.FromLeft,
                     LeftOriginLayout: HealthBarForecastLeftOriginLayout.Chained,
                 }
-                select new LethalCandidate(segment.Amount, segment.AffectsHpLabel ? segment.Color : null, segment.Order,
-                    segment.SequenceOrder),
+                select new LethalCandidate(segment.Amount, segment.AffectsHpLabel ? segment.Color : null,
+                    segment.Order),
             ];
 
             var doomAmount = creature.GetPowerAmount<DoomPower>();
             if (doomAmount > 0)
-                candidates.Add(new(doomAmount, DoomLethalTextColor, 0, long.MinValue / 4));
+                candidates.Insert(0, new(doomAmount, DoomLethalTextColor, 0));
 
             if (candidates.Count == 0)
                 return null;
 
-            var ordered = candidates
-                .OrderBy(candidate => candidate.Order)
-                .ThenBy(candidate => candidate.SequenceOrder);
+            var ordered = candidates.OrderBy(candidate => candidate.Order);
 
             var accumulated = 0;
             foreach (var candidate in ordered)
@@ -792,18 +817,10 @@ namespace STS2RitsuLib.Combat.HealthBars.Patches
             return (int)Math.Min(int.MaxValue, (long)Math.Max(0, left) + Math.Max(0, right));
         }
 
-        private static long OffsetBaseLibSequenceOrder(long sequenceOrder)
-        {
-            return sequenceOrder > long.MaxValue - BaseLibImportedSequenceOrderOffset
-                ? long.MaxValue
-                : sequenceOrder + BaseLibImportedSequenceOrderOffset;
-        }
-
         private readonly record struct LethalCandidate(
             int Amount,
             Color? Color,
-            int Order,
-            long SequenceOrder);
+            int Order);
 
         private sealed class HealthBarForecastUiState(
             Control rightContainer,
@@ -823,39 +840,21 @@ namespace STS2RitsuLib.Combat.HealthBars.Patches
             public List<NinePatchRect> RightSegments { get; } = rightSegments;
             public List<NinePatchRect> LeftSegments { get; } = [];
             public List<NinePatchRect> OvercapSegments { get; } = [];
-            public List<(CustomSegment seg, int drawIndex)> OverlapLeftZ { get; } = [];
+            public List<(HealthBarForecastSegment seg, int drawIndex)> OverlapLeftZ { get; } = [];
             public HealthBarForecastRenderResult LastRender { get; set; } = HealthBarForecastRenderResult.Empty;
             public float? MiddlegroundTweenTarget { get; set; }
             public int MiddlegroundHpOnLastTween { get; set; } = -1;
             public int MiddlegroundMaxHpOnLastTween { get; set; } = -1;
         }
 
-        /// <summary>
-        ///     <para xml:lang="en">
-        ///         Stores one registry segment and its stable render order for layout and lethal-label resolution.
-        ///     </para>
-        ///     <para xml:lang="zh-CN">
-        ///         存储一个注册表片段及其稳定渲染顺序，用于布局和致命标签判定。
-        ///     </para>
-        /// </summary>
-        private readonly record struct CustomSegment(
-            int Amount,
-            Color Color,
-            HealthBarForecastGrowthDirection Direction,
-            int Order,
-            long SequenceOrder,
-            Material? OverlayMaterial,
-            Color? OverlaySelfModulate,
-            HealthBarForecastLeftOriginLayout LeftOriginLayout,
-            int LeftExclusiveZGroup,
-            bool AffectsHpLabel);
-
         private readonly record struct HealthBarForecastRenderResult(
             bool HasRightForecast,
             float RightForecastEdgeOffsetRight,
             Color? LethalRightColor,
             Color? LethalLeftColor,
-            int RemainingHpAfterRight)
+            int RemainingHpAfterRight,
+            bool PoisonLethal = false,
+            bool ClearNativeLethalTint = false)
         {
             public static HealthBarForecastRenderResult Empty => new(false, 0f, null, null, 0);
         }
@@ -873,54 +872,65 @@ namespace STS2RitsuLib.Combat.HealthBars.Patches
     /// </summary>
     internal static class NHealthBarOverlayRefreshChain
     {
-        [ThreadStatic] private static bool _isRunning;
+        [field: ThreadStatic] public static bool IsRunning { get; private set; }
 
-        public static bool Run(NHealthBar healthBar)
+        public static void Run(NHealthBar healthBar)
         {
-            if (_isRunning)
-                return false;
+            if (IsRunning)
+                return;
 
-            _isRunning = true;
+            IsRunning = true;
             try
             {
                 NHealthBarGraftUiPatchHelper.RefreshGraftOverlay(healthBar);
                 NHealthBarForecastPatchHelper.RefreshForegroundOverlay(healthBar);
                 NHealthBarGraftUiPatchHelper.AfterForecastTouchup(healthBar);
-                return true;
             }
             finally
             {
-                _isRunning = false;
+                IsRunning = false;
             }
         }
     }
 
-    internal sealed class BaseLibForecastRendererOwnershipPatch : IPatchMethod
+    internal static class BaseLibForecastRendererOwnershipPatch
     {
-        public static string PatchId => "baselib_forecast_renderer_ownership";
-        public static string Description => "Prevent duplicate BaseLib rendering while RitsuLib imports forecasts";
-        public static bool IsCritical => false;
+        private static readonly Harmony Harmony = new($"{Const.ModId}.interop.health_bar_forecast");
 
-        public static ModPatchTarget[] GetTargets()
+        // Target the rendering bodies. The short BaseLib postfixes may already be inlined into
+        // Harmony's NHealthBar wrappers by the time all mods have loaded.
+        internal static bool TryInstall(Assembly assembly)
         {
-            var type = Type.GetType("BaseLib.Patches.UI.HealthBarForecastPatch, BaseLib");
+            var type = assembly.GetType("BaseLib.Patches.UI.HealthBarForecastPatch");
             if (type == null)
-                return [];
-            string[] methods =
-            [
-                "RefreshForegroundPostfix", "RefreshMiddlegroundPostfix", "RefreshTextPostfix",
-                "SetHpBarContainerSizeWithOffsetsImmediatelyPostfix",
-            ];
-            return
-            [
-                .. methods.Where(name => AccessTools.DeclaredMethod(type, name, [typeof(NHealthBar)]) != null)
-                    .Select(name => new ModPatchTarget(type, name, [typeof(NHealthBar)])),
-            ];
+                return false;
+
+            List<string> names = ["RefreshForegroundOverlay", "RefreshMiddlegroundOverlay", "RefreshTextOverlay"];
+            var resizePostfix = AccessTools.DeclaredMethod(type,
+                "SetHpBarContainerSizeWithOffsetsImmediatelyPostfix", [typeof(NHealthBar)]);
+            if (resizePostfix != null)
+                names.Add("SnapMiddlegroundToForecast");
+
+            var prefix = typeof(BaseLibForecastRendererOwnershipPatch)
+                .GetMethod(nameof(AllowBaseLibRendering), BindingFlags.NonPublic | BindingFlags.Static)!;
+            foreach (var name in names)
+            {
+                var target = AccessTools.DeclaredMethod(type, name, [typeof(NHealthBar)]);
+                if (target is not { IsStatic: true } || target.ReturnType != typeof(void))
+                    return false;
+
+                if (Harmony.GetPatchInfo(target)?.Prefixes.Any(p => p.PatchMethod == prefix) == true)
+                    continue;
+
+                PatchInliningGuard.Prepare(target);
+                Harmony.Patch(target, new(prefix));
+            }
+
+            return true;
         }
 
-        public static bool Prefix()
+        private static bool AllowBaseLibRendering()
         {
-            BaseLibHealthBarForecastBridge.TryRegisterPrimary();
             return !BaseLibHealthBarForecastBridge.ShouldSuppressBaseLibRenderer();
         }
     }
@@ -940,7 +950,7 @@ namespace STS2RitsuLib.Combat.HealthBars.Patches
 
         public static void Postfix(NHealthBar __instance)
         {
-            BaseLibHealthBarForecastBridge.TryRegisterPrimary();
+            BaseLibHealthBarForecastBridge.TryRegister();
             BaseLibVisualGraftBridge.TryRegisterPrimary();
         }
     }
@@ -988,10 +998,13 @@ namespace STS2RitsuLib.Combat.HealthBars.Patches
             if (__instance._creature == null)
                 return;
 
-            if (!NHealthBarOverlayRefreshChain.Run(__instance))
+            if (NHealthBarOverlayRefreshChain.IsRunning)
                 return;
 
+            // Rebuild native poison and doom as well: resizing alone only resets the HP edge.
+            __instance.RefreshForeground();
             NHealthBarForecastPatchHelper.SnapMiddlegroundToForecast(__instance);
+            __instance.RefreshText();
         }
     }
 

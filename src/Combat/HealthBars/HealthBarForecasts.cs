@@ -374,12 +374,114 @@ namespace STS2RitsuLib.Combat.HealthBars
             Color? overlaySelfModulate,
             bool affectsHpLabel)
         {
-            if (amount <= 0)
+            return Add(amount, color, direction, order, overlayMaterial, overlaySelfModulate,
+                HealthBarForecastLeftOriginLayout.Chained, 0, affectsHpLabel, null);
+        }
+
+        /// <summary>
+        ///     <para xml:lang="en">
+        ///         Appends a segment with the layout, appearance, and timing of a
+        ///         <see cref="HealthBarForecastSegment" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">按指定的布局、外观和结算时机追加一个 <see cref="HealthBarForecastSegment" />。</para>
+        /// </summary>
+        /// <remarks>
+        ///     <para xml:lang="en">
+        ///         A nonpositive amount leaves the sequence unchanged. Adjacent segments merge when their order,
+        ///         timing, direction, layout (including Z group), colors, material reference and HP-label behavior
+        ///         match. Their sum is capped at <see cref="int.MaxValue" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         数值非正时保留原序列。相邻片段的顺序、时机、方向、布局（含 Z 组）、颜色、材质引用及生命值
+        ///         文本行为均相同时会合并，总量以 <see cref="int.MaxValue" /> 为上限。
+        ///     </para>
+        /// </remarks>
+        /// <param name="amount">
+        ///     <para xml:lang="en">The amount of HP represented by the segment.</para>
+        ///     <para xml:lang="zh-CN">片段表示的生命值数值。</para>
+        /// </param>
+        /// <param name="color">
+        ///     <para xml:lang="en">The lethal HP-label color and fallback overlay color.</para>
+        ///     <para xml:lang="zh-CN">预测致命时的生命值文本颜色，也是覆盖层的默认颜色。</para>
+        /// </param>
+        /// <param name="direction">
+        ///     <para xml:lang="en">The edge and direction in which the segment extends.</para>
+        ///     <para xml:lang="zh-CN">片段的起始边缘和延伸方向。</para>
+        /// </param>
+        /// <param name="order">
+        ///     <para xml:lang="en">The sort order within the segment's timing group.</para>
+        ///     <para xml:lang="zh-CN">片段在同一时机组内的排序值。</para>
+        /// </param>
+        /// <param name="overlayMaterial">
+        ///     <para xml:lang="en">The optional material applied to the overlay.</para>
+        ///     <para xml:lang="zh-CN">应用于覆盖层的可选材质。</para>
+        /// </param>
+        /// <param name="overlaySelfModulate">
+        ///     <para xml:lang="en">The overlay tint. When null, the overlay uses <paramref name="color" />.</para>
+        ///     <para xml:lang="zh-CN">覆盖层的调制色；为空时使用 <paramref name="color" />。</para>
+        /// </param>
+        /// <param name="leftOriginLayout">
+        ///     <para xml:lang="en">How FromLeft segments share the empty edge.</para>
+        ///     <para xml:lang="zh-CN">FromLeft 片段共享空白侧边缘时使用的布局。</para>
+        /// </param>
+        /// <param name="leftExclusiveZGroup">
+        ///     <para xml:lang="en">
+        ///         The draw group for overlapping FromLeft or InwardFromMaxHp bands. Higher groups draw on top.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">重叠的 FromLeft 片段或 InwardFromMaxHp 片段所属的绘制组。组值越大，绘制层越靠上。</para>
+        /// </param>
+        /// <param name="affectsHpLabel">
+        ///     <para xml:lang="en">Whether lethal FromRight or FromLeft damage may recolor the HP label.</para>
+        ///     <para xml:lang="zh-CN">FromRight 或 FromLeft 片段预测致命时是否可以改变生命值文本颜色。</para>
+        /// </param>
+        /// <param name="timing">
+        ///     <para xml:lang="en">The turn phase for FromRight damage, or null for an untimed segment.</para>
+        ///     <para xml:lang="zh-CN">FromRight 伤害段的可选结算时机；为空时归入未指定时机的分组。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">This builder.</para>
+        ///     <para xml:lang="zh-CN">当前构建器。</para>
+        /// </returns>
+        public HealthBarForecastSequenceBuilder Add(
+            int amount,
+            Color color,
+            HealthBarForecastGrowthDirection direction,
+            int order,
+            Material? overlayMaterial,
+            Color? overlaySelfModulate,
+            HealthBarForecastLeftOriginLayout leftOriginLayout,
+            int leftExclusiveZGroup,
+            bool affectsHpLabel,
+            HealthBarForecastTiming? timing)
+        {
+            return Add(new(amount, color, direction, order, overlayMaterial, overlaySelfModulate, leftOriginLayout,
+                leftExclusiveZGroup, affectsHpLabel, timing));
+        }
+
+        /// <summary>
+        ///     <para xml:lang="en">
+        ///         Appends a positive segment, merging adjacent segments with matching timing and display
+        ///         properties.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">追加数值为正的片段，并合并相邻且时机和显示属性相同的片段。</para>
+        /// </summary>
+        /// <param name="segment">
+        ///     <para xml:lang="en">The forecast segment to append. Segments with a nonpositive amount are ignored.</para>
+        ///     <para xml:lang="zh-CN">要追加的预测片段。数值非正时保留原序列。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">This builder.</para>
+        ///     <para xml:lang="zh-CN">当前构建器。</para>
+        /// </returns>
+        /// <remarks>
+        ///     <para xml:lang="en">The combined amount of merged segments is capped at <see cref="int.MaxValue" />.</para>
+        ///     <para xml:lang="zh-CN">合并后的总量以 <see cref="int.MaxValue" /> 为上限。</para>
+        /// </remarks>
+        public HealthBarForecastSequenceBuilder Add(HealthBarForecastSegment segment)
+        {
+            if (segment.Amount <= 0)
                 return this;
 
-            var segment =
-                new HealthBarForecastSegment(amount, color, direction, order, overlayMaterial, overlaySelfModulate,
-                    AffectsHpLabel: affectsHpLabel);
             if (_segments.Count > 0)
             {
                 var last = _segments[^1];
@@ -682,6 +784,7 @@ namespace STS2RitsuLib.Combat.HealthBars
             return left.Color == right.Color &&
                    left.Direction == right.Direction &&
                    left.Order == right.Order &&
+                   left.Timing == right.Timing &&
                    left.OverlaySelfModulate == right.OverlaySelfModulate &&
                    left.LeftOriginLayout == right.LeftOriginLayout &&
                    left.LeftExclusiveZGroup == right.LeftExclusiveZGroup &&
