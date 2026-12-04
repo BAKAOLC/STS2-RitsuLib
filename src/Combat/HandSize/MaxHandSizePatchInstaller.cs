@@ -37,14 +37,31 @@ namespace STS2RitsuLib.Combat.HandSize
         private static int _mixedRewriteTargetCount;
 
         private static readonly MethodInfo GetMaxHandSizeMethod =
-            AccessTools.Method(typeof(MaxHandSizeCalculator), nameof(MaxHandSizeCalculator.Calculate))
+            AccessTools.Method(typeof(MaxHandSizeCalculator), nameof(MaxHandSizeCalculator.Calculate),
+                [typeof(Player)])
+            ?? throw new MissingMethodException(typeof(MaxHandSizeCalculator).FullName,
+                nameof(MaxHandSizeCalculator.Calculate));
+
+        private static readonly MethodInfo GetMaxHandSizeWithBaseMethod =
+            AccessTools.Method(typeof(MaxHandSizeCalculator), nameof(MaxHandSizeCalculator.Calculate),
+                [typeof(Player), typeof(int)])
             ?? throw new MissingMethodException(typeof(MaxHandSizeCalculator).FullName,
                 nameof(MaxHandSizeCalculator.Calculate));
 
         private static readonly MethodInfo GetMaxHandSizeFromCardMethod =
-            AccessTools.Method(typeof(MaxHandSizeCalculator), nameof(MaxHandSizeCalculator.CalculateFromCardOwner))
+            AccessTools.Method(typeof(MaxHandSizeCalculator), nameof(MaxHandSizeCalculator.CalculateFromCardOwner),
+                [typeof(CardModel)])
             ?? throw new MissingMethodException(typeof(MaxHandSizeCalculator).FullName,
                 nameof(MaxHandSizeCalculator.CalculateFromCardOwner));
+
+        private static readonly MethodInfo GetMaxHandSizeFromCardWithBaseMethod =
+            AccessTools.Method(typeof(MaxHandSizeCalculator), nameof(MaxHandSizeCalculator.CalculateFromCardOwner),
+                [typeof(CardModel), typeof(int)])
+            ?? throw new MissingMethodException(typeof(MaxHandSizeCalculator).FullName,
+                nameof(MaxHandSizeCalculator.CalculateFromCardOwner));
+
+        private static readonly IReadOnlyList<CodeInstruction> PlayerArg0Load = [HarmonyIl.Ldarg(0)];
+        private static readonly IReadOnlyList<CodeInstruction> PlayerArg1Load = [HarmonyIl.Ldarg(1)];
 
 #if STS2_AT_LEAST_0_104_0
         private static readonly MethodInfo MaxCardsInHandGetter =
@@ -65,6 +82,10 @@ namespace STS2RitsuLib.Combat.HandSize
                 _ritsuLibRewriteTargetCount = 0;
                 _baseLibDelegatedTargetCount = 0;
                 _mixedRewriteTargetCount = 0;
+
+#if STS2_AT_LEAST_0_104_0
+                PatchInliningGuard.Prepare(MaxCardsInHandGetter);
+#endif
 
                 var builder = new DynamicPatchBuilder("max_hand_size");
                 var transpilerPlayerArg0 =
@@ -277,6 +298,15 @@ namespace STS2RitsuLib.Combat.HandSize
 #endif
         }
 
+        private static bool IsMaxCardsInHandGetterCall(CodeInstruction ins)
+        {
+#if !STS2_AT_LEAST_0_104_0
+            return false;
+#else
+            return HarmonyIl.IsCall(MaxCardsInHandGetter)(ins);
+#endif
+        }
+
         private static bool IsBaseLibBaseAmountToken(IReadOnlyList<CodeInstruction> code, int index)
         {
             return index + 1 < code.Count
@@ -284,16 +314,50 @@ namespace STS2RitsuLib.Combat.HandSize
                    && BaseLibMaxHandSizeBridge.IsBaseLibBaseAmountConsumer(code[index + 1]);
         }
 
+        private static bool IsRitsuLibBaseAmountToken(IReadOnlyList<CodeInstruction> code, int index)
+        {
+            return index + 1 < code.Count
+                   && IsMaxHandSizeToken(code[index])
+                   && (HarmonyIl.IsCall(GetMaxHandSizeWithBaseMethod)(code[index + 1])
+                       || HarmonyIl.IsCall(GetMaxHandSizeFromCardWithBaseMethod)(code[index + 1]));
+        }
+
         private static bool IsRitsuMaxHandSizeReplacementSite(IReadOnlyList<CodeInstruction> code, int index)
         {
-            return IsMaxHandSizeToken(code[index]) && !IsBaseLibBaseAmountToken(code, index);
+            return IsMaxHandSizeToken(code[index])
+                   && !IsBaseLibBaseAmountToken(code, index)
+                   && !IsRitsuLibBaseAmountToken(code, index);
+        }
+
+        private static IReadOnlyList<CodeInstruction> BuildPlayerReplacement(
+            IReadOnlyList<CodeInstruction> code,
+            int index,
+            IReadOnlyList<CodeInstruction> loadPlayer)
+        {
+            return IsMaxCardsInHandGetterCall(code[index])
+                ? [.. HarmonyIl.CloneAll(loadPlayer), code[index].Clone(), HarmonyIl.Call(GetMaxHandSizeWithBaseMethod)]
+                : [.. HarmonyIl.CloneAll(loadPlayer), HarmonyIl.Call(GetMaxHandSizeMethod)];
+        }
+
+        private static IReadOnlyList<CodeInstruction> BuildCardReplacement(
+            IReadOnlyList<CodeInstruction> code,
+            int index,
+            IReadOnlyList<CodeInstruction> loadCard)
+        {
+            return IsMaxCardsInHandGetterCall(code[index])
+                ?
+                [
+                    .. HarmonyIl.CloneAll(loadCard), code[index].Clone(),
+                    HarmonyIl.Call(GetMaxHandSizeFromCardWithBaseMethod),
+                ]
+                : [.. HarmonyIl.CloneAll(loadCard), HarmonyIl.Call(GetMaxHandSizeFromCardMethod)];
         }
 
         private static List<CodeInstruction> RewriteMaxHandSizeLoads(
             IEnumerable<CodeInstruction> instructions,
             Func<IReadOnlyList<CodeInstruction>, int, IReadOnlyList<CodeInstruction>> buildReplacement,
             string operation,
-            MethodInfo alreadyInstalledCall,
+            Func<IReadOnlyList<CodeInstruction>, bool> alreadySatisfied,
             MethodBase? originalMethod)
         {
             var rewriter = HarmonyIlRewriter.From(instructions);
@@ -302,7 +366,7 @@ namespace STS2RitsuLib.Combat.HandSize
                 operation,
                 IsRitsuMaxHandSizeReplacementSite,
                 buildReplacement,
-                code => ContainsCall(code, alreadyInstalledCall));
+                alreadySatisfied);
             WarnIfRewriteUnsatisfied(report);
             RecordRewriteResult(originalMethod, report, baseLibDelegatedSites);
             return rewriter.InstructionsChecked(operation);
@@ -313,9 +377,9 @@ namespace STS2RitsuLib.Combat.HandSize
             MethodBase __originalMethod)
         {
             return RewriteMaxHandSizeLoads(instructions,
-                static (_, _) => [HarmonyIl.Ldarg(0), HarmonyIl.Call(GetMaxHandSizeMethod)],
+                static (code, index) => BuildPlayerReplacement(code, index, PlayerArg0Load),
                 "[MaxHandSize] PlayerArg0 max-hand-size replacement",
-                GetMaxHandSizeMethod,
+                static code => ContainsAnyCall(code, GetMaxHandSizeMethod, GetMaxHandSizeWithBaseMethod),
                 __originalMethod);
         }
 
@@ -324,9 +388,9 @@ namespace STS2RitsuLib.Combat.HandSize
             MethodBase __originalMethod)
         {
             return RewriteMaxHandSizeLoads(instructions,
-                static (_, _) => [HarmonyIl.Ldarg(1), HarmonyIl.Call(GetMaxHandSizeMethod)],
+                static (code, index) => BuildPlayerReplacement(code, index, PlayerArg1Load),
                 "[MaxHandSize] PlayerArg1 max-hand-size replacement",
-                GetMaxHandSizeMethod,
+                static code => ContainsAnyCall(code, GetMaxHandSizeMethod, GetMaxHandSizeWithBaseMethod),
                 __originalMethod);
         }
 
@@ -349,8 +413,8 @@ namespace STS2RitsuLib.Combat.HandSize
             var report = rewriter.ReplaceEach(
                 "[MaxHandSize] State-machine max-hand-size replacement",
                 IsRitsuMaxHandSizeReplacementSite,
-                (_, _) => [.. HarmonyIl.CloneAll(loadPlayer), HarmonyIl.Call(GetMaxHandSizeMethod)],
-                code => ContainsCall(code, GetMaxHandSizeMethod));
+                (code, index) => BuildPlayerReplacement(code, index, loadPlayer),
+                static code => ContainsAnyCall(code, GetMaxHandSizeMethod, GetMaxHandSizeWithBaseMethod));
             WarnIfRewriteUnsatisfied(report);
             RecordRewriteResult(__originalMethod, report, baseLibDelegatedSites);
             return rewriter.InstructionsChecked("[MaxHandSize] State-machine max-hand-size replacement");
@@ -375,8 +439,9 @@ namespace STS2RitsuLib.Combat.HandSize
             var report = rewriter.ReplaceEach(
                 "[MaxHandSize] Card OnPlay max-hand-size replacement",
                 IsRitsuMaxHandSizeReplacementSite,
-                (_, _) => [.. HarmonyIl.CloneAll(loadCard), HarmonyIl.Call(GetMaxHandSizeFromCardMethod)],
-                code => ContainsCall(code, GetMaxHandSizeFromCardMethod));
+                (code, index) => BuildCardReplacement(code, index, loadCard),
+                static code => ContainsAnyCall(code, GetMaxHandSizeFromCardMethod,
+                    GetMaxHandSizeFromCardWithBaseMethod));
             WarnIfRewriteUnsatisfied(report);
             RecordRewriteResult(__originalMethod, report, baseLibDelegatedSites);
             return rewriter.InstructionsChecked("[MaxHandSize] Card OnPlay max-hand-size replacement");
@@ -501,6 +566,11 @@ namespace STS2RitsuLib.Combat.HandSize
         private static bool ContainsCall(IReadOnlyList<CodeInstruction> code, MethodInfo method)
         {
             return code.Any(HarmonyIl.IsCall(method));
+        }
+
+        private static bool ContainsAnyCall(IReadOnlyList<CodeInstruction> code, MethodInfo first, MethodInfo second)
+        {
+            return ContainsCall(code, first) || ContainsCall(code, second);
         }
 
         private static void WarnIfRewriteUnsatisfied(HarmonyIlRewriteReport report)

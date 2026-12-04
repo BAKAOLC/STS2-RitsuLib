@@ -32,6 +32,7 @@ namespace STS2RitsuLib.Combat.HandSize
         private static MethodInfo? _baseLibGetMaxHandSizeWithBaseMethod;
         private static MethodInfo? _baseLibGetMaxHandSizeFromCardMethod;
         private static Func<Player, int>? _baseLibGetMaxHandSize;
+        private static Func<Player, int, int>? _baseLibGetMaxHandSizeWithBase;
         private static int _failedMethodResolveVersion = -1;
         private static int _failedWithBaseResolveVersion = -1;
         private static int _failedFromCardResolveVersion = -1;
@@ -73,9 +74,30 @@ namespace STS2RitsuLib.Combat.HandSize
                        || IsSameMethod(method, TryResolveBaseLibGetMaxHandSizeFromCardMethod()));
         }
 
-        internal static bool TryGetMaxHandSizeFromBaseLib(Player player, out int amount)
+        internal static bool TryGetMaxHandSizeFromBaseLib(Player player, int baseLimit, out int amount)
         {
             amount = 0;
+            if (TryGetBaseLibGetMaxHandSizeWithBaseDelegate(out var getterWithBase))
+            {
+                EnsureBaseLibPostfixPatched();
+
+                try
+                {
+                    _suppressPostfixDepth++;
+                    amount = getterWithBase(player, baseLimit);
+                    return true;
+                }
+                catch (Exception ex)
+                {
+                    RitsuLibFramework.Logger.Warn($"[MaxHandSize] BaseLib bridge invocation failed: {ex.Message}");
+                    return false;
+                }
+                finally
+                {
+                    _suppressPostfixDepth = Math.Max(0, _suppressPostfixDepth - 1);
+                }
+            }
+
             if (!TryGetBaseLibGetMaxHandSizeDelegate(out var getter))
                 return false;
 
@@ -137,6 +159,44 @@ namespace STS2RitsuLib.Combat.HandSize
                 Harmony.Patch(getMaxMethod, postfix: new(postfix));
                 Volatile.Write(ref _postfixPatched, true);
                 RitsuLibFramework.Logger.Info("[MaxHandSize] BaseLib hand-size bridge postfix installed.");
+            }
+        }
+
+        private static bool TryGetBaseLibGetMaxHandSizeWithBaseDelegate(out Func<Player, int, int> getter)
+        {
+            var cached = Volatile.Read(ref _baseLibGetMaxHandSizeWithBase);
+            if (cached != null)
+            {
+                getter = cached;
+                return true;
+            }
+
+            if (Volatile.Read(ref _failedWithBaseResolveVersion) == ExternalFrameworkRegistry.AssemblyVersion)
+            {
+                getter = null!;
+                return false;
+            }
+
+            lock (Gate)
+            {
+                cached = Volatile.Read(ref _baseLibGetMaxHandSizeWithBase);
+                if (cached != null)
+                {
+                    getter = cached;
+                    return true;
+                }
+
+                var method = TryResolveBaseLibGetMaxHandSizeWithBaseMethod();
+                if (method == null)
+                {
+                    getter = null!;
+                    return false;
+                }
+
+                var created = method.CreateDelegate<Func<Player, int, int>>();
+                Volatile.Write(ref _baseLibGetMaxHandSizeWithBase, created);
+                getter = created;
+                return true;
             }
         }
 
