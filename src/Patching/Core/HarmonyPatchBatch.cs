@@ -4,8 +4,10 @@ using HarmonyLib;
 namespace STS2RitsuLib.Patching.Core
 {
     /// <summary>
-    ///     <para xml:lang="en">Commits patches for one original method through one native Harmony wrapper rebuild.</para>
-    ///     <para xml:lang="zh-CN">通过一次 Harmony 原生包装器重建，提交同一原方法的多个补丁。</para>
+    ///     <para xml:lang="en">
+    ///         Commits patch additions or selective removals through one native Harmony wrapper rebuild.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">通过一次 Harmony 原生包装器重建，提交补丁添加或精确移除。</para>
     /// </summary>
     internal static class HarmonyPatchBatch
     {
@@ -39,6 +41,41 @@ namespace STS2RitsuLib.Patching.Core
             }
 
             return true;
+        }
+
+        internal static int Remove(MethodBase original, string owner, HarmonyPatchType patchType,
+            IReadOnlySet<MethodInfo> patchMethods)
+        {
+            var access = Access.Value;
+            lock (access.Gate)
+            {
+                if (access.GetPatchInfo(original) is not { } info)
+                    return 0;
+
+                var removed = 0;
+                if (patchType is HarmonyPatchType.All or HarmonyPatchType.Prefix)
+                    info.prefixes = RemoveMatching(info.prefixes);
+                if (patchType is HarmonyPatchType.All or HarmonyPatchType.Postfix)
+                    info.postfixes = RemoveMatching(info.postfixes);
+                if (patchType is HarmonyPatchType.All or HarmonyPatchType.Transpiler)
+                    info.transpilers = RemoveMatching(info.transpilers);
+                if (patchType is HarmonyPatchType.All or HarmonyPatchType.Finalizer)
+                    info.finalizers = RemoveMatching(info.finalizers);
+                if (removed == 0)
+                    return 0;
+
+                var replacement = access.UpdateWrapper(original, info);
+                access.UpdatePatchInfo(original, replacement, info);
+                return removed;
+
+                Patch[] RemoveMatching(Patch[] patches)
+                {
+                    var remaining = patches.Where(patch =>
+                        patch.owner != owner || !patchMethods.Contains(patch.PatchMethod)).ToArray();
+                    removed += patches.Length - remaining.Length;
+                    return remaining;
+                }
+            }
         }
 
         private static NativeAccess CreateAccess()

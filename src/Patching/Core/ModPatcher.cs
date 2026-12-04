@@ -318,11 +318,13 @@ namespace STS2RitsuLib.Patching.Core
         /// <summary>
         ///     <para xml:lang="en">
         ///         Applies additional static patches after <see cref="PatchAll" />, such as patches that must wait for
-        ///         <c>ModelDb.Init</c> on Android. Individual failures are logged.
+        ///         <c>ModelDb.Init</c> on Android. Already-applied IDs are skipped; repeated IDs within a batch
+        ///         use their first entry. Individual failures are logged and may be retried in a later call.
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         在 <see cref="PatchAll" /> 之后应用额外的静态补丁，例如 Android 上必须等待
-        ///         <c>ModelDb.Init</c> 的补丁。单个补丁的失败会记录到日志。
+        ///         <c>ModelDb.Init</c> 的补丁。已应用的 ID 会被跳过，同一批次中重复的 ID 使用第一项。
+        ///         单个补丁的失败会记录到日志，可在之后的调用中重试。
         ///     </para>
         /// </summary>
         public void ApplyLateStaticPatches(ReadOnlySpan<ModPatchInfo> patches)
@@ -331,9 +333,15 @@ namespace STS2RitsuLib.Patching.Core
                 throw new InvalidOperationException(
                     $"{nameof(PatchAll)} must complete before applying late static patches.");
 
+            var registeredIds = _registeredPatches.Select(patch => patch.Id).ToHashSet(StringComparer.Ordinal);
+            HashSet<string> pendingIds = new(StringComparer.Ordinal);
+            List<ModPatchInfo> pending = [];
             foreach (var modPatchInfo in patches)
             {
-                if (_registeredPatches.All(patch => patch.Id != modPatchInfo.Id))
+                if (_patchedStatus.GetValueOrDefault(modPatchInfo.Id, false) || !pendingIds.Add(modPatchInfo.Id))
+                    continue;
+
+                if (registeredIds.Add(modPatchInfo.Id))
                 {
                     ValidatePatchType(modPatchInfo);
                     PatchLog.Bind(modPatchInfo.PatchType, logger);
@@ -341,10 +349,9 @@ namespace STS2RitsuLib.Patching.Core
                 }
 
                 PreparePatchTarget(modPatchInfo.Id, () => GetOriginalMethod(modPatchInfo));
+                pending.Add(modPatchInfo);
             }
 
-            var pending = patches.ToArray().Where(patch => !_patchedStatus.GetValueOrDefault(patch.Id, false))
-                .ToArray();
             foreach (var result in ApplyStaticPatchGroups(pending))
             {
                 if (result.Success)
@@ -406,15 +413,16 @@ namespace STS2RitsuLib.Patching.Core
                 return 0;
             }
 
-            var patches = EnumeratePatches(patchInfo, patchType)
+            var patchMethods = EnumeratePatches(patchInfo, patchType)
                 .Where(patch => MatchesPatch(patch, owner, patchDeclaringType, patchMethodName))
-                .ToArray();
-
-            foreach (var patch in patches) _harmony.Unpatch(originalMethod, patch.PatchMethod);
+                .Select(patch => patch.PatchMethod).ToHashSet();
+            var removed = patchMethods.Count == 0
+                ? 0
+                : HarmonyPatchBatch.Remove(originalMethod, owner, patchType, patchMethods);
 
             logger.Info(
-                $"{_logPrefix}Removed {patches.Length} external patch(es) from {FormatMethod(originalMethod)} owned by '{owner}'");
-            return patches.Length;
+                $"{_logPrefix}Removed {removed} external patch(es) from {FormatMethod(originalMethod)} owned by '{owner}'");
+            return removed;
         }
 
         /// <summary>
