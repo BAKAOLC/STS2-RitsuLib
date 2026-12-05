@@ -5,6 +5,7 @@ using CombatStateLike = MegaCrit.Sts2.Core.Combat.ICombatState;
 #endif
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Runs;
+using System.Runtime.CompilerServices;
 
 namespace STS2RitsuLib.Models.Capabilities
 {
@@ -135,116 +136,150 @@ namespace STS2RitsuLib.Models.Capabilities
             params AbstractModel?[] extraModels)
             where TListener : class
         {
-            TListener? firstSeen = null;
-            HashSet<TListener>? seen = null;
+            ListenerSet<TListener> seen = default;
             HashSet<AbstractModel>? adaptedModels = null;
             var hasAnyAttachedCapabilities = ModelCapabilities.HasAnyAttachedCapabilities;
 
-            foreach (var model in models)
+            try
             {
-                if (model is TListener modelListener && TryMarkSeen(modelListener))
-                    yield return new(modelListener, model);
-
-                if (TryResolveAdapter(model, out var adapter))
-                    yield return new(adapter, model);
-
-                if (!hasAnyAttachedCapabilities ||
-                    !ModelCapabilities.TryGet(model, out var capabilities) ||
-                    capabilities.Count == 0)
-                    continue;
-
-                var candidates = capabilities.GetAttachedSnapshot();
-                foreach (var capability in candidates)
+                foreach (var model in models)
                 {
-                    if (!ReferenceEquals(capability.Owner, model))
-                        continue;
-
-                    if (capability is TListener listener && TryMarkSeen(listener))
-                        yield return new(listener, capability as AbstractModel);
-
-                    if (capability is AbstractModel capabilityModel &&
-                        TryResolveAdapter(capabilityModel, out adapter))
-                        yield return new(adapter, capabilityModel);
-                }
-            }
-
-            foreach (var model in extraModels)
-            {
-                switch (model)
-                {
-                    case null:
-                        continue;
-                    case TListener modelListener when TryMarkSeen(modelListener):
+                    if (model is TListener modelListener && seen.Add(modelListener))
                         yield return new(modelListener, model);
-                        break;
-                }
 
-                if (TryResolveAdapter(model, out var adapter))
-                    yield return new(adapter, model);
+                    if (TryResolveAdapter(model, adapterResolver, ref adaptedModels, ref seen, out var adapter))
+                        yield return new(adapter, model);
 
-                if (!hasAnyAttachedCapabilities ||
-                    !ModelCapabilities.TryGet(model, out var capabilities) ||
-                    capabilities.Count == 0)
-                    continue;
-
-                var candidates = capabilities.GetAttachedSnapshot();
-                foreach (var capability in candidates)
-                {
-                    if (!ReferenceEquals(capability.Owner, model))
+                    if (!hasAnyAttachedCapabilities ||
+                        !ModelCapabilities.TryGet(model, out var capabilities) ||
+                        capabilities.Count == 0)
                         continue;
 
-                    if (capability is TListener listener && TryMarkSeen(listener))
-                        yield return new(listener, capability as AbstractModel);
+                    var candidates = capabilities.GetAttachedSnapshot();
+                    foreach (var capability in candidates)
+                    {
+                        if (!ReferenceEquals(capability.Owner, model))
+                            continue;
 
-                    if (capability is AbstractModel capabilityModel &&
-                        TryResolveAdapter(capabilityModel, out adapter))
-                        yield return new(adapter, capabilityModel);
+                        if (capability is TListener listener && seen.Add(listener))
+                            yield return new(listener, capability as AbstractModel);
+
+                        if (capability is AbstractModel capabilityModel &&
+                            TryResolveAdapter(capabilityModel, adapterResolver, ref adaptedModels, ref seen,
+                                out adapter))
+                            yield return new(adapter, capabilityModel);
+                    }
                 }
-            }
 
-            if (globalListeners == null)
-                yield break;
-
-            foreach (var listener in globalListeners.Snapshot())
-                if (TryMarkSeen(listener))
-                    yield return new(listener, null);
-            yield break;
-
-            bool TryMarkSeen(TListener listener)
-            {
-                if (seen != null)
-                    return seen.Add(listener);
-
-                if (firstSeen == null)
+                foreach (var model in extraModels)
                 {
-                    firstSeen = listener;
+                    switch (model)
+                    {
+                        case null:
+                            continue;
+                        case TListener modelListener when seen.Add(modelListener):
+                            yield return new(modelListener, model);
+                            break;
+                    }
+
+                    if (TryResolveAdapter(model, adapterResolver, ref adaptedModels, ref seen, out var adapter))
+                        yield return new(adapter, model);
+
+                    if (!hasAnyAttachedCapabilities ||
+                        !ModelCapabilities.TryGet(model, out var capabilities) ||
+                        capabilities.Count == 0)
+                        continue;
+
+                    var candidates = capabilities.GetAttachedSnapshot();
+                    foreach (var capability in candidates)
+                    {
+                        if (!ReferenceEquals(capability.Owner, model))
+                            continue;
+
+                        if (capability is TListener listener && seen.Add(listener))
+                            yield return new(listener, capability as AbstractModel);
+
+                        if (capability is AbstractModel capabilityModel &&
+                            TryResolveAdapter(capabilityModel, adapterResolver, ref adaptedModels, ref seen,
+                                out adapter))
+                            yield return new(adapter, capabilityModel);
+                    }
+                }
+
+                if (globalListeners == null)
+                    yield break;
+
+                foreach (var listener in globalListeners.Snapshot())
+                    if (seen.Add(listener))
+                        yield return new(listener, null);
+            }
+            finally
+            {
+                seen.Dispose();
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static bool TryResolveAdapter<TListener>(AbstractModel model,
+            Func<AbstractModel, TListener?>? adapterResolver, ref HashSet<AbstractModel>? adaptedModels,
+            ref ListenerSet<TListener> seen, out TListener adapter) where TListener : class
+        {
+            adapter = null!;
+            if (adapterResolver == null || adaptedModels?.Contains(model) == true)
+                return false;
+
+            var resolved = adapterResolver(model);
+            if (resolved == null)
+                return false;
+
+            adaptedModels ??= new(ReferenceEqualityComparer.Instance);
+            adaptedModels.Add(model);
+            if (!seen.Add(resolved))
+                return false;
+
+            adapter = resolved;
+            return true;
+        }
+
+        private struct ListenerSet<TListener> where TListener : class
+        {
+            private const int MaxRetainedListeners = 128;
+            [ThreadStatic] private static HashSet<TListener>? _available;
+            private TListener? _first;
+            private HashSet<TListener>? _multiple;
+
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            internal bool Add(TListener listener)
+            {
+                if (_multiple != null)
+                    return _multiple.Add(listener);
+                if (_first == null)
+                {
+                    _first = listener;
                     return true;
                 }
 
-                if (ReferenceEquals(firstSeen, listener))
+                if (ReferenceEquals(_first, listener))
                     return false;
 
-                seen = new(ReferenceEqualityComparer.Instance) { firstSeen, listener };
+                _multiple = _available ?? new(ReferenceEqualityComparer.Instance);
+                _available = null;
+                _multiple.Add(_first);
+                _multiple.Add(listener);
                 return true;
             }
 
-            bool TryResolveAdapter(AbstractModel model, out TListener adapter)
+            internal void Dispose()
             {
-                adapter = null!;
-                if (adapterResolver == null || adaptedModels?.Contains(model) == true)
-                    return false;
+                if (_multiple == null)
+                    return;
 
-                var resolved = adapterResolver(model);
-                if (resolved == null)
-                    return false;
-
-                adaptedModels ??= new(ReferenceEqualityComparer.Instance);
-                adaptedModels.Add(model);
-                if (!TryMarkSeen(resolved))
-                    return false;
-
-                adapter = resolved;
-                return true;
+                var retain = _multiple.Count <= MaxRetainedListeners && _available == null;
+                _multiple.Clear();
+                if (retain)
+                    _available = _multiple;
+                _multiple = null;
+                _first = null;
             }
         }
     }

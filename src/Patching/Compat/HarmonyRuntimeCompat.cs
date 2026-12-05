@@ -1,8 +1,8 @@
 ﻿using System.Collections.ObjectModel;
 using System.Reflection;
-using System.Reflection.Emit;
 using HarmonyLib;
 using STS2RitsuLib.Patching.Core;
+using STS2RitsuLib.Utils.HarmonyIl;
 
 namespace STS2RitsuLib.Patching.Compat
 {
@@ -41,11 +41,23 @@ namespace STS2RitsuLib.Patching.Compat
 
                 _processorLock = AccessTools.Field(typeof(PatchProcessor), "locker")?.GetValue(null);
                 if (_processorLock != null)
+                {
                     TryPatch(harmony, AccessTools.DeclaredMethod(typeof(PatchProcessor), nameof(PatchProcessor.Unpatch),
                             [typeof(HarmonyPatchType), typeof(string)]),
                         nameof(SkipUnmatchedUnpatch), null, null, warn);
+                    TryPatch(harmony, AccessTools.DeclaredMethod(typeof(PatchProcessor), nameof(PatchProcessor.Unpatch),
+                            [typeof(MethodInfo)]),
+                        nameof(SkipUnmatchedMethodUnpatch), null, null, warn);
+                }
                 else
                     warn("[HarmonyRuntimeCompat] PatchProcessor lock unavailable; unpatch optimization not installed.");
+
+                var serialization = typeof(Harmony).Assembly.GetType("HarmonyLib.PatchInfoSerialization");
+                TryPatch(harmony, serialization == null
+                        ? null
+                        : AccessTools.DeclaredMethod(serialization, "PriorityComparer",
+                            [typeof(object), typeof(int), typeof(int)]),
+                    nameof(ComparePatchPriority), null, null, warn);
 
                 var functions = typeof(Harmony).Assembly.GetType("HarmonyLib.PatchFunctions");
                 TryPatch(harmony, functions == null
@@ -172,21 +184,51 @@ namespace STS2RitsuLib.Patching.Compat
         {
             var field = AccessTools.Field(typeof(Patches), nameof(Patches.Transpilers));
             var replacement = AccessTools.DeclaredMethod(typeof(HarmonyRuntimeCompat), nameof(GetSnapshotTranspilers));
-            var replaced = false;
-            foreach (var instruction in instructions)
-            {
-                if (!instruction.LoadsField(field))
-                {
-                    yield return instruction;
-                    continue;
-                }
+            var rewriter = HarmonyIlRewriter.From(instructions);
+            rewriter.ReplaceEach(
+                    "Preserve unpatched Harmony snapshots",
+                    (code, index) => code[index].LoadsField(field),
+                    (_, _) => [HarmonyIl.Call(replacement)])
+                .RequireApplied();
+            return rewriter.Instructions();
+        }
 
-                replaced = true;
-                yield return new(instruction) { opcode = OpCodes.Call, operand = replacement };
+        private static bool SkipUnmatchedMethodUnpatch(PatchProcessor __instance, MethodBase? ___original,
+            MethodInfo patch, ref PatchProcessor __result)
+        {
+            if (___original == null)
+                return true;
+
+            lock (_processorLock!)
+            {
+                var info = Harmony.GetPatchInfo(___original);
+                if (info != null &&
+                    (ContainsPatchMethod(info.Prefixes, patch) || ContainsPatchMethod(info.Postfixes, patch) ||
+                     ContainsPatchMethod(info.Transpilers, patch) || ContainsPatchMethod(info.Finalizers, patch) ||
+                     ContainsPatchMethod(info.InnerPrefixes, patch) || ContainsPatchMethod(info.InnerPostfixes, patch)))
+                    return true;
             }
 
-            if (!replaced)
-                throw new InvalidOperationException("Harmony snapshot transpiler access was not found.");
+            __result = __instance;
+            return false;
+        }
+
+        private static bool ContainsPatchMethod(IReadOnlyList<Patch> patches, MethodInfo method)
+        {
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var i = 0; i < patches.Count; i++)
+                if (patches[i].PatchMethod == method)
+                    return true;
+            return false;
+        }
+
+        private static bool ComparePatchPriority(object? obj, int index, int priority, ref int __result)
+        {
+            if (obj is not Patch patch)
+                return true;
+
+            __result = priority != patch.priority ? -priority.CompareTo(patch.priority) : index.CompareTo(patch.index);
+            return false;
         }
 
         private static ReadOnlyCollection<Patch> GetSnapshotTranspilers(Patches? patches)

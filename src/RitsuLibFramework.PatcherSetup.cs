@@ -427,6 +427,10 @@ namespace STS2RitsuLib
             patcher.RegisterPatch<HoverTipFactoryFromKeywordPatch>();
             patcher.RegisterPatch<CardModelHoverTipsModKeywordPatch>();
             patcher.RegisterPatch<ModelCapabilityHookListenerPatches.RunStateHookListenersPatch>();
+            patcher.RegisterPatch<HookListenerSnapshotPatches.SnapshotPatch>();
+            patcher.RegisterPatch<HookListenerSnapshotPatches.DisposePatch>();
+            patcher.RegisterPatch<EmptyModelHookDetourPatch>();
+            patcher.RegisterPatch<EmptyModelHookDispatchPatch>();
             patcher.RegisterPatch<ModelCapabilityHookListenerPatches.CombatStateHookListenersPatch>();
             patcher.RegisterPatch<ModelCapabilityHookListenerPatches.HookPlayerChoiceContextConstructorPatch>();
             patcher.RegisterPatch<CombatHistoryClearSecondaryResourcesPatch>();

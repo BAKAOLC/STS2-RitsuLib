@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Reflection.Emit;
+using System.Runtime.CompilerServices;
 using HarmonyLib;
 
 namespace STS2RitsuLib.Utils.HarmonyIl
@@ -34,6 +35,79 @@ namespace STS2RitsuLib.Utils.HarmonyIl
     {
         private const int MaxIsCompletedSearchDistance = 12;
         private const int MaxAwaitOnCompletedSearchDistance = 96;
+        private static readonly MethodInfo TaskGetAwaiter = AccessTools.Method(typeof(Task), nameof(Task.GetAwaiter));
+
+        private static readonly MethodInfo TaskIsCompleted =
+            AccessTools.PropertyGetter(typeof(TaskAwaiter), nameof(TaskAwaiter.IsCompleted));
+
+        private static readonly MethodInfo TaskGetResult =
+            AccessTools.Method(typeof(TaskAwaiter), nameof(TaskAwaiter.GetResult));
+
+        /// <summary>
+        ///     <para xml:lang="en">
+        ///         Guards a Task call after its inputs are evaluated, bypassing only a verified completed-await path.
+        ///         The caller must prove that the call and await operations have no effects when its condition is true.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         在 Task 调用的输入求值后插入条件，仅绕过已验证的完成等待路径。
+        ///         调用方必须保证条件成立时，被跳过的调用和等待操作没有副作用。
+        ///     </para>
+        /// </summary>
+        internal static bool TryInsertCompletedTaskCallGuard(
+            HarmonyIlRewriter rewriter, HarmonyIlMatch match, ILGenerator generator,
+            Func<IReadOnlyList<HarmonyIlLocalRef>, IEnumerable<CodeInstruction>> buildCondition)
+        {
+            var code = rewriter.Code;
+            var called = match.GetMethodOperand(code, 0);
+            if (called.ReturnType != typeof(Task) ||
+                (!called.IsStatic && called.DeclaringType!.IsValueType) ||
+                (match.Index > 0 && code[match.Index - 1].opcode.OpCodeType == OpCodeType.Prefix) ||
+                !TryFindCompletedTaskContinuation(code, match.Index, out var continuation))
+                return false;
+            var inputs = called.GetParameters().Select(parameter => parameter.ParameterType);
+            if (!called.IsStatic)
+                inputs = inputs.Prepend(called.DeclaringType!);
+            var inputTypes = inputs.ToArray();
+            if (inputTypes.Any(type => type.IsByRef))
+                return false;
+            var locals = inputTypes.Select(type => HarmonyIl.DeclareLocal(generator, type)).ToArray();
+            var guard = locals.Reverse().Select(local => local.Store()).ToList();
+            guard.AddRange(buildCondition(locals));
+            var resume = generator.DefineLabel();
+            guard.Add(new(OpCodes.Brtrue, resume));
+            guard.AddRange(locals.Select(local => local.Load()));
+            code[continuation].labels.Add(resume);
+            rewriter.InsertBefore(match, guard, moveLabelsAndBlocksToInserted: true);
+            return true;
+        }
+
+        private static bool TryFindCompletedTaskContinuation(
+            IReadOnlyList<CodeInstruction> code, int call, out int continuation)
+        {
+            continuation = -1;
+            if (call + 5 >= code.Count || !code[call + 1].Calls(TaskGetAwaiter) ||
+                !HarmonyIl.TryGetLocalStore(code[call + 2], out var stored) ||
+                !TryGetLocalAddress(code[call + 3], out var checkedLocal) || !stored.IsSameLocal(checkedLocal) ||
+                !code[call + 4].Calls(TaskIsCompleted) ||
+                (code[call + 5].opcode != OpCodes.Brtrue && code[call + 5].opcode != OpCodes.Brtrue_S) ||
+                code[call + 5].operand is not Label completed)
+                return false;
+            for (var i = call + 1; i <= call + 5; i++)
+                if (code[i].blocks.Count != 0)
+                    return false;
+            for (var i = call + 6; i < code.Count - 1; i++)
+            {
+                if (!code[i].labels.Contains(completed))
+                    continue;
+                if (!TryGetLocalAddress(code[i], out var resultLocal) || !stored.IsSameLocal(resultLocal) ||
+                    !code[i + 1].Calls(TaskGetResult) || code[i].blocks.Count != 0 || code[i + 1].blocks.Count != 0)
+                    return false;
+                continuation = i + 2;
+                return continuation < code.Count;
+            }
+
+            return false;
+        }
 
         /// <summary>
         ///     <para xml:lang="en">Finds all recognized await sites in a Harmony instruction list.</para>
@@ -553,7 +627,7 @@ namespace STS2RitsuLib.Utils.HarmonyIl
                 sbyte index => new(index),
                 short index => new(index),
                 ushort index => new(index),
-                _ => default,
+                _ => new(-1),
             };
             return local.Index >= 0;
         }
