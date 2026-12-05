@@ -8,12 +8,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from release_lib.asset_pack import HEADER, MAGIC, VERSION
 from release_lib.runtime_layout import SHARED_MODULES, VARIANT_MODULES, read_module_manifest, validate_runtime_payload
 
 
 class RuntimeLayoutTests(unittest.TestCase):
     def setUp(self) -> None:
         self.files = {
+            "assets.rpak": HEADER.pack(MAGIC, VERSION, 0, 0, 4096).ljust(4096, b"\0"),
             "STS2-RitsuLib.dll": b"MZ loader fixture",
             "viewer/index.html": b"<html></html>",
             "RitsuLib.References.props": b"<Project/>",
@@ -45,6 +47,16 @@ class RuntimeLayoutTests(unittest.TestCase):
 
     def test_complete_payload(self) -> None:
         self.assertEqual(len(self.validate()["variants"]), 2)
+
+    def test_missing_asset_pack_is_rejected(self) -> None:
+        del self.files["assets.rpak"]
+        with self.assertRaises(KeyError):
+            self.validate()
+
+    def test_invalid_asset_pack_is_rejected(self) -> None:
+        self.files["assets.rpak"] = b"PK\x03\x04renamed zip"
+        with self.assertRaises(ValueError):
+            self.validate()
 
     def test_utf8_bom(self) -> None:
         payload = b"\xef\xbb\xbf" + json.dumps(self.manifest).encode()

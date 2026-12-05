@@ -46,7 +46,7 @@
     <Target Name="PackRitsuRuntimeModules" DependsOnTargets="PrepareRitsuLibDeployment">
         <ItemGroup>
             <TfmSpecificPackageFile Include="$(RitsuLibAssetArchive)">
-                <PackagePath>contentFiles/any/any/assets.zip</PackagePath>
+                <PackagePath>contentFiles/any/any/assets.rpak</PackagePath>
                 <BuildAction>None</BuildAction>
             </TfmSpecificPackageFile>
             <TfmSpecificPackageFile Include="$(TargetDir)STS2-RitsuLib.Shared.*;$(TargetDir)STS2-RitsuLib.Ui.*;$(TargetDir)STS2-RitsuLib.Settings.*;$(TargetDir)STS2-RitsuLib.Runtime.*"

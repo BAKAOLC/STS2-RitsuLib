@@ -6,6 +6,7 @@ import re
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
+from release_lib.asset_pack import validate_asset_pack
 from release_lib.repo_layout import MOD_MANIFEST_NAME, VARIANT_MANIFEST_NAME
 
 SHARED_MODULES = ("STS2-RitsuLib.Shared", "STS2-RitsuLib.Ui", "STS2-RitsuLib.Settings")
@@ -52,6 +53,7 @@ def module_entries(manifest: dict) -> Iterator[tuple[str, str]]:
 
 
 def validate_runtime_payload(read_file: Callable[[str], bytes]) -> dict:
+    validate_asset_pack(read_file("assets.rpak"))
     manifest = read_module_manifest(read_file(VARIANT_MANIFEST_NAME))
     mod_manifest = json.loads(read_file(MOD_MANIFEST_NAME).decode("utf-8-sig"))
     if mod_manifest.get("id") != "STS2-RitsuLib" or mod_manifest.get("has_dll") is not True:

@@ -25,6 +25,7 @@ You'll need:
 
 - a .NET SDK supporting `net9.0`;
 - Node.js and npm, for the bundled log viewer;
+- uv, for the Python resource packer used by normal builds;
 - game assemblies matching the API target.
 
 Open `STS2-RitsuLib.sln` in Rider (or Visual Studio with ReSharper) to use the repository's formatting and
@@ -80,14 +81,30 @@ installation stores them once. Compile-output DLLs and the installation-root loa
 the installation's `RitsuLib.References.props` for consumers, and install the complete runtime directory for players.
 
 Bundled resources live in `assets/images/`, `assets/localization/<category>/`, and `assets/themes/`.
-Debug and Release installations and NuGet packages contain one `assets.zip`, shared by every compatibility target.
-Resources are read from this archive by path when requested.
+Debug and Release installations and NuGet packages contain one `assets.rpak`, shared by every compatibility target.
+The Python packer writes the openly documented RPAK v1 resource format, with no embedded ZIP or other archive.
+Its front index maps case-sensitive UTF-8 paths to resource offsets and lengths. Payloads are clustered by parent
+directory and file extension; each cluster starts on a 4 KiB boundary. Stored payloads smaller than 64 KiB come first,
+aligned to 16 bytes; larger resources start on 4 KiB boundaries. Names break ties ordinally. This keeps related small
+resources together and permits direct reads of individual resources without extracting files to disk.
+Resources are stored directly by default. Optional automatic compression uses zlib only for entries that become
+smaller; each entry remains independently readable. The pack is not encrypted.
+Output is deterministic and contains no timestamps. The reader retains the index, not the resource contents.
 
-The reusable `ResourcePack` API accepts any ZIP path or directory; it does not assume this asset layout.
-ZIPs open on first use and stay open until disposal. Resource bytes are not cached by the pack.
+RPAK v1 uses little-endian integers. The 32-byte header contains `RITSUPK\0` (8 bytes), version (uint32), entry count
+(uint32), index byte length (uint64), and the page-aligned data start (uint64). The index immediately follows, sorted
+by path; each entry stores path byte length (uint32), codec (uint32: 0 = stored, 1 = zlib), absolute file offset
+(uint64), stored byte length (uint64), decoded byte length (uint64), then the UTF-8 path bytes.
+Unknown codecs are rejected; stored entries must have equal stored and decoded lengths. Padding is zero-filled.
+Limits are 100,000 entries, a 16 MiB index, and 4,096 UTF-8 bytes
+per path. Paths must use forward slashes without empty or dot segments, colons, or null characters; duplicates are
+rejected. Source symlinks are not supported.
+
+The reusable `ResourcePack` API accepts RPAK files, ZIP files, or directories; it does not assume this asset layout.
+Pack files open on first use and stay open until disposal. Resource bytes are not cached by the pack.
 
 ```csharp
-using var pack = ResourcePack.FromZip("/path/to/my-content.zip");
+using var pack = ResourcePack.FromFile("/path/to/my-content.rpak");
 var imageBytes = pack.ReadAllBytes("portraits/hero.png");
 var text = pack.ReadAllText("credits.txt");
 var paths = pack.EnumerateFiles("portraits", recursive: true);
@@ -95,14 +112,42 @@ using var translations = I18N.FromResourcePack(pack, "languages", instanceName: 
 ```
 
 Both types are in `STS2RitsuLib.Utils`. Keep the pack alive for its consumers and dispose them before disposing the
-pack. Use `ResourcePack.FromDirectory` for loose files. Recreate a ZIP pack after replacing its archive; reads on a
-single pack are serialized, and missing resources fail when requested.
+pack. Use `ResourcePack.FromDirectory` for loose files or `FromZip` for existing ZIPs. Recreate a reader after replacing
+its file; an existing RPAK reader keeps reading its original file snapshot. Missing resources fail when requested.
+RPAK and directory reads support concurrency; ZIP reads remain serialized.
 
-To rebuild only the resource archive without compiling DLLs, run `uv run python scripts/build_cli.py assets`.
-This defaults to Release and writes `artifacts/assets/Release/assets.zip`; `--configuration Debug` selects the Debug
-output directory. Close the game and copy the archive into the installation.
+```csharp
+var images = await Task.WhenAll(paths.Select(path => pack.ReadAllBytesAsync(path, cancellationToken)));
+```
+
+RPAK asynchronous reads use independent offsets on one handle. Compressed resources decode on worker threads; the
+method only returns bytes, so create textures and other game objects on the game thread. Dispose waits for already
+started reads. Each request allocates its full resource size, plus the stored size for compressed data; limit the
+number of simultaneous large requests to fit the desired memory budget.
+
+To rebuild only the resource file without compiling DLLs, run `uv run python scripts/build_cli.py assets`.
+This defaults to Release and writes `artifacts/assets/Release/assets.rpak`; `--configuration Debug` selects the Debug
+output directory. Close the game and copy the resource file into the installation.
 Start the game again to load the replacement resources. Theme files in the user theme
 directory follow the catalog's existing override and version rules.
+
+To inspect or modify installed resources, use the existing build entry point to export them to an empty directory:
+
+```powershell
+uv run python scripts/build_cli.py assets --extract /path/to/assets.rpak --output /path/to/editable-assets
+# Edit the exported images, JSON, and text using ordinary editors, then rebuild the whole resource file:
+uv run python scripts/build_cli.py assets --source /path/to/editable-assets --output /path/to/assets.rpak
+```
+
+The original resource tree is also maintained in `assets/` in this repository. Custom-directory generation and
+extraction only require uv/Python, not a .NET build. Add `--compression auto` to resource generation when desired;
+normal builds accept `/p:RitsuLibAssetCompression=auto`. The default is `none`. Export and generation stream resource
+data rather than loading the whole pack into memory. Generation writes a complete temporary file on the destination
+volume, then atomically replaces the output; failed generation preserves the previous file. Existing RPAK readers can
+finish against the original file while a replacement is published; create a new reader to use the replacement.
+Concurrent generators targeting the same output are not coordinated: the last successful replacement wins.
+Install the rebuilt file as a complete replacement with the game closed; loose exported files are for editing, not
+an installation overlay. No separate resource viewer is required.
 
 ## Code and API design
 
