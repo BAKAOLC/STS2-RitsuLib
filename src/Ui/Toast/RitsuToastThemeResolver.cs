@@ -1,13 +1,32 @@
 using Godot;
+using STS2RitsuLib.Ui.Shell;
 using STS2RitsuLib.Ui.Shell.Theme;
 
 namespace STS2RitsuLib.Ui.Toast
 {
     internal static class RitsuToastThemeResolver
     {
+        private static long _cachedThemeVersion = -1;
+        private static readonly RitsuToastVisualStyle?[] CachedStyles = new RitsuToastVisualStyle?[3];
+
         internal static RitsuToastVisualStyle Resolve(RitsuToastLevel level)
         {
             var theme = RitsuShellTheme.Current;
+            var index = level switch
+            {
+                RitsuToastLevel.Warning => 1,
+                RitsuToastLevel.Error => 2,
+                _ => 0,
+            };
+            if (_cachedThemeVersion != theme.SnapshotVersion)
+            {
+                Array.Clear(CachedStyles);
+                _cachedThemeVersion = theme.SnapshotVersion;
+            }
+
+            if (CachedStyles[index] is { } cached)
+                return cached;
+
             var surfaceBg = ColorOr(theme, "components.toast.surface.bg", theme.Component.OverlayPanel.Bg);
             var surfaceBorder =
                 ColorOr(theme, "components.toast.surface.border", theme.Component.OverlayPanel.Border);
@@ -49,7 +68,7 @@ namespace STS2RitsuLib.Ui.Toast
             var progressFill = ColorOr(theme, $"components.toast.levels.{levelKey}.progress",
                 ColorOr(theme, "components.toast.progress.fill", accent));
 
-            return new(
+            var resolved = new RitsuToastVisualStyle(
                 background,
                 border,
                 levelTitle,
@@ -92,6 +111,84 @@ namespace STS2RitsuLib.Ui.Toast
                 FloatOr(theme, "components.toast.animation.enterSlideDistance", 24f),
                 FloatOr(theme, "components.toast.animation.exitSlideDistance", 18f),
                 FloatOr(theme, "components.toast.animation.enterScale", 0.92f));
+            CachedStyles[index] = resolved;
+            return resolved;
+        }
+
+        internal static StyleBoxFlat ResolvePanelStyle(
+            RitsuShellTheme theme,
+            RitsuToastLevel level,
+            RitsuToastVisualStyle style,
+            bool hasCustomOverride,
+            bool hovering)
+        {
+            if (hasCustomOverride)
+                return BuildPanelStyle(style, hovering);
+
+            var key = $"toast.panel.{(int)level}.{(hovering ? "hover" : "normal")}";
+            return RitsuShellStyleCache.GetOrBuild(theme, key, _ => BuildPanelStyle(style, hovering));
+        }
+
+        internal static StyleBoxFlat ResolveCloseButtonStyle(
+            RitsuShellTheme theme,
+            RitsuToastLevel level,
+            RitsuToastVisualStyle style,
+            bool hasCustomOverride,
+            bool hovering)
+        {
+            if (hasCustomOverride)
+                return BuildCloseButtonStyle(style, hovering);
+
+            var key = $"toast.closeBtn.{(int)level}.{(hovering ? "hover" : "normal")}";
+            return RitsuShellStyleCache.GetOrBuild(theme, key, _ => BuildCloseButtonStyle(style, hovering));
+        }
+
+        private static StyleBoxFlat BuildCloseButtonStyle(RitsuToastVisualStyle style, bool hovering)
+        {
+            var borderWidth = Math.Max(0, style.CloseButtonBorderWidth);
+            var radius = Math.Max(0, style.CornerRadius);
+            return new()
+            {
+                BgColor = hovering ? style.CloseButtonBackgroundHover : style.CloseButtonBackground,
+                BorderColor = hovering ? style.CloseButtonBorderHover : style.CloseButtonBorder,
+                BorderWidthLeft = borderWidth,
+                BorderWidthTop = borderWidth,
+                BorderWidthRight = borderWidth,
+                BorderWidthBottom = borderWidth,
+                CornerRadiusTopLeft = radius,
+                CornerRadiusTopRight = radius,
+                CornerRadiusBottomRight = radius,
+                CornerRadiusBottomLeft = radius,
+                ContentMarginLeft = style.CloseButtonPaddingHorizontal,
+                ContentMarginTop = style.CloseButtonPaddingVertical,
+                ContentMarginRight = style.CloseButtonPaddingHorizontal,
+                ContentMarginBottom = style.CloseButtonPaddingVertical,
+            };
+        }
+
+        private static StyleBoxFlat BuildPanelStyle(RitsuToastVisualStyle style, bool hovering)
+        {
+            var borderColor = hovering ? style.AccentColor : style.Border;
+            return new()
+            {
+                BgColor = hovering ? style.Background.Lerp(style.AccentColor, 0.045f) : style.Background,
+                BorderColor = borderColor,
+                BorderWidthLeft = style.BorderWidth,
+                BorderWidthTop = style.BorderWidth,
+                BorderWidthRight = style.BorderWidth,
+                BorderWidthBottom = style.BorderWidth,
+                CornerRadiusTopLeft = style.CornerRadius,
+                CornerRadiusTopRight = style.CornerRadius,
+                CornerRadiusBottomRight = style.CornerRadius,
+                CornerRadiusBottomLeft = style.CornerRadius,
+                ShadowColor = hovering ? new(borderColor.R, borderColor.G, borderColor.B, 0.28f) : style.ShadowColor,
+                ShadowSize = (int)Math.Round(hovering ? style.ShadowSize + 5f : style.ShadowSize,
+                    MidpointRounding.AwayFromZero),
+                ContentMarginLeft = style.PaddingHorizontal + 5f,
+                ContentMarginTop = style.PaddingVertical,
+                ContentMarginRight = style.PaddingHorizontal,
+                ContentMarginBottom = style.PaddingVertical,
+            };
         }
 
         private static Color ColorOr(RitsuShellTheme theme, string path, Color fallback)

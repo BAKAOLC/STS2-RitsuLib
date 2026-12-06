@@ -1,6 +1,7 @@
 using Godot;
 using STS2RitsuLib.Settings;
 using STS2RitsuLib.Ui;
+using STS2RitsuLib.Ui.Shell;
 using STS2RitsuLib.Ui.Shell.Theme;
 
 namespace STS2RitsuLib.Diagnostics.CardExport
@@ -123,8 +124,21 @@ namespace STS2RitsuLib.Diagnostics.CardExport
                 _nameLabel.Text = id;
         }
 
+        public override void _EnterTree()
+        {
+            base._EnterTree();
+            RitsuBlockingOverlayRegistry.Register(this);
+        }
+
+        public override void _ExitTree()
+        {
+            RitsuBlockingOverlayRegistry.Unregister(this);
+            base._ExitTree();
+        }
+
         public void Detach()
         {
+            RitsuBlockingOverlayRegistry.Unregister(this);
             if (IsInstanceValid(this))
                 QueueFree();
         }

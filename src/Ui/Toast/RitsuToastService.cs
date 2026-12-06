@@ -17,6 +17,7 @@ namespace STS2RitsuLib.Ui.Toast
         private static readonly Lock SyncRoot = new();
         private static readonly Queue<PendingToast> PendingBeforeHost = [];
         private static RitsuToastHost? _host;
+        private static int _themeRefreshQueued;
         private static IDisposable? _lifecycleSubscription;
         private static bool _initialized;
         private static bool _initializing;
@@ -616,10 +617,31 @@ namespace STS2RitsuLib.Ui.Toast
 
         private static void HandleThemeChanged()
         {
+            if (Interlocked.Exchange(ref _themeRefreshQueued, 1) != 0)
+                return;
+
+            try
+            {
+                Callable.From(FlushThemeChangedOnMainThread).CallDeferred();
+            }
+            catch (Exception ex)
+            {
+                Interlocked.Exchange(ref _themeRefreshQueued, 0);
+                RitsuLibFramework.Logger.Warn($"[Toast] Could not defer theme refresh: {ex}");
+            }
+        }
+
+        private static void FlushThemeChangedOnMainThread()
+        {
+            Interlocked.Exchange(ref _themeRefreshQueued, 0);
+            RitsuToastHost? host;
             lock (SyncRoot)
             {
-                _host?.RefreshTheme();
+                host = _host;
             }
+
+            if (host != null && GodotObject.IsInstanceValid(host) && host.IsInsideTree())
+                host.RefreshTheme();
         }
 
         private static void EnqueueOrStore(Guid id, RitsuToastRequest request)

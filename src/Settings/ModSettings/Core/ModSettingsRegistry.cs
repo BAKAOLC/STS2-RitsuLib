@@ -45,6 +45,10 @@ namespace STS2RitsuLib.Settings
         /// </summary>
         private static IReadOnlyList<ModSettingsPage>? _sortedPagesCache;
 
+        private static long _revision;
+
+        internal static long Revision => Volatile.Read(ref _revision);
+
         /// <summary>
         ///     <para xml:lang="en">Gets whether at least one page is currently registered.</para>
         ///     <para xml:lang="zh-CN">获取当前是否至少注册了一个页面。</para>
@@ -74,6 +78,7 @@ namespace STS2RitsuLib.Settings
             {
                 PagesById[CreateCompositeId(page.ModId, page.Id)] = page;
                 _sortedPagesCache = null;
+                Interlocked.Increment(ref _revision);
             }
         }
 
@@ -91,6 +96,7 @@ namespace STS2RitsuLib.Settings
             lock (SyncRoot)
             {
                 _sortedPagesCache = null;
+                Interlocked.Increment(ref _revision);
             }
         }
 
@@ -109,6 +115,7 @@ namespace STS2RitsuLib.Settings
             {
                 ModDisplayNames[modId] = displayName;
                 _sortedPagesCache = null;
+                Interlocked.Increment(ref _revision);
             }
         }
 
@@ -143,6 +150,7 @@ namespace STS2RitsuLib.Settings
             {
                 ModSidebarOrders[modId] = order;
                 _sortedPagesCache = null;
+                Interlocked.Increment(ref _revision);
             }
         }
 
@@ -164,6 +172,7 @@ namespace STS2RitsuLib.Settings
             {
                 PageSortOverrides[CreateCompositeId(modId, pageId)] = sortOrder;
                 _sortedPagesCache = null;
+                Interlocked.Increment(ref _revision);
             }
         }
 
@@ -204,6 +213,7 @@ namespace STS2RitsuLib.Settings
                     PageSortOverrides.GetValueOrDefault(CreateCompositeId(modId, afterPageId), after.SortOrder);
                 PageSortOverrides[CreateCompositeId(modId, pageId)] = checked(baseOrder + gap);
                 _sortedPagesCache = null;
+                Interlocked.Increment(ref _revision);
                 return true;
             }
         }
@@ -245,6 +255,7 @@ namespace STS2RitsuLib.Settings
                     before.SortOrder);
                 PageSortOverrides[CreateCompositeId(modId, pageId)] = checked(baseOrder - gap);
                 _sortedPagesCache = null;
+                Interlocked.Increment(ref _revision);
                 return true;
             }
         }

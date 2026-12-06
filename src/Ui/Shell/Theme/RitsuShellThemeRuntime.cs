@@ -1,15 +1,16 @@
 using System.Text.Json;
 using Godot;
+using MegaCrit.Sts2.Core.Localization;
 
 namespace STS2RitsuLib.Ui.Shell.Theme
 {
     /// <summary>
     ///     <para xml:lang="en">
     ///         Manages the current shell-theme snapshot, theme application and reloads, change notifications,
-    ///         and mod token registrations. Public state transitions are synchronized.
+    ///         and mod token registrations. Public state transitions are synchronized and published atomically.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         管理当前 Shell 主题快照、主题应用与重新加载、变更通知及模组令牌注册。公开的状态转换均会同步。
+    ///         管理当前 Shell 主题快照、主题应用与重新加载、变更通知及模组令牌注册。公开的状态转换均会同步并原子发布。
     ///     </para>
     /// </summary>
     public static class RitsuShellThemeRuntime
@@ -21,11 +22,10 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         private static readonly Dictionary<string, RitsuShellThemeModRegistration> ModRegistrations =
             new(StringComparer.OrdinalIgnoreCase);
 
-        private static RitsuShellTheme? _current;
-
-        private static bool _fontSnapshotInvalidated;
-
-        private static bool _fontRefreshQueued;
+        private static PublishedThemeState? _published;
+        private static long _nextSnapshotVersion;
+        private static bool _localeHooked;
+        private static int _fontRefreshQueued;
 
         /// <summary>
         ///     <para xml:lang="en">
@@ -35,24 +35,27 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         ///         获取当前活动快照的规范化标识符；初始值为 <c>default</c>。
         ///     </para>
         /// </summary>
-        public static string ActiveThemeId { get; private set; } = DefaultThemeId;
+        public static string ActiveThemeId => Volatile.Read(ref _published)?.ThemeId ?? DefaultThemeId;
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets the current theme snapshot. The first access builds <c>default</c> when necessary, and
-        ///         later accesses rebuild invalidated font resources lazily.
+        ///         Gets the current theme snapshot via a lock-free atomic read. The first access builds
+        ///         <c>default</c> when necessary.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         获取当前主题快照。首次访问会在需要时构建 <c>default</c>；后续访问会延迟重建已失效的字体资源。
+        ///         通过无锁原子读取获取当前主题快照。首次访问会在需要时构建 <c>default</c>。
         ///     </para>
         /// </summary>
         public static RitsuShellTheme Current
         {
             get
             {
+                var published = Volatile.Read(ref _published);
+                if (published != null)
+                    return published.Theme;
+
                 EnsureBaseline();
-                EnsureCurrentSnapshotResourcesValid();
-                return _current!;
+                return Volatile.Read(ref _published)!.Theme;
             }
         }
 
@@ -76,13 +79,21 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         /// </summary>
         public static void EnsureBaseline()
         {
+            if (Volatile.Read(ref _published) != null)
+                return;
+
             lock (Gate)
             {
-                if (_current != null) return;
-                if (!TryBuildSnapshotLocked(DefaultThemeId, out var resolvedId, out var theme)) return;
-                _current = theme;
-                ActiveThemeId = resolvedId;
+                if (_published != null)
+                    return;
+                if (!TryBuildSnapshotLocked(DefaultThemeId, strictDisk: false, out var resolvedId, out var theme) ||
+                    theme == null)
+                    return;
+
+                PublishLocked(resolvedId, theme);
             }
+
+            TryHookLocaleChange();
         }
 
         /// <summary>
@@ -105,16 +116,17 @@ namespace STS2RitsuLib.Ui.Shell.Theme
             RitsuShellTheme? snapshot;
             lock (Gate)
             {
-                if (!TryBuildSnapshotLocked(themeId ?? DefaultThemeId, out var resolvedId, out snapshot))
-                    if (!TryBuildSnapshotLocked(DefaultThemeId, out resolvedId, out snapshot))
+                if (!TryBuildSnapshotLocked(themeId ?? DefaultThemeId, strictDisk: false, out var resolvedId,
+                        out snapshot) || snapshot == null)
+                    if (!TryBuildSnapshotLocked(DefaultThemeId, strictDisk: false, out resolvedId, out snapshot) ||
+                        snapshot == null)
                         return;
 
-                _current = snapshot;
-                ActiveThemeId = resolvedId;
-                _fontSnapshotInvalidated = false;
+                PublishLocked(resolvedId, snapshot);
             }
 
-            NotifyChanged(snapshot!);
+            TryHookLocaleChange();
+            NotifyChanged(snapshot);
         }
 
         /// <summary>
@@ -137,37 +149,79 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         public static void ReapplyActiveTheme(bool forceReloadCatalog)
         {
             if (forceReloadCatalog)
-                RitsuShellThemeCatalog.InvalidateCache();
+                RitsuShellThemeCatalog.ReloadDiskCatalog();
             RitsuShellThemeValueCoerce.InvalidateFontCache();
             ApplyThemeId(ActiveThemeId);
         }
 
-        internal static void NotifyExternalFontCacheCleared()
+        internal static bool TryReloadActiveThemePreservingLastValid(bool forceReloadCatalog)
         {
+            if (forceReloadCatalog)
+                RitsuShellThemeCatalog.ReloadDiskCatalog();
+            RitsuShellThemeValueCoerce.InvalidateFontCache();
+
+            RitsuShellTheme? snapshot;
             lock (Gate)
             {
-                _fontSnapshotInvalidated = true;
-                RitsuShellThemeValueCoerce.InvalidateFontCache();
-                if (_fontRefreshQueued)
+                var targetId = _published?.ThemeId ?? DefaultThemeId;
+                if (!TryBuildSnapshotLocked(targetId, strictDisk: true, out var resolvedId, out snapshot) ||
+                    snapshot == null)
+                    return false;
+
+                PublishLocked(resolvedId, snapshot);
+            }
+
+            TryHookLocaleChange();
+            NotifyChanged(snapshot);
+            return true;
+        }
+
+        internal static void ValidateRuntimeFontsIfNeeded()
+        {
+            TryHookLocaleChange();
+            var published = Volatile.Read(ref _published);
+            if (published == null)
+                return;
+
+            var currentLang = RitsuShellThemeValueCoerce.GetCurrentLanguage();
+            if (string.Equals(published.Language, currentLang, StringComparison.Ordinal) &&
+                RitsuShellThemeValueCoerce.AreFontTokensCurrent(published.Theme.Font,
+                    published.FontSubstitution))
+                return;
+
+            RefreshActiveFontsPreservingTheme(forceRebuild: false);
+        }
+
+        private static void RefreshActiveFontsPreservingTheme(bool forceRebuild)
+        {
+            RitsuShellTheme? rebuilt;
+            lock (Gate)
+            {
+                var latest = _published;
+                if (latest == null)
                     return;
 
-                _fontRefreshQueued = true;
-            }
-
-            try
-            {
-                Callable.From(FlushExternalFontCacheCleared).CallDeferred();
-            }
-            catch (Exception ex)
-            {
-                lock (Gate)
+                if (!forceRebuild)
                 {
-                    _fontRefreshQueued = false;
+                    var latestLang = RitsuShellThemeValueCoerce.GetCurrentLanguage();
+                    if (string.Equals(latest.Language, latestLang, StringComparison.Ordinal) &&
+                        RitsuShellThemeValueCoerce.AreFontTokensCurrent(latest.Theme.Font,
+                            latest.FontSubstitution))
+                        return;
                 }
 
-                RitsuLibFramework.Logger.Warn(
-                    $"[ShellTheme] Could not defer the external font-cache refresh: {ex}");
+                RitsuShellThemeValueCoerce.InvalidateFontCache();
+                rebuilt = RitsuShellThemeBuilder.RebuildFonts(latest.Theme);
+                PublishLocked(latest.ThemeId, rebuilt);
             }
+
+            NotifyChanged(rebuilt);
+        }
+
+        internal static void NotifyExternalFontCacheCleared()
+        {
+            RitsuShellThemeValueCoerce.InvalidateFontCache();
+            QueueDeferredFontRefresh();
         }
 
         /// <summary>
@@ -191,10 +245,10 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         /// </param>
         /// <param name="defaults">
         ///     <para xml:lang="en">
-        ///         The optional Design Tokens Format Module object to clone and merge before theme documents.
+        ///         The optional token object to clone and merge before theme documents.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         可选的设计令牌格式模块对象；注册时会克隆，并在主题文档之前合并。
+        ///         可选的令牌对象；注册时会克隆，并在主题文档之前合并。
         ///     </para>
         /// </param>
         /// <param name="onApply">
@@ -252,43 +306,85 @@ namespace STS2RitsuLib.Ui.Shell.Theme
             ReapplyActiveTheme(false);
         }
 
-        private static bool TryBuildSnapshotLocked(string themeId, out string resolvedId,
+        private static void PublishLocked(string resolvedId, RitsuShellTheme snapshot)
+        {
+            var version = ++_nextSnapshotVersion;
+            snapshot.SnapshotVersion = version;
+            var published = new PublishedThemeState(
+                resolvedId,
+                snapshot,
+                version,
+                RitsuShellThemeValueCoerce.GetCurrentLanguage(),
+                RitsuShellThemeValueCoerce.CaptureFontSubstitutionState());
+            Volatile.Write(ref _published, published);
+        }
+
+        private static bool TryBuildSnapshotLocked(
+            string themeId,
+            bool strictDisk,
+            out string resolvedId,
             out RitsuShellTheme? theme)
         {
             var snapshot = ModRegistrations.Values.ToArray();
-            return RitsuShellThemeCatalog.TryBuildSnapshot(themeId, snapshot, out resolvedId, out theme);
+            return strictDisk
+                ? RitsuShellThemeCatalog.TryBuildSnapshotStrict(themeId, snapshot, out resolvedId, out theme)
+                : RitsuShellThemeCatalog.TryBuildSnapshot(themeId, snapshot, out resolvedId, out theme);
         }
 
-        private static void EnsureCurrentSnapshotResourcesValid()
+        private static void TryHookLocaleChange()
         {
+            if (Volatile.Read(ref _localeHooked))
+                return;
+
+            var locManager = LocManager.Instance;
+            if (locManager == null)
+                return;
+
             lock (Gate)
             {
-                if (_current == null ||
-                    (!_fontSnapshotInvalidated &&
-                     AreThemeFontsValid(_current.Font) &&
-                     RitsuShellThemeValueCoerce.AreFontTokensCurrent(_current.Font)))
+                if (_localeHooked)
                     return;
 
-                if (TryBuildSnapshotLocked(ActiveThemeId, out var resolvedId, out var snapshot) && snapshot != null)
+                try
                 {
-                    _current = snapshot;
-                    ActiveThemeId = resolvedId;
-                    _fontSnapshotInvalidated = false;
-                    return;
+                    locManager.SubscribeToLocaleChange(OnLocaleChanged);
+                    _localeHooked = true;
                 }
-
-                if (!TryBuildSnapshotLocked(DefaultThemeId, out resolvedId, out snapshot) || snapshot == null) return;
-                _current = snapshot;
-                ActiveThemeId = resolvedId;
-                _fontSnapshotInvalidated = false;
+                catch (Exception ex)
+                {
+                    RitsuLibFramework.Logger.Warn(
+                        $"[ShellTheme] Could not subscribe to locale changes: {ex}");
+                }
             }
         }
 
-        private static bool AreThemeFontsValid(FontTokens fonts)
+        private static void OnLocaleChanged()
         {
-            return GodotObject.IsInstanceValid(fonts.Body) &&
-                   GodotObject.IsInstanceValid(fonts.BodyBold) &&
-                   GodotObject.IsInstanceValid(fonts.Button);
+            RitsuShellThemeValueCoerce.InvalidateFontCache();
+            QueueDeferredFontRefresh();
+        }
+
+        private static void QueueDeferredFontRefresh()
+        {
+            if (Interlocked.Exchange(ref _fontRefreshQueued, 1) != 0)
+                return;
+
+            try
+            {
+                Callable.From(FlushDeferredFontRefresh).CallDeferred();
+            }
+            catch (Exception ex)
+            {
+                Interlocked.Exchange(ref _fontRefreshQueued, 0);
+                RitsuLibFramework.Logger.Warn(
+                    $"[ShellTheme] Could not defer the shell-theme font refresh: {ex}");
+            }
+        }
+
+        private static void FlushDeferredFontRefresh()
+        {
+            Interlocked.Exchange(ref _fontRefreshQueued, 0);
+            RefreshActiveFontsPreservingTheme(forceRebuild: true);
         }
 
         private static void NotifyChanged(RitsuShellTheme snapshot)
@@ -324,14 +420,11 @@ namespace STS2RitsuLib.Ui.Shell.Theme
                 }
         }
 
-        private static void FlushExternalFontCacheCleared()
-        {
-            lock (Gate)
-            {
-                _fontRefreshQueued = false;
-            }
-
-            ReapplyActiveTheme(false);
-        }
+        private sealed record PublishedThemeState(
+            string ThemeId,
+            RitsuShellTheme Theme,
+            long Version,
+            string? Language,
+            FontSubstitutionState FontSubstitution);
     }
 }

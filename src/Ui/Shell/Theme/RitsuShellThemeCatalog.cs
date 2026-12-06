@@ -15,10 +15,14 @@ namespace STS2RitsuLib.Ui.Shell.Theme
     public static class RitsuShellThemeCatalog
     {
         private const string DefaultThemeId = "default";
+        private const string ThemeFileSuffix = ".theme.json";
 
         private static readonly Lock Gate = new();
 
-        private static Dictionary<string, RitsuShellThemeDocument>? _byId;
+        private static readonly Lazy<EmbeddedThemeEntry[]> EmbeddedThemes = new(LoadEmbeddedThemes);
+
+        private static CatalogSnapshot? _snapshot;
+        private static bool _initialBundledExtractionDone;
 
         /// <summary>
         ///     <para xml:lang="en">
@@ -33,7 +37,7 @@ namespace STS2RitsuLib.Ui.Shell.Theme
             get
             {
                 var catalog = GetLoadedCatalogSnapshot();
-                var keys = catalog.Keys.ToArray();
+                var keys = catalog.ById.Keys.ToArray();
                 Array.Sort(keys, StringComparer.Ordinal);
                 return keys;
             }
@@ -47,104 +51,55 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         {
             lock (Gate)
             {
-                _byId = null;
+                _snapshot = null;
             }
+        }
+
+        internal static bool TryGetDisplayName(string themeId, out string displayName)
+        {
+            displayName = "";
+            if (string.IsNullOrWhiteSpace(themeId))
+                return false;
+
+            var normalized = themeId.Trim().ToLowerInvariant();
+            var catalog = GetLoadedCatalogSnapshot();
+            if (!catalog.ById.TryGetValue(normalized, out var doc) || string.IsNullOrWhiteSpace(doc.DisplayName))
+                return false;
+
+            displayName = doc.DisplayName.Trim();
+            return true;
         }
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Loads bundled themes and theme files from disk. Missing bundled files are extracted beside
-        ///         user-authored themes, and newer bundled revisions replace older disk copies after a
-        ///         best-effort backup.
+        ///         Loads bundled themes and theme files from disk. On initial load, missing bundled files are
+        ///         extracted beside user-authored themes, and newer bundled revisions replace verified older
+        ///         disk copies after a best-effort backup.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         加载内置主题及磁盘主题文件。缺失的内置主题会提取到用户主题所在目录；若内置修订较新，
-        ///         则会在尽力备份后替换磁盘上的旧副本。
+        ///         加载内置主题及磁盘主题文件。首次加载时会将缺失的内置主题提取到用户主题所在目录；若确认磁盘副本
+        ///         修订较旧，则会在尽力备份后使用较新的内置修订替换。
         ///     </para>
         /// </summary>
         public static void EnsureLoaded()
         {
             lock (Gate)
             {
-                if (_byId != null)
+                if (_snapshot != null)
                     return;
 
-                var map = new Dictionary<string, RitsuShellThemeDocument>(StringComparer.Ordinal);
-                var extractedPairs = new List<(string Id, byte[] Bytes, int Version)>();
+                var allowExtract = !_initialBundledExtractionDone;
+                _snapshot = LoadCatalogLocked(allowExtract);
+                _initialBundledExtractionDone = true;
+            }
+        }
 
-                foreach (var manifestName in RitsuAssetStore.EnumerateFiles("themes", ".theme.json"))
-                {
-                    try
-                    {
-                        var bytes = RitsuAssetStore.ReadBytes(manifestName);
-                        using var stream = new MemoryStream(bytes, false);
-                        var doc = RitsuShellThemeDocument.Deserialize(stream);
-                        if (doc == null || string.IsNullOrWhiteSpace(doc.Id))
-                            continue;
-
-                        var id = doc.Id.Trim().ToLowerInvariant();
-                        map[id] = doc;
-                        extractedPairs.Add((id, bytes, NormalizeThemeVersion(doc)));
-                    }
-                    catch (Exception ex)
-                    {
-                        RitsuLibFramework.Logger.Warn(
-                            $"[ShellTheme] Could not load bundled theme resource '{manifestName}': {ex}");
-                    }
-                }
-
-                if (RitsuShellThemePaths.TryEnsureShellThemesDirectory(out var themesAbs))
-                {
-                    foreach (var (id, bytes, embeddedVersion) in extractedPairs)
-                        try
-                        {
-                            var targetFile = Path.Combine(themesAbs, $"{id}.theme.json");
-                            if (!File.Exists(targetFile))
-                            {
-                                File.WriteAllBytes(targetFile, bytes);
-                                continue;
-                            }
-
-                            if (!ShouldOverwriteDiskTheme(targetFile, embeddedVersion))
-                                continue;
-
-                            TryBackupThemeFile(targetFile);
-                            File.WriteAllBytes(targetFile, bytes);
-                        }
-                        catch (Exception ex)
-                        {
-                            RitsuLibFramework.Logger.Warn(
-                                $"[ShellTheme] Could not extract bundled theme '{id}' to '{themesAbs}': {ex}");
-                        }
-
-                    try
-                    {
-                        foreach (var path in Directory.EnumerateFiles(themesAbs, "*.theme.json",
-                                     SearchOption.TopDirectoryOnly))
-                            try
-                            {
-                                using var fs = File.OpenRead(path);
-                                var diskDoc = RitsuShellThemeDocument.Deserialize(fs);
-                                if (diskDoc == null || string.IsNullOrWhiteSpace(diskDoc.Id))
-                                    continue;
-
-                                var did = diskDoc.Id.Trim().ToLowerInvariant();
-                                map[did] = diskDoc;
-                            }
-                            catch (Exception ex)
-                            {
-                                RitsuLibFramework.Logger.Warn(
-                                    $"[ShellTheme] Could not load disk theme '{path}': {ex}");
-                            }
-                    }
-                    catch (Exception ex)
-                    {
-                        RitsuLibFramework.Logger.Warn(
-                            $"[ShellTheme] Could not enumerate disk themes in '{themesAbs}': {ex}");
-                    }
-                }
-
-                _byId = map;
+        internal static void ReloadDiskCatalog()
+        {
+            lock (Gate)
+            {
+                _snapshot = LoadCatalogLocked(extractMissingOrUpgradeBundled: false);
+                _initialBundledExtractionDone = true;
             }
         }
 
@@ -196,61 +151,24 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         ///         <see langword="false" />。
         ///     </para>
         /// </returns>
-        public static bool TryBuildSnapshot(string themeId,
+        public static bool TryBuildSnapshot(
+            string themeId,
             IReadOnlyList<RitsuShellThemeModRegistration> modRegistrations,
-            out string resolvedId, out RitsuShellTheme? theme)
+            out string resolvedId,
+            out RitsuShellTheme? theme)
         {
-            resolvedId = string.IsNullOrWhiteSpace(themeId)
-                ? DefaultThemeId
-                : themeId.Trim().ToLowerInvariant();
-            theme = null;
-            var catalog = GetLoadedCatalogSnapshot();
+            return TryBuildSnapshotCore(themeId, modRegistrations, rejectFailedDiskOverrides: false,
+                out resolvedId, out theme);
+        }
 
-            if (!catalog.TryGetValue(resolvedId, out var leaf))
-                return false;
-
-            if (!TryResolveInheritanceChain(catalog, leaf, out var chain))
-                return false;
-
-            var root = new Dictionary<string, object?>(StringComparer.Ordinal);
-            var extensions = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
-
-            foreach (var reg in modRegistrations)
-                if (reg.Defaults.HasValue)
-                    RitsuShellThemeMerger.MergeInto(root, reg.Defaults.Value);
-
-            foreach (var doc in chain)
-            {
-                if (doc.Core.HasValue) MergeBranch(root, "core", doc.Core.Value);
-                if (doc.Semantic.HasValue) MergeBranch(root, "semantic", doc.Semantic.Value);
-                if (doc.Components.HasValue) MergeBranch(root, "components", doc.Components.Value);
-
-                if (doc.Extensions != null)
-                    foreach (var pair in doc.Extensions)
-                        extensions[pair.Key] = pair.Value;
-
-                MergeScopeIfPresent(root, doc, "global");
-                MergeScopeIfPresent(root, doc, "shell");
-                MergeScopeIfPresent(root, doc, "modSettings");
-                if (doc.Scopes == null) continue;
-                {
-                    foreach (var pair in
-                             doc.Scopes.Where(pair => pair.Key.StartsWith("mod:", StringComparison.Ordinal)))
-                        MergeScopeBlock(root, pair.Value, extensions);
-                }
-            }
-
-            var errors = new List<string>();
-            RitsuShellThemeReferenceResolver.ResolveAll(root, errors);
-            if (errors.Count > 0)
-            {
-                foreach (var error in errors)
-                    RitsuLibFramework.Logger.Warn($"[ShellTheme:{resolvedId}] {error}");
-                return false;
-            }
-
-            theme = RitsuShellThemeBuilder.Build(resolvedId, root, extensions);
-            return true;
+        internal static bool TryBuildSnapshotStrict(
+            string themeId,
+            IReadOnlyList<RitsuShellThemeModRegistration> modRegistrations,
+            out string resolvedId,
+            out RitsuShellTheme? theme)
+        {
+            return TryBuildSnapshotCore(themeId, modRegistrations, rejectFailedDiskOverrides: true,
+                out resolvedId, out theme);
         }
 
         /// <summary>
@@ -279,7 +197,7 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         /// </param>
         /// <returns>
         ///     <para xml:lang="en">
-        ///         <see langword="true" /> if an bundled counterpart exists and is written successfully;
+        ///         <see langword="true" /> if a bundled counterpart exists and is written successfully;
         ///         otherwise, <see langword="false" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
@@ -293,14 +211,15 @@ namespace STS2RitsuLib.Ui.Shell.Theme
             var requestedId = string.IsNullOrWhiteSpace(themeId)
                 ? DefaultThemeId
                 : themeId.Trim().ToLowerInvariant();
-            if (!TryLoadEmbeddedThemeBytes(requestedId, out var bytes))
+            if (!TryGetEmbeddedEntry(requestedId, out var entry))
                 return false;
             if (!RitsuShellThemePaths.TryEnsureShellThemesDirectory(out var themesAbs))
                 return false;
             try
             {
-                restoredPath = Path.Combine(themesAbs, $"{requestedId}.theme.json");
-                File.WriteAllBytes(restoredPath, bytes);
+                using var _ = RitsuShellThemeFileWatcher.SuppressInternalWrites();
+                restoredPath = Path.Combine(themesAbs, $"{requestedId}{ThemeFileSuffix}");
+                File.WriteAllBytes(restoredPath, entry.Bytes);
                 InvalidateCache();
                 return true;
             }
@@ -315,7 +234,7 @@ namespace STS2RitsuLib.Ui.Shell.Theme
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Tries to replace every existing disk theme that has an bundled counterpart.
+        ///         Tries to replace every existing disk theme that has a bundled counterpart.
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         尝试替换所有存在内置对应项的现有磁盘主题。
@@ -335,7 +254,8 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         ///         <see langword="false" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         若枚举及所有必要写入均完成，则为 <see langword="true" />；否则为 <see langword="false" />。
+        ///         若枚举及所有必要写入均完成，则为 <see langword="true" />；否则为
+        ///         <see langword="false" />。
         ///     </para>
         /// </returns>
         public static bool TryRestoreAllExistingDiskThemesFromEmbedded(out int restoredCount)
@@ -346,13 +266,14 @@ namespace STS2RitsuLib.Ui.Shell.Theme
 
             try
             {
-                foreach (var (id, bytes) in EnumerateEmbeddedThemeDocuments())
+                using var _ = RitsuShellThemeFileWatcher.SuppressInternalWrites();
+                foreach (var entry in EmbeddedThemes.Value)
                 {
-                    var targetFile = Path.Combine(themesAbs, $"{id}.theme.json");
+                    var targetFile = Path.Combine(themesAbs, $"{entry.Id}{ThemeFileSuffix}");
                     if (!File.Exists(targetFile))
                         continue;
 
-                    File.WriteAllBytes(targetFile, bytes);
+                    File.WriteAllBytes(targetFile, entry.Bytes);
                     restoredCount++;
                 }
 
@@ -367,29 +288,291 @@ namespace STS2RitsuLib.Ui.Shell.Theme
             }
         }
 
-        private static void MergeBranch(Dictionary<string, object?> root, string branchName, JsonElement branch)
+        private static bool TryBuildSnapshotCore(
+            string themeId,
+            IReadOnlyList<RitsuShellThemeModRegistration> modRegistrations,
+            bool rejectFailedDiskOverrides,
+            out string resolvedId,
+            out RitsuShellTheme? theme)
         {
-            if (branch.ValueKind != JsonValueKind.Object)
-                return;
-            if (!root.TryGetValue(branchName, out var existing) ||
-                existing is not Dictionary<string, object?> existingGroup)
+            resolvedId = string.IsNullOrWhiteSpace(themeId)
+                ? DefaultThemeId
+                : themeId.Trim().ToLowerInvariant();
+            theme = null;
+            var catalog = GetLoadedCatalogSnapshot();
+
+            if (rejectFailedDiskOverrides &&
+                (catalog.DiskEnumerationFailed || catalog.FailedDiskThemeIds.Contains(resolvedId)))
+                return false;
+
+            if (!catalog.ById.TryGetValue(resolvedId, out var leaf))
+                return false;
+
+            if (!TryResolveInheritanceChain(catalog.ById, leaf, out var chain))
+                return false;
+
+            if (rejectFailedDiskOverrides &&
+                chain.Any(doc => catalog.FailedDiskThemeIds.Contains(doc.Id.Trim().ToLowerInvariant())))
+                return false;
+
+            var tokens = new Dictionary<string, object?>(192, StringComparer.Ordinal);
+            var ancestorPrefixes = new HashSet<string>(192, StringComparer.Ordinal);
+            var extensions = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
+
+            if (modRegistrations.Count > 0)
             {
-                existingGroup = new(StringComparer.Ordinal);
-                root[branchName] = existingGroup;
+                var orderedRegs = modRegistrations.ToArray();
+                Array.Sort(orderedRegs, static (a, b) =>
+                    StringComparer.OrdinalIgnoreCase.Compare(a.ModId, b.ModId));
+                foreach (var reg in orderedRegs)
+                    if (reg.Defaults.HasValue)
+                        RitsuShellThemeMerger.FlattenInto(tokens, ancestorPrefixes, "", reg.Defaults.Value);
             }
 
-            RitsuShellThemeMerger.MergeInto(existingGroup, branch);
+            foreach (var doc in chain)
+            {
+                MergeDocumentBranches(tokens, ancestorPrefixes, doc);
+
+                if (doc.Extensions != null)
+                    foreach (var pair in doc.Extensions)
+                        extensions[pair.Key] = pair.Value;
+
+                MergeScopeIfPresent(tokens, ancestorPrefixes, doc, "global");
+                MergeScopeIfPresent(tokens, ancestorPrefixes, doc, "shell");
+                MergeScopeIfPresent(tokens, ancestorPrefixes, doc, "modSettings");
+                if (doc.Scopes == null)
+                    continue;
+
+                var modScopeKeys = doc.Scopes.Keys
+                    .Where(static k => k.StartsWith("mod:", StringComparison.Ordinal))
+                    .ToArray();
+                if (modScopeKeys.Length == 0)
+                    continue;
+
+                Array.Sort(modScopeKeys, StringComparer.Ordinal);
+                foreach (var scopeKey in modScopeKeys)
+                    MergeScopeBlock(tokens, ancestorPrefixes, doc.Scopes[scopeKey], extensions);
+            }
+
+            var explicitKeys = new HashSet<string>(tokens.Keys, StringComparer.Ordinal);
+            var explicitRefs = RitsuShellThemeReferenceResolver.CollectReferenceEntries(tokens);
+            RitsuShellThemeBuilder.SeedFixedConstants(tokens);
+            if (explicitRefs.Count > 0)
+            {
+                RitsuShellThemeReferenceResolver.ResolveAvailable(tokens);
+                RitsuShellThemeBuilder.MaterializeBaseDerivedDefaults(tokens);
+                RitsuShellThemeReferenceResolver.ResolveAvailable(tokens);
+            }
+
+            RitsuShellThemeBuilder.MaterializeDerivedDefaults(tokens);
+
+            var errors = new List<string>();
+            RitsuShellThemeReferenceResolver.ResolveAll(tokens, errors);
+            if (errors.Count > 0)
+            {
+                foreach (var error in errors)
+                    RitsuLibFramework.Logger.Warn($"[ShellTheme:{resolvedId}] {error}");
+                return false;
+            }
+
+            if (explicitRefs.Count > 0 &&
+                !TryConvergeDerivedReferences(resolvedId, tokens, explicitKeys, explicitRefs))
+                return false;
+
+            var presentPrefixes = RitsuShellThemeMerger.BuildPrefixIndex(tokens);
+            theme = RitsuShellThemeBuilder.Build(resolvedId, leaf.DisplayName, tokens, presentPrefixes, extensions);
+            return true;
         }
 
-        private static void MergeScopeIfPresent(Dictionary<string, object?> root, RitsuShellThemeDocument doc,
+        private static bool TryConvergeDerivedReferences(
+            string resolvedId,
+            Dictionary<string, object?> tokens,
+            HashSet<string> explicitKeys,
+            List<(string Key, string RawRef)> explicitRefs)
+        {
+            var maxIterations = explicitRefs.Count + 2;
+            var nextTokens = new Dictionary<string, object?>(tokens.Count, StringComparer.Ordinal);
+            var errors = new List<string>();
+
+            for (var iteration = 0; iteration < maxIterations; iteration++)
+            {
+                foreach (var key in tokens.Keys.ToArray())
+                    if (!explicitKeys.Contains(key))
+                        tokens.Remove(key);
+
+                RitsuShellThemeBuilder.MaterializeDerivedDefaults(tokens);
+
+                nextTokens.Clear();
+                foreach (var pair in tokens)
+                    nextTokens[pair.Key] = pair.Value;
+
+                foreach (var (key, rawRef) in explicitRefs)
+                    nextTokens[key] = rawRef;
+
+                errors.Clear();
+                RitsuShellThemeReferenceResolver.ResolveAll(nextTokens, errors);
+                if (errors.Count > 0)
+                {
+                    foreach (var error in errors)
+                        RitsuLibFramework.Logger.Warn($"[ShellTheme:{resolvedId}] {error}");
+                    return false;
+                }
+
+                var changed = false;
+                foreach (var (key, _) in explicitRefs)
+                {
+                    var prev = tokens.GetValueOrDefault(key);
+                    var next = nextTokens.GetValueOrDefault(key);
+                    if (Equals(prev, next))
+                        continue;
+
+                    tokens[key] = next;
+                    changed = true;
+                }
+
+                if (!changed)
+                    return true;
+            }
+
+            RitsuLibFramework.Logger.Warn(
+                $"[ShellTheme:{resolvedId}] Theme reference resolution did not converge (possible indirect cycle through derived tokens).");
+            return false;
+        }
+
+        private static CatalogSnapshot LoadCatalogLocked(bool extractMissingOrUpgradeBundled)
+        {
+            var embedded = EmbeddedThemes.Value;
+            var map = new Dictionary<string, RitsuShellThemeDocument>(embedded.Length, StringComparer.Ordinal);
+            var failedDiskIds = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var entry in embedded)
+                map[entry.Id] = entry.Document;
+
+            if (!RitsuShellThemePaths.TryEnsureShellThemesDirectory(out var themesAbs))
+                return new(map, failedDiskIds, true);
+
+            if (extractMissingOrUpgradeBundled)
+                using (RitsuShellThemeFileWatcher.SuppressInternalWrites())
+                {
+                    foreach (var entry in embedded)
+                        try
+                        {
+                            var targetFile = Path.Combine(themesAbs, $"{entry.Id}{ThemeFileSuffix}");
+                            if (!File.Exists(targetFile))
+                            {
+                                File.WriteAllBytes(targetFile, entry.Bytes);
+                                continue;
+                            }
+
+                            if (!ShouldOverwriteDiskTheme(targetFile, entry.Version))
+                                continue;
+
+                            TryBackupThemeFile(targetFile);
+                            File.WriteAllBytes(targetFile, entry.Bytes);
+                        }
+                        catch (Exception ex)
+                        {
+                            RitsuLibFramework.Logger.Warn(
+                                $"[ShellTheme] Could not extract bundled theme '{entry.Id}' to '{themesAbs}': {ex}");
+                        }
+                }
+
+            var diskEnumerationFailed = false;
+            try
+            {
+                var diskPaths = Directory.GetFiles(themesAbs, "*" + ThemeFileSuffix, SearchOption.TopDirectoryOnly);
+                Array.Sort(diskPaths, StringComparer.OrdinalIgnoreCase);
+                foreach (var path in diskPaths)
+                    try
+                    {
+                        using var fs = File.OpenRead(path);
+                        var diskDoc = RitsuShellThemeDocument.Deserialize(fs);
+                        if (diskDoc == null || string.IsNullOrWhiteSpace(diskDoc.Id))
+                        {
+                            if (TryExtractThemeIdFromFileName(path, out var emptyId))
+                                failedDiskIds.Add(emptyId);
+                            continue;
+                        }
+
+                        var did = diskDoc.Id.Trim().ToLowerInvariant();
+                        map[did] = diskDoc;
+                        failedDiskIds.Remove(did);
+                    }
+                    catch (Exception ex)
+                    {
+                        if (TryExtractThemeIdFromFileName(path, out var failedId))
+                            failedDiskIds.Add(failedId);
+                        RitsuLibFramework.Logger.Warn(
+                            $"[ShellTheme] Could not load disk theme '{path}': {ex}");
+                    }
+            }
+            catch (Exception ex)
+            {
+                diskEnumerationFailed = true;
+                RitsuLibFramework.Logger.Warn(
+                    $"[ShellTheme] Could not enumerate disk themes in '{themesAbs}': {ex}");
+            }
+
+            return new(map, failedDiskIds, diskEnumerationFailed);
+        }
+
+        private static bool TryExtractThemeIdFromFileName(string path, out string themeId)
+        {
+            themeId = "";
+            var fileName = Path.GetFileName(path);
+            if (string.IsNullOrWhiteSpace(fileName) ||
+                !fileName.EndsWith(ThemeFileSuffix, StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            var stem = fileName[..^ThemeFileSuffix.Length].Trim();
+            if (stem.Length == 0)
+                return false;
+
+            themeId = stem.ToLowerInvariant();
+            return true;
+        }
+
+        private static void MergeDocumentBranches(
+            Dictionary<string, object?> tokens,
+            HashSet<string> ancestorPrefixes,
+            RitsuShellThemeDocument doc)
+        {
+            if (doc.Core.HasValue)
+                RitsuShellThemeMerger.FlattenInto(tokens, ancestorPrefixes, "core", doc.Core.Value);
+            if (doc.Semantic.HasValue)
+                RitsuShellThemeMerger.FlattenInto(tokens, ancestorPrefixes, "semantic", doc.Semantic.Value);
+            if (doc.Palette.HasValue)
+                RitsuShellThemeMerger.FlattenInto(tokens, ancestorPrefixes, "palette", doc.Palette.Value);
+            if (doc.Text.HasValue)
+                RitsuShellThemeMerger.FlattenInto(tokens, ancestorPrefixes, "text", doc.Text.Value);
+            if (doc.Surface.HasValue)
+                RitsuShellThemeMerger.FlattenInto(tokens, ancestorPrefixes, "surface", doc.Surface.Value);
+            if (doc.State.HasValue)
+                RitsuShellThemeMerger.FlattenInto(tokens, ancestorPrefixes, "state", doc.State.Value);
+            if (doc.Metrics.HasValue)
+                RitsuShellThemeMerger.FlattenInto(tokens, ancestorPrefixes, "metrics", doc.Metrics.Value);
+            if (doc.FontSize.HasValue)
+                RitsuShellThemeMerger.FlattenInto(tokens, ancestorPrefixes, "fontSize", doc.FontSize.Value);
+            if (doc.FontFamily.HasValue)
+                RitsuShellThemeMerger.FlattenInto(tokens, ancestorPrefixes, "fontFamily", doc.FontFamily.Value);
+            if (doc.Components.HasValue)
+                RitsuShellThemeMerger.FlattenInto(tokens, ancestorPrefixes, "components", doc.Components.Value);
+        }
+
+        private static void MergeScopeIfPresent(
+            Dictionary<string, object?> tokens,
+            HashSet<string> ancestorPrefixes,
+            RitsuShellThemeDocument doc,
             string scopeId)
         {
             if (doc.Scopes == null || !doc.Scopes.TryGetValue(scopeId, out var scope))
                 return;
-            MergeScopeBlock(root, scope, null);
+            MergeScopeBlock(tokens, ancestorPrefixes, scope, null);
         }
 
-        private static void MergeScopeBlock(Dictionary<string, object?> root, JsonElement scope,
+        private static void MergeScopeBlock(
+            Dictionary<string, object?> tokens,
+            HashSet<string> ancestorPrefixes,
+            JsonElement scope,
             Dictionary<string, JsonElement>? extensions)
         {
             if (scope.ValueKind != JsonValueKind.Object)
@@ -400,8 +583,15 @@ namespace STS2RitsuLib.Ui.Shell.Theme
                 {
                     case "core":
                     case "semantic":
+                    case "palette":
+                    case "text":
+                    case "surface":
+                    case "state":
+                    case "metrics":
+                    case "fontSize":
+                    case "fontFamily":
                     case "components":
-                        MergeBranch(root, prop.Name, prop.Value);
+                        RitsuShellThemeMerger.FlattenInto(tokens, ancestorPrefixes, prop.Name, prop.Value);
                         break;
                     case "extensions":
                         if (extensions != null && prop.Value.ValueKind == JsonValueKind.Object)
@@ -430,7 +620,7 @@ namespace STS2RitsuLib.Ui.Shell.Theme
                 if (string.IsNullOrWhiteSpace(cur.Inherits))
                     break;
 
-                var p = cur.Inherits!.Trim().ToLowerInvariant();
+                var p = cur.Inherits.Trim().ToLowerInvariant();
                 if (!catalog.TryGetValue(p, out var parent))
                     return false;
                 cur = parent;
@@ -442,71 +632,56 @@ namespace STS2RitsuLib.Ui.Shell.Theme
             return true;
         }
 
-        private static IReadOnlyDictionary<string, RitsuShellThemeDocument> GetLoadedCatalogSnapshot()
+        private static CatalogSnapshot GetLoadedCatalogSnapshot()
         {
             while (true)
             {
                 EnsureLoaded();
                 lock (Gate)
                 {
-                    if (_byId != null)
-                        return _byId;
+                    if (_snapshot != null)
+                        return _snapshot;
                 }
             }
         }
 
-        private static bool TryLoadEmbeddedThemeBytes(string normalizedThemeId, out byte[] bytes)
+        private static EmbeddedThemeEntry[] LoadEmbeddedThemes()
         {
-            bytes = [];
-            foreach (var manifestName in RitsuAssetStore.EnumerateFiles("themes", ".theme.json"))
-            {
+            var list = new List<EmbeddedThemeEntry>();
+            var manifestNames = RitsuAssetStore.EnumerateFiles("themes", ThemeFileSuffix).ToArray();
+            Array.Sort(manifestNames, StringComparer.Ordinal);
+
+            foreach (var manifestName in manifestNames)
                 try
                 {
-                    var candidateBytes = RitsuAssetStore.ReadBytes(manifestName);
-                    using var stream = new MemoryStream(candidateBytes, false);
-                    var doc = RitsuShellThemeDocument.Deserialize(stream);
+                    var bytes = RitsuAssetStore.ReadBytes(manifestName);
+                    var doc = RitsuShellThemeDocument.Deserialize(bytes);
                     if (doc == null || string.IsNullOrWhiteSpace(doc.Id))
                         continue;
+
                     var id = doc.Id.Trim().ToLowerInvariant();
-                    if (!string.Equals(id, normalizedThemeId, StringComparison.Ordinal))
-                        continue;
-                    bytes = candidateBytes;
-                    return true;
+                    list.Add(new(id, doc, bytes, NormalizeThemeVersion(doc)));
                 }
                 catch (Exception ex)
                 {
                     RitsuLibFramework.Logger.Warn(
-                        $"[ShellTheme] Could not inspect bundled theme resource '{manifestName}': {ex}");
+                        $"[ShellTheme] Could not load bundled theme resource '{manifestName}': {ex}");
                 }
-            }
 
-            return false;
+            return [.. list];
         }
 
-        private static IEnumerable<(string Id, byte[] Bytes)> EnumerateEmbeddedThemeDocuments()
+        private static bool TryGetEmbeddedEntry(string normalizedThemeId, out EmbeddedThemeEntry entry)
         {
-            foreach (var manifestName in RitsuAssetStore.EnumerateFiles("themes", ".theme.json"))
-            {
-                byte[] bytes;
-                RitsuShellThemeDocument? doc;
-                try
+            foreach (var item in EmbeddedThemes.Value)
+                if (string.Equals(item.Id, normalizedThemeId, StringComparison.Ordinal))
                 {
-                    bytes = RitsuAssetStore.ReadBytes(manifestName);
-                    using var stream = new MemoryStream(bytes, false);
-                    doc = RitsuShellThemeDocument.Deserialize(stream);
-                }
-                catch (Exception ex)
-                {
-                    RitsuLibFramework.Logger.Warn(
-                        $"[ShellTheme] Could not enumerate bundled theme resource '{manifestName}': {ex}");
-                    continue;
+                    entry = item;
+                    return true;
                 }
 
-                if (doc == null || string.IsNullOrWhiteSpace(doc.Id))
-                    continue;
-
-                yield return (doc.Id.Trim().ToLowerInvariant(), bytes);
-            }
+            entry = default;
+            return false;
         }
 
         private static int NormalizeThemeVersion(RitsuShellThemeDocument? doc)
@@ -524,14 +699,17 @@ namespace STS2RitsuLib.Ui.Shell.Theme
             {
                 using var fs = File.OpenRead(path);
                 var diskDoc = RitsuShellThemeDocument.Deserialize(fs);
+                if (diskDoc == null)
+                    return false;
+
                 var diskVersion = NormalizeThemeVersion(diskDoc);
                 return embeddedVersion > diskVersion;
             }
             catch (Exception ex)
             {
                 RitsuLibFramework.Logger.Warn(
-                    $"[ShellTheme] Could not read disk theme version from '{path}'; the bundled copy will replace it: {ex}");
-                return true;
+                    $"[ShellTheme] Could not read disk theme version from '{path}'; keeping disk copy intact: {ex}");
+                return false;
             }
         }
 
@@ -568,5 +746,16 @@ namespace STS2RitsuLib.Ui.Shell.Theme
 
             return $"{originalPath}.backup.{DateTime.UtcNow:yyyyMMddHHmmssfff}.fallback";
         }
+
+        private sealed record CatalogSnapshot(
+            Dictionary<string, RitsuShellThemeDocument> ById,
+            HashSet<string> FailedDiskThemeIds,
+            bool DiskEnumerationFailed);
+
+        private readonly record struct EmbeddedThemeEntry(
+            string Id,
+            RitsuShellThemeDocument Document,
+            byte[] Bytes,
+            int Version);
     }
 }

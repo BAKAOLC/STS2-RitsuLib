@@ -65,7 +65,7 @@ namespace STS2RitsuLib.Settings
             AddThemeConstantOverride("separation", 6);
             _modeSwitch = new ModSettingsMiniButton(string.Empty, () => SwitchMode(!IsAdvanced))
             {
-                CustomMinimumSize = new(140f, 44f),
+                CustomMinimumSize = new(112f, 44f),
                 SizeFlagsHorizontal = SizeFlags.ShrinkBegin,
                 ClipText = true,
             };
@@ -103,7 +103,7 @@ namespace STS2RitsuLib.Settings
                 else
                     Open();
             });
-            _toggle.CustomMinimumSize = new(80f, RitsuShellTheme.Current.Metric.Entry.ValueMinHeight);
+            _toggle.CustomMinimumSize = new(70f, RitsuShellTheme.Current.Metric.Entry.ValueMinHeight);
             _toggle.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
             _normalToolbar.AddChild(_toggle);
             _backdrop = new() { Visible = false, TopLevel = true, ZIndex = 850, MouseFilter = MouseFilterEnum.Stop };
@@ -182,7 +182,7 @@ namespace STS2RitsuLib.Settings
         {
             _input = input;
             _sidebarHost = sidebarHost;
-            input.CustomMinimumSize = new(240f, input.CustomMinimumSize.Y);
+            input.CustomMinimumSize = new(160f, input.CustomMinimumSize.Y);
             input.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             input.SizeFlagsStretchRatio = 2f;
             if (input.GetParent() != null)
@@ -211,10 +211,10 @@ namespace STS2RitsuLib.Settings
                     _selections[filter.Id] = value;
                     SaveAndRefresh();
                 });
-                editor.CustomMinimumSize = new(140f, editor.CustomMinimumSize.Y);
+                editor.CustomMinimumSize = new(116f, editor.CustomMinimumSize.Y);
                 editor.SizeFlagsHorizontal = SizeFlags.ExpandFill;
                 foreach (var face in editor.GetChildren().OfType<Button>())
-                    face.CustomMinimumSize = new(140f, face.CustomMinimumSize.Y);
+                    face.CustomMinimumSize = new(116f, face.CustomMinimumSize.Y);
                 group.AddChild(editor);
                 _normalToolbar.AddChild(group);
                 _normalFilterEditors.Add(filter.Id, editor);

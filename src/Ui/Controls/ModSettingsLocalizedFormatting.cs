@@ -14,5 +14,17 @@ namespace STS2RitsuLib.Settings
             var compositeFormat = Cache.GetOrAdd(format, static value => CompositeFormat.Parse(value));
             return string.Format(CultureInfo.CurrentCulture, compositeFormat, argument);
         }
+
+        internal static string Format(string format, object? arg0, object? arg1)
+        {
+            var compositeFormat = Cache.GetOrAdd(format, static value => CompositeFormat.Parse(value));
+            return string.Format(CultureInfo.CurrentCulture, compositeFormat, arg0, arg1);
+        }
+
+        internal static string Format(string format, object? arg0, object? arg1, object? arg2)
+        {
+            var compositeFormat = Cache.GetOrAdd(format, static value => CompositeFormat.Parse(value));
+            return string.Format(CultureInfo.CurrentCulture, compositeFormat, arg0, arg1, arg2);
+        }
     }
 }

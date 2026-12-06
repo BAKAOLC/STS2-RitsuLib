@@ -26,7 +26,9 @@ namespace STS2RitsuLib.Settings
 
         private readonly Action? _afterAction;
         private bool _dropOpen;
+        private bool _hasThemeMinSize;
         private bool _hovered;
+        private Vector2 _lastThemeMinSize;
         private IReadOnlyList<ModSettingsMenuAction>? _openActions;
         private Vector2I? _preferredPopupPosition;
 
@@ -63,15 +65,9 @@ namespace STS2RitsuLib.Settings
             Flat = false;
             Text = string.Empty;
             TooltipText = RitsuModuleLocalization.Get("button.actionsShort", "Actions");
-            CustomMinimumSize = RitsuShellThemeLayoutResolver.ResolveMinSize(
-                "components.chromeMenu.layout.trigger.minSize",
-                new(36f, 32f));
             SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
             SizeFlagsVertical = SizeFlags.ShrinkCenter;
-            AddThemeStyleboxOverride("normal", RitsuShellChromeStyles.CreateChromeActionsMenuStyle(false));
-            AddThemeStyleboxOverride("hover", RitsuShellChromeStyles.CreateChromeActionsMenuStyle(true));
-            AddThemeStyleboxOverride("pressed", RitsuShellChromeStyles.CreateChromeActionsMenuStyle(true));
-            AddThemeStyleboxOverride("focus", CreateActionsTriggerFocusStyle());
+            RitsuShellThemeBinding.Attach(this, ApplyTriggerTheme, applyImmediately: true);
             Pressed += OnEllipsisPressed;
         }
 
@@ -184,20 +180,6 @@ namespace STS2RitsuLib.Settings
             base._Input(@event);
         }
 
-        /// <inheritdoc />
-        public override void _UnhandledInput(InputEvent @event)
-        {
-            if (_dropOpen && !@event.IsEcho() &&
-                (@event.IsActionPressed(MegaInput.cancel) || @event.IsActionPressed(MegaInput.pauseAndBack)))
-            {
-                CloseDropdown();
-                GetViewport()?.SetInputAsHandled();
-                return;
-            }
-
-            base._UnhandledInput(@event);
-        }
-
         /// <summary>
         ///     <para xml:lang="en">
         ///         Opens the menu at a finite global position, or moves an existing popup. Disabled controls do
@@ -276,7 +258,6 @@ namespace STS2RitsuLib.Settings
             _dropOpen = true;
             QueueRedraw();
             SetProcessInput(true);
-            SetProcessUnhandledInput(true);
         }
 
         private void OnSharedDropdownClosed(bool restoreFocus)
@@ -284,12 +265,39 @@ namespace STS2RitsuLib.Settings
             _dropOpen = false;
             QueueRedraw();
             SetProcessInput(false);
-            SetProcessUnhandledInput(false);
             _preferredPopupPosition = null;
             _openActions = null;
 
             if (restoreFocus && IsInstanceValid(this) && IsVisibleInTree())
                 GrabFocus();
+        }
+
+        private void ApplyTriggerTheme(RitsuShellTheme theme)
+        {
+            ModSettingsUiControlTheming.ApplyThemeDefaultMinSize(
+                this,
+                ref _lastThemeMinSize,
+                ref _hasThemeMinSize,
+                RitsuShellThemeLayoutResolver.ResolveMinSize(theme,
+                    "components.chromeMenu.layout.trigger.minSize",
+                    new(36f, 32f)));
+            BeginBulkThemeOverride();
+            try
+            {
+                AddThemeStyleboxOverride("normal", RitsuShellChromeStyles.CreateChromeActionsMenuStyle(false));
+                AddThemeStyleboxOverride("hover", RitsuShellChromeStyles.CreateChromeActionsMenuStyle(true));
+                AddThemeStyleboxOverride("pressed", RitsuShellChromeStyles.CreateChromeActionsMenuStyle(true));
+                AddThemeStyleboxOverride("focus",
+                    RitsuShellChromeStyles.CreateFocusRingOverlayStyle(theme.State.ControlRadius));
+            }
+            finally
+            {
+                EndBulkThemeOverride();
+            }
+
+            QueueRedraw();
+            if (_dropOpen)
+                SharedDropdown.RefreshTheme(this, theme);
         }
 
         private IReadOnlyList<ModSettingsMenuAction> GetActions()
@@ -331,57 +339,33 @@ namespace STS2RitsuLib.Settings
             return filtered;
         }
 
-        private static StyleBoxFlat CreateActionsRowStyle(bool highlighted)
+        private static StyleBoxFlat CreateActionsRowStyle(RitsuShellTheme theme, bool highlighted)
         {
-            return RitsuShellStyleCache.GetOrBuild(
+            return RitsuShellStyleCache.GetOrBuild(theme,
                 highlighted ? "settings.actionsRow.highlighted" : "settings.actionsRow",
-                () => BuildActionsRowStyle(highlighted));
+                t => BuildActionsRowStyle(t, highlighted));
         }
 
-        private static StyleBoxFlat CreateActionsTriggerFocusStyle()
-        {
-            return RitsuShellStyleCache.GetOrBuild("settings.actionsTrigger.focus",
-                BuildActionsTriggerFocusStyle);
-        }
-
-        private static StyleBoxFlat BuildActionsTriggerFocusStyle()
-        {
-            var style = (StyleBoxFlat)RitsuShellChromeStyles.CreateChromeActionsMenuStyle(true).Duplicate();
-            style.BorderColor = RitsuShellTheme.Current.Text.HoverHighlight;
-            style.BorderWidthLeft = Math.Max(style.BorderWidthLeft, 3);
-            style.BorderWidthTop = Math.Max(style.BorderWidthTop, 3);
-            style.BorderWidthRight = Math.Max(style.BorderWidthRight, 3);
-            style.BorderWidthBottom = Math.Max(style.BorderWidthBottom, 3);
-            style.ShadowColor = new(style.BorderColor.R, style.BorderColor.G, style.BorderColor.B, 0.45f);
-            style.ShadowSize = RitsuShellThemeLayoutResolver.ResolveInt(
-                "components.chromeMenu.layout.trigger.focusShadowSize", 6);
-            return style;
-        }
-
-        private static StyleBoxFlat BuildActionsRowStyle(bool highlighted)
+        private static StyleBoxFlat BuildActionsRowStyle(RitsuShellTheme theme, bool highlighted)
         {
             var border =
-                RitsuShellThemeLayoutResolver.ResolveEdges("components.dropdown.layout.actionsRow.borderWidth", 1);
+                RitsuShellThemeLayoutResolver.ResolveEdges(theme, "components.dropdown.layout.actionsRow.borderWidth",
+                    1);
             var padding =
-                RitsuShellThemeLayoutResolver.ResolveEdges("components.dropdown.layout.actionsRow.padding", 10);
-            padding = new(
-                RitsuShellThemeLayoutResolver.ResolveInt("components.dropdown.layout.actionsRow.padding.left",
-                    padding.Left),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.dropdown.layout.actionsRow.padding.top", 5),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.dropdown.layout.actionsRow.padding.right",
-                    padding.Right),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.dropdown.layout.actionsRow.padding.bottom", 5));
+                RitsuShellThemeLayoutResolver.ResolveEdges(theme, "components.dropdown.layout.actionsRow.padding", 10,
+                    5);
             var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(
+                theme,
                 "components.dropdown.layout.actionsRow.cornerRadius",
-                RitsuShellTheme.Current.Metric.Radius.Default);
+                theme.State.ControlRadius);
             return new()
             {
                 BgColor = highlighted
-                    ? RitsuShellTheme.Current.Component.Dropdown.Hover.Bg
-                    : RitsuShellTheme.Current.Component.Dropdown.Open.Bg,
+                    ? theme.Component.Dropdown.Hover.Bg
+                    : theme.Component.Dropdown.Open.Bg,
                 BorderColor = highlighted
-                    ? RitsuShellTheme.Current.Component.Dropdown.Hover.Border
-                    : RitsuShellTheme.Current.Component.Dropdown.Open.Border,
+                    ? theme.Component.Dropdown.Hover.Border
+                    : theme.Component.Dropdown.Open.Border,
                 BorderWidthLeft = border.Left,
                 BorderWidthTop = border.Top,
                 BorderWidthRight = border.Right,
@@ -397,31 +381,27 @@ namespace STS2RitsuLib.Settings
             };
         }
 
-        private static StyleBoxFlat CreateActionsRowPressedStyle()
+        private static StyleBoxFlat CreateActionsRowPressedStyle(RitsuShellTheme theme)
         {
-            return RitsuShellStyleCache.GetOrBuild("settings.actionsRow.pressed", BuildActionsRowPressedStyle);
+            return RitsuShellStyleCache.GetOrBuild(theme, "settings.actionsRow.pressed", BuildActionsRowPressedStyle);
         }
 
-        private static StyleBoxFlat BuildActionsRowPressedStyle()
+        private static StyleBoxFlat BuildActionsRowPressedStyle(RitsuShellTheme theme)
         {
             var border =
-                RitsuShellThemeLayoutResolver.ResolveEdges("components.dropdown.layout.actionsRow.borderWidth", 1);
+                RitsuShellThemeLayoutResolver.ResolveEdges(theme, "components.dropdown.layout.actionsRow.borderWidth",
+                    1);
             var padding =
-                RitsuShellThemeLayoutResolver.ResolveEdges("components.dropdown.layout.actionsRow.padding", 10);
-            padding = new(
-                RitsuShellThemeLayoutResolver.ResolveInt("components.dropdown.layout.actionsRow.padding.left",
-                    padding.Left),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.dropdown.layout.actionsRow.padding.top", 5),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.dropdown.layout.actionsRow.padding.right",
-                    padding.Right),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.dropdown.layout.actionsRow.padding.bottom", 5));
+                RitsuShellThemeLayoutResolver.ResolveEdges(theme, "components.dropdown.layout.actionsRow.padding", 10,
+                    5);
             var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(
+                theme,
                 "components.dropdown.layout.actionsRow.cornerRadius",
-                RitsuShellTheme.Current.Metric.Radius.Default);
+                theme.State.ControlRadius);
             return new()
             {
-                BgColor = RitsuShellTheme.Current.Component.Dropdown.Pressed.Bg,
-                BorderColor = RitsuShellTheme.Current.Component.Dropdown.Pressed.Border,
+                BgColor = theme.Component.Dropdown.Pressed.Bg,
+                BorderColor = theme.Component.Dropdown.Pressed.Border,
                 BorderWidthLeft = border.Left,
                 BorderWidthTop = border.Top,
                 BorderWidthRight = border.Right,
@@ -437,71 +417,32 @@ namespace STS2RitsuLib.Settings
             };
         }
 
-        private static StyleBoxFlat CreateActionsRowFocusStyle()
+        private static StyleBoxFlat CreateActionsRowFocusStyle(RitsuShellTheme theme)
         {
-            return RitsuShellStyleCache.GetOrBuild("settings.actionsRow.focus", BuildActionsRowFocusStyle);
+            return RitsuShellChromeStyles.CreateFocusRingOverlayStyle(theme.State.ControlRadius);
         }
 
-        private static StyleBoxFlat BuildActionsRowFocusStyle()
+        private static StyleBoxFlat CreateActionsRowDisabledStyle(RitsuShellTheme theme)
+        {
+            return RitsuShellStyleCache.GetOrBuild(theme, "settings.actionsRow.disabled", BuildActionsRowDisabledStyle);
+        }
+
+        private static StyleBoxFlat BuildActionsRowDisabledStyle(RitsuShellTheme theme)
         {
             var border =
-                RitsuShellThemeLayoutResolver.ResolveEdges("components.dropdown.layout.actionsRow.borderWidth", 1);
+                RitsuShellThemeLayoutResolver.ResolveEdges(theme, "components.dropdown.layout.actionsRow.borderWidth",
+                    1);
             var padding =
-                RitsuShellThemeLayoutResolver.ResolveEdges("components.dropdown.layout.actionsRow.padding", 10);
-            padding = new(
-                RitsuShellThemeLayoutResolver.ResolveInt("components.dropdown.layout.actionsRow.padding.left",
-                    padding.Left),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.dropdown.layout.actionsRow.padding.top", 5),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.dropdown.layout.actionsRow.padding.right",
-                    padding.Right),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.dropdown.layout.actionsRow.padding.bottom", 5));
+                RitsuShellThemeLayoutResolver.ResolveEdges(theme,
+                    "components.dropdown.layout.actionsRow.padding", 10, 5);
             var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(
+                theme,
                 "components.dropdown.layout.actionsRow.cornerRadius",
-                RitsuShellTheme.Current.Metric.Radius.Default);
+                theme.State.ControlRadius);
             return new()
             {
-                BgColor = RitsuShellTheme.Current.Component.Dropdown.Focus.Bg,
-                BorderColor = RitsuShellTheme.Current.Component.Dropdown.Focus.Border,
-                BorderWidthLeft = border.Left,
-                BorderWidthTop = border.Top,
-                BorderWidthRight = border.Right,
-                BorderWidthBottom = border.Bottom,
-                CornerRadiusTopLeft = cornerRadii.TopLeft,
-                CornerRadiusTopRight = cornerRadii.TopRight,
-                CornerRadiusBottomRight = cornerRadii.BottomRight,
-                CornerRadiusBottomLeft = cornerRadii.BottomLeft,
-                ContentMarginLeft = padding.Left,
-                ContentMarginTop = padding.Top,
-                ContentMarginRight = padding.Right,
-                ContentMarginBottom = padding.Bottom,
-            };
-        }
-
-        private static StyleBoxFlat CreateActionsRowDisabledStyle()
-        {
-            return RitsuShellStyleCache.GetOrBuild("settings.actionsRow.disabled", BuildActionsRowDisabledStyle);
-        }
-
-        private static StyleBoxFlat BuildActionsRowDisabledStyle()
-        {
-            var border =
-                RitsuShellThemeLayoutResolver.ResolveEdges("components.dropdown.layout.actionsRow.borderWidth", 1);
-            var padding =
-                RitsuShellThemeLayoutResolver.ResolveEdges("components.dropdown.layout.actionsRow.padding", 10);
-            padding = new(
-                RitsuShellThemeLayoutResolver.ResolveInt("components.dropdown.layout.actionsRow.padding.left",
-                    padding.Left),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.dropdown.layout.actionsRow.padding.top", 5),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.dropdown.layout.actionsRow.padding.right",
-                    padding.Right),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.dropdown.layout.actionsRow.padding.bottom", 5));
-            var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(
-                "components.dropdown.layout.actionsRow.cornerRadius",
-                RitsuShellTheme.Current.Metric.Radius.Default);
-            return new()
-            {
-                BgColor = RitsuShellTheme.Current.Component.Dropdown.Open.Bg,
-                BorderColor = RitsuShellTheme.Current.Component.Dropdown.Open.Border,
+                BgColor = theme.State.DisabledBg,
+                BorderColor = theme.State.DisabledBorder,
                 BorderWidthLeft = border.Left,
                 BorderWidthTop = border.Top,
                 BorderWidthRight = border.Right,
@@ -572,6 +513,7 @@ namespace STS2RitsuLib.Settings
             private Control? _backdrop;
             private VBoxContainer? _dropList;
             private PanelContainer? _dropPanel;
+            private ScrollContainer? _dropScroll;
             private ModSettingsActionsButton? _owner;
 
             internal void Open(ModSettingsActionsButton owner)
@@ -588,8 +530,15 @@ namespace STS2RitsuLib.Settings
                 if (_dropPanel == null || _dropList == null || _backdrop == null)
                     return;
 
+                var theme = RitsuShellTheme.Current;
                 _dropPanel.AddThemeStyleboxOverride("panel", RitsuShellChromeStyles.CreateListShellStyle());
-                RebuildRows(owner);
+                if (_dropScroll != null && IsInstanceValid(_dropScroll))
+                {
+                    ModSettingsUiControlTheming.ApplySettingsScrollContainerThemeForDropdownList(_dropScroll);
+                    _dropScroll.ScrollVertical = 0;
+                }
+
+                RebuildRows(owner, theme);
                 if (_rowButtons.Count == 0)
                     return;
 
@@ -617,6 +566,26 @@ namespace STS2RitsuLib.Settings
                     owner.OnSharedDropdownClosed(restoreFocus);
             }
 
+            internal void RefreshTheme(ModSettingsActionsButton owner, RitsuShellTheme theme)
+            {
+                if (!ReferenceEquals(_owner, owner) || _dropPanel == null || !IsInstanceValid(_dropPanel))
+                    return;
+
+                _dropPanel.AddThemeStyleboxOverride("panel", RitsuShellChromeStyles.CreateListShellStyle());
+                if (_dropScroll != null && IsInstanceValid(_dropScroll))
+                    ModSettingsUiControlTheming.ApplySettingsScrollContainerThemeForDropdownList(_dropScroll);
+                if (_dropList != null && IsInstanceValid(_dropList))
+                    _dropList.AddThemeConstantOverride("separation",
+                        RitsuShellThemeLayoutResolver.ResolveInt(theme,
+                            "components.dropdown.layout.actionsMenu.listSeparation", 8));
+
+                foreach (var row in _rowButtons)
+                    if (IsInstanceValid(row))
+                        ApplyActionRowTheme(row, theme);
+
+                LayoutInViewport(owner);
+            }
+
             internal void LayoutInViewport(ModSettingsActionsButton owner)
             {
                 if (_backdrop == null || _dropPanel == null || !IsInstanceValid(owner))
@@ -625,6 +594,14 @@ namespace STS2RitsuLib.Settings
                 var vr = owner.GetViewport().GetVisibleRect();
                 _backdrop.GlobalPosition = vr.Position;
                 _backdrop.Size = vr.Size;
+
+                var maxListHeight = Mathf.Max(RowHeight * 2f, vr.Size.Y * 0.55f - 32f);
+                if (_dropScroll != null && _dropList != null)
+                {
+                    var listMin = _dropList.GetCombinedMinimumSize();
+                    var desiredScrollH = Mathf.Min(listMin.Y, maxListHeight);
+                    _dropScroll.CustomMinimumSize = new(Mathf.Max(DropMinWidth - 24f, listMin.X), desiredScrollH);
+                }
 
                 _dropPanel.Size = Vector2.Zero;
                 _dropPanel.ResetSize();
@@ -639,7 +616,12 @@ namespace STS2RitsuLib.Settings
                 else
                 {
                     var gr = owner.GetGlobalRect();
-                    desiredTopLeft = new(gr.End.X - panelSize.X, gr.End.Y);
+                    var spaceBelow = vr.End.Y - gr.End.Y;
+                    var spaceAbove = gr.Position.Y - vr.Position.Y;
+                    var openAbove = spaceBelow < panelSize.Y && spaceAbove > spaceBelow;
+                    desiredTopLeft = new(
+                        gr.End.X - panelSize.X,
+                        openAbove ? gr.Position.Y - panelSize.Y : gr.End.Y);
                 }
 
                 var maxX = Mathf.Max(vr.Position.X, vr.End.X - panelSize.X);
@@ -654,6 +636,7 @@ namespace STS2RitsuLib.Settings
             {
                 if (_backdrop == null || !IsInstanceValid(_backdrop) ||
                     _dropPanel == null || !IsInstanceValid(_dropPanel) ||
+                    _dropScroll == null || !IsInstanceValid(_dropScroll) ||
                     _dropList == null || !IsInstanceValid(_dropList))
                 {
                     BuildShell(owner);
@@ -693,6 +676,20 @@ namespace STS2RitsuLib.Settings
                 _dropPanel.AddThemeStyleboxOverride("panel", RitsuShellChromeStyles.CreateListShellStyle());
                 owner.AddChild(_dropPanel);
 
+                _dropScroll = new()
+                {
+                    Name = "SharedActionsMenuScroll",
+                    HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+                    VerticalScrollMode = ScrollContainer.ScrollMode.Auto,
+                    FollowFocus = true,
+                    SizeFlagsHorizontal = SizeFlags.ExpandFill,
+                    SizeFlagsVertical = SizeFlags.ExpandFill,
+                    MouseFilter = MouseFilterEnum.Stop,
+                    ClipContents = true,
+                };
+                _dropPanel.AddChild(_dropScroll);
+                ModSettingsUiControlTheming.ApplySettingsScrollContainerThemeForDropdownList(_dropScroll);
+
                 _dropList = new()
                 {
                     Name = "SharedActionsMenuList",
@@ -704,7 +701,7 @@ namespace STS2RitsuLib.Settings
                     RitsuShellThemeLayoutResolver.ResolveInt(
                         "components.dropdown.layout.actionsMenu.listSeparation",
                         8));
-                _dropPanel.AddChild(_dropList);
+                _dropScroll.AddChild(_dropList);
                 _rowButtonCache.Clear();
                 _rowButtons.Clear();
             }
@@ -725,7 +722,7 @@ namespace STS2RitsuLib.Settings
                     Close(_owner, true);
             }
 
-            private void RebuildRows(ModSettingsActionsButton owner)
+            private void RebuildRows(ModSettingsActionsButton owner, RitsuShellTheme theme)
             {
                 if (_dropList == null)
                     return;
@@ -752,32 +749,22 @@ namespace STS2RitsuLib.Settings
                     var def = actions[i];
                     if (!_rowButtonCache.TryGetValue(index, out var row) || !IsInstanceValid(row))
                     {
-                        row = new(def.Label, () => _owner?.ActivateRow(index))
+                        var createdRow = new ModSettingsMiniButton(def.Label, () => _owner?.ActivateRow(index),
+                            autoTheme: false)
                         {
                             SizeFlagsHorizontal = SizeFlags.ExpandFill,
                             Alignment = HorizontalAlignment.Left,
                         };
-                        row.AddThemeFontOverride("font", RitsuShellTheme.Current.Font.Body);
-                        row.AddThemeFontSizeOverride("font_size", RitsuShellTheme.Current.Metric.FontSize.PopupRow);
+                        createdRow.FocusEntered += () => _dropScroll?.EnsureControlVisible(createdRow);
+                        row = createdRow;
                         _rowButtonCache[index] = row;
                     }
 
                     row.Text = def.Label;
-                    var rowPadX = RitsuShellThemeLayoutResolver.ResolveFloat(
-                        "components.dropdown.layout.actionsRow.hInset", 24f);
-                    row.CustomMinimumSize = RitsuShellThemeLayoutResolver.ResolveMinSize(
-                        "components.dropdown.layout.actionsRow.minSize",
-                        new(DropMinWidth - rowPadX, RowHeight));
+                    row.TooltipText = def.Label;
                     row.Disabled = !IsActionEnabled(def);
-                    row.AddThemeColorOverride("font_color", RitsuShellTheme.Current.Text.DropdownRow);
-                    row.AddThemeColorOverride("font_hover_color", RitsuShellTheme.Current.Text.HoverHighlight);
-                    row.AddThemeColorOverride("font_pressed_color", RitsuShellTheme.Current.Text.HoverHighlight);
-                    row.AddThemeColorOverride("font_disabled_color", RitsuShellTheme.Current.Text.LabelSecondary);
-                    row.AddThemeStyleboxOverride("normal", CreateActionsRowStyle(false));
-                    row.AddThemeStyleboxOverride("hover", CreateActionsRowStyle(true));
-                    row.AddThemeStyleboxOverride("pressed", CreateActionsRowPressedStyle());
-                    row.AddThemeStyleboxOverride("focus", CreateActionsRowFocusStyle());
-                    row.AddThemeStyleboxOverride("disabled", CreateActionsRowDisabledStyle());
+                    ApplyActionRowTheme(row, theme);
+
                     if (row.GetParent() != _dropList)
                         _dropList.AddChild(row);
                     _dropList.MoveChild(row, i);
@@ -788,24 +775,72 @@ namespace STS2RitsuLib.Settings
                 _dropPanel?.ResetSize();
             }
 
+            private static void ApplyActionRowTheme(ModSettingsMiniButton row, RitsuShellTheme theme)
+            {
+                var rowPadX = RitsuShellThemeLayoutResolver.ResolveFloat(theme,
+                    "components.dropdown.layout.actionsRow.hInset", 24f);
+                row.CustomMinimumSize = RitsuShellThemeLayoutResolver.ResolveMinSize(theme,
+                    "components.dropdown.layout.actionsRow.minSize",
+                    new(DropMinWidth - rowPadX, RowHeight));
+                row.BeginBulkThemeOverride();
+                try
+                {
+                    row.AddThemeFontOverride("font", theme.Font.Body);
+                    row.AddThemeFontSizeOverride("font_size", theme.Metric.FontSize.PopupRow);
+                    row.AddThemeColorOverride("font_color", theme.Text.DropdownRow);
+                    row.AddThemeColorOverride("font_hover_color", theme.Text.HoverHighlight);
+                    row.AddThemeColorOverride("font_pressed_color", theme.Text.HoverHighlight);
+                    row.AddThemeColorOverride("font_focus_color", theme.Text.HoverHighlight);
+                    row.AddThemeColorOverride("font_disabled_color", theme.State.DisabledText);
+                    row.AddThemeStyleboxOverride("normal", CreateActionsRowStyle(theme, false));
+                    row.AddThemeStyleboxOverride("hover", CreateActionsRowStyle(theme, true));
+                    row.AddThemeStyleboxOverride("pressed", CreateActionsRowPressedStyle(theme));
+                    row.AddThemeStyleboxOverride("focus", CreateActionsRowFocusStyle(theme));
+                    row.AddThemeStyleboxOverride("disabled", CreateActionsRowDisabledStyle(theme));
+                    ModSettingsUiControlTheming.EnableAdaptiveButtonText(row, 10, theme.Metric.FontSize.PopupRow);
+                }
+                finally
+                {
+                    row.EndBulkThemeOverride();
+                }
+            }
+
             private void WireRowFocusNeighbors()
             {
-                for (var i = 0; i < _rowButtons.Count; i++)
+                var enabledRows = new List<ModSettingsMiniButton>(_rowButtons.Count);
+                foreach (var row in _rowButtons)
                 {
-                    var row = _rowButtons[i];
+                    if (!IsInstanceValid(row))
+                        continue;
                     var selfPath = row.GetPath();
                     row.FocusNeighborLeft = selfPath;
                     row.FocusNeighborRight = selfPath;
-                    row.FocusNeighborTop = i > 0 ? _rowButtons[i - 1].GetPath() : null;
-                    row.FocusNeighborBottom = i < _rowButtons.Count - 1 ? _rowButtons[i + 1].GetPath() : null;
+                    row.FocusNeighborTop = selfPath;
+                    row.FocusNeighborBottom = selfPath;
+                    if (!row.Disabled)
+                        enabledRows.Add(row);
+                }
+
+                for (var i = 0; i < enabledRows.Count; i++)
+                {
+                    var row = enabledRows[i];
+                    var selfPath = row.GetPath();
+                    row.FocusNeighborTop = i > 0 ? enabledRows[i - 1].GetPath() : selfPath;
+                    row.FocusNeighborBottom = i < enabledRows.Count - 1 ? enabledRows[i + 1].GetPath() : selfPath;
                 }
             }
 
             private void GrabFirstEnabledRow()
             {
-                foreach (var row in _rowButtons.Where(row => !row.Disabled && row.IsVisibleInTree()))
+                if (_owner == null || !IsInstanceValid(_owner) || !_owner._dropOpen)
+                    return;
+
+                foreach (var row in _rowButtons)
                 {
+                    if (!IsInstanceValid(row) || row.Disabled || !row.IsInsideTree() || !row.IsVisibleInTree())
+                        continue;
                     row.GrabFocus();
+                    _dropScroll?.EnsureControlVisible(row);
                     return;
                 }
             }

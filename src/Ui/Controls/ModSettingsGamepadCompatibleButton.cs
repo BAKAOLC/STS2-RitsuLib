@@ -39,10 +39,25 @@ namespace STS2RitsuLib.Settings
         /// </param>
         public override void _GuiInput(InputEvent @event)
         {
-            if (!Disabled && !@event.IsEcho() &&
+            if (!Disabled && @event is not InputEventMouse && !@event.IsEcho() &&
                 (@event.IsActionPressed(MegaInput.select) ||
                  @event.IsActionPressed(Sts2InputCompat.ConfirmAction)))
             {
+                if (ToggleMode)
+                {
+                    if (ButtonGroup != null)
+                    {
+                        if (!ButtonPressed)
+                            ButtonPressed = true;
+                        else if (ButtonGroup.AllowUnpress)
+                            ButtonPressed = false;
+                    }
+                    else
+                    {
+                        ButtonPressed = !ButtonPressed;
+                    }
+                }
+
                 EmitSignal(BaseButton.SignalName.Pressed);
                 AcceptEvent();
                 return;

@@ -1,5 +1,6 @@
 using Godot;
 using STS2RitsuLib.Ui.Shell.Theme;
+using STS2RitsuLib.Utils;
 
 namespace STS2RitsuLib.Ui.Shell
 {
@@ -27,6 +28,8 @@ namespace STS2RitsuLib.Ui.Shell
         private static readonly StringName NormalFont = new("font");
         private static readonly StringName FontSize = new("font_size");
 
+        private static readonly AttachedState<Control, RootTooltipThemeState> RootStates = new();
+
         /// <summary>
         ///     <para xml:lang="en">
         ///         Applies the current theme's tooltip panel style and typography to <paramref name="root" /> so
@@ -48,28 +51,56 @@ namespace STS2RitsuLib.Ui.Shell
         public static void ApplyToTreeRoot(Control root)
         {
             ArgumentNullException.ThrowIfNull(root);
-            var t = RitsuShellTheme.Current;
-            var patch = new Godot.Theme();
-            patch.SetStylebox(PanelStyle, TooltipPanelClass, RitsuShellChromeStyles.CreateTooltipPanelStyle());
-            patch.SetColor(FontColor, TooltipLabelClass, t.Text.Hint);
-            patch.SetFont(NormalFont, TooltipLabelClass, t.Font.Body);
-            var fontPx = t.Metric.FontSize.Tooltip;
-            if (fontPx <= 0)
-                fontPx = t.Metric.FontSize.PopupRow;
-            patch.SetFontSize(FontSize, TooltipLabelClass, fontPx);
+            ApplyToTreeRoot(root, RitsuShellTheme.Current);
+        }
 
-            Godot.Theme merged;
-            if (root.Theme != null)
+        internal static void ApplyToTreeRoot(Control root, RitsuShellTheme theme)
+        {
+            ArgumentNullException.ThrowIfNull(root);
+            ArgumentNullException.ThrowIfNull(theme);
+
+            var state = RootStates.GetOrAdd(root, static _ => new());
+            if (state.AppliedThemeVersion == theme.SnapshotVersion &&
+                state.OwnedTheme != null &&
+                GodotObject.IsInstanceValid(state.OwnedTheme) &&
+                ReferenceEquals(root.Theme, state.OwnedTheme))
+                return;
+
+            Godot.Theme target;
+            if (state.OwnedTheme != null &&
+                GodotObject.IsInstanceValid(state.OwnedTheme) &&
+                ReferenceEquals(root.Theme, state.OwnedTheme))
             {
-                merged = (Godot.Theme)root.Theme.Duplicate();
-                merged.MergeWith(patch);
+                target = state.OwnedTheme;
             }
             else
             {
-                merged = patch;
+                target = root.Theme != null && GodotObject.IsInstanceValid(root.Theme)
+                    ? (Godot.Theme)root.Theme.Duplicate()
+                    : new();
+                state.OwnedTheme = target;
+                root.Theme = target;
             }
 
-            root.Theme = merged;
+            ApplyTooltipItems(target, theme);
+            state.AppliedThemeVersion = theme.SnapshotVersion;
+        }
+
+        private static void ApplyTooltipItems(Godot.Theme target, RitsuShellTheme t)
+        {
+            target.SetStylebox(PanelStyle, TooltipPanelClass, RitsuShellChromeStyles.CreateTooltipPanelStyle(t));
+            target.SetColor(FontColor, TooltipLabelClass, t.Text.LabelPrimary);
+            target.SetFont(NormalFont, TooltipLabelClass, t.Font.Body);
+            var fontPx = t.Metric.FontSize.Tooltip;
+            if (fontPx <= 0)
+                fontPx = t.Metric.FontSize.PopupRow;
+            target.SetFontSize(FontSize, TooltipLabelClass, fontPx);
+        }
+
+        private sealed class RootTooltipThemeState
+        {
+            public long AppliedThemeVersion = -1;
+            public Godot.Theme? OwnedTheme;
         }
     }
 }

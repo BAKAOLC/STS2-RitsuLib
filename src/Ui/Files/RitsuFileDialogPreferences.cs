@@ -6,6 +6,7 @@ namespace STS2RitsuLib.Ui.Files
     internal sealed class RitsuFileDialogPreferences
     {
         private static RitsuFileDialogPreferences? _current;
+        private bool _dirty;
 
         public List<string> Favorites { get; set; } = [];
         public List<string> Recent { get; set; } = [];
@@ -47,12 +48,26 @@ namespace STS2RitsuLib.Ui.Files
             LastDirectories[stateKey] = directory;
             if (LastDirectories.Count > 128)
                 LastDirectories.Remove(LastDirectories.Keys.First());
+            MarkDirty();
+        }
+
+        internal void MarkDirty()
+        {
+            _dirty = true;
+        }
+
+        internal void FlushIfDirty()
+        {
+            if (!_dirty)
+                return;
             Save();
         }
 
         internal void Save()
         {
-            FileOperations.WriteJson(StoragePath, this, logContext: "FileDialog");
+            var result = FileOperations.WriteJson(StoragePath, this, logContext: "FileDialog");
+            if (result.Success)
+                _dirty = false;
         }
 
         internal static StringComparer PathComparer =>

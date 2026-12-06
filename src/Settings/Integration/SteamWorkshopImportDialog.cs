@@ -53,6 +53,18 @@ namespace STS2RitsuLib.Settings
             _ = LoadItemsAsync();
         }
 
+        public override void _EnterTree()
+        {
+            base._EnterTree();
+            RitsuBlockingOverlayRegistry.Register(this);
+        }
+
+        public override void _ExitTree()
+        {
+            RitsuBlockingOverlayRegistry.Unregister(this);
+            base._ExitTree();
+        }
+
         private static Node? ResolveAttachParent(Node? attachParent)
         {
             if (attachParent != null && IsInstanceValid(attachParent))

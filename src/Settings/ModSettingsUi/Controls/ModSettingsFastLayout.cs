@@ -1,5 +1,6 @@
 using Godot;
 using MegaCrit.Sts2.addons.mega_text;
+using STS2RitsuLib.Ui.Layout;
 using STS2RitsuLib.Ui.Shell.Theme;
 
 namespace STS2RitsuLib.Settings
@@ -10,15 +11,25 @@ namespace STS2RitsuLib.Settings
     /// </summary>
     public static partial class ModSettingsUiFactory
     {
-        internal partial class FastSettingLine : Control
+        internal partial class FastSettingLine : Control, IRitsuWidthConstrainedControl
         {
-            private readonly BoxEdges _lineMargins;
+            private readonly RitsuShellThemeBinding? _themeBinding;
             private Control? _actionControl;
             private MegaRichTextLabel? _descriptionLabel;
+            private bool _hasValueThemeMinSize;
+            private bool _isModifiedFromDefault;
             private MegaRichTextLabel? _label;
+            private string? _lastDescriptionText;
+            private string? _lastLabelText;
+            private Vector2 _lastValueThemeMinSize;
+            private bool _layingOut;
             private int _layoutDeferDepth;
             private bool _layoutDirty;
+            private float _layoutWidthOverride = -1f;
+            private BoxEdges _lineMargins;
+            private string? _readOnlyReason;
             private StyleBoxFlat _surfaceStyle;
+            private bool _suppressChildMinSizeNotification;
             private Control? _valueControl;
 
             public FastSettingLine(Control? valueControl)
@@ -28,27 +39,25 @@ namespace STS2RitsuLib.Settings
                 MouseFilter = MouseFilterEnum.Ignore;
                 ClipContents = false;
 
-                var lineMargins = RitsuShellThemeLayoutResolver.ResolveEdges("components.entryLine.layout.margin", 8);
-                _lineMargins = new(
-                    RitsuShellThemeLayoutResolver.ResolveInt("components.entryLine.layout.margin.left",
-                        lineMargins.Left),
-                    RitsuShellThemeLayoutResolver.ResolveInt("components.entryLine.layout.margin.top", 4),
-                    RitsuShellThemeLayoutResolver.ResolveInt("components.entryLine.layout.margin.right",
-                        lineMargins.Right),
-                    RitsuShellThemeLayoutResolver.ResolveInt("components.entryLine.layout.margin.bottom", 4));
+                var theme = RitsuShellTheme.Current;
+                _lineMargins = ResolveLineMargins(theme);
                 _surfaceStyle = CreateEntrySurfaceStyle();
 
-                _label = CreateHeaderLabel(string.Empty, RitsuShellTheme.Current.Metric.FontSize.SettingLineTitle,
-                    HorizontalAlignment.Left, null, RitsuShellTheme.Current.Text.RichTitle);
+                _label = CreateHeaderLabel(string.Empty, theme.Metric.FontSize.SettingLineTitle,
+                    HorizontalAlignment.Left, null, theme.Text.RichTitle);
                 _label.SizeFlagsHorizontal = SizeFlags.ExpandFill;
                 _label.MinimumSizeChanged += OnChildMinimumSizeChanged;
                 AddChild(_label);
 
                 _valueControl = valueControl;
-                if (_valueControl == null) return;
-                PrepareValueControl(_valueControl);
-                _valueControl.MinimumSizeChanged += OnChildMinimumSizeChanged;
-                AddChild(_valueControl);
+                if (_valueControl != null)
+                {
+                    PrepareValueControl(_valueControl, theme);
+                    _valueControl.MinimumSizeChanged += OnChildMinimumSizeChanged;
+                    AddChild(_valueControl);
+                }
+
+                _themeBinding = RitsuShellThemeBinding.Attach(this, ApplyTheme);
             }
 
             public FastSettingLine()
@@ -58,9 +67,39 @@ namespace STS2RitsuLib.Settings
 
             internal int ReuseVersion { get; private set; }
 
+            void IRitsuWidthConstrainedControl.SetLayoutWidthFromParent(float width)
+            {
+                var normalized = width > 1f ? width : -1f;
+                if (Math.Abs(_layoutWidthOverride - normalized) < 0.5f)
+                    return;
+                _layoutWidthOverride = normalized;
+            }
+
             internal T GetValueControl<T>() where T : Control
             {
                 return (T)_valueControl!;
+            }
+
+            internal void SetModifiedFromDefault(bool isModified)
+            {
+                if (_isModifiedFromDefault == isModified)
+                    return;
+
+                _isModifiedFromDefault = isModified;
+                QueueRedraw();
+            }
+
+            internal void SetReadOnlyReason(string? reason)
+            {
+                var normalized = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
+                if (string.Equals(_readOnlyReason, normalized, StringComparison.Ordinal))
+                    return;
+
+                _readOnlyReason = normalized;
+                TooltipText = _readOnlyReason ?? string.Empty;
+                if (_readOnlyReason != null && MouseFilter == MouseFilterEnum.Ignore)
+                    MouseFilter = MouseFilterEnum.Pass;
+                QueueRedraw();
             }
 
             internal int Bind(ModSettingsUiContext context, Func<string> labelProvider,
@@ -72,6 +111,12 @@ namespace STS2RitsuLib.Settings
                 MouseFilter = MouseFilterEnum.Ignore;
                 ProcessMode = ProcessModeEnum.Inherit;
                 Modulate = Colors.White;
+                _isModifiedFromDefault = false;
+                _readOnlyReason = null;
+                TooltipText = string.Empty;
+                _hasValueThemeMinSize = false;
+                _themeBinding?.RebindForPool();
+                _themeBinding?.ApplyLatestNow();
 
                 using (DeferLineLayoutRequests())
                 {
@@ -81,7 +126,7 @@ namespace STS2RitsuLib.Settings
 
                     if (_valueControl != null)
                     {
-                        PrepareValueControl(_valueControl);
+                        PrepareValueControl(_valueControl, RitsuShellTheme.Current);
                         if (actionControl is ModSettingsActionsButton actionsButton)
                             AttachContextMenuTargets(this, _valueControl, actionsButton);
                     }
@@ -114,6 +159,17 @@ namespace STS2RitsuLib.Settings
                 Visible = false;
                 ProcessMode = ProcessModeEnum.Inherit;
                 Modulate = Colors.White;
+                MouseFilter = MouseFilterEnum.Ignore;
+                TooltipText = string.Empty;
+                _isModifiedFromDefault = false;
+                _readOnlyReason = null;
+                _lastLabelText = null;
+                _lastDescriptionText = null;
+                _layoutWidthOverride = -1f;
+                _hasValueThemeMinSize = false;
+                ClearPoolMetadata(this);
+                if (_valueControl != null && IsInstanceValid(_valueControl))
+                    ClearPoolMetadata(_valueControl);
                 SetLabel(string.Empty);
                 SetDescription(string.Empty);
 
@@ -164,33 +220,61 @@ namespace STS2RitsuLib.Settings
 
                 if (what != (int)NotificationThemeChanged)
                     return;
-                _surfaceStyle = CreateEntrySurfaceStyle();
-                RequestLayout();
+                ApplyTheme(RitsuShellTheme.Current);
             }
 
             public override Vector2 _GetMinimumSize()
             {
                 var surfaceMargins = GetSurfaceMargins();
-                var textMin = ComputeTextColumnMinSize();
                 var valueMin = GetVisibleMinSize(_valueControl);
                 var actionMin = GetVisibleMinSize(_actionControl);
                 var rowSeparation = ResolveRowSeparation();
                 var availableContentWidth = ResolveCurrentContentWidth();
+                var controlWidth = valueMin.X + actionMin.X;
+                if (valueMin.X > 0f && actionMin.X > 0f)
+                    controlWidth += rowSeparation;
+                var stacked = ShouldStackVertically(availableContentWidth, controlWidth, rowSeparation);
+                var textMin =
+                    ComputeTextColumnMinSize(stacked ? availableContentWidth : ResolveCurrentTextColumnWidth());
+                var controlsHeight = Math.Max(valueMin.Y, actionMin.Y);
+
+                if (stacked)
+                {
+                    var splitActionRow = valueMin.X > 0f && actionMin.X > 0f &&
+                                         availableContentWidth > 1f &&
+                                         controlWidth > availableContentWidth;
+                    var stackedControlsWidth = splitActionRow
+                        ? Math.Max(valueMin.X, actionMin.X)
+                        : controlWidth;
+                    var stackedControlsHeight = splitActionRow
+                        ? valueMin.Y + ResolveLeftColumnSeparation() + actionMin.Y
+                        : controlsHeight;
+                    var stackedWidth = Math.Max(textMin.X, stackedControlsWidth);
+                    var stackedHeight = textMin.Y;
+                    if (stackedControlsHeight > 0f)
+                        stackedHeight += (stackedHeight > 0f ? ResolveLeftColumnSeparation() : 0f) +
+                                         stackedControlsHeight;
+                    return new(
+                        _lineMargins.Left + _lineMargins.Right + surfaceMargins.Left + surfaceMargins.Right +
+                        stackedWidth,
+                        _lineMargins.Top + _lineMargins.Bottom + surfaceMargins.Top + surfaceMargins.Bottom +
+                        stackedHeight);
+                }
+
                 if (availableContentWidth > 1f)
                 {
                     actionMin.X = Math.Min(actionMin.X, availableContentWidth);
                     var remaining = Math.Max(0f, availableContentWidth - actionMin.X -
                                                  (actionMin.X > 0f ? rowSeparation : 0f));
                     valueMin.X = Math.Min(valueMin.X, remaining);
+                    controlWidth = valueMin.X + actionMin.X +
+                                   (valueMin.X > 0f && actionMin.X > 0f ? rowSeparation : 0f);
                 }
 
-                var controlWidth = valueMin.X + actionMin.X;
-                if (valueMin.X > 0f && actionMin.X > 0f)
-                    controlWidth += rowSeparation;
                 var rowWidth = textMin.X + controlWidth;
                 if (textMin.X > 0f && controlWidth > 0f)
                     rowWidth += rowSeparation;
-                var rowHeight = Math.Max(textMin.Y, Math.Max(valueMin.Y, actionMin.Y));
+                var rowHeight = Math.Max(textMin.Y, controlsHeight);
 
                 return new(
                     _lineMargins.Left + _lineMargins.Right + surfaceMargins.Left + surfaceMargins.Right + rowWidth,
@@ -199,7 +283,19 @@ namespace STS2RitsuLib.Settings
 
             public override void _Draw()
             {
-                DrawStyleBox(_surfaceStyle, GetSurfaceRect());
+                var surfaceRect = GetSurfaceRect();
+                DrawStyleBox(_surfaceStyle, surfaceRect);
+                if (!_isModifiedFromDefault || surfaceRect.Size.Y <= 12f)
+                    return;
+
+                var theme = RitsuShellTheme.Current;
+                var barColor = theme.State.FocusRing;
+                var barRect = new Rect2(
+                    surfaceRect.Position.X + 3f,
+                    surfaceRect.Position.Y + 7f,
+                    3f,
+                    Mathf.Max(4f, surfaceRect.Size.Y - 14f));
+                DrawRect(barRect, new(barColor.R, barColor.G, barColor.B, 0.85f));
             }
 
             protected void ReplaceValueControl(Control? next)
@@ -214,7 +310,8 @@ namespace STS2RitsuLib.Settings
                 _valueControl = next;
                 if (_valueControl != null)
                 {
-                    PrepareValueControl(_valueControl);
+                    _hasValueThemeMinSize = false;
+                    PrepareValueControl(_valueControl, RitsuShellTheme.Current);
                     _valueControl.MinimumSizeChanged += OnChildMinimumSizeChanged;
                     if (_valueControl.GetParent() != this)
                         AddChild(_valueControl);
@@ -246,16 +343,77 @@ namespace STS2RitsuLib.Settings
                 RequestLayout();
             }
 
-            private void PrepareValueControl(Control valueControl)
+            private void ApplyTheme(RitsuShellTheme theme)
             {
-                valueControl.CustomMinimumSize = new(
-                    Math.Max(EntryControlWidth, valueControl.CustomMinimumSize.X),
-                    Mathf.Max(valueControl.CustomMinimumSize.Y,
-                        RitsuShellTheme.Current.Metric.Entry.ValueMinHeight));
+                _lineMargins = ResolveLineMargins(theme);
+                _surfaceStyle = CreateEntrySurfaceStyle();
+
+                if (_label != null && IsInstanceValid(_label))
+                {
+                    var titleSize = theme.Metric.FontSize.SettingLineTitle;
+                    _label.BeginBulkThemeOverride();
+                    try
+                    {
+                        _label.AddThemeFontOverride("normal_font", theme.Font.Body);
+                        _label.AddThemeFontOverride("bold_font", theme.Font.BodyBold);
+                        _label.AddThemeFontSizeOverride("normal_font_size", titleSize);
+                        _label.AddThemeFontSizeOverride("bold_font_size", titleSize);
+                        _label.AddThemeFontSizeOverride("italics_font_size", titleSize);
+                        _label.AddThemeFontSizeOverride("bold_italics_font_size", titleSize);
+                        _label.AddThemeFontSizeOverride("mono_font_size", titleSize);
+                    }
+                    finally
+                    {
+                        _label.EndBulkThemeOverride();
+                    }
+
+                    _label.MinFontSize = Math.Max(14, titleSize - 3);
+                    _label.MaxFontSize = titleSize;
+                    _label.Modulate = theme.Text.RichTitle;
+                    ResetSettingTitleLabelLayout(_label, theme);
+                }
+
+                if (_valueControl != null && IsInstanceValid(_valueControl))
+                    PrepareValueControl(_valueControl, theme);
+
+                RequestLayout();
+            }
+
+            private void PrepareValueControl(Control valueControl, RitsuShellTheme theme)
+            {
+                var defaultMin = new Vector2(
+                    Math.Max(theme.Metric.Entry.ValueMinWidth, valueControl.CustomMinimumSize.X),
+                    Mathf.Max(valueControl.CustomMinimumSize.Y, theme.Metric.Entry.ValueMinHeight));
+                ModSettingsUiControlTheming.ApplyThemeDefaultMinSize(
+                    valueControl,
+                    ref _lastValueThemeMinSize,
+                    ref _hasValueThemeMinSize,
+                    defaultMin);
                 valueControl.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
                 valueControl.SizeFlagsVertical = SizeFlags.ShrinkCenter;
                 valueControl.ProcessMode = ProcessModeEnum.Inherit;
                 valueControl.Modulate = Colors.White;
+            }
+
+            private static void ClearPoolMetadata(Control control)
+            {
+                if (control.HasMeta(DisabledStylePathMetaKey))
+                    control.RemoveMeta(DisabledStylePathMetaKey);
+                if (control.HasMeta(ContextMenuButtonMetaKey))
+                    control.RemoveMeta(ContextMenuButtonMetaKey);
+            }
+
+            private static BoxEdges ResolveLineMargins(RitsuShellTheme theme)
+            {
+                var lineMargins = RitsuShellThemeLayoutResolver.ResolveEdges(theme,
+                    "components.entryLine.layout.margin", 8);
+                return new(
+                    RitsuShellThemeLayoutResolver.ResolveInt(theme, "components.entryLine.layout.margin.left",
+                        lineMargins.Left),
+                    RitsuShellThemeLayoutResolver.ResolveInt(theme, "components.entryLine.layout.margin.top", 4),
+                    RitsuShellThemeLayoutResolver.ResolveInt(theme, "components.entryLine.layout.margin.right",
+                        lineMargins.Right),
+                    RitsuShellThemeLayoutResolver.ResolveInt(theme, "components.entryLine.layout.margin.bottom", 4));
             }
 
             private void SetLabel(string text)
@@ -263,9 +421,13 @@ namespace STS2RitsuLib.Settings
                 var displayText = string.IsNullOrWhiteSpace(text)
                     ? ModSettingsLocalization.Get("entry.label.empty", "-")
                     : text;
+                if (string.Equals(_lastLabelText, displayText, StringComparison.Ordinal) && _label is { Visible: true })
+                    return;
+
+                _lastLabelText = displayText;
                 var label = EnsureRichLabel();
                 label.SetTextAutoSize(displayText);
-                ResetSettingTitleLabelLayout(label);
+                ResetSettingTitleLabelLayout(label, RitsuShellTheme.Current);
                 label.Visible = true;
 
                 RequestLayout();
@@ -273,7 +435,12 @@ namespace STS2RitsuLib.Settings
 
             private void SetDescription(string text)
             {
-                if (string.IsNullOrWhiteSpace(text))
+                var normalized = string.IsNullOrWhiteSpace(text) ? string.Empty : text;
+                if (string.Equals(_lastDescriptionText, normalized, StringComparison.Ordinal))
+                    return;
+
+                _lastDescriptionText = normalized;
+                if (normalized.Length == 0)
                 {
                     if (_descriptionLabel != null)
                     {
@@ -286,7 +453,7 @@ namespace STS2RitsuLib.Settings
                 }
 
                 var descriptionLabel = EnsureRichDescriptionLabel();
-                descriptionLabel.SetTextAutoSize(text);
+                descriptionLabel.SetTextAutoSize(normalized);
                 descriptionLabel.Visible = true;
 
                 RequestLayout();
@@ -299,16 +466,16 @@ namespace STS2RitsuLib.Settings
 
                 _label = CreateHeaderLabel(string.Empty, RitsuShellTheme.Current.Metric.FontSize.SettingLineTitle,
                     HorizontalAlignment.Left, null, RitsuShellTheme.Current.Text.RichTitle);
-                ResetSettingTitleLabelLayout(_label);
+                ResetSettingTitleLabelLayout(_label, RitsuShellTheme.Current);
                 _label.SizeFlagsHorizontal = SizeFlags.ExpandFill;
                 _label.MinimumSizeChanged += OnChildMinimumSizeChanged;
                 AddChild(_label);
                 return _label;
             }
 
-            private static void ResetSettingTitleLabelLayout(MegaRichTextLabel label)
+            private static void ResetSettingTitleLabelLayout(MegaRichTextLabel label, RitsuShellTheme theme)
             {
-                var minHeight = ResolveSettingTitleLineMinHeight();
+                var minHeight = ResolveSettingTitleLineMinHeight(theme);
                 if (label.CustomMinimumSize.Y < minHeight)
                     label.CustomMinimumSize = new(label.CustomMinimumSize.X, minHeight);
                 label.ScrollActive = false;
@@ -328,6 +495,8 @@ namespace STS2RitsuLib.Settings
 
             private void OnChildMinimumSizeChanged()
             {
+                if (_suppressChildMinSizeNotification || _layingOut)
+                    return;
                 RequestLayout();
             }
 
@@ -353,59 +522,134 @@ namespace STS2RitsuLib.Settings
 
             private void LayoutChildren()
             {
-                if (!IsInsideTree())
+                if (!IsInsideTree() || _layingOut)
                     return;
 
-                var content = GetContentRect();
-                var rowSeparation = ResolveRowSeparation();
-                var columnSeparation = ResolveLeftColumnSeparation();
-                var actionMin = GetVisibleMinSize(_actionControl);
-                var valueMin = GetVisibleMinSize(_valueControl);
-                var contentLeft = content.Position.X;
-                var right = content.Position.X + content.Size.X;
-
-                if (_actionControl is { Visible: true })
+                _layingOut = true;
+                try
                 {
-                    var actionWidth = Math.Min(actionMin.X, Math.Max(0f, right - contentLeft));
-                    _actionControl.Position = new(right - actionWidth,
-                        content.Position.Y + Math.Max(0f, (content.Size.Y - actionMin.Y) * 0.5f));
-                    _actionControl.Size = new(actionWidth, actionMin.Y);
-                    right -= actionWidth + rowSeparation;
-                }
+                    var content = GetContentRect();
+                    var rowSeparation = ResolveRowSeparation();
+                    var columnSeparation = ResolveLeftColumnSeparation();
+                    var actionMin = GetVisibleMinSize(_actionControl);
+                    var valueMin = GetVisibleMinSize(_valueControl);
+                    var contentLeft = content.Position.X;
+                    var right = content.Position.X + content.Size.X;
+                    var controlWidth = valueMin.X + actionMin.X +
+                                       (valueMin.X > 0f && actionMin.X > 0f ? rowSeparation : 0f);
+                    var stacked = ShouldStackVertically(content.Size.X, controlWidth, rowSeparation);
 
-                if (_valueControl is { Visible: true })
+                    if (stacked)
+                    {
+                        var fullTextWidth = Math.Max(0f, content.Size.X);
+                        PrepareTextLabelWidth(_label, fullTextWidth);
+                        PrepareTextLabelWidth(_descriptionLabel, fullTextWidth);
+                        var stackedLabelMin = GetLabelMinSize();
+                        var stackedDescMin = GetDescriptionMinSize();
+                        var curY = content.Position.Y;
+
+                        if (_label is { Visible: true })
+                        {
+                            _label.Position = new(contentLeft, curY);
+                            _label.Size = new(fullTextWidth, stackedLabelMin.Y);
+                            curY += stackedLabelMin.Y;
+                        }
+
+                        if (_descriptionLabel is { Visible: true })
+                        {
+                            if (curY > content.Position.Y)
+                                curY += columnSeparation;
+                            _descriptionLabel.Position = new(contentLeft, curY);
+                            _descriptionLabel.Size = new(fullTextWidth, stackedDescMin.Y);
+                            curY += stackedDescMin.Y;
+                        }
+
+                        if (curY > content.Position.Y)
+                            curY += columnSeparation;
+
+                        var splitActionRow = _valueControl is { Visible: true } &&
+                                             _actionControl is { Visible: true } &&
+                                             controlWidth > content.Size.X;
+                        if (splitActionRow)
+                        {
+                            _valueControl!.Position = new(contentLeft, curY);
+                            _valueControl.Size = new(Math.Max(0f, content.Size.X), valueMin.Y);
+                            curY += valueMin.Y + columnSeparation;
+                            var actionWidth = Math.Min(actionMin.X, Math.Max(0f, content.Size.X));
+                            _actionControl!.Position = new(right - actionWidth, curY);
+                            _actionControl.Size = new(actionWidth, actionMin.Y);
+                        }
+                        else
+                        {
+                            var controlsRowHeight = Math.Max(valueMin.Y, actionMin.Y);
+                            var controlsRight = right;
+                            if (_actionControl is { Visible: true })
+                            {
+                                var actionWidth = Math.Min(actionMin.X, Math.Max(0f, controlsRight - contentLeft));
+                                _actionControl.Position = new(controlsRight - actionWidth,
+                                    curY + Math.Max(0f, (controlsRowHeight - actionMin.Y) * 0.5f));
+                                _actionControl.Size = new(actionWidth, actionMin.Y);
+                                controlsRight -= actionWidth + rowSeparation;
+                            }
+
+                            if (_valueControl is { Visible: true })
+                            {
+                                _valueControl.Position = new(contentLeft,
+                                    curY + Math.Max(0f, (controlsRowHeight - valueMin.Y) * 0.5f));
+                                _valueControl.Size = new(Math.Max(0f, controlsRight - contentLeft), valueMin.Y);
+                            }
+                        }
+
+                        return;
+                    }
+
+                    if (_actionControl is { Visible: true })
+                    {
+                        var actionWidth = Math.Min(actionMin.X, Math.Max(0f, right - contentLeft));
+                        _actionControl.Position = new(right - actionWidth,
+                            content.Position.Y + Math.Max(0f, (content.Size.Y - actionMin.Y) * 0.5f));
+                        _actionControl.Size = new(actionWidth, actionMin.Y);
+                        right -= actionWidth + rowSeparation;
+                    }
+
+                    if (_valueControl is { Visible: true })
+                    {
+                        var valueWidth = Math.Min(valueMin.X, Math.Max(0f, right - contentLeft));
+                        _valueControl.Position = new(right - valueWidth,
+                            content.Position.Y + Math.Max(0f, (content.Size.Y - valueMin.Y) * 0.5f));
+                        _valueControl.Size = new(valueWidth, valueMin.Y);
+                        right -= valueWidth + rowSeparation;
+                    }
+
+                    var textWidth = Math.Max(0f, right - content.Position.X);
+                    PrepareTextLabelWidth(_label, textWidth);
+                    PrepareTextLabelWidth(_descriptionLabel, textWidth);
+                    var labelMin = GetLabelMinSize();
+                    var descriptionMin = GetDescriptionMinSize();
+                    var textHeight = labelMin.Y;
+                    if (descriptionMin.Y > 0f)
+                        textHeight += columnSeparation + descriptionMin.Y;
+                    var y = content.Position.Y + Math.Max(0f, (content.Size.Y - textHeight) * 0.5f);
+
+                    if (_label is { Visible: true })
+                    {
+                        _label.Position = new(content.Position.X, y);
+                        _label.Size = new(textWidth, labelMin.Y);
+                        y += labelMin.Y;
+                    }
+
+                    y += columnSeparation;
+                    if (_descriptionLabel is not { Visible: true }) return;
+                    _descriptionLabel.Position = new(content.Position.X, y);
+                    _descriptionLabel.Size = new(textWidth, descriptionMin.Y);
+                }
+                finally
                 {
-                    var valueWidth = Math.Min(valueMin.X, Math.Max(0f, right - contentLeft));
-                    _valueControl.Position = new(right - valueWidth,
-                        content.Position.Y + Math.Max(0f, (content.Size.Y - valueMin.Y) * 0.5f));
-                    _valueControl.Size = new(valueWidth, valueMin.Y);
-                    right -= valueWidth + rowSeparation;
+                    _layingOut = false;
                 }
-
-                var textWidth = Math.Max(0f, right - content.Position.X);
-                PrepareTextLabelWidth(_label, textWidth);
-                PrepareTextLabelWidth(_descriptionLabel, textWidth);
-                var labelMin = GetLabelMinSize();
-                var descriptionMin = GetDescriptionMinSize();
-                var textHeight = labelMin.Y;
-                if (descriptionMin.Y > 0f)
-                    textHeight += columnSeparation + descriptionMin.Y;
-                var y = content.Position.Y + Math.Max(0f, (content.Size.Y - textHeight) * 0.5f);
-
-                if (_label is { Visible: true })
-                {
-                    _label.Position = new(content.Position.X, y);
-                    _label.Size = new(textWidth, labelMin.Y);
-                    y += labelMin.Y;
-                }
-
-                y += columnSeparation;
-                if (_descriptionLabel is not { Visible: true }) return;
-                _descriptionLabel.Position = new(content.Position.X, y);
-                _descriptionLabel.Size = new(textWidth, descriptionMin.Y);
             }
 
-            private static void PrepareTextLabelWidth(MegaRichTextLabel? label, float width)
+            private void PrepareTextLabelWidth(MegaRichTextLabel? label, float width)
             {
                 if (label is not { Visible: true } || width <= 1f)
                     return;
@@ -413,8 +657,17 @@ namespace STS2RitsuLib.Settings
                 if (Math.Abs(label.Size.X - width) < 0.5f)
                     return;
 
-                label.Size = new(width, Math.Max(label.Size.Y, label.CustomMinimumSize.Y));
-                label.UpdateMinimumSize();
+                var prevSuppress = _suppressChildMinSizeNotification;
+                _suppressChildMinSizeNotification = true;
+                try
+                {
+                    label.Size = new(width, Math.Max(label.Size.Y, label.CustomMinimumSize.Y));
+                    label.UpdateMinimumSize();
+                }
+                finally
+                {
+                    _suppressChildMinSizeNotification = prevSuppress;
+                }
             }
 
             private void ClearChildLayoutState()
@@ -436,9 +689,18 @@ namespace STS2RitsuLib.Settings
                 control.Size = Vector2.Zero;
             }
 
-            private Vector2 ComputeTextColumnMinSize()
+            private bool ShouldStackVertically(float availableContentWidth, float controlWidth, float rowSeparation)
             {
-                var currentTextWidth = ResolveCurrentTextColumnWidth();
+                const float minHorizontalLabelWidth = 160f;
+                if (availableContentWidth <= 1f || controlWidth <= 0f)
+                    return false;
+
+                var hasText = _label is { Visible: true } || _descriptionLabel is { Visible: true };
+                return hasText && availableContentWidth < controlWidth + rowSeparation + minHorizontalLabelWidth;
+            }
+
+            private Vector2 ComputeTextColumnMinSize(float currentTextWidth)
+            {
                 PrepareTextLabelWidth(_label, currentTextWidth);
                 PrepareTextLabelWidth(_descriptionLabel, currentTextWidth);
                 var labelMin = GetLabelMinSize();
@@ -469,12 +731,13 @@ namespace STS2RitsuLib.Settings
 
             private float ResolveCurrentContentWidth()
             {
-                if (Size.X <= 1f)
+                var effectiveWidth = _layoutWidthOverride > 1f ? _layoutWidthOverride : Size.X;
+                if (effectiveWidth <= 1f)
                     return 0f;
 
                 var surfaceMargins = GetSurfaceMargins();
                 return Math.Max(0f,
-                    Size.X - _lineMargins.Left - _lineMargins.Right -
+                    effectiveWidth - _lineMargins.Left - _lineMargins.Right -
                     surfaceMargins.Left - surfaceMargins.Right);
             }
 
@@ -533,11 +796,12 @@ namespace STS2RitsuLib.Settings
                     "components.entryLine.layout.leftColumnSeparation", 5);
             }
 
-            private static int ResolveSettingTitleLineMinHeight()
+            private static int ResolveSettingTitleLineMinHeight(RitsuShellTheme theme)
             {
                 return RitsuShellThemeLayoutResolver.ResolveInt(
+                    theme,
                     "components.entryLine.layout.titleMinHeight",
-                    Mathf.CeilToInt(RitsuShellTheme.Current.Metric.FontSize.SettingLineTitle * 1.35f));
+                    Mathf.CeilToInt(theme.Metric.FontSize.SettingLineTitle * 1.35f));
             }
 
             private static int ResolveTextColumnMaxMinimumWidth()
@@ -566,15 +830,21 @@ namespace STS2RitsuLib.Settings
             }
         }
 
-        private sealed partial class FastPageHeaderBar : Control
+        private sealed partial class FastPageHeaderBar : Control, IRitsuWidthConstrainedControl
         {
             private readonly Control? _backButton;
             private readonly Control? _description;
             private readonly Control? _title;
             private readonly Control? _trailingMenu;
+            private bool _layingOut;
+            private float _layoutWidthOverride = -1f;
             private StyleBoxFlat? _trayStyle;
 
-            public FastPageHeaderBar(Control title, Control description, Control? backButton, Control? trailingMenu)
+            public FastPageHeaderBar(
+                Control title,
+                Control description,
+                Control? backButton,
+                Control? trailingMenu)
             {
                 _title = title;
                 _description = description;
@@ -591,10 +861,49 @@ namespace STS2RitsuLib.Settings
                 AddChild(_description);
                 if (_trailingMenu != null)
                     AddChild(_trailingMenu);
+
+                RitsuShellThemeBinding.Attach(this, ApplyTheme);
             }
 
             public FastPageHeaderBar()
             {
+            }
+
+            void IRitsuWidthConstrainedControl.SetLayoutWidthFromParent(float width)
+            {
+                var normalized = width > 1f ? width : -1f;
+                if (Math.Abs(_layoutWidthOverride - normalized) < 0.5f)
+                    return;
+                _layoutWidthOverride = normalized;
+            }
+
+            private void ApplyTheme(RitsuShellTheme theme)
+            {
+                _trayStyle = CreatePageToolbarTrayStyle();
+                if (_title is MegaRichTextLabel titleLabel && IsInstanceValid(titleLabel))
+                    titleLabel.Modulate = theme.Text.RichTitle;
+                if (_description is MegaRichTextLabel descLabel && IsInstanceValid(descLabel))
+                {
+                    var descSize = theme.Metric.FontSize.PageDescription;
+                    descLabel.BeginBulkThemeOverride();
+                    try
+                    {
+                        descLabel.AddThemeFontSizeOverride("normal_font_size", descSize);
+                        descLabel.AddThemeFontSizeOverride("bold_font_size", descSize);
+                        descLabel.AddThemeFontSizeOverride("italics_font_size", descSize);
+                        descLabel.AddThemeFontSizeOverride("bold_italics_font_size", descSize);
+                        descLabel.AddThemeFontSizeOverride("mono_font_size", descSize);
+                    }
+                    finally
+                    {
+                        descLabel.EndBulkThemeOverride();
+                    }
+
+                    descLabel.MaxFontSize = descSize;
+                    descLabel.Modulate = theme.Text.RichSecondary;
+                }
+
+                RequestLayout();
             }
 
             public override void _Notification(int what)
@@ -606,8 +915,7 @@ namespace STS2RitsuLib.Settings
                         LayoutChildren();
                         break;
                     case (int)NotificationThemeChanged:
-                        _trayStyle = CreatePageToolbarTrayStyle();
-                        RequestLayout();
+                        ApplyTheme(RitsuShellTheme.Current);
                         break;
                 }
             }
@@ -642,43 +950,52 @@ namespace STS2RitsuLib.Settings
 
             private void LayoutChildren()
             {
-                if (!IsInsideTree())
+                if (!IsInsideTree() || _layingOut)
                     return;
 
-                var margins = GetTrayMargins();
-                var rowSeparation = ResolveRowSeparation();
-                var centerSeparation = ResolveCenterSeparation();
-                var sideMin = ResolveSideSlotMinSize();
-                var contentX = (float)margins.Left;
-                var contentY = (float)margins.Top;
-                var contentWidth = Math.Max(0f, Size.X - margins.Left - margins.Right);
-                var contentHeight = Math.Max(0f, Size.Y - margins.Top - margins.Bottom);
-                var sideWidth = sideMin.X;
-                var titleMin = GetVisibleMinSize(_title);
-                var descriptionMin = GetVisibleMinSize(_description);
-                var centerHeight = titleMin.Y;
-                if (descriptionMin.Y > 0f)
-                    centerHeight += centerSeparation + descriptionMin.Y;
-
-                LayoutSideControl(_backButton, new(contentX, contentY, sideWidth, contentHeight), false);
-                LayoutSideControl(_trailingMenu,
-                    new(contentX + contentWidth - sideWidth, contentY, sideWidth, contentHeight), true);
-
-                var centerX = contentX + sideWidth + rowSeparation;
-                var centerWidth = Math.Max(0f, contentWidth - sideWidth * 2f - rowSeparation * 2f);
-                var y = contentY + Math.Max(0f, (contentHeight - centerHeight) * 0.5f);
-                if (_title is { Visible: true })
+                _layingOut = true;
+                try
                 {
-                    _title.Position = new(centerX, y);
-                    _title.Size = new(centerWidth, titleMin.Y);
-                    y += titleMin.Y;
-                }
+                    var margins = GetTrayMargins();
+                    var rowSeparation = ResolveRowSeparation();
+                    var centerSeparation = ResolveCenterSeparation();
+                    var sideMin = ResolveSideSlotMinSize();
+                    var effectiveWidth = Size.X > 1f ? Size.X : Math.Max(0f, _layoutWidthOverride);
+                    var contentX = (float)margins.Left;
+                    var contentY = (float)margins.Top;
+                    var contentWidth = Math.Max(0f, effectiveWidth - margins.Left - margins.Right);
+                    var contentHeight = Math.Max(0f, Size.Y - margins.Top - margins.Bottom);
+                    var sideWidth = sideMin.X;
+                    var titleMin = GetVisibleMinSize(_title);
+                    var descriptionMin = GetVisibleMinSize(_description);
+                    var centerHeight = titleMin.Y;
+                    if (descriptionMin.Y > 0f)
+                        centerHeight += centerSeparation + descriptionMin.Y;
 
-                if (_description is { Visible: false } or null)
-                    return;
-                y += centerSeparation;
-                _description.Position = new(centerX, y);
-                _description.Size = new(centerWidth, descriptionMin.Y);
+                    LayoutSideControl(_backButton, new(contentX, contentY, sideWidth, contentHeight), false);
+                    LayoutSideControl(_trailingMenu,
+                        new(contentX + contentWidth - sideWidth, contentY, sideWidth, contentHeight), true);
+
+                    var centerX = contentX + sideWidth + rowSeparation;
+                    var centerWidth = Math.Max(0f, contentWidth - sideWidth * 2f - rowSeparation * 2f);
+                    var y = contentY + Math.Max(0f, (contentHeight - centerHeight) * 0.5f);
+                    if (_title is { Visible: true })
+                    {
+                        _title.Position = new(centerX, y);
+                        _title.Size = new(centerWidth, titleMin.Y);
+                        y += titleMin.Y;
+                    }
+
+                    if (_description is { Visible: false } or null)
+                        return;
+                    y += centerSeparation;
+                    _description.Position = new(centerX, y);
+                    _description.Size = new(centerWidth, descriptionMin.Y);
+                }
+                finally
+                {
+                    _layingOut = false;
+                }
             }
 
             private static void LayoutSideControl(Control? control, Rect2 slot, bool alignEnd)
@@ -697,9 +1014,10 @@ namespace STS2RitsuLib.Settings
             {
                 var titleMin = GetVisibleMinSize(_title);
                 var descriptionMin = GetVisibleMinSize(_description);
+                var sep = ResolveCenterSeparation();
                 var height = titleMin.Y;
                 if (descriptionMin.Y > 0f)
-                    height += ResolveCenterSeparation() + descriptionMin.Y;
+                    height += sep + descriptionMin.Y;
                 return new(Math.Max(titleMin.X, descriptionMin.X), height);
             }
 

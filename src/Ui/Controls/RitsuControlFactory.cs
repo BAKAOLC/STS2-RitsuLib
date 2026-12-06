@@ -11,6 +11,16 @@ namespace STS2RitsuLib.Ui.Controls
     /// </summary>
     public static class RitsuControlFactory
     {
+        private static readonly StyleBoxFlat ZeroMarginRichTextStyle = new()
+        {
+            BgColor = Colors.Transparent,
+            DrawCenter = false,
+            ContentMarginLeft = 0f,
+            ContentMarginTop = 0f,
+            ContentMarginRight = 0f,
+            ContentMarginBottom = 0f,
+        };
+
         /// <summary>
         ///     <para xml:lang="en">Creates a themed settings-sidebar button for a page, group, or subpage item.</para>
         ///     <para xml:lang="zh-CN">创建用于页面、分组或子页面项的主题设置侧边栏按钮。</para>
@@ -58,14 +68,18 @@ namespace STS2RitsuLib.Ui.Controls
         /// </returns>
         public static ColorRect CreateDivider()
         {
-            return new()
+            var divider = new ColorRect
             {
-                CustomMinimumSize = RitsuShellThemeLayoutResolver.ResolveMinSize(
-                    "components.divider.layout.minSize",
-                    new(0f, 2f)),
                 MouseFilter = Control.MouseFilterEnum.Ignore,
-                Color = RitsuShellTheme.Current.Color.Divider,
             };
+            RitsuShellThemeBinding.Attach(divider, theme =>
+            {
+                divider.CustomMinimumSize = RitsuShellThemeLayoutResolver.ResolveMinSize(theme,
+                    "components.divider.layout.minSize",
+                    new(0f, 2f));
+                divider.Color = theme.Color.Divider;
+            }, applyImmediately: true);
+            return divider;
         }
 
 
@@ -89,6 +103,13 @@ namespace STS2RitsuLib.Ui.Controls
                 "components.section.layout.title.minSize",
                 new(0f, 34f));
             label.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            RitsuShellThemeBinding.Attach(label, theme =>
+            {
+                label.CustomMinimumSize = RitsuShellThemeLayoutResolver.ResolveMinSize(theme,
+                    "components.section.layout.title.minSize",
+                    new(0f, 34f));
+                label.Modulate = theme.Text.RichTitle;
+            });
             return label;
         }
 
@@ -145,38 +166,39 @@ namespace STS2RitsuLib.Ui.Controls
                 HorizontalAlignment = alignment,
                 Theme = ModSettingsUiResources.SettingsLineTheme,
                 IsHorizontallyBound = true,
-                Modulate = textModulate ?? Colors.White,
+                Modulate = textModulate ?? RitsuShellTheme.Current.Text.RichBody,
             };
-            label.AddThemeStyleboxOverride("normal", CreateZeroMarginRichTextStyle());
+            label.AddThemeStyleboxOverride("normal", ZeroMarginRichTextStyle);
 
             if (boundedScroll)
                 label.CustomMinimumSize = new(0f, scrollViewportHeight!.Value);
 
-            label.AddThemeFontOverride("normal_font", RitsuShellTheme.Current.Font.Body);
-            label.AddThemeFontOverride("bold_font", RitsuShellTheme.Current.Font.BodyBold);
-            label.AddThemeFontSizeOverride("normal_font_size", fontSize);
-            label.AddThemeFontSizeOverride("bold_font_size", fontSize);
-            label.AddThemeFontSizeOverride("italics_font_size", fontSize);
-            label.AddThemeFontSizeOverride("bold_italics_font_size", fontSize);
-            label.AddThemeFontSizeOverride("mono_font_size", fontSize);
+            var followBodyColor = !textModulate.HasValue;
+            RitsuShellThemeBinding.Attach(label, theme =>
+            {
+                label.BeginBulkThemeOverride();
+                try
+                {
+                    label.AddThemeFontOverride("normal_font", theme.Font.Body);
+                    label.AddThemeFontOverride("bold_font", theme.Font.BodyBold);
+                    label.AddThemeFontSizeOverride("normal_font_size", fontSize);
+                    label.AddThemeFontSizeOverride("bold_font_size", fontSize);
+                    label.AddThemeFontSizeOverride("italics_font_size", fontSize);
+                    label.AddThemeFontSizeOverride("bold_italics_font_size", fontSize);
+                    label.AddThemeFontSizeOverride("mono_font_size", fontSize);
+                }
+                finally
+                {
+                    label.EndBulkThemeOverride();
+                }
+
+                if (followBodyColor)
+                    label.Modulate = theme.Text.RichBody;
+            }, applyImmediately: true);
             label.MinFontSize = Math.Max(14, fontSize - 3);
             label.MaxFontSize = fontSize;
             label.SetTextAutoSize(text);
             return label;
-        }
-
-
-        private static StyleBoxFlat CreateZeroMarginRichTextStyle()
-        {
-            return new()
-            {
-                BgColor = Colors.Transparent,
-                DrawCenter = false,
-                ContentMarginLeft = 0f,
-                ContentMarginTop = 0f,
-                ContentMarginRight = 0f,
-                ContentMarginBottom = 0f,
-            };
         }
 
 
@@ -197,6 +219,7 @@ namespace STS2RitsuLib.Ui.Controls
             var label = CreateHeaderLabel(text, 16, HorizontalAlignment.Left, null,
                 RitsuShellTheme.Current.Text.RichSecondary);
             label.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            RitsuShellThemeBinding.Attach(label, theme => label.Modulate = theme.Text.RichSecondary);
             return label;
         }
     }

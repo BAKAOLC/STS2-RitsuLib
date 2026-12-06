@@ -14,6 +14,8 @@ namespace STS2RitsuLib.Settings
         private readonly ModSettingsSidebarItemKind _kind;
         private readonly string? _prefix;
         private readonly string? _rawText;
+        private bool _hasThemeMinSize;
+        private Vector2 _lastThemeMinSize;
         private bool _selected;
 
         /// <summary>
@@ -51,16 +53,6 @@ namespace STS2RitsuLib.Settings
             _prefix = prefix;
             Text = text;
             TooltipText = text;
-            var minHeight = kind switch
-            {
-                ModSettingsSidebarItemKind.ModGroup => 62f,
-                ModSettingsSidebarItemKind.Page => 48f,
-                ModSettingsSidebarItemKind.Section => 38f,
-                _ => 44f,
-            };
-            CustomMinimumSize = RitsuShellThemeLayoutResolver.ResolveMinSize(
-                "components.sidebar.layout.button.minSize",
-                new(0f, minHeight));
             SizeFlagsHorizontal = SizeFlags.ExpandFill;
             FocusMode = FocusModeEnum.All;
             MouseFilter = MouseFilterEnum.Stop;
@@ -69,30 +61,7 @@ namespace STS2RitsuLib.Settings
             Alignment = HorizontalAlignment.Left;
             IconAlignment = HorizontalAlignment.Left;
 
-            AddThemeFontOverride("font", kind == ModSettingsSidebarItemKind.ModGroup
-                ? RitsuShellTheme.Current.Font.BodyBold
-                : RitsuShellTheme.Current.Font.Body);
-            AddThemeFontSizeOverride("font_size", kind switch
-            {
-                ModSettingsSidebarItemKind.ModGroup => 22,
-                ModSettingsSidebarItemKind.Page => 19,
-                ModSettingsSidebarItemKind.Section => 16,
-                _ => 17,
-            });
-            AddThemeColorOverride("font_color", kind == ModSettingsSidebarItemKind.Section
-                ? RitsuShellTheme.Current.Text.SidebarSection
-                : RitsuShellTheme.Current.Text.LabelPrimary);
-            AddThemeColorOverride("font_hover_color", RitsuShellTheme.Current.Text.HoverHighlight);
-            AddThemeColorOverride("font_pressed_color", RitsuShellTheme.Current.Text.HoverHighlight);
-            AddThemeColorOverride("font_focus_color", RitsuShellTheme.Current.Text.HoverHighlight);
-            AddThemeColorOverride("font_disabled_color",
-                ModSettingsUiControlTheming.ResolveDisabledForeground(RitsuShellTheme.Current.Text.LabelSecondary));
-
-            AddThemeStyleboxOverride("normal", CreateStyle(false, false, _kind, _indentLevel));
-            AddThemeStyleboxOverride("hover", CreateStyle(false, true, _kind, _indentLevel));
-            AddThemeStyleboxOverride("pressed", CreateStyle(true, true, _kind, _indentLevel));
-            AddThemeStyleboxOverride("focus", CreateFocusStyle(false, _kind, _indentLevel));
-            AddThemeStyleboxOverride("disabled", CreateDisabledStyle());
+            RitsuShellThemeBinding.Attach(this, ApplyTheme, applyImmediately: true);
 
             Pressed += () =>
             {
@@ -128,85 +97,155 @@ namespace STS2RitsuLib.Settings
         public void SetSelected(bool selected)
         {
             _selected = selected;
-            AddThemeStyleboxOverride("normal", CreateStyle(_selected, false, _kind, _indentLevel));
-            AddThemeStyleboxOverride("hover", CreateStyle(_selected, true, _kind, _indentLevel));
-            AddThemeStyleboxOverride("pressed", CreateStyle(true, true, _kind, _indentLevel));
-            AddThemeStyleboxOverride("focus", CreateFocusStyle(_selected, _kind, _indentLevel));
+            ApplyStateStyles(RitsuShellTheme.Current);
+        }
+
+        private void ApplyTheme(RitsuShellTheme theme)
+        {
+            var minHeight = _kind switch
+            {
+                ModSettingsSidebarItemKind.ModGroup => theme.State.SidebarModGroupHeight,
+                ModSettingsSidebarItemKind.Page => theme.State.SidebarPageHeight,
+                ModSettingsSidebarItemKind.Section => theme.State.SidebarSectionHeight,
+                _ => theme.State.SidebarUtilityHeight,
+            };
+            ModSettingsUiControlTheming.ApplyThemeDefaultMinSize(
+                this,
+                ref _lastThemeMinSize,
+                ref _hasThemeMinSize,
+                RitsuShellThemeLayoutResolver.ResolveMinSize(theme,
+                    "components.sidebar.layout.button.minSize",
+                    new(0f, minHeight)));
+            BeginBulkThemeOverride();
+            try
+            {
+                AddThemeFontOverride("font", _kind == ModSettingsSidebarItemKind.ModGroup
+                    ? theme.Font.BodyBold
+                    : theme.Font.Body);
+                AddThemeFontSizeOverride("font_size", _kind switch
+                {
+                    ModSettingsSidebarItemKind.ModGroup => 22,
+                    ModSettingsSidebarItemKind.Page => 19,
+                    ModSettingsSidebarItemKind.Section => 16,
+                    _ => 17,
+                });
+                AddThemeColorOverride("font_color", _kind == ModSettingsSidebarItemKind.Section
+                    ? theme.Text.SidebarSection
+                    : theme.Text.LabelPrimary);
+                AddThemeColorOverride("font_hover_color", theme.Text.HoverHighlight);
+                AddThemeColorOverride("font_pressed_color", theme.Text.HoverHighlight);
+                AddThemeColorOverride("font_focus_color", theme.Text.HoverHighlight);
+                AddThemeColorOverride("font_disabled_color", theme.State.DisabledText);
+                ApplyStateStylesCore(theme);
+            }
+            finally
+            {
+                EndBulkThemeOverride();
+            }
+        }
+
+        private void ApplyStateStyles(RitsuShellTheme theme)
+        {
+            BeginBulkThemeOverride();
+            try
+            {
+                ApplyStateStylesCore(theme);
+            }
+            finally
+            {
+                EndBulkThemeOverride();
+            }
+        }
+
+        private void ApplyStateStylesCore(RitsuShellTheme theme)
+        {
+            AddThemeStyleboxOverride("normal", CreateStyle(theme, _selected, false, _kind, _indentLevel));
+            AddThemeStyleboxOverride("hover", CreateStyle(theme, _selected, true, _kind, _indentLevel));
+            AddThemeStyleboxOverride("pressed", CreateStyle(theme, true, true, _kind, _indentLevel));
+            AddThemeStyleboxOverride("focus", CreateFocusStyle(theme, _selected, _kind, _indentLevel));
+            AddThemeStyleboxOverride("disabled", CreateDisabledStyle(theme, _kind, _indentLevel));
         }
 
         internal static StyleBoxFlat CreateStyle(bool selected, bool hovered,
             ModSettingsSidebarItemKind kind = ModSettingsSidebarItemKind.Page,
             int indentLevel = 0)
         {
+            return CreateStyle(RitsuShellTheme.Current, selected, hovered, kind, indentLevel);
+        }
+
+        internal static StyleBoxFlat CreateStyle(RitsuShellTheme theme, bool selected, bool hovered,
+            ModSettingsSidebarItemKind kind = ModSettingsSidebarItemKind.Page,
+            int indentLevel = 0)
+        {
             var key = $"settings.sidebar.{kind}.{indentLevel}.{selected}.{hovered}";
-            return RitsuShellStyleCache.GetOrBuild(key, () => BuildStyle(selected, hovered, kind, indentLevel));
+            return RitsuShellStyleCache.GetOrBuild(theme, key,
+                t => BuildStyle(t, selected, hovered, kind, indentLevel));
         }
 
         internal static StyleBoxFlat CreateFocusStyle(bool selected,
             ModSettingsSidebarItemKind kind = ModSettingsSidebarItemKind.Page,
             int indentLevel = 0)
         {
-            var key = $"settings.sidebar.{kind}.{indentLevel}.{selected}.focus";
-            return RitsuShellStyleCache.GetOrBuild(key, () => BuildFocusStyle(selected, kind, indentLevel));
+            return CreateFocusStyle(RitsuShellTheme.Current, selected, kind, indentLevel);
         }
 
-        private static StyleBoxFlat BuildFocusStyle(bool selected,
-            ModSettingsSidebarItemKind kind,
-            int indentLevel)
+        internal static StyleBoxFlat CreateFocusStyle(RitsuShellTheme theme, bool selected,
+            ModSettingsSidebarItemKind kind = ModSettingsSidebarItemKind.Page,
+            int indentLevel = 0)
         {
-            var style = (StyleBoxFlat)BuildStyle(selected, true, kind, indentLevel).Duplicate();
-            var focusWidth = RitsuShellThemeLayoutResolver.ResolveInt(
-                "components.sidebar.layout.button.borderWidth.focus", 3);
-            style.BorderWidthLeft = Math.Max(style.BorderWidthLeft, focusWidth + 1);
-            style.BorderWidthTop = Math.Max(style.BorderWidthTop, focusWidth);
-            style.BorderWidthRight = Math.Max(style.BorderWidthRight, focusWidth);
-            style.BorderWidthBottom = Math.Max(style.BorderWidthBottom, focusWidth);
-            style.BorderColor = RitsuShellTheme.Current.Text.HoverHighlight;
-            style.ShadowColor = new(style.BorderColor.R, style.BorderColor.G, style.BorderColor.B, 0.48f);
-            style.ShadowSize = RitsuShellThemeLayoutResolver.ResolveInt(
-                "components.sidebar.layout.button.focusShadowSize", 7);
-            return style;
+            _ = selected;
+            _ = kind;
+            _ = indentLevel;
+            return RitsuShellChromeStyles.CreateFocusRingOverlayStyle(theme.State.ControlRadius);
         }
 
-        private static StyleBoxFlat BuildStyle(bool selected, bool hovered,
+        private static StyleBoxFlat BuildStyle(RitsuShellTheme theme, bool selected, bool hovered,
             ModSettingsSidebarItemKind kind,
             int indentLevel)
         {
             var bg = kind switch
             {
-                ModSettingsSidebarItemKind.ModGroup => selected
-                    ? RitsuShellTheme.Current.Component.SidebarBtn.SelectedHover.Bg
-                    : hovered
-                        ? RitsuShellTheme.Current.Component.SidebarBtn.Selected.Bg
-                        : RitsuShellTheme.Current.Component.SidebarBtn.Mod.Bg,
-                ModSettingsSidebarItemKind.Section => selected
-                    ? RitsuShellTheme.Current.Component.SidebarBtn.Hover.Bg
-                    : hovered
-                        ? RitsuShellTheme.Current.Component.SidebarBtn.Default.Bg
-                        : RitsuShellTheme.Current.Component.SidebarBtn.IdleDeep.Bg,
-                ModSettingsSidebarItemKind.Utility => selected
-                    ? RitsuShellTheme.Current.Component.SidebarBtn.UtilitySelected.Bg
-                    : hovered
-                        ? RitsuShellTheme.Current.Component.SidebarBtn.IdleDeepHover.Bg
-                        : RitsuShellTheme.Current.Component.SidebarBtn.IdleDeep.Bg,
-                _ => selected
-                    ? RitsuShellTheme.Current.Component.SidebarBtn.ModHover.Bg
-                    : hovered
-                        ? RitsuShellTheme.Current.Component.SidebarBtn.Mod.Bg
-                        : RitsuShellTheme.Current.Component.SidebarBtn.ModDeep.Bg,
+                ModSettingsSidebarItemKind.ModGroup => selected && hovered
+                    ? theme.Component.SidebarBtn.SelectedHover.Bg.Lerp(theme.State.Accent, 0.14f)
+                    : selected
+                        ? theme.Component.SidebarBtn.SelectedHover.Bg
+                        : hovered
+                            ? theme.Component.SidebarBtn.Selected.Bg
+                            : theme.Component.SidebarBtn.Mod.Bg,
+                ModSettingsSidebarItemKind.Section => selected && hovered
+                    ? theme.Component.SidebarBtn.Hover.Bg.Lerp(theme.State.Accent, 0.14f)
+                    : selected
+                        ? theme.Component.SidebarBtn.Hover.Bg
+                        : hovered
+                            ? theme.Component.SidebarBtn.Default.Bg
+                            : theme.Component.SidebarBtn.IdleDeep.Bg,
+                ModSettingsSidebarItemKind.Utility => selected && hovered
+                    ? theme.Component.SidebarBtn.UtilitySelected.Bg.Lerp(theme.State.Accent, 0.14f)
+                    : selected
+                        ? theme.Component.SidebarBtn.UtilitySelected.Bg
+                        : hovered
+                            ? theme.Component.SidebarBtn.IdleDeepHover.Bg
+                            : theme.Component.SidebarBtn.IdleDeep.Bg,
+                _ => selected && hovered
+                    ? theme.Component.SidebarBtn.ModHover.Bg.Lerp(theme.State.Accent, 0.14f)
+                    : selected
+                        ? theme.Component.SidebarBtn.ModHover.Bg
+                        : hovered
+                            ? theme.Component.SidebarBtn.Mod.Bg
+                            : theme.Component.SidebarBtn.ModDeep.Bg,
             };
 
             var borderColor = kind switch
             {
                 ModSettingsSidebarItemKind.ModGroup => selected
-                    ? RitsuShellTheme.Current.Component.SidebarBtn.SelectedHover.Border
-                    : RitsuShellTheme.Current.Component.SidebarBtn.Selected.Border,
+                    ? theme.Component.SidebarBtn.SelectedHover.Border
+                    : theme.Component.SidebarBtn.Selected.Border,
                 ModSettingsSidebarItemKind.Section => selected
-                    ? RitsuShellTheme.Current.Component.SidebarBtn.Hover.Border
-                    : RitsuShellTheme.Current.Component.SidebarBtn.Default.Border,
+                    ? theme.Component.SidebarBtn.Hover.Border
+                    : theme.Component.SidebarBtn.Default.Border,
                 _ => selected
-                    ? RitsuShellTheme.Current.Component.SidebarBtn.DeepBorderHover
-                    : RitsuShellTheme.Current.Component.SidebarBtn.DeepBorder,
+                    ? theme.Component.SidebarBtn.DeepBorderHover
+                    : theme.Component.SidebarBtn.DeepBorder,
             };
 
             var leftBorder = selected
@@ -215,32 +254,34 @@ namespace STS2RitsuLib.Settings
                     ? 2
                     : 1;
             var borderWidths =
-                RitsuShellThemeLayoutResolver.ResolveEdges("components.sidebar.layout.button.borderWidth", 1);
+                RitsuShellThemeLayoutResolver.ResolveEdges(theme, "components.sidebar.layout.button.borderWidth", 1);
             borderWidths = new(
-                RitsuShellThemeLayoutResolver.ResolveInt("components.sidebar.layout.button.borderWidth.left",
+                RitsuShellThemeLayoutResolver.ResolveInt(theme, "components.sidebar.layout.button.borderWidth.left",
                     leftBorder),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.sidebar.layout.button.borderWidth.top",
+                RitsuShellThemeLayoutResolver.ResolveInt(theme, "components.sidebar.layout.button.borderWidth.top",
                     borderWidths.Top),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.sidebar.layout.button.borderWidth.right",
+                RitsuShellThemeLayoutResolver.ResolveInt(theme, "components.sidebar.layout.button.borderWidth.right",
                     borderWidths.Right),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.sidebar.layout.button.borderWidth.bottom",
+                RitsuShellThemeLayoutResolver.ResolveInt(theme, "components.sidebar.layout.button.borderWidth.bottom",
                     borderWidths.Bottom));
             var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(
+                theme,
                 "components.sidebar.layout.button.cornerRadius",
-                RitsuShellTheme.Current.Metric.Radius.Default);
-            var shadowSize = kind == ModSettingsSidebarItemKind.ModGroup ? 4 : 2;
-            shadowSize = RitsuShellThemeLayoutResolver.ResolveInt("components.sidebar.layout.button.shadowSize",
+                theme.State.ControlRadius);
+            var shadowSize = kind == ModSettingsSidebarItemKind.ModGroup ? 2 : 0;
+            shadowSize = RitsuShellThemeLayoutResolver.ResolveInt(theme, "components.sidebar.layout.button.shadowSize",
                 shadowSize);
             var fallbackTopBottom = kind == ModSettingsSidebarItemKind.Section ? 8 : 10;
             var fallbackRight = kind == ModSettingsSidebarItemKind.Section ? 14 : 18;
             var fallbackLeft = (kind == ModSettingsSidebarItemKind.Section ? 14 : 18) + indentLevel * 14;
             BoxEdges padding = new(
-                RitsuShellThemeLayoutResolver.ResolveInt("components.sidebar.layout.button.padding.left", fallbackLeft),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.sidebar.layout.button.padding.top",
+                RitsuShellThemeLayoutResolver.ResolveInt(theme, "components.sidebar.layout.button.padding.left",
+                    fallbackLeft),
+                RitsuShellThemeLayoutResolver.ResolveInt(theme, "components.sidebar.layout.button.padding.top",
                     fallbackTopBottom),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.sidebar.layout.button.padding.right",
+                RitsuShellThemeLayoutResolver.ResolveInt(theme, "components.sidebar.layout.button.padding.right",
                     fallbackRight),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.sidebar.layout.button.padding.bottom",
+                RitsuShellThemeLayoutResolver.ResolveInt(theme, "components.sidebar.layout.button.padding.bottom",
                     fallbackTopBottom));
 
             return new()
@@ -255,7 +296,7 @@ namespace STS2RitsuLib.Settings
                 CornerRadiusTopRight = cornerRadii.TopRight,
                 CornerRadiusBottomRight = cornerRadii.BottomRight,
                 CornerRadiusBottomLeft = cornerRadii.BottomLeft,
-                ShadowColor = RitsuShellTheme.Current.Component.SidebarBtn.Shadow,
+                ShadowColor = theme.Component.SidebarBtn.Shadow,
                 ShadowSize = shadowSize,
                 ContentMarginLeft = padding.Left,
                 ContentMarginTop = padding.Top,
@@ -266,41 +307,43 @@ namespace STS2RitsuLib.Settings
 
         internal static StyleBoxFlat CreateDisabledStyle()
         {
-            return RitsuShellStyleCache.GetOrBuild("settings.sidebar.disabled", BuildDisabledStyle);
+            return CreateDisabledStyle(RitsuShellTheme.Current, ModSettingsSidebarItemKind.Page, 0);
         }
 
-        private static StyleBoxFlat BuildDisabledStyle()
+        internal static StyleBoxFlat CreateDisabledStyle(
+            RitsuShellTheme theme,
+            ModSettingsSidebarItemKind kind,
+            int indentLevel)
         {
-            var border =
-                RitsuShellThemeLayoutResolver.ResolveEdges("components.sidebar.layout.disabled.borderWidth", 2);
-            var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(
-                "components.sidebar.layout.disabled.cornerRadius",
-                RitsuShellTheme.Current.Metric.Radius.Default);
-            var padding = RitsuShellThemeLayoutResolver.ResolveEdges("components.sidebar.layout.disabled.padding", 14);
-            padding = new(
-                RitsuShellThemeLayoutResolver.ResolveInt("components.sidebar.layout.disabled.padding.left",
-                    padding.Left),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.sidebar.layout.disabled.padding.top", 8),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.sidebar.layout.disabled.padding.right",
-                    padding.Right),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.sidebar.layout.disabled.padding.bottom", 8));
-            return new()
+            var key = $"settings.sidebar.disabled.{kind}.{indentLevel}";
+            return RitsuShellStyleCache.GetOrBuild(theme, key, t =>
             {
-                BgColor = RitsuShellTheme.Current.Component.SidebarRail.Bg,
-                BorderColor = RitsuShellTheme.Current.Component.SidebarRail.Border,
-                BorderWidthLeft = border.Left,
-                BorderWidthTop = border.Top,
-                BorderWidthRight = border.Right,
-                BorderWidthBottom = border.Bottom,
-                CornerRadiusTopLeft = cornerRadii.TopLeft,
-                CornerRadiusTopRight = cornerRadii.TopRight,
-                CornerRadiusBottomRight = cornerRadii.BottomRight,
-                CornerRadiusBottomLeft = cornerRadii.BottomLeft,
-                ContentMarginLeft = padding.Left,
-                ContentMarginTop = padding.Top,
-                ContentMarginRight = padding.Right,
-                ContentMarginBottom = padding.Bottom,
-            };
+                var border =
+                    RitsuShellThemeLayoutResolver.ResolveEdges(t, "components.sidebar.layout.disabled.borderWidth", 1);
+                var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(t,
+                    "components.sidebar.layout.disabled.cornerRadius",
+                    t.State.ControlRadius);
+                var fallbackTopBottom = kind == ModSettingsSidebarItemKind.Section ? 8 : 10;
+                var fallbackRight = kind == ModSettingsSidebarItemKind.Section ? 14 : 18;
+                var fallbackLeft = (kind == ModSettingsSidebarItemKind.Section ? 14 : 18) + indentLevel * 14;
+                return new()
+                {
+                    BgColor = t.State.DisabledBg,
+                    BorderColor = t.State.DisabledBorder,
+                    BorderWidthLeft = border.Left,
+                    BorderWidthTop = border.Top,
+                    BorderWidthRight = border.Right,
+                    BorderWidthBottom = border.Bottom,
+                    CornerRadiusTopLeft = cornerRadii.TopLeft,
+                    CornerRadiusTopRight = cornerRadii.TopRight,
+                    CornerRadiusBottomRight = cornerRadii.BottomRight,
+                    CornerRadiusBottomLeft = cornerRadii.BottomLeft,
+                    ContentMarginLeft = fallbackLeft,
+                    ContentMarginTop = fallbackTopBottom,
+                    ContentMarginRight = fallbackRight,
+                    ContentMarginBottom = fallbackTopBottom,
+                };
+            });
         }
     }
 }

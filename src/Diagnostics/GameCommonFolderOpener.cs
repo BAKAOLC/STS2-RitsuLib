@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using Godot;
 using MegaCrit.Sts2.Core.Saves;
+using STS2RitsuLib.Ui.Shell;
 using STS2RitsuLib.Ui.Toast;
 
 namespace STS2RitsuLib.Diagnostics
@@ -30,6 +31,11 @@ namespace STS2RitsuLib.Diagnostics
         internal static void OpenLocalizationOverrideFromUi(string toastTitle, string logPrefix)
         {
             OpenFolder(ResolveLocalizationOverrideFolder, toastTitle, logPrefix, "localization override folder");
+        }
+
+        internal static void OpenShellThemesFromUi(string toastTitle, string logPrefix)
+        {
+            OpenFolder(ResolveShellThemesFolder, toastTitle, logPrefix, "shell themes folder");
         }
 
         private static void OpenFolder(Func<string?> resolvePath, string toastTitle, string logPrefix, string label)
@@ -95,6 +101,11 @@ namespace STS2RitsuLib.Diagnostics
         private static string? ResolveLocalizationOverrideFolder()
         {
             return ProjectSettings.GlobalizePath("user://localization_override");
+        }
+
+        private static string? ResolveShellThemesFolder()
+        {
+            return RitsuShellThemePaths.TryEnsureShellThemesDirectory(out var path) ? path : null;
         }
 
         private static string NormalizePath(string path)

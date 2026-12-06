@@ -1,16 +1,9 @@
-using System.Text;
 using Godot;
 using MegaCrit.Sts2.addons.mega_text;
 using MegaCrit.Sts2.Core.Assets;
-using MegaCrit.Sts2.Core.ControllerInput;
 using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Localization;
-using MegaCrit.Sts2.Core.Nodes.CommonUi;
-using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
 using MegaCrit.Sts2.Core.Nodes.Screens.MainMenu;
-using MegaCrit.Sts2.Core.Nodes.Screens.ScreenContext;
-using STS2RitsuLib.Compat;
-using STS2RitsuLib.Ui.Controls;
 using STS2RitsuLib.Ui.Shell;
 using STS2RitsuLib.Ui.Shell.Theme;
 using STS2RitsuLib.Utils;
@@ -29,108 +22,42 @@ namespace STS2RitsuLib.Settings
     /// </summary>
     public partial class RitsuModSettingsSubmenu : NSubmenu
     {
-        /// <summary>
-        ///     <para xml:lang="en">
-        ///         Delay between the most recent binding write and the deferred
-        ///         <see cref="FlushDirtyBindings" /> call.
-        ///     </para>
-        ///     <para xml:lang="zh-CN">
-        ///         最近一次绑定写入与延迟调用 <see cref="FlushDirtyBindings" /> 之间的间隔。
-        ///     </para>
-        /// </summary>
-        private const double AutosaveDelaySeconds = 0.35;
-
-        /// <summary>
-        ///     <para xml:lang="en">
-        ///         Debounce interval for refreshing mirrored and other dynamic display content. It remains longer than
-        ///         <see cref="AutosaveDelaySeconds" /> so the refresh observes persistence and custom
-        ///         <see cref="IModSettingsBinding.Save" /> side effects from the same edit.
-        ///     </para>
-        ///     <para xml:lang="zh-CN">
-        ///         刷新镜像内容及其他动态显示内容的防抖间隔。该值保持大于 <see cref="AutosaveDelaySeconds" />，
-        ///         使刷新能够观察到同一次编辑所产生的持久化结果与自定义
-        ///         <see cref="IModSettingsBinding.Save" /> 副作用。
-        ///     </para>
-        /// </summary>
-        private const double RefreshDebounceSeconds = AutosaveDelaySeconds + 0.04;
-
         private const string ScrollbarContentRightGutterTokenPath = "components.scrollbar.layout.contentRightGutter";
-        private const ulong PageBuildFrameBudgetMsec = 6;
-        private const int RetainedPageContentCacheLimit = 2;
-        private const ulong RetainedPageContentIdleReleaseMsec = 5_000;
+        private const float ScrollSpyTopThreshold = 36f;
 
-        private static readonly StringName PaneSidebarHotkey = MegaInput.viewDeckAndTabLeft;
-        private static readonly StringName PaneContentHotkey = MegaInput.viewExhaustPileAndTabRight;
-        private static readonly ModSettingsReusableEntryNodePool SharedReusableEntryNodePool = new();
         private static readonly AttachedState<Control, PulseHighlightState> PulseHighlightStates = new();
 
         private readonly Action<IModSettingsBinding> _bindingWriteListener;
-
-        private readonly List<Control> _contentFocusChain = [];
-
-        private readonly HashSet<IModSettingsBinding> _dirtyBindings = [];
+        private bool _bindingWriteSubscribed;
         private readonly HashSet<string> _expandedModIds = new(StringComparer.OrdinalIgnoreCase);
-
         private readonly List<(Control Control, Func<bool> Predicate)> _globalDynamicVisibilityTargets = [];
-
         private readonly List<ModSettingsRefreshRegistration> _globalRefreshRegistrations = [];
-
-        private readonly Dictionary<string, PageContentCache>
-            _pageContentCaches = new(StringComparer.OrdinalIgnoreCase);
-
-        private readonly Dictionary<string, PageSnapshot> _pageSnapshots = new(StringComparer.OrdinalIgnoreCase);
-
         private readonly HashSet<IModSettingsBinding> _refreshBindingTriggers = [];
-        private readonly ModSettingsReusableEntryNodePool _reusableEntryNodePool = SharedReusableEntryNodePool;
 
-        private readonly List<Control> _sidebarFocusChain = [];
         private Label? _birthdayLabel;
-        private Control? _contentBuildOverlay;
-
-        private MegaRichTextLabel? _contentEmptyStateLabel;
         private bool _contentLayoutRefreshQueued;
         private FastVerticalStack _contentList = null!;
-
-        private bool _contentOnlyRebuildNeedsContentFocus;
         private Control _contentPanelRoot = null!;
         private FixedWidthScrollContent _contentScrollContent = null!;
         private bool _contentStructureDirty = true;
-        private bool _focusNavigationRefreshScheduled;
-        private bool _focusSelectedPageButtonOnNextRefresh;
-        private bool _guiFocusSignalConnected;
-        private Action? _hotkeyPaneContent;
-        private Action? _hotkeyPaneSidebar;
-        private Control? _initialFocusedControl;
+        private Action? _diskThemesReloadedHandler;
         private string? _lastVisibleContentPageKey;
         private string? _lastVisibleMirrorRefreshPageKey;
-        private TextureRect? _leftPaneHotkeyIcon;
         private bool _localeSubscribed;
         private ModSettingsSidebarList _modButtonList = null!;
-        private Callable _modSettingsGuiFocusCallable;
-        private HBoxContainer? _paneHotkeyHintRow;
-        private bool _paneHotkeySignalsConnected;
-        private bool _paneHotkeysPushed;
-        private long _paneSidebarHotkeySequence;
-        private long _paneContentHotkeySequence;
-        private AcceptDialog? _pasteErrorDialog;
         private bool _pendingRefreshFlush;
-        private bool _pendingScrollResetToTop;
         private Timer? _refreshDebounceTimer;
         private bool _refreshNextFlushAsFullPass;
         private bool _resizeLayoutFinalRefreshQueued;
         private int _resizeLayoutRefreshEpoch;
         private bool _resizeLayoutRefreshQueued;
-        private TextureRect? _rightPaneHotkeyIcon;
-        private double _saveTimer = -1;
         private ScrollContainer _scrollContainer = null!;
         private string? _selectedModId;
         private string? _selectedPageId;
         private string? _selectedSectionId;
         private bool _selectionDirty = true;
         private Action? _shellThemeChangedHandler;
-
-        private FileSystemWatcher? _shellThemeWatcher;
-        private bool _shellThemeWatcherQueued;
+        private IDisposable? _shellThemeWatcherLease;
         private PanelContainer? _sidebarHeaderCard;
         private Label? _sidebarHeaderSubtitleLabel;
         private Label? _sidebarHeaderTitleLabel;
@@ -140,7 +67,6 @@ namespace STS2RitsuLib.Settings
         private bool _sidebarStructureDirty = true;
         private bool _suppressScrollSync;
         private IDisposable? _tooltipTimingScope;
-        private Callable _updatePaneHotkeyIconsCallable;
         private Callable _viewportSizeChangedCallable;
         private bool _viewportSizeSignalConnected;
 
@@ -161,6 +87,7 @@ namespace STS2RitsuLib.Settings
             GrowHorizontal = GrowDirection.Both;
             GrowVertical = GrowDirection.Both;
             FocusMode = FocusModeEnum.None;
+            SetProcess(false);
 
             var frame = new MarginContainer
             {
@@ -189,8 +116,6 @@ namespace STS2RitsuLib.Settings
             root.AddThemeConstantOverride("separation", 12);
             frame.AddChild(root);
 
-            root.AddChild(CreatePaneHotkeyHintRow());
-
             var body = new HBoxContainer
             {
                 SizeFlagsHorizontal = SizeFlags.ExpandFill,
@@ -203,10 +128,22 @@ namespace STS2RitsuLib.Settings
             body.AddChild(CreateSidebarPanel());
             body.AddChild(CreateContentPanel());
             root.AddChild(CreateBirthdayLabel());
+
+            var outerChrome = CreateOuterTopChrome();
+            outerChrome.AnchorLeft = 0f;
+            outerChrome.AnchorRight = 1f;
+            outerChrome.AnchorTop = 0f;
+            outerChrome.AnchorBottom = 0f;
+            outerChrome.OffsetLeft = 144f;
+            outerChrome.OffsetRight = -144f;
+            outerChrome.OffsetTop = 18f;
+            outerChrome.OffsetBottom = 56f;
+            AddChild(outerChrome);
+            _sidebarPanelRoot.Resized += UpdateOuterChromeSidebarSpacer;
+            UpdateOuterChromeSidebarSpacer();
         }
 
-        /// <inheritdoc />
-        protected override Control? InitialFocusedControl => _initialFocusedControl;
+        internal string? GetSelectedModId() => _selectedModId;
 
         internal bool IsInitialUiReady { get; private set; }
 
@@ -238,6 +175,7 @@ namespace STS2RitsuLib.Settings
             RitsuShellTooltipTheme.ApplyToTreeRoot(this);
             ProcessMode = ProcessModeEnum.Disabled;
             FocusMode = FocusModeEnum.None;
+            UpdateSaveCoordinatorProcessState();
         }
 
         /// <inheritdoc />
@@ -298,25 +236,19 @@ namespace STS2RitsuLib.Settings
             PopPaneHotkeys();
             if (_shellThemeChangedHandler != null)
                 RitsuShellThemeRuntime.ThemeChanged -= _shellThemeChangedHandler;
-            StopShellThemeWatcher();
-            ReleaseQuickTooltipTiming();
-            ModSettingsBindingWriteEvents.ValueWritten -= _bindingWriteListener;
+            DeactivateVisibleSession();
             base._ExitTree();
-            FlushDirtyBindings();
             UnsubscribeLocaleChanges();
         }
 
         /// <inheritdoc />
         public override void OnSubmenuOpened()
         {
-            ModSettingsBindingWriteEvents.ValueWritten += _bindingWriteListener;
             base.OnSubmenuOpened();
             FocusMode = FocusModeEnum.None;
-            ApplySettingsFocusBehavior();
-            ProcessMode = ProcessModeEnum.Inherit;
-            _tooltipTimingScope ??= RitsuShellTooltipTiming.Acquire(RitsuShellTooltipTiming.StandardDelaySeconds);
+            ActivateVisibleSession();
+            RitsuShellThemeRuntime.ValidateRuntimeFontsIfNeeded();
             _lastVisibleMirrorRefreshPageKey = null;
-            TryStartShellThemeWatcher();
             SyncBirthdayLabelVisibility();
             ShowContentBuildOverlay();
             if (!IsInitialUiReady)
@@ -332,18 +264,9 @@ namespace STS2RitsuLib.Settings
         /// <inheritdoc />
         public override void OnSubmenuClosed()
         {
-            ModSettingsBindingWriteEvents.ValueWritten -= _bindingWriteListener;
-            CloseQuickSearch(false);
-            PopPaneHotkeys();
+            DeactivateVisibleSession();
             _paneSidebarHotkeySequence = 0L;
             _paneContentHotkeySequence = 0L;
-            FlushDirtyBindings();
-            ProcessMode = ProcessModeEnum.Disabled;
-            _lastVisibleMirrorRefreshPageKey = null;
-            HideContentBuildOverlay();
-            StopShellThemeWatcher();
-            ReleaseQuickTooltipTiming();
-            CallDeferredIfAlive(ApplySettingsFocusBehavior);
             base.OnSubmenuClosed();
         }
 
@@ -352,8 +275,7 @@ namespace STS2RitsuLib.Settings
         {
             base.OnSubmenuShown();
             _quickSearchLastShiftTapMsec = 0;
-            SetProcessInput(true);
-            ApplySettingsFocusBehavior();
+            ActivateVisibleSession();
             PushPaneHotkeys();
             UpdatePaneHotkeyHintIcons();
             SyncBirthdayLabelVisibility();
@@ -364,7 +286,25 @@ namespace STS2RitsuLib.Settings
         /// <inheritdoc />
         protected override void OnSubmenuHidden()
         {
-            ModSettingsBindingWriteEvents.ValueWritten -= _bindingWriteListener;
+            DeactivateVisibleSession();
+            base.OnSubmenuHidden();
+        }
+
+        private void ActivateVisibleSession()
+        {
+            SubscribeBindingWrites();
+            ProcessMode = ProcessModeEnum.Inherit;
+            SetProcessInput(true);
+            UpdateSaveCoordinatorProcessState();
+            _tooltipTimingScope ??= RitsuShellTooltipTiming.Acquire(RitsuShellTooltipTiming.StandardDelaySeconds);
+            TryStartShellThemeWatcher();
+            ApplySettingsFocusBehavior();
+        }
+
+        private void DeactivateVisibleSession()
+        {
+            UnsubscribeBindingWrites();
+            ModSettingsModalHost.CloseModalsForHost(this);
             CloseQuickSearch(false);
             PopPaneHotkeys();
             FlushPendingRefreshActionsImmediate();
@@ -375,7 +315,31 @@ namespace STS2RitsuLib.Settings
             StopShellThemeWatcher();
             ReleaseQuickTooltipTiming();
             CallDeferredIfAlive(ApplySettingsFocusBehavior);
-            base.OnSubmenuHidden();
+        }
+
+        private void SubscribeBindingWrites()
+        {
+            if (_bindingWriteSubscribed)
+                return;
+
+            ModSettingsBindingWriteEvents.ValueWritten += _bindingWriteListener;
+            _bindingWriteSubscribed = true;
+        }
+
+        private void UnsubscribeBindingWrites()
+        {
+            if (!_bindingWriteSubscribed)
+                return;
+
+            ModSettingsBindingWriteEvents.ValueWritten -= _bindingWriteListener;
+            _bindingWriteSubscribed = false;
+        }
+
+        /// <inheritdoc />
+        public override void _Process(double delta)
+        {
+            base._Process(delta);
+            StepSaveCoordinator(delta);
         }
 
         private void ReleaseQuickTooltipTiming()
@@ -386,107 +350,25 @@ namespace STS2RitsuLib.Settings
 
         private void TryStartShellThemeWatcher()
         {
-            if (_shellThemeWatcher != null)
+            if (_shellThemeWatcherLease != null)
                 return;
 
-            if (!RitsuShellThemePaths.TryEnsureShellThemesDirectory(out var themesAbs))
-                return;
-
-            FileSystemWatcher? watcher = null;
-            try
-            {
-                watcher = new(themesAbs, "*.theme.json")
-                {
-                    IncludeSubdirectories = false,
-                    NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite | NotifyFilters.Size,
-                };
-                watcher.Changed += OnShellThemeFileChanged;
-                watcher.Created += OnShellThemeFileChanged;
-                watcher.Deleted += OnShellThemeFileChanged;
-                watcher.Renamed += OnShellThemeFileRenamed;
-                watcher.EnableRaisingEvents = true;
-                _shellThemeWatcher = watcher;
-            }
-            catch (Exception ex)
-            {
-                try
-                {
-                    watcher?.Dispose();
-                    _shellThemeWatcher = null;
-                }
-                catch (Exception cleanupEx)
-                {
-                    _shellThemeWatcher = watcher;
-                    RitsuLibFramework.Logger.Warn(
-                        $"[Settings] Failed to dispose the inactive shell-theme watcher: {cleanupEx}");
-                }
-
-                RitsuLibFramework.Logger.Warn(
-                    $"[Settings] Live shell-theme reload is unavailable: {ex}");
-            }
+            _shellThemeWatcherLease = RitsuShellThemeFileWatcher.Acquire();
+            _diskThemesReloadedHandler ??= OnDiskThemesReloaded;
+            RitsuShellThemeFileWatcher.DiskThemesReloaded += _diskThemesReloadedHandler;
         }
 
         private void StopShellThemeWatcher()
         {
-            if (_shellThemeWatcher == null)
-                return;
-
-            try
-            {
-                _shellThemeWatcher.EnableRaisingEvents = false;
-                _shellThemeWatcher.Changed -= OnShellThemeFileChanged;
-                _shellThemeWatcher.Created -= OnShellThemeFileChanged;
-                _shellThemeWatcher.Deleted -= OnShellThemeFileChanged;
-                _shellThemeWatcher.Renamed -= OnShellThemeFileRenamed;
-                _shellThemeWatcher.Dispose();
-            }
-            catch (Exception ex)
-            {
-                RitsuLibFramework.Logger.Warn(
-                    $"[Settings] Failed to stop the live shell-theme watcher: {ex}");
-                return;
-            }
-
-            _shellThemeWatcher = null;
-            _shellThemeWatcherQueued = false;
+            if (_diskThemesReloadedHandler != null)
+                RitsuShellThemeFileWatcher.DiskThemesReloaded -= _diskThemesReloadedHandler;
+            _shellThemeWatcherLease?.Dispose();
+            _shellThemeWatcherLease = null;
         }
 
-        private void OnShellThemeFileRenamed(object sender, RenamedEventArgs e)
+        private void OnDiskThemesReloaded()
         {
-            QueueShellThemeReapplyDeferred();
-        }
-
-        private void OnShellThemeFileChanged(object sender, FileSystemEventArgs e)
-        {
-            QueueShellThemeReapplyDeferred();
-        }
-
-        private void QueueShellThemeReapplyDeferred()
-        {
-            if (_shellThemeWatcherQueued)
-                return;
-
-            _shellThemeWatcherQueued = true;
-            CallDeferredIfAlive(FlushShellThemeWatcherReapply);
-        }
-
-        private void FlushShellThemeWatcherReapply()
-        {
-            _shellThemeWatcherQueued = false;
-            RitsuShellThemeRuntime.ReapplyActiveTheme(true);
-        }
-
-        /// <inheritdoc />
-        public override void _Process(double delta)
-        {
-            base._Process(delta);
-            SyncBirthdayLabelVisibility();
-            if (_saveTimer < 0)
-                return;
-
-            _saveTimer -= delta;
-            if (_saveTimer <= 0)
-                FlushDirtyBindings();
+            CallDeferredIfAlive(() => RefreshVisibleContent(true));
         }
 
         private void OnBindingValueWrittenForSettingsUi(IModSettingsBinding binding)
@@ -508,27 +390,6 @@ namespace STS2RitsuLib.Settings
                 return false;
 
             return !policy.HasStableExternalSync;
-        }
-
-        internal void MarkDirty(IModSettingsBinding binding)
-        {
-            ArgumentNullException.ThrowIfNull(binding);
-            _saveTimer = AutosaveDelaySeconds;
-            MarkDirtyRecursive(binding, []);
-        }
-
-        private void MarkDirtyRecursive(IModSettingsBinding binding, HashSet<IModSettingsBinding> visited)
-        {
-            if (!visited.Add(binding))
-                return;
-
-            _dirtyBindings.Add(binding);
-            _refreshBindingTriggers.Add(binding);
-            if (binding is not IModSettingsUiRefreshPropagation propagation)
-                return;
-
-            foreach (var extra in propagation.ExtraBindingsToMarkDirtyForUi)
-                MarkDirtyRecursive(extra, visited);
         }
 
         internal void RequestRefresh()
@@ -613,21 +474,11 @@ namespace STS2RitsuLib.Settings
                 _ => "Clipboard contents are not compatible with this setting.",
             };
 
-            EnsurePasteErrorDialog();
-            _pasteErrorDialog!.Title =
-                ModSettingsLocalization.Get("clipboard.pasteFailedTitle", "Paste failed");
-            _pasteErrorDialog.OkButtonText = ModSettingsLocalization.Get("clipboard.pasteErrorOk", "OK");
-            _pasteErrorDialog.DialogText = ModSettingsLocalization.Get(key, fallback);
-            _pasteErrorDialog.PopupCentered();
-        }
-
-        private void EnsurePasteErrorDialog()
-        {
-            if (_pasteErrorDialog != null)
-                return;
-
-            _pasteErrorDialog = new() { Name = "PasteErrorDialog" };
-            AddChild(_pasteErrorDialog);
+            ModSettingsUiFactory.ShowStyledNotice(
+                this,
+                ModSettingsLocalization.Get("clipboard.pasteFailedTitle", "Paste failed"),
+                ModSettingsLocalization.Get(key, fallback),
+                ModSettingsLocalization.Get("clipboard.pasteErrorOk", "OK"));
         }
 
         private void EnsureRefreshDebounceTimer()
@@ -665,9 +516,7 @@ namespace STS2RitsuLib.Settings
         {
             CancelDeferredRefreshFlush();
             _focusNavigationRefreshScheduled = false;
-            _shellThemeWatcherQueued = false;
             _suppressScrollSync = false;
-            _pendingScrollResetToTop = false;
 
             foreach (var cache in _pageContentCaches.Values)
                 CancelPageBuild(cache);
@@ -693,7 +542,7 @@ namespace STS2RitsuLib.Settings
             {
                 // Normal when the submenu is closed or freed between deferred frame waits.
             }
-            catch (Exception ex)
+            catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
             {
                 RitsuLibFramework.Logger.Warn($"[Settings] Background UI task '{operation}' failed: {ex.Message}");
             }
@@ -712,7 +561,7 @@ namespace STS2RitsuLib.Settings
             }).CallDeferred();
         }
 
-        private void RefreshPageRegistryForUi()
+        private static void RefreshPageRegistryForUi()
         {
             Sts2ModManagerCompat.EnsureFrameworkPagesRegistered();
             ModSettingsMirrorRegistrarBootstrap.TryRegisterMirroredPages();
@@ -799,39 +648,6 @@ namespace STS2RitsuLib.Settings
             }
         }
 
-        private static bool TryMeasurePageContentHeight(PageContentCache? cache, out float height)
-        {
-            height = 0f;
-            if (cache is not { State: PageBuildState.Ready } || !IsInstanceValid(cache.Root))
-                return false;
-
-            height = cache.Root.GetCombinedMinimumSize().Y;
-            return true;
-        }
-
-        private void OnModSettingsGuiFocusChanged(Control node)
-        {
-            if (!Visible || !IsInstanceValid(this) || !IsInstanceValid(node))
-                return;
-
-            if (!ActiveScreenContext.Instance.IsCurrent(this))
-                return;
-
-            if ((!ReferenceEquals(node, this) && !IsAncestorOf(node)) ||
-                !Sts2InputCompat.IsUsingDirectionalNavigation)
-                return;
-
-            if (_suppressScrollSync)
-                return;
-
-            if (node is ModSettingsSidebarList focusedSidebarList)
-                focusedSidebarList.EnsureActiveRowVisible();
-            else if (_sidebarScrollContainer.IsAncestorOf(node))
-                _sidebarScrollContainer.EnsureControlVisible(node);
-            else if (_scrollContainer.IsAncestorOf(node))
-                _scrollContainer.EnsureControlVisible(node);
-        }
-
         /// <summary>
         ///     <para xml:lang="en">
         ///         Selects and exclusively expands a mod in the sidebar, optionally selects one of its pages, and
@@ -857,7 +673,6 @@ namespace STS2RitsuLib.Settings
             ExpandOnlyMod(modId);
             _sidebarStructureDirty = true;
             _selectionDirty = true;
-            _focusSelectedPageButtonOnNextRefresh = true;
             EnsureUiUpToDate();
         }
 
@@ -910,7 +725,6 @@ namespace STS2RitsuLib.Settings
             if (string.IsNullOrWhiteSpace(_selectedModId))
                 return;
 
-            CancelPendingContentScrollReset();
             if (string.Equals(_selectedPageId, pageId, StringComparison.OrdinalIgnoreCase) &&
                 string.Equals(_selectedSectionId, sectionId, StringComparison.OrdinalIgnoreCase))
             {
@@ -1001,7 +815,6 @@ namespace STS2RitsuLib.Settings
 
             if (scrollTarget != null)
             {
-                CancelPendingContentScrollReset();
                 AlignScrollToAnchor(scrollTarget);
                 if (options.Focus)
                     FocusTarget(scrollTarget);
@@ -1039,262 +852,18 @@ namespace STS2RitsuLib.Settings
             return TryFindEntryAnchorOnSelectedPage(sectionId, entryId, out anchor) ? anchor : null;
         }
 
-        internal void RegisterEntryAnchor(ModSettingsPage page, ModSettingsSection section,
-            ModSettingsEntryDefinition entry, Control control)
-        {
-            var pageKey = CreatePageCacheKey(page.ModId, page.Id);
-            if (!_pageContentCaches.TryGetValue(pageKey, out var cache))
-                return;
-
-            cache.EntryAnchors[CreateEntryCacheKey(page.ModId, page.Id, section.Id, entry.Id)] = control;
-        }
-
-        private Control CreatePaneHotkeyHintRow()
-        {
-            var row = new HBoxContainer
-            {
-                Name = "PaneHotkeyHints",
-                SizeFlagsHorizontal = SizeFlags.ExpandFill,
-                MouseFilter = MouseFilterEnum.Ignore,
-                Visible = false,
-            };
-            _paneHotkeyHintRow = row;
-
-            _leftPaneHotkeyIcon = new()
-            {
-                CustomMinimumSize = new(44f, 32f),
-                MouseFilter = MouseFilterEnum.Ignore,
-                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-                StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-            };
-            row.AddChild(_leftPaneHotkeyIcon);
-
-            row.AddChild(new Control
-            {
-                SizeFlagsHorizontal = SizeFlags.ExpandFill,
-                MouseFilter = MouseFilterEnum.Ignore,
-            });
-
-            _rightPaneHotkeyIcon = new()
-            {
-                CustomMinimumSize = new(44f, 32f),
-                MouseFilter = MouseFilterEnum.Ignore,
-                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-                StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-            };
-            row.AddChild(_rightPaneHotkeyIcon);
-
-            return row;
-        }
-
-        private void TryConnectPaneHotkeyStyleSignals()
-        {
-            if (_paneHotkeySignalsConnected)
-                return;
-
-            if (NControllerManager.Instance != null)
-            {
-                NControllerManager.Instance.Connect(NControllerManager.SignalName.MouseDetected,
-                    _updatePaneHotkeyIconsCallable);
-                NControllerManager.Instance.Connect(NControllerManager.SignalName.ControllerDetected,
-                    _updatePaneHotkeyIconsCallable);
-            }
-
-            NInputManager.Instance?.Connect(NInputManager.SignalName.InputRebound, _updatePaneHotkeyIconsCallable);
-
-            _paneHotkeySignalsConnected = true;
-        }
-
-        private void TryDisconnectPaneHotkeyStyleSignals()
-        {
-            if (!_paneHotkeySignalsConnected)
-                return;
-
-            if (NControllerManager.Instance != null)
-            {
-                NControllerManager.Instance.Disconnect(NControllerManager.SignalName.MouseDetected,
-                    _updatePaneHotkeyIconsCallable);
-                NControllerManager.Instance.Disconnect(NControllerManager.SignalName.ControllerDetected,
-                    _updatePaneHotkeyIconsCallable);
-            }
-
-            NInputManager.Instance?.Disconnect(NInputManager.SignalName.InputRebound,
-                _updatePaneHotkeyIconsCallable);
-
-            _paneHotkeySignalsConnected = false;
-        }
-
-        private void UpdatePaneHotkeyHintIcons()
-        {
-            if (_paneHotkeyHintRow == null)
-                return;
-
-            var usingController = Sts2InputCompat.IsUsingController;
-            _paneHotkeyHintRow.Visible = usingController && Visible;
-            if (!usingController)
-                return;
-
-            if (NInputManager.Instance == null)
-                return;
-
-            if (_leftPaneHotkeyIcon != null)
-                _leftPaneHotkeyIcon.Texture = NInputManager.Instance.GetHotkeyIcon(PaneSidebarHotkey);
-            if (_rightPaneHotkeyIcon != null)
-                _rightPaneHotkeyIcon.Texture = NInputManager.Instance.GetHotkeyIcon(PaneContentHotkey);
-        }
-
-        private void PushPaneHotkeys()
-        {
-            if (_paneHotkeysPushed || NHotkeyManager.Instance is not { } manager)
-                return;
-
-            _hotkeyPaneSidebar = OnHotkeyPressedFocusSidebar;
-            _hotkeyPaneContent = OnHotkeyPressedFocusContent;
-            Sts2HotkeyBindings.PushPressed(manager, PaneSidebarHotkey, this,
-                _hotkeyPaneSidebar, _paneSidebarHotkeySequence);
-            Sts2HotkeyBindings.PushPressed(manager, PaneContentHotkey, this,
-                _hotkeyPaneContent, _paneContentHotkeySequence);
-            _paneHotkeysPushed = true;
-        }
-
-        private void PopPaneHotkeys()
-        {
-            if (!_paneHotkeysPushed || NHotkeyManager.Instance is not { } manager)
-                return;
-
-            if (_hotkeyPaneSidebar != null)
-                _paneSidebarHotkeySequence = Sts2HotkeyBindings.RemovePressed(manager, PaneSidebarHotkey, this,
-                    _hotkeyPaneSidebar);
-            if (_hotkeyPaneContent != null)
-                _paneContentHotkeySequence = Sts2HotkeyBindings.RemovePressed(manager, PaneContentHotkey, this,
-                    _hotkeyPaneContent);
-
-            _hotkeyPaneSidebar = null;
-            _hotkeyPaneContent = null;
-            _paneHotkeysPushed = false;
-        }
-
-        private void OnHotkeyPressedFocusSidebar()
-        {
-            if (!Visible || !IsInstanceValid(this) || !ActiveScreenContext.Instance.IsCurrent(this))
-                return;
-            if (IsFocusNavigationBlocked())
-                return;
-
-            FocusSidebarPaneFromInput();
-        }
-
-        private void OnHotkeyPressedFocusContent()
-        {
-            if (!Visible || !IsInstanceValid(this) || !ActiveScreenContext.Instance.IsCurrent(this))
-                return;
-            if (IsContentBuildOverlayVisible())
-                return;
-            if (IsFocusNavigationBlocked())
-                return;
-
-            FocusContentPaneFromInput();
-        }
-
-        private static bool IsFocusUnderPopupOrTransientWindow(Control? c)
-        {
-            for (Node? n = c; n != null; n = n.GetParent())
-                switch (n)
-                {
-                    case PopupMenu:
-                    case Window { Visible: true, PopupWindow: true }:
-                        return true;
-                }
-
-            return false;
-        }
-
-        private void FocusContentPaneFromInput()
-        {
-            if (!IsInstanceValid(this) || !Visible || !ActiveScreenContext.Instance.IsCurrent(this))
-                return;
-            if (IsContentBuildOverlayVisible())
-                return;
-
-            var fo = GetViewport()?.GuiGetFocusOwner();
-            if (IsFocusUnderPopupOrTransientWindow(fo))
-                return;
-
-            if (fo != null && IsInstanceValid(fo) && _contentPanelRoot.IsAncestorOf(fo))
-                return;
-
-            RebuildFocusChainsOnly();
-            GrabControlDeferred(ResolveContentFocusTargetForSection());
-        }
-
-        private Control? ResolveContentFocusTargetForSection()
-        {
-            if (_contentFocusChain.Count == 0)
-                return null;
-
-            if (!string.IsNullOrWhiteSpace(_selectedSectionId))
-                if (TryFindSectionAnchorOnSelectedPage(_selectedSectionId, out var anchor))
-                    foreach (var c in _contentFocusChain.Where(UnderScrollBody)
-                                 .Where(c => anchor == c || anchor.IsAncestorOf(c)))
-                        return c;
-
-            foreach (var c in _contentFocusChain.Where(UnderScrollBody))
-                return c;
-
-            return _contentFocusChain.FirstOrDefault();
-
-            bool UnderScrollBody(Control c)
-            {
-                return _contentList.IsAncestorOf(c);
-            }
-        }
-
-        private void FocusSidebarPaneFromInput()
-        {
-            if (!IsInstanceValid(this) || !Visible || !ActiveScreenContext.Instance.IsCurrent(this))
-                return;
-
-            var fo = GetViewport()?.GuiGetFocusOwner();
-            if (IsFocusUnderPopupOrTransientWindow(fo))
-                return;
-
-            if (fo is ModSettingsSidebarList focusedSidebarList)
-            {
-                focusedSidebarList.ShowFocusTooltipFromNavigation();
-                return;
-            }
-
-            if (fo != null && IsInstanceValid(fo) && _sidebarPanelRoot.IsAncestorOf(fo))
-                return;
-
-            RebuildFocusChainsOnly();
-            GrabControlDeferred(ResolveSidebarTargetMatchingContent(), true);
-        }
-
-        private Control? ResolveSidebarTargetMatchingContent()
-        {
-            return _modButtonList is { Visible: true } ? _modButtonList : _sidebarFocusChain.FirstOrDefault();
-        }
-
-        private Control? ResolveInitialSidebarFocus()
-        {
-            _focusSelectedPageButtonOnNextRefresh = false;
-            return _modButtonList is { Visible: true } ? _modButtonList : null;
-        }
-
         private Control CreateSidebarPanel()
         {
+            var theme = RitsuShellTheme.Current;
             var panel = new Panel
             {
                 Name = "RitsuSidebarPanel",
-                CustomMinimumSize = new(RitsuShellTheme.Current.Metric.Sidebar.Width, 0f),
+                CustomMinimumSize = new(theme.Metric.Sidebar.Width, 0f),
                 SizeFlagsVertical = SizeFlags.ExpandFill,
                 MouseFilter = MouseFilterEnum.Ignore,
             };
             _sidebarPanelRoot = panel;
-            panel.AddThemeStyleboxOverride("panel",
-                RitsuShellPanelStyles.CreateFramedSurface(RitsuShellTheme.Current.Surface.Sidebar,
-                    RitsuShellTheme.Current.Metric.Radius.Default));
+            panel.AddThemeStyleboxOverride("panel", RitsuShellPanelStyles.GetFramedSidebarSurfaceCached(theme));
 
             var frame = new MarginContainer
             {
@@ -1330,7 +899,7 @@ namespace STS2RitsuLib.Settings
             {
                 MouseFilter = MouseFilterEnum.Ignore,
             };
-            headerBox.AddThemeConstantOverride("separation", 2);
+            headerBox.AddThemeConstantOverride("separation", 6);
             headerCard.AddChild(headerBox);
 
             var headerTitle = new Label
@@ -1340,9 +909,9 @@ namespace STS2RitsuLib.Settings
                 MouseFilter = MouseFilterEnum.Ignore,
                 AutowrapMode = TextServer.AutowrapMode.Off,
                 TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
-                Modulate = RitsuShellTheme.Current.Text.SidebarSection,
+                Modulate = theme.Text.SidebarSection,
             };
-            headerTitle.AddThemeFontOverride("font", RitsuShellTheme.Current.Font.BodyBold);
+            headerTitle.AddThemeFontOverride("font", theme.Font.BodyBold);
             headerTitle.AddThemeFontSizeOverride("font_size", 22);
             _sidebarHeaderTitleLabel = headerTitle;
 
@@ -1352,7 +921,7 @@ namespace STS2RitsuLib.Settings
                 MouseFilter = MouseFilterEnum.Ignore,
                 Alignment = BoxContainer.AlignmentMode.Center,
             };
-            headerTitleRow.AddThemeConstantOverride("separation", 8);
+            headerTitleRow.AddThemeConstantOverride("separation", 6);
             headerTitle.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             headerTitleRow.AddChild(headerTitle);
 
@@ -1374,10 +943,10 @@ namespace STS2RitsuLib.Settings
                 Text = ModSettingsLocalization.Get("sidebar.subtitle", "Browse mods, pages, and sections."),
                 MouseFilter = MouseFilterEnum.Ignore,
                 AutowrapMode = TextServer.AutowrapMode.WordSmart,
-                Modulate = RitsuShellTheme.Current.Text.RichSecondary,
+                Modulate = theme.Text.RichSecondary,
             };
-            subtitleLabel.AddThemeFontOverride("font", RitsuShellTheme.Current.Font.Body);
-            subtitleLabel.AddThemeFontSizeOverride("font_size", 16);
+            subtitleLabel.AddThemeFontOverride("font", theme.Font.Body);
+            subtitleLabel.AddThemeFontSizeOverride("font_size", 15);
             _sidebarHeaderSubtitleLabel = subtitleLabel;
             headerBox.AddChild(subtitleLabel);
 
@@ -1415,6 +984,7 @@ namespace STS2RitsuLib.Settings
 
         private Control CreateContentPanel()
         {
+            var theme = RitsuShellTheme.Current;
             var panel = new Panel
             {
                 Name = "RitsuContentPanel",
@@ -1424,9 +994,7 @@ namespace STS2RitsuLib.Settings
                 ClipContents = true,
             };
             _contentPanelRoot = panel;
-            panel.AddThemeStyleboxOverride("panel",
-                RitsuShellPanelStyles.CreateFramedSurface(RitsuShellTheme.Current.Surface.Content,
-                    RitsuShellTheme.Current.Metric.Radius.Default));
+            panel.AddThemeStyleboxOverride("panel", RitsuShellPanelStyles.GetFramedContentSurfaceCached(theme));
 
             var frame = new MarginContainer
             {
@@ -1477,7 +1045,6 @@ namespace STS2RitsuLib.Settings
 
             scrollContent.Configure(_contentList, 0);
             CreateContentBuildOverlay(panel);
-
             return panel;
         }
 
@@ -1497,23 +1064,6 @@ namespace STS2RitsuLib.Settings
             ApplyBirthdayLabelTheme();
             SyncBirthdayLabelVisibility();
             return label;
-        }
-
-        private void CreateContentBuildOverlay(Control parent)
-        {
-            var overlay = new ContentBuildOverlay
-            {
-                Name = "RitsuContentBuildOverlay",
-                AnchorRight = 1f,
-                AnchorBottom = 1f,
-                GrowHorizontal = GrowDirection.Both,
-                GrowVertical = GrowDirection.Both,
-                MouseFilter = MouseFilterEnum.Stop,
-                FocusMode = FocusModeEnum.All,
-                Visible = false,
-            };
-            parent.AddChild(overlay);
-            _contentBuildOverlay = overlay;
         }
 
         private void EnsureUiUpToDate(bool forceStructure = false, bool includeAllPagesRefresh = false)
@@ -1547,10 +1097,6 @@ namespace STS2RitsuLib.Settings
                 return;
 
             EnsureUiUpToDate(true, true);
-            EnsureSelectedPageContentStructure();
-            RefreshSelectionState();
-            RefreshVisibleContent(true);
-            RefreshContentBuildOverlayVisibility();
             QueueResizeLayoutRefresh();
         }
 
@@ -1574,24 +1120,6 @@ namespace STS2RitsuLib.Settings
             await RitsuGodotAwaitSafety.AwaitProcessFrameAsync(GetTree(), this);
             if (IsInstanceValid(this) && IsPageCurrentlySelected(cache))
                 RefreshPageHostLayout(cache);
-        }
-
-        private void RefreshPageSnapshots()
-        {
-            var pages = ModSettingsRegistry.GetPages();
-            var next = pages.ToDictionary(page => CreatePageCacheKey(page.ModId, page.Id),
-                page => new PageSnapshot(page.Id, page.ModId, page.ParentPageId, CreatePageStructureSignature(page)),
-                StringComparer.OrdinalIgnoreCase);
-            if (_pageSnapshots.Count != next.Count || _pageSnapshots.Any(pair =>
-                    !next.TryGetValue(pair.Key, out var snapshot) || snapshot != pair.Value))
-            {
-                _sidebarStructureDirty = true;
-                _contentStructureDirty = true;
-            }
-
-            _pageSnapshots.Clear();
-            foreach (var pair in next)
-                _pageSnapshots[pair.Key] = pair.Value;
         }
 
         private bool EnsureSelectionIsValid()
@@ -1789,7 +1317,6 @@ namespace STS2RitsuLib.Settings
                     .Select(page => page.Id)
                     .FirstOrDefault();
                 _selectedSectionId = null;
-                _focusSelectedPageButtonOnNextRefresh = true;
             }
 
             ExpandOnlyMod(modId);
@@ -1817,89 +1344,6 @@ namespace STS2RitsuLib.Settings
             NavigateToSection(pageId, sectionId);
         }
 
-        private void EnsureSelectedPageContentStructure()
-        {
-            EnsurePageContentCacheStructure();
-
-            if (ResolveSelectedPage() is { } pageToRender)
-                EnsurePageContentCache(pageToRender);
-        }
-
-        private void EnsureAllPageContentCacheStructure()
-        {
-            EnsurePageContentCacheStructure();
-            foreach (var page in ModSettingsRegistry.GetPages())
-                EnsurePageContentCache(page);
-        }
-
-        private void EnsurePageContentCacheStructure()
-        {
-            if (!_contentStructureDirty) return;
-            var livePageKeys = new HashSet<string>(
-                ModSettingsRegistry.GetPages().Select(page => CreatePageCacheKey(page.ModId, page.Id)),
-                StringComparer.OrdinalIgnoreCase);
-
-            foreach (var staleKey in _pageContentCaches.Keys.Where(key => !livePageKeys.Contains(key)).ToArray())
-                if (_pageContentCaches.TryGetValue(staleKey, out var staleCache))
-                    ReleasePageContentCache(staleKey, staleCache);
-
-            foreach (var cache in _pageContentCaches.Values)
-            {
-                CancelPageBuild(cache);
-                if (IsInstanceValid(cache.Root))
-                    cache.Root.Visible = false;
-            }
-
-            _globalRefreshRegistrations.Clear();
-            HideTransientContentState();
-            _contentStructureDirty = false;
-        }
-
-        private PageContentCache EnsurePageContentCache(ModSettingsPage pageToRender)
-        {
-            var pageKey = CreatePageCacheKey(pageToRender.ModId, pageToRender.Id);
-            if (_pageContentCaches.TryGetValue(pageKey, out var existingCache))
-            {
-                if (existingCache.Root.GetParent() != _contentList)
-                    _contentList.AddChild(existingCache.Root);
-                return existingCache;
-            }
-
-            var root = new FastVerticalStack(8)
-            {
-                Name = $"CachedPage_{SanitizePageNodeName(pageKey)}",
-                SizeFlagsHorizontal = SizeFlags.ExpandFill,
-                MouseFilter = MouseFilterEnum.Ignore,
-                Visible = false,
-            };
-
-            var headerHost = new FastVerticalStack(8)
-            {
-                Name = $"PageHeader_{SanitizePageNodeName(pageKey)}",
-                SizeFlagsHorizontal = SizeFlags.ExpandFill,
-                MouseFilter = MouseFilterEnum.Ignore,
-            };
-
-            var contentHost = ModSettingsUiFactory.CreatePageContentHost(pageToRender);
-            _contentList.AddChild(root);
-            root.AddChild(headerHost);
-            root.AddChild(contentHost);
-
-            var cache = new PageContentCache
-            {
-                PageId = pageToRender.Id,
-                PageKey = pageKey,
-                Root = root,
-                HeaderHost = headerHost,
-                ContentHost = contentHost,
-                State = PageBuildState.NotBuilt,
-                BuildVersion = 0,
-                LastUsedMsec = Time.GetTicksMsec(),
-            };
-            _pageContentCaches[pageKey] = cache;
-            return cache;
-        }
-
         private void RefreshSelectionState()
         {
             var selectedPageKey = GetSelectedPageKey();
@@ -1919,6 +1363,7 @@ namespace STS2RitsuLib.Settings
             if (string.IsNullOrWhiteSpace(_selectedModId))
             {
                 _lastVisibleContentPageKey = null;
+                RefreshOuterBreadcrumbs(null);
                 ShowTransientContentState(ModSettingsLocalization.Get("empty.none",
                     "No mod settings pages are currently registered."));
                 RefreshFocusNavigation();
@@ -1936,6 +1381,7 @@ namespace STS2RitsuLib.Settings
             if (rootPages.Length == 0)
             {
                 _lastVisibleContentPageKey = null;
+                RefreshOuterBreadcrumbs(null);
                 ShowTransientContentState(ModSettingsLocalization.Get("empty.mod",
                     "This mod does not currently expose a settings page."));
                 RefreshFocusNavigation();
@@ -1946,12 +1392,14 @@ namespace STS2RitsuLib.Settings
             if (pageToRender == null)
             {
                 _lastVisibleContentPageKey = null;
+                RefreshOuterBreadcrumbs(null);
                 ShowTransientContentState(ModSettingsLocalization.Get("empty.page",
                     "The selected settings page could not be found."));
                 RefreshFocusNavigation();
                 return;
             }
 
+            RefreshOuterBreadcrumbs(pageToRender);
             var pageKey = CreatePageCacheKey(pageToRender.ModId, pageToRender.Id);
             if (!_pageContentCaches.TryGetValue(pageKey, out var selectedCache))
             {
@@ -1966,7 +1414,7 @@ namespace STS2RitsuLib.Settings
                 StringComparison.OrdinalIgnoreCase);
             _lastVisibleContentPageKey = pageKey;
             if (visiblePageChanged && string.IsNullOrWhiteSpace(_selectedSectionId))
-                ScheduleContentScrollResetToTop();
+                ResetContentScrollToTopSilently();
 
             selectedCache.Root.Visible = true;
             switch (selectedCache.State)
@@ -1989,44 +1437,6 @@ namespace STS2RitsuLib.Settings
             if (!string.IsNullOrWhiteSpace(_selectedSectionId))
                 CallDeferredIfAlive(ScrollToSelectedAnchor);
             SweepPageContentCachePool(pageKey);
-        }
-
-        private void SweepPageContentCachePool(string selectedPageKey)
-        {
-            var now = Time.GetTicksMsec();
-            var inactive = _pageContentCaches
-                .Where(pair => !string.Equals(pair.Key, selectedPageKey, StringComparison.OrdinalIgnoreCase))
-                .OrderBy(pair => pair.Value.LastUsedMsec)
-                .ToArray();
-
-            var warmInactiveLimit = Math.Max(0, RetainedPageContentCacheLimit - 1);
-            var idleOverflowCount = Math.Max(0, inactive.Length - warmInactiveLimit);
-            for (var i = 0; i < inactive.Length; i++)
-            {
-                var (pageKey, cache) = inactive[i];
-                var idleOverflow = i < idleOverflowCount;
-                var idleExpired = now >= cache.LastUsedMsec &&
-                                  now - cache.LastUsedMsec >= RetainedPageContentIdleReleaseMsec;
-                if (!idleOverflow || !idleExpired)
-                    continue;
-
-                ReleasePageContentCache(pageKey, cache);
-            }
-        }
-
-        private void ReleasePageContentCache(string pageKey, PageContentCache cache)
-        {
-            CancelPageBuild(cache);
-            cache.RefreshRegistrations.Clear();
-            cache.VisibilityTargets.Clear();
-            if (IsInstanceValid(cache.Root))
-            {
-                RecycleReusableEntryNodes(cache.Root);
-                cache.Root.QueueFree();
-            }
-
-            _pageContentCaches.Remove(pageKey);
-            _reusableEntryNodePool.Sweep();
         }
 
         private void RequestMirrorVisibilitySyncRefreshIfNeeded(string? selectedPageKey = null)
@@ -2055,75 +1465,6 @@ namespace STS2RitsuLib.Settings
             return !string.IsNullOrWhiteSpace(_selectedModId) &&
                    !string.IsNullOrWhiteSpace(_selectedPageId) &&
                    ModSettingsMirrorSyncPolicyRegistry.TryGetPolicy(_selectedModId, _selectedPageId, out policy);
-        }
-
-        private void ShowTransientContentState(string text)
-        {
-            if (_contentEmptyStateLabel == null || !IsInstanceValid(_contentEmptyStateLabel))
-            {
-                _contentEmptyStateLabel = CreateEmptyStateLabel(text);
-                _contentList.AddChild(_contentEmptyStateLabel);
-            }
-            else if (_contentEmptyStateLabel.GetParent() != _contentList)
-            {
-                _contentList.AddChild(_contentEmptyStateLabel);
-            }
-
-            _contentEmptyStateLabel.SetTextAutoSize(text);
-            _contentEmptyStateLabel.Visible = true;
-            foreach (var cache in _pageContentCaches.Values)
-                cache.Root.Visible = false;
-        }
-
-        private void HideTransientContentState()
-        {
-            if (_contentEmptyStateLabel != null && IsInstanceValid(_contentEmptyStateLabel))
-                _contentEmptyStateLabel.Visible = false;
-        }
-
-        private void ShowContentBuildOverlay()
-        {
-            if (_contentBuildOverlay == null || !IsInstanceValid(_contentBuildOverlay))
-                return;
-
-            _contentBuildOverlay.Visible = true;
-            _contentBuildOverlay.MoveToFront();
-            if (_contentBuildOverlay is ContentBuildOverlay buildOverlay)
-                buildOverlay.SetActive(true);
-            var focusOwner = GetViewport()?.GuiGetFocusOwner();
-            if (focusOwner != null && IsInstanceValid(focusOwner) && _contentPanelRoot.IsAncestorOf(focusOwner))
-                GrabControlDeferred(ResolveSidebarTargetMatchingContent());
-        }
-
-        private void HideContentBuildOverlay()
-        {
-            if (_contentBuildOverlay == null || !IsInstanceValid(_contentBuildOverlay))
-                return;
-
-            _contentBuildOverlay.Visible = false;
-            if (_contentBuildOverlay is ContentBuildOverlay buildOverlay)
-                buildOverlay.SetActive(false);
-        }
-
-        private void RefreshContentBuildOverlayVisibility()
-        {
-            if (!Visible || !IsInsideTree())
-            {
-                HideContentBuildOverlay();
-                return;
-            }
-
-            if (TryGetSelectedPageContentCache(out var cache) && cache.State == PageBuildState.Building)
-                ShowContentBuildOverlay();
-            else
-                HideContentBuildOverlay();
-        }
-
-        private bool IsContentBuildOverlayVisible()
-        {
-            return _contentBuildOverlay != null &&
-                   IsInstanceValid(_contentBuildOverlay) &&
-                   _contentBuildOverlay.Visible;
         }
 
         private static bool IsSelectedPageInNavSubtree(string? selectedPageId, ModSettingsPage subtreeRoot,
@@ -2185,221 +1526,6 @@ namespace STS2RitsuLib.Settings
             return ModSettingsVisibility.CreateSectionVisibilityPredicate(page, section);
         }
 
-        private void StartBuildPage(ModSettingsPage page, PageContentCache cache)
-        {
-            if (cache.State is PageBuildState.Ready or PageBuildState.Building)
-                return;
-
-            CancelPageBuild(cache);
-            cache.State = PageBuildState.Building;
-            if (IsPageCurrentlySelected(cache))
-                ShowContentBuildOverlay();
-
-            var buildVersion = cache.BuildVersion;
-            var cts = new CancellationTokenSource();
-            cache.BuildCancellation = cts;
-            cache.BuildTask = BuildPageAsync(page, cache, buildVersion, cts);
-            ObserveBackgroundUiTask(cache.BuildTask, $"build_page:{page.ModId}:{page.Id}");
-        }
-
-        private async Task BuildPageAsync(ModSettingsPage page, PageContentCache cache, int buildVersion,
-            CancellationTokenSource cts)
-        {
-            var ct = cts.Token;
-            IDisposable? layoutDefer = null;
-
-            try
-            {
-                await YieldPageBuildAsync(cache, buildVersion, ct);
-                cache.RefreshRegistrations.Clear();
-                cache.VisibilityTargets.Clear();
-                cache.EntryAnchors.Clear();
-
-                ClearHostChildren(cache.HeaderHost);
-                ClearHostChildren(cache.ContentHost);
-
-                var context = new ModSettingsUiContext(this, cache.PageKey, cache.EnableGate);
-                var isChildPage = !string.IsNullOrWhiteSpace(page.ParentPageId);
-                Action onBack = isChildPage
-                    ? () =>
-                    {
-                        _selectedPageId = page.ParentPageId!;
-                        _selectionDirty = true;
-                        EnsureUiUpToDate();
-                    }
-                    : static () => { };
-
-                try
-                {
-                    var pageHeader =
-                        ModSettingsUiFactory.CreateModSettingsPageHeaderBar(context, page, isChildPage, onBack);
-                    pageHeader.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-                    cache.HeaderHost.AddChild(pageHeader);
-                }
-                catch (Exception ex)
-                {
-                    RitsuLibFramework.Logger.Warn(
-                        $"[Settings] Failed to build page header '{page.ModId}:{page.Id}': {ex.Message}");
-                    cache.HeaderHost.AddChild(ModSettingsUiFactory.CreateBuildErrorPlaceholder(
-                        ModSettingsLocalization.Get("page.failed.title", "Page failed to load"),
-                        string.Format(ModSettingsLocalization.Get("page.failed.body", "Failed to build page '{0}'."),
-                            page.Id)));
-                }
-
-                layoutDefer = FastVerticalStack.DeferLayoutRequests();
-                var frameStartedAt = Time.GetTicksMsec();
-                foreach (var item in ModSettingsUiFactory.CreatePageBuildItems(context, page,
-                             _reusableEntryNodePool))
-                {
-                    ThrowIfPageBuildCanceled(cache, buildVersion, ct);
-
-                    (item.Parent ?? cache.ContentHost).AddChild(item.Control);
-                    item.AfterAdded?.Invoke(item.Control);
-
-                    if (Time.GetTicksMsec() - frameStartedAt < PageBuildFrameBudgetMsec)
-                        continue;
-
-                    layoutDefer.Dispose();
-                    layoutDefer = null;
-                    RefreshPageHostLayout(cache);
-                    await YieldPageBuildAsync(cache, buildVersion, ct);
-                    layoutDefer = FastVerticalStack.DeferLayoutRequests();
-                    frameStartedAt = Time.GetTicksMsec();
-                }
-
-                layoutDefer.Dispose();
-                layoutDefer = null;
-                ThrowIfPageBuildCanceled(cache, buildVersion, ct);
-
-                if (IsPageCurrentlySelected(cache))
-                {
-                    cache.Root.Visible = true;
-                    cache.Root.Modulate = Colors.White;
-                }
-                else
-                {
-                    cache.Root.Visible = false;
-                }
-
-                RefreshPageHostLayout(cache);
-                CompletePageBuild(page, cache);
-            }
-            catch (OperationCanceledException)
-            {
-                if (ReferenceEquals(cache.BuildCancellation, cts) && cache.State == PageBuildState.Building)
-                    cache.State = PageBuildState.NotBuilt;
-            }
-            catch (Exception ex)
-            {
-                if (!ReferenceEquals(cache.BuildCancellation, cts))
-                    return;
-
-                cache.State = PageBuildState.Failed;
-                RitsuLibFramework.Logger.Warn(
-                    $"[Settings] Failed to build page '{page.ModId}:{page.Id}': {ex.Message}");
-                ClearHostChildren(cache.ContentHost);
-                cache.ContentHost.AddChild(ModSettingsUiFactory.CreateBuildErrorPlaceholder(
-                    ModSettingsLocalization.Get("page.failed.title", "Page failed to load"),
-                    string.Format(ModSettingsLocalization.Get("page.failed.body", "Failed to build page '{0}'."),
-                        page.Id)));
-                if (IsPageCurrentlySelected(cache))
-                {
-                    cache.Root.Visible = true;
-                    cache.Root.Modulate = Colors.White;
-                    RefreshPageHostLayout(cache);
-                    FlushRefreshActionsImmediate();
-                    RefreshSelectionState();
-                }
-                else
-                {
-                    if (IsInstanceValid(cache.Root))
-                        cache.Root.Visible = false;
-                    RefreshPageHostLayout(cache);
-                }
-            }
-            finally
-            {
-                layoutDefer?.Dispose();
-                if (ReferenceEquals(cache.BuildCancellation, cts))
-                {
-                    cache.BuildCancellation = null;
-                    cache.BuildTask = null;
-                }
-
-                cts.Dispose();
-                RefreshContentBuildOverlayVisibility();
-            }
-        }
-
-        private void ClearHostChildren(Node host)
-        {
-            foreach (var child in host.GetChildren().ToArray())
-            {
-                if (child is ModSettingsUiFactory.ReusableSettingLine line)
-                {
-                    _reusableEntryNodePool.Return(line);
-                    continue;
-                }
-
-                if (child != null)
-                    RecycleReusableEntryNodes(child);
-                if (child?.GetParent() == host)
-                    host.RemoveChild(child);
-                child?.QueueFree();
-            }
-        }
-
-        private static void CancelPageBuild(PageContentCache cache)
-        {
-            cache.BuildVersion++;
-            cache.BuildCancellation?.Cancel();
-            if (cache.State == PageBuildState.Building)
-                cache.State = PageBuildState.NotBuilt;
-        }
-
-        private async Task YieldPageBuildAsync(PageContentCache cache, int buildVersion,
-            CancellationToken ct)
-        {
-            ThrowIfPageBuildCanceled(cache, buildVersion, ct);
-            await RitsuGodotAwaitSafety.AwaitProcessFrameAsync(GetTree(), this, ct);
-            ThrowIfPageBuildCanceled(cache, buildVersion, ct);
-        }
-
-        private static void ThrowIfPageBuildCanceled(PageContentCache cache, int buildVersion,
-            CancellationToken ct)
-        {
-            ct.ThrowIfCancellationRequested();
-            if (buildVersion != cache.BuildVersion || !IsInstanceValid(cache.Root))
-                throw new OperationCanceledException(ct);
-        }
-
-        private void CompletePageBuild(ModSettingsPage page, PageContentCache cache)
-        {
-            cache.State = PageBuildState.Ready;
-
-            if (page.EnabledWhen != null)
-            {
-                var initiallyEnabled = ModSettingsPredicate.Evaluate(page.EnabledWhen);
-                ModSettingsUiFactory.ApplyEnabledRecursive(cache.HeaderHost, cache.EnableGate, initiallyEnabled);
-                ModSettingsUiFactory.ApplyEnabledRecursive(cache.ContentHost, cache.EnableGate, initiallyEnabled);
-                RegisterRefreshAction(() =>
-                {
-                    var enabled = ModSettingsPredicate.Evaluate(page.EnabledWhen);
-
-                    ModSettingsUiFactory.ApplyEnabledRecursive(cache.HeaderHost, cache.EnableGate, enabled);
-                    ModSettingsUiFactory.ApplyEnabledRecursive(cache.ContentHost, cache.EnableGate, enabled);
-                }, ModSettingsUiRefreshSpec.Always, cache.PageKey);
-            }
-
-            if (!IsPageCurrentlySelected(cache))
-                return;
-
-            FlushRefreshActionsImmediate(emptyDirtyIsFullPass: false);
-            RefreshSelectionState();
-            RefreshFocusNavigation();
-            CallDeferredIfAlive(ScrollToSelectedAnchor);
-        }
-
         private ModSettingsPage? ResolveSelectedPage()
         {
             return ModSettingsRegistry.GetPages().FirstOrDefault(page =>
@@ -2432,21 +1558,6 @@ namespace STS2RitsuLib.Settings
             _scrollContainer.QueueSort();
             RefreshContentLayout();
             QueueDeferredContentLayoutRefresh();
-        }
-
-        private void RecycleReusableEntryNodes(Node root)
-        {
-            foreach (var child in root.GetChildren().ToArray())
-            {
-                if (child is ModSettingsUiFactory.ReusableSettingLine line)
-                {
-                    _reusableEntryNodePool.Return(line);
-                    continue;
-                }
-
-                if (child != null)
-                    RecycleReusableEntryNodes(child);
-            }
         }
 
         private static string ResolvePageTabTitle(ModSettingsPage page)
@@ -2493,46 +1604,19 @@ namespace STS2RitsuLib.Settings
             return section.Title?.Resolve() ?? ModSettingsLocalization.Get("section.default", "Section");
         }
 
-        private string? GetSelectedPageKey()
+        internal string? GetSelectedPageKey()
         {
             return string.IsNullOrWhiteSpace(_selectedModId) || string.IsNullOrWhiteSpace(_selectedPageId)
                 ? null
                 : CreatePageCacheKey(_selectedModId, _selectedPageId);
         }
 
-        private string? GetSelectedSectionKey()
+        internal string? GetSelectedSectionKey()
         {
             return string.IsNullOrWhiteSpace(_selectedModId) || string.IsNullOrWhiteSpace(_selectedPageId) ||
                    string.IsNullOrWhiteSpace(_selectedSectionId)
                 ? null
                 : CreateSectionCacheKey(_selectedModId, _selectedPageId, _selectedSectionId);
-        }
-
-        private bool IsPageCurrentlySelected(PageContentCache cache)
-        {
-            var selectedPageKey = GetSelectedPageKey();
-            return !string.IsNullOrWhiteSpace(selectedPageKey) &&
-                   string.Equals(cache.PageKey, selectedPageKey, StringComparison.OrdinalIgnoreCase);
-        }
-
-        private static string CreatePageCacheKey(string modId, string pageId)
-        {
-            return $"{modId}::{pageId}";
-        }
-
-        private static string CreateSectionCacheKey(string modId, string pageId, string sectionId)
-        {
-            return $"{modId}::{pageId}::{sectionId}";
-        }
-
-        private static string CreateEntryCacheKey(string modId, string pageId, string sectionId, string entryId)
-        {
-            return $"{modId}::{pageId}::{sectionId}::{entryId}";
-        }
-
-        private static string SanitizePageNodeName(string text)
-        {
-            return text.Replace(':', '_');
         }
 
         private void QueueResizeLayoutRefresh()
@@ -2541,15 +1625,12 @@ namespace STS2RitsuLib.Settings
                 return;
 
             _resizeLayoutRefreshEpoch++;
-            RefreshLayoutAfterResize();
-            if (_resizeLayoutRefreshQueued)
+            if (!_resizeLayoutRefreshQueued)
             {
-                QueueFinalResizeLayoutRefresh();
-                return;
+                _resizeLayoutRefreshQueued = true;
+                CallDeferredIfAlive(FlushResizeLayoutRefresh);
             }
 
-            _resizeLayoutRefreshQueued = true;
-            CallDeferredIfAlive(FlushResizeLayoutRefresh);
             QueueFinalResizeLayoutRefresh();
         }
 
@@ -2575,7 +1656,7 @@ namespace STS2RitsuLib.Settings
                 while (IsInstanceValid(this))
                 {
                     var observedEpoch = _resizeLayoutRefreshEpoch;
-                    await RitsuGodotAwaitSafety.AwaitProcessFramesAsync(GetTree(), 2, this);
+                    await RitsuGodotAwaitSafety.AwaitProcessFramesAsync(GetTree(), 1, this);
                     if (observedEpoch == _resizeLayoutRefreshEpoch)
                         break;
                 }
@@ -2624,10 +1705,7 @@ namespace STS2RitsuLib.Settings
             _contentScrollContent.RequestLayout();
 
             _scrollContainer.QueueSort();
-            if (_pendingScrollResetToTop)
-                ResetContentScrollToTop();
-            else
-                _scrollContainer.ScrollVertical = Mathf.Max(0, _scrollContainer.ScrollVertical);
+            _scrollContainer.ScrollVertical = Mathf.Max(0, _scrollContainer.ScrollVertical);
         }
 
         private void QueueDeferredContentLayoutRefresh()
@@ -2645,31 +1723,21 @@ namespace STS2RitsuLib.Settings
             RefreshContentLayout();
         }
 
-        private void ScheduleContentScrollResetToTop()
+        private void ResetContentScrollToTopSilently()
         {
-            _pendingScrollResetToTop = true;
             _suppressScrollSync = true;
-            ResetContentScrollToTop();
-            _pendingScrollResetToTop = false;
-            _suppressScrollSync = false;
-        }
+            try
+            {
+                if (!IsInstanceValid(_scrollContainer))
+                    return;
 
-        private void CancelPendingContentScrollReset()
-        {
-            if (!_pendingScrollResetToTop)
-                return;
-
-            _pendingScrollResetToTop = false;
-            _suppressScrollSync = false;
-        }
-
-        private void ResetContentScrollToTop()
-        {
-            if (!IsInstanceValid(_scrollContainer))
-                return;
-
-            _scrollContainer.ScrollHorizontal = 0;
-            _scrollContainer.ScrollVertical = 0;
+                _scrollContainer.ScrollHorizontal = 0;
+                _scrollContainer.ScrollVertical = 0;
+            }
+            finally
+            {
+                _suppressScrollSync = false;
+            }
         }
 
         private void ApplyContentViewportWidth()
@@ -2680,7 +1748,7 @@ namespace STS2RitsuLib.Settings
                 return;
 
             var contentWidth = Mathf.Max(0f, viewportWidth - _contentScrollContent.RightGutter);
-            _contentScrollContent.SetViewportSize(new(viewportWidth, ResolveStableContentViewportHeight()));
+            _contentScrollContent.SetViewportSize(new(viewportWidth, 0f));
             _contentList.SetLayoutWidth(contentWidth);
         }
 
@@ -2702,33 +1770,17 @@ namespace STS2RitsuLib.Settings
             return 0f;
         }
 
-        private float ResolveStableContentViewportHeight()
-        {
-            if (_scrollContainer is { } scroll && IsInstanceValid(scroll) && scroll.Size.Y > 1f)
-                return scroll.Size.Y;
-
-            if (_scrollContainer.GetParent() is Control scrollParent && IsInstanceValid(scrollParent) &&
-                scrollParent.Size.Y > 1f)
-                return scrollParent.Size.Y;
-
-            if (_contentPanelRoot is { } panel && IsInstanceValid(panel) && panel.Size.Y > 28f)
-                return Math.Max(0f, panel.Size.Y - 28f);
-
-            return 0f;
-        }
-
         private void ScrollToSelectedAnchor()
         {
-            CancelPendingContentScrollReset();
             RefreshContentLayout();
             _suppressScrollSync = true;
-            if (!string.IsNullOrWhiteSpace(_selectedSectionId))
-                if (TryFindSectionAnchorOnSelectedPage(_selectedSectionId, out var target))
-                {
-                    AlignScrollToAnchor(target);
-                    CallDeferredIfAlive(() => _suppressScrollSync = false);
-                    return;
-                }
+            if (!string.IsNullOrWhiteSpace(_selectedSectionId) &&
+                TryFindSectionAnchorOnSelectedPage(_selectedSectionId, out var target))
+            {
+                AlignScrollToAnchor(target);
+                CallDeferredIfAlive(() => _suppressScrollSync = false);
+                return;
+            }
 
             _scrollContainer.ScrollVertical = 0;
             CallDeferredIfAlive(() => _suppressScrollSync = false);
@@ -2736,7 +1788,6 @@ namespace STS2RitsuLib.Settings
 
         private void AlignScrollToAnchor(Control target)
         {
-            CancelPendingContentScrollReset();
             RefreshContentLayout();
             var desired = TryComputeTargetOffsetInSelectedContent(target, out var targetTopInContent)
                 ? Mathf.RoundToInt(targetTopInContent - 12f)
@@ -2756,7 +1807,7 @@ namespace STS2RitsuLib.Settings
             {
                 y += cursor.Position.Y;
                 var parent = cursor.GetParent();
-                if (parent == cache.ContentHost)
+                if (parent == cache.Root || parent == _contentList)
                     return true;
                 if (parent is not Control parentControl || !IsInstanceValid(parentControl))
                     return false;
@@ -2766,6 +1817,7 @@ namespace STS2RitsuLib.Settings
 
         private void OnContentScrollChanged(double value)
         {
+            _ = value;
             if (_suppressScrollSync)
                 return;
 
@@ -2773,72 +1825,29 @@ namespace STS2RitsuLib.Settings
             if (page == null || page.Sections.Count == 0)
                 return;
 
-            var viewportTop = _scrollContainer.GlobalPosition.Y + 24f;
-            var bestSectionId = page.Sections[0].Id;
-            var bestDistance = float.MaxValue;
+            var thresholdY = _scrollContainer.GlobalPosition.Y + ScrollSpyTopThreshold;
+            string? firstVisibleId = null;
+            string? activeSectionId = null;
 
             foreach (var section in page.Sections)
             {
-                if (!TryFindSectionAnchorOnSelectedPage(section.Id, out var target))
+                if (!TryFindSectionAnchorOnSelectedPage(section.Id, out var target) || !target.Visible)
                     continue;
 
-                var distance = MathF.Abs(target.GlobalPosition.Y - viewportTop);
-                if (!(distance < bestDistance)) continue;
-                bestDistance = distance;
-                bestSectionId = section.Id;
+                firstVisibleId ??= section.Id;
+                if (target.GlobalPosition.Y <= thresholdY)
+                    activeSectionId = section.Id;
+                else if (activeSectionId != null)
+                    break;
             }
 
-            if (string.Equals(bestSectionId, _selectedSectionId, StringComparison.OrdinalIgnoreCase))
+            var bestSectionId = activeSectionId ?? firstVisibleId;
+            if (string.IsNullOrWhiteSpace(bestSectionId) ||
+                string.Equals(bestSectionId, _selectedSectionId, StringComparison.OrdinalIgnoreCase))
                 return;
 
             _selectedSectionId = bestSectionId;
             _modButtonList.SyncSelection(_selectedModId, GetSelectedPageKey(), GetSelectedSectionKey());
-        }
-
-        private bool TryFindSectionAnchorOnSelectedPage(string sectionId, out Control anchor)
-        {
-            anchor = null!;
-            if (!TryGetSelectedPageContentCache(out var cache))
-                return false;
-
-            var node = cache.ContentHost.FindChild($"Section_{sectionId}", true, false);
-            if (node is not Control control || !IsInstanceValid(control))
-                return false;
-
-            anchor = control;
-            return true;
-        }
-
-        private bool TryFindEntryAnchorOnSelectedPage(string sectionId, string entryId, out Control anchor)
-        {
-            anchor = null!;
-            if (string.IsNullOrWhiteSpace(_selectedModId) || string.IsNullOrWhiteSpace(_selectedPageId))
-                return false;
-            if (!TryGetSelectedPageContentCache(out var cache))
-                return false;
-
-            var key = CreateEntryCacheKey(_selectedModId, _selectedPageId, sectionId, entryId);
-            if (!cache.EntryAnchors.TryGetValue(key, out var control) || !IsInstanceValid(control))
-                return false;
-
-            anchor = control;
-            return true;
-        }
-
-        private bool TryGetSelectedPageContentCache(out PageContentCache cache)
-        {
-            cache = null!;
-            var modId = _selectedModId;
-            var pageId = _selectedPageId;
-            if (string.IsNullOrWhiteSpace(modId) || string.IsNullOrWhiteSpace(pageId))
-                return false;
-
-            if (!_pageContentCaches.TryGetValue(CreatePageCacheKey(modId, pageId), out var resolved) ||
-                resolved == null)
-                return false;
-
-            cache = resolved;
-            return true;
         }
 
         private static void ExpandSectionAnchor(Control anchor)
@@ -2865,31 +1874,6 @@ namespace STS2RitsuLib.Settings
             foreach (var child in anchor.GetChildren())
                 if (child is Control control)
                     EnsureSectionContentBuilt(control);
-        }
-
-        private void FocusTarget(Control target)
-        {
-            var focusTarget = FindFirstFocusable(target);
-            if (focusTarget != null)
-                GrabControlDeferred(focusTarget);
-        }
-
-        private static Control? FindFirstFocusable(Control root)
-        {
-            if (root.IsVisibleInTree() && root.FocusMode == FocusModeEnum.All && IsSettingsFocusTerminal(root))
-                return root;
-
-            foreach (var child in root.GetChildren())
-            {
-                if (child is not Control control || !control.IsVisibleInTree())
-                    continue;
-
-                var candidate = FindFirstFocusable(control);
-                if (candidate != null)
-                    return candidate;
-            }
-
-            return null;
         }
 
         private static void PulseTarget(Control target)
@@ -2938,367 +1922,24 @@ namespace STS2RitsuLib.Settings
             PulseHighlightStates.Remove(target);
         }
 
-        private void RefreshFocusNavigation()
-        {
-            if (_focusNavigationRefreshScheduled)
-                return;
-            _focusNavigationRefreshScheduled = true;
-            CallDeferredIfAlive(FlushFocusNavigationDeferred);
-        }
-
-        private void FlushFocusNavigationDeferred()
-        {
-            _focusNavigationRefreshScheduled = false;
-            if (!IsInstanceValid(this) || !Visible)
-                return;
-
-            ApplySplitPaneFocusNavigation();
-            ApplySettingsFocusBehavior();
-        }
-
-        private void ApplySettingsFocusBehavior()
-        {
-            FocusBehaviorRecursive = Visible && IsInsideTree()
-                ? FocusBehaviorRecursiveEnum.Enabled
-                : FocusBehaviorRecursiveEnum.Disabled;
-            if (_contentPanelRoot != null && IsInstanceValid(_contentPanelRoot))
-                _contentPanelRoot.FocusBehaviorRecursive = Visible && IsInsideTree()
-                    ? FocusBehaviorRecursiveEnum.Enabled
-                    : FocusBehaviorRecursiveEnum.Disabled;
-        }
-
-        private void RebuildFocusChainsOnly()
-        {
-            _sidebarFocusChain.Clear();
-            _contentFocusChain.Clear();
-            CollectSettingsFocusChainPreorder(_sidebarPanelRoot, _sidebarFocusChain);
-            if (!IsContentBuildOverlayVisible())
-                CollectSettingsFocusChainPreorder(_contentPanelRoot, _contentFocusChain);
-
-            WireVerticalOnlyChain(_sidebarFocusChain);
-            WireVerticalOnlyChain(_contentFocusChain);
-
-            _initialFocusedControl = ResolveInitialSidebarFocus() ?? _sidebarFocusChain.FirstOrDefault();
-
-            UpdatePaneHotkeyHintIcons();
-        }
-
-        private void ApplySplitPaneFocusNavigation()
-        {
-            RebuildFocusChainsOnly();
-            var owner = GetViewport()?.GuiGetFocusOwner();
-
-            switch (_contentOnlyRebuildNeedsContentFocus)
-            {
-                case false when
-                    IsInstanceValid(owner) && IsAncestorOf(owner):
-                    return;
-                case true:
-                {
-                    _contentOnlyRebuildNeedsContentFocus = false;
-                    var contentTarget = ResolveContentFocusTargetForSection();
-                    if (contentTarget != null && contentTarget.IsVisibleInTree())
-                    {
-                        GrabControlDeferred(contentTarget);
-                        return;
-                    }
-
-                    break;
-                }
-            }
-
-            if (IsFocusUnderPopupOrTransientWindow(owner))
-                return;
-
-            var focusLost = owner == null || !IsInstanceValid(owner) || !IsAncestorOf(owner);
-            if (focusLost)
-                GrabControlDeferred(_initialFocusedControl,
-                    _initialFocusedControl is ModSettingsSidebarList && IsDirectionalNavigationActive());
-            else
-                _initialFocusedControl?.TryGrabFocus();
-        }
-
-        private static bool IsDirectionalNavigationActive()
-        {
-            return Sts2InputCompat.IsUsingDirectionalNavigation;
-        }
-
-        private void GrabControlDeferred(Control? target, bool showSidebarFocusTooltip = false)
-        {
-            if (target == null)
-                return;
-
-            var t = target;
-            Callable.From(() =>
-            {
-                if (!IsInstanceValid(t) || !t.IsVisibleInTree())
-                    return;
-
-                t.GrabFocus();
-                if (showSidebarFocusTooltip && t is ModSettingsSidebarList sidebarList)
-                    sidebarList.ShowFocusTooltipFromNavigation();
-            }).CallDeferred();
-        }
-
-        private static void WireVerticalOnlyChain(IReadOnlyList<Control> chain)
-        {
-            foreach (var current in chain)
-            {
-                var selfPath = current.GetPath();
-                current.FocusNeighborLeft = selfPath;
-                current.FocusNeighborRight = selfPath;
-                current.FocusNeighborTop = selfPath;
-                current.FocusNeighborBottom = selfPath;
-            }
-        }
-
-        /// <inheritdoc />
-        public override void _Input(InputEvent @event)
-        {
-            if (TryHandleQuickSearchInput(@event))
-            {
-                GetViewport()?.SetInputAsHandled();
-                return;
-            }
-
-            var focusOwner = GetViewport()?.GuiGetFocusOwner();
-            if (IsFocusNavigationBlocked() && !IsFocusUnderBlockingOverlay(focusOwner) && IsBlockedFocusInput(@event))
-            {
-                GetViewport()?.SetInputAsHandled();
-                return;
-            }
-
-            if (TryHandleDirectionalFocusInput(@event))
-                return;
-            base._Input(@event);
-        }
-
-        private bool TryHandleDirectionalFocusInput(InputEvent @event)
-        {
-            if (!Visible || !IsInstanceValid(this))
-                return false;
-            if (!ActiveScreenContext.Instance.IsCurrent(this))
-                return false;
-            if (IsFocusNavigationBlocked())
-                return false;
-
-            int delta;
-            if (@event.IsActionPressed("ui_up"))
-                delta = -1;
-            else if (@event.IsActionPressed("ui_down"))
-                delta = 1;
-            else
-                return false;
-
-            var owner = GetViewport()?.GuiGetFocusOwner();
-            if (owner == null || !IsInstanceValid(owner))
-                return false;
-
-            if (IsFocusUnderPopupOrTransientWindow(owner))
-                return false;
-
-            if (owner is ModSettingsSidebarList sidebarList)
-            {
-                sidebarList.MoveActiveBy(delta);
-                GetViewport()?.SetInputAsHandled();
-                return true;
-            }
-
-            for (Node? n = owner; n != null && !ReferenceEquals(n, this); n = n.GetParent())
-                if (n is IModSettingsDirectionalInputClaimant { ClaimsDirectionalInput: true })
-                    return false;
-
-            Control paneRoot;
-            ScrollContainer paneScroll;
-            if (_contentPanelRoot.IsAncestorOf(owner))
-            {
-                paneRoot = _contentPanelRoot;
-                paneScroll = _scrollContainer;
-            }
-            else if (_sidebarPanelRoot.IsAncestorOf(owner))
-            {
-                paneRoot = _sidebarPanelRoot;
-                paneScroll = _sidebarScrollContainer;
-            }
-            else
-            {
-                return false;
-            }
-
-            var focusables = new List<Control>();
-            CollectSettingsFocusChainPreorder(paneRoot, focusables);
-            if (focusables.Count == 0)
-                return false;
-
-            var currentIndex = focusables.IndexOf(owner);
-            if (currentIndex < 0)
-                currentIndex = ResolveNearestFocusIndex(focusables, owner, delta);
-            if (currentIndex < 0)
-                return false;
-
-            var nextIndex = currentIndex + delta;
-            if (nextIndex >= 0 && nextIndex < focusables.Count)
-            {
-                var target = focusables[nextIndex];
-                target.GrabFocus();
-                if (!IsInstanceValid(paneScroll))
-                {
-                    GetViewport()?.SetInputAsHandled();
-                    return true;
-                }
-
-                if (ReferenceEquals(paneScroll, _scrollContainer))
-                    Callable.From(() =>
-                    {
-                        if (!IsInstanceValid(paneScroll) || !IsInstanceValid(target))
-                            return;
-
-                        paneScroll.EnsureControlVisible(target);
-                    }).CallDeferred();
-                else
-                    paneScroll.EnsureControlVisible(target);
-            }
-
-            GetViewport()?.SetInputAsHandled();
-            return true;
-        }
-
-        private static int ResolveNearestFocusIndex(IReadOnlyList<Control> focusables, Control owner, int delta)
-        {
-            for (var i = 0; i < focusables.Count; i++)
-            {
-                var candidate = focusables[i];
-                if (candidate == owner || candidate.IsAncestorOf(owner) || owner.IsAncestorOf(candidate))
-                    return i;
-            }
-
-            var ownerCenterY = owner.GetGlobalRect().GetCenter().Y;
-            if (delta > 0)
-            {
-                for (var i = focusables.Count - 1; i >= 0; i--)
-                    if (focusables[i].GetGlobalRect().GetCenter().Y <= ownerCenterY)
-                        return i;
-                return -1;
-            }
-
-            for (var i = 0; i < focusables.Count; i++)
-                if (focusables[i].GetGlobalRect().GetCenter().Y >= ownerCenterY)
-                    return i;
-
-            return -1;
-        }
-
-        private static void CollectSettingsFocusChainPreorder(Control parent, List<Control> controls)
-        {
-            foreach (var child in parent.GetChildren())
-            {
-                if (child is not Control item || !item.IsVisibleInTree())
-                    continue;
-
-                if (IsSettingsFocusTerminal(item))
-                {
-                    if (item.FocusMode == FocusModeEnum.All)
-                        controls.Add(item);
-                    continue;
-                }
-
-                CollectSettingsFocusChainPreorder(item, controls);
-            }
-        }
-
-        private static bool IsSettingsFocusTerminal(Control c)
-        {
-            return c switch
-            {
-                ModSettingsSidebarList => true,
-                ModSettingsSidebarButton or ModSettingsTextButton or ModSettingsCollapsibleHeaderButton
-                    or ModSettingsToggleControl or ModSettingsMiniButton or ModSettingsDragHandle
-                    or ModSettingsActionsButton or NButton
-                    or HSlider or OptionButton or ColorPickerButton or MenuButton => true,
-                LineEdit or TextEdit => false,
-                _ => c is Button,
-            };
-        }
-
-        private bool IsFocusNavigationBlocked()
-        {
-            if (IsBlockingOverlayVisible(GetTree()?.Root))
-                return true;
-
-            var focusOwner = GetViewport()?.GuiGetFocusOwner();
-            return IsFocusUnderPopupOrTransientWindow(focusOwner);
-        }
-
-        private static bool IsFocusUnderBlockingOverlay(Control? c)
-        {
-            for (Node? n = c; n != null; n = n.GetParent())
-                if (n is CanvasLayer layer && IsBlockingOverlayLayer(layer))
-                    return true;
-
-            return false;
-        }
-
-        private static bool IsBlockingOverlayVisible(Node? root)
-        {
-            if (root == null)
-                return false;
-
-            foreach (var child in root.GetChildren())
-            {
-                if (child is CanvasLayer layer && IsBlockingOverlayLayer(layer) && layer.Visible)
-                    return true;
-                if (IsBlockingOverlayVisible(child))
-                    return true;
-            }
-
-            return false;
-        }
-
-        private static bool IsBlockingOverlayLayer(CanvasLayer layer)
-        {
-            var name = layer.Name.ToString();
-            return name.StartsWith("RitsuModSettings", StringComparison.Ordinal) ||
-                   (name.StartsWith("Ritsu", StringComparison.Ordinal) &&
-                    (name.Contains("Progress", StringComparison.Ordinal) ||
-                     name.Contains("Modal", StringComparison.Ordinal)));
-        }
-
-        private static bool IsBlockedFocusInput(InputEvent @event)
-        {
-            if (@event.IsEcho())
-                return false;
-
-            return @event.IsActionPressed("ui_up") ||
-                   @event.IsActionPressed("ui_down") ||
-                   @event.IsActionPressed("ui_left") ||
-                   @event.IsActionPressed("ui_right") ||
-                   @event.IsActionPressed("ui_accept") ||
-                   @event.IsActionPressed("ui_cancel") ||
-                   @event.IsActionPressed(MegaInput.left) ||
-                   @event.IsActionPressed(MegaInput.right) ||
-                   @event.IsActionPressed(MegaInput.select) ||
-                   @event.IsActionPressed(Sts2InputCompat.ConfirmAction) ||
-                   @event.IsActionPressed(MegaInput.cancel) ||
-                   @event.IsActionPressed(MegaInput.pauseAndBack) ||
-                   @event.IsActionPressed(PaneSidebarHotkey) ||
-                   @event.IsActionPressed(PaneContentHotkey);
-        }
-
         private void ApplyStaticTexts()
         {
+            var theme = RitsuShellTheme.Current;
             if (_sidebarHeaderTitleLabel != null && IsInstanceValid(_sidebarHeaderTitleLabel))
             {
                 _sidebarHeaderTitleLabel.Text = ModSettingsLocalization.Get("sidebar.title", "Mods");
-                _sidebarHeaderTitleLabel.AddThemeFontOverride("font", RitsuShellTheme.Current.Font.BodyBold);
+                _sidebarHeaderTitleLabel.AddThemeFontOverride("font", theme.Font.BodyBold);
             }
 
             if (_sidebarHeaderSubtitleLabel != null && IsInstanceValid(_sidebarHeaderSubtitleLabel))
             {
                 _sidebarHeaderSubtitleLabel.Text =
                     ModSettingsLocalization.Get("sidebar.subtitle", "Browse mods, pages, and sections.");
-                _sidebarHeaderSubtitleLabel.AddThemeFontOverride("font", RitsuShellTheme.Current.Font.Body);
+                _sidebarHeaderSubtitleLabel.AddThemeFontOverride("font", theme.Font.Body);
             }
 
+            RefreshOuterBreadcrumbs(ResolveSelectedPage(), true);
+            ApplySaveStatusPresentation();
             ApplyBirthdayLabelText();
             ApplyQuickSearchButtonPresentation();
         }
@@ -3313,33 +1954,6 @@ namespace STS2RitsuLib.Settings
         private bool ShouldShowExpandedModNav(string modId)
         {
             return _expandedModIds.Contains(modId);
-        }
-
-        private void FlushDirtyBindings()
-        {
-            if (_dirtyBindings.Count == 0)
-            {
-                _saveTimer = -1;
-                return;
-            }
-
-            var pending = _dirtyBindings.ToHashSet();
-            var roots = ModSettingsBindingFlushPlanner.SelectEffectiveSaveRoots(pending);
-            _dirtyBindings.ExceptWith(pending);
-            foreach (var binding in roots)
-                try
-                {
-                    binding.Save();
-                }
-                catch (Exception ex)
-                {
-                    _dirtyBindings.Add(binding);
-                    var bindingType = binding.GetType();
-                    RitsuLibFramework.Logger.Warn(
-                        $"[Settings] Failed to save '{bindingType.FullName ?? bindingType.Name}': {ex}");
-                }
-
-            _saveTimer = _dirtyBindings.Count > 0 ? AutosaveDelaySeconds : -1;
         }
 
         private void SubscribeLocaleChanges()
@@ -3364,9 +1978,11 @@ namespace STS2RitsuLib.Settings
         {
             FlushDirtyBindings();
             ResetQuickSearchOverlay();
+            ModSettingsSearchIndex.InvalidateCache();
             ModSettingsRegistry.InvalidateOrderingCache();
             CallDeferredIfAlive(() =>
             {
+                SyncBirthdayLabelVisibility();
                 ResetUiPresentationCaches();
                 EnsureUiUpToDate(true, true);
             });
@@ -3374,11 +1990,11 @@ namespace STS2RitsuLib.Settings
 
         private void OnShellThemeChanged()
         {
-            ResetQuickSearchOverlay();
             CallDeferredIfAlive(() =>
             {
-                ResetUiPresentationCaches();
                 ApplyShellThemeToExistingChrome();
+                ApplyQuickSearchThemeIfOpen();
+                ResetUiPresentationCaches();
                 EnsureUiUpToDate(true, true);
             });
         }
@@ -3388,24 +2004,26 @@ namespace STS2RitsuLib.Settings
             if (!IsInsideTree())
                 return;
 
+            var theme = RitsuShellTheme.Current;
             if (_sidebarPanelRoot != null && IsInstanceValid(_sidebarPanelRoot))
+            {
+                _sidebarPanelRoot.CustomMinimumSize = new(theme.Metric.Sidebar.Width, 0f);
                 _sidebarPanelRoot.AddThemeStyleboxOverride("panel",
-                    RitsuShellPanelStyles.CreateFramedSurface(RitsuShellTheme.Current.Surface.Sidebar,
-                        RitsuShellTheme.Current.Metric.Radius.Default));
+                    RitsuShellPanelStyles.GetFramedSidebarSurfaceCached(theme));
+            }
 
             if (_contentPanelRoot != null && IsInstanceValid(_contentPanelRoot))
                 _contentPanelRoot.AddThemeStyleboxOverride("panel",
-                    RitsuShellPanelStyles.CreateFramedSurface(RitsuShellTheme.Current.Surface.Content,
-                        RitsuShellTheme.Current.Metric.Radius.Default));
+                    RitsuShellPanelStyles.GetFramedContentSurfaceCached(theme));
 
             if (_sidebarHeaderCard != null && IsInstanceValid(_sidebarHeaderCard))
                 _sidebarHeaderCard.AddThemeStyleboxOverride("panel", RitsuShellChromeStyles.CreateInsetSurfaceStyle());
 
             if (_sidebarHeaderTitleLabel != null && IsInstanceValid(_sidebarHeaderTitleLabel))
-                _sidebarHeaderTitleLabel.Modulate = RitsuShellTheme.Current.Text.SidebarSection;
+                _sidebarHeaderTitleLabel.Modulate = theme.Text.SidebarSection;
 
             if (_sidebarHeaderSubtitleLabel != null && IsInstanceValid(_sidebarHeaderSubtitleLabel))
-                _sidebarHeaderSubtitleLabel.Modulate = RitsuShellTheme.Current.Text.RichSecondary;
+                _sidebarHeaderSubtitleLabel.Modulate = theme.Text.RichSecondary;
 
             if (_sidebarScrollContainer != null && IsInstanceValid(_sidebarScrollContainer))
                 ModSettingsUiControlTheming.ApplySettingsScrollContainerTheme(_sidebarScrollContainer);
@@ -3413,6 +2031,9 @@ namespace STS2RitsuLib.Settings
             if (_scrollContainer != null && IsInstanceValid(_scrollContainer))
                 ModSettingsUiControlTheming.ApplySettingsScrollContainerTheme(_scrollContainer);
 
+            UpdateOuterChromeSidebarSpacer();
+            RefreshOuterBreadcrumbs(ResolveSelectedPage(), true);
+            ApplySaveStatusPresentation();
             ApplyBirthdayLabelTheme();
             RitsuShellTooltipTheme.ApplyToTreeRoot(this);
         }
@@ -3422,9 +2043,10 @@ namespace STS2RitsuLib.Settings
             if (_birthdayLabel == null || !IsInstanceValid(_birthdayLabel))
                 return;
 
-            _birthdayLabel.AddThemeFontOverride("font", RitsuShellTheme.Current.Font.Body);
+            var theme = RitsuShellTheme.Current;
+            _birthdayLabel.AddThemeFontOverride("font", theme.Font.Body);
             _birthdayLabel.AddThemeFontSizeOverride("font_size", 17);
-            _birthdayLabel.Modulate = RitsuShellTheme.Current.Text.RichSecondary;
+            _birthdayLabel.Modulate = theme.Text.RichSecondary;
         }
 
         private void ApplyBirthdayLabelText()
@@ -3447,9 +2069,9 @@ namespace STS2RitsuLib.Settings
                 _birthdayLabel.Visible = visible;
         }
 
-        private static int ResolveScrollbarContentRightGutter()
+        private static int ResolveScrollbarContentRightGutter(ScrollContainer scroll)
         {
-            return RitsuShellThemeLayoutResolver.ResolveInt(ScrollbarContentRightGutterTokenPath, 12);
+            return ModSettingsUiControlTheming.ResolveSettingsScrollContentRightGutter(scroll);
         }
 
         private void OnScrollbarVisibilityChanged()
@@ -3465,7 +2087,7 @@ namespace STS2RitsuLib.Settings
             if (IsInstanceValid(_contentScrollContent) && IsInstanceValid(_scrollContainer))
             {
                 var gutter = _scrollContainer.GetVScrollBar().Visible
-                    ? ResolveScrollbarContentRightGutter()
+                    ? ResolveScrollbarContentRightGutter(_scrollContainer)
                     : 0;
                 _contentScrollContent.SetRightGutter(gutter);
             }
@@ -3474,7 +2096,7 @@ namespace STS2RitsuLib.Settings
                 return;
 
             var sidebarGutter = _sidebarScrollContainer.GetVScrollBar().Visible
-                ? ResolveScrollbarContentRightGutter()
+                ? ResolveScrollbarContentRightGutter(_sidebarScrollContainer)
                 : 0;
             if (_sidebarScrollFrame.GetThemeConstant("margin_right") == sidebarGutter)
                 return;
@@ -3482,28 +2104,9 @@ namespace STS2RitsuLib.Settings
             _sidebarScrollFrame.QueueSort();
         }
 
-        private void ResetUiPresentationCaches()
-        {
-            _sidebarStructureDirty = true;
-            _contentStructureDirty = true;
-            _selectionDirty = true;
-
-            foreach (var cache in _pageContentCaches.Values)
-            {
-                CancelPageBuild(cache);
-                if (IsInstanceValid(cache.Root))
-                    cache.Root.QueueFree();
-            }
-
-            _pageContentCaches.Clear();
-
-            _globalDynamicVisibilityTargets.Clear();
-            _globalRefreshRegistrations.Clear();
-            HideTransientContentState();
-        }
-
         private static MegaRichTextLabel CreateTitleLabel(int fontSize, HorizontalAlignment alignment)
         {
+            var theme = RitsuShellTheme.Current;
             var label = new MegaRichTextLabel
             {
                 Theme = ModSettingsUiResources.SettingsLineTheme,
@@ -3516,8 +2119,8 @@ namespace STS2RitsuLib.Settings
                 FocusMode = FocusModeEnum.None,
             };
 
-            label.AddThemeFontOverride("normal_font", RitsuShellTheme.Current.Font.Body);
-            label.AddThemeFontOverride("bold_font", RitsuShellTheme.Current.Font.BodyBold);
+            label.AddThemeFontOverride("normal_font", theme.Font.Body);
+            label.AddThemeFontOverride("bold_font", theme.Font.BodyBold);
             label.AddThemeFontSizeOverride("normal_font_size", fontSize);
             label.AddThemeFontSizeOverride("bold_font_size", fontSize);
             label.AddThemeFontSizeOverride("italics_font_size", fontSize);
@@ -3537,1099 +2140,10 @@ namespace STS2RitsuLib.Settings
             return label;
         }
 
-        private static string CreatePageStructureSignature(ModSettingsPage page)
-        {
-            var builder = new StringBuilder();
-            builder.Append(page.Id).Append('|')
-                .Append(page.ModId).Append('|')
-                .Append(page.ParentPageId ?? string.Empty).Append('|')
-                .Append(page.SidebarVisibleOnlyWhenActive ? '1' : '0').Append('|')
-                .Append(page.Sections.Count);
-
-            foreach (var section in page.Sections)
-            {
-                builder.Append("||")
-                    .Append(section.Id)
-                    .Append('|')
-                    .Append(section.IsCollapsible ? '1' : '0')
-                    .Append('|')
-                    .Append(section.StartCollapsed ? '1' : '0')
-                    .Append('|')
-                    .Append(section.Entries.Count);
-
-                foreach (var entry in section.Entries)
-                    builder.Append("::")
-                        .Append(entry.Id)
-                        .Append('@')
-                        .Append(entry.GetType().FullName);
-            }
-
-            return builder.ToString();
-        }
-
-        private sealed partial class ContentBuildOverlay : Control
-        {
-            private const float FullCircleRadians = 6.2831855f;
-            private const float SpinRadiansPerSecond = 4.8f;
-            private float _spin;
-
-            public ContentBuildOverlay()
-            {
-                SetProcess(false);
-            }
-
-            public void SetActive(bool active)
-            {
-                SetProcess(active);
-                if (active)
-                    QueueRedraw();
-            }
-
-            public override void _Process(double delta)
-            {
-                _spin = Mathf.PosMod(_spin + (float)delta * SpinRadiansPerSecond, FullCircleRadians);
-                QueueRedraw();
-            }
-
-            public override void _Draw()
-            {
-                DrawRect(new(Vector2.Zero, Size), new(0f, 0f, 0f, 0.42f));
-
-                var minSide = Math.Min(Size.X, Size.Y);
-                if (minSide < 24f)
-                    return;
-
-                var center = Size * 0.5f;
-                var radius = Mathf.Clamp(minSide * 0.045f, 18f, 38f);
-                var width = Mathf.Clamp(radius * 0.16f, 3.5f, 6f);
-                var trackColor = new Color(1f, 1f, 1f, 0.18f);
-                var accent = RitsuShellTheme.Current.Text.HoverHighlight;
-                var arcColor = new Color(accent.R, accent.G, accent.B, 0.92f);
-
-                DrawArc(center, radius, 0f, FullCircleRadians, 72, trackColor, width, true);
-                DrawArc(center, radius, _spin, _spin + FullCircleRadians * 0.72f, 48, arcColor, width, true);
-                DrawCircle(center, Math.Max(2.5f, width * 0.55f), new(1f, 1f, 1f, 0.52f));
-            }
-        }
-
-        private sealed record ModSettingsSidebarRow(
-            ModSettingsSidebarItemKind Kind,
-            string ModId,
-            string? PageId,
-            string? SectionId,
-            string Key,
-            string Label,
-            string? Prefix,
-            int Depth,
-            string? Meta,
-            Action Activate,
-            Func<bool>? VisibleWhen)
-        {
-            public bool Selected { get; set; }
-
-            public ModSettingsSidebarTooltipInfo? TooltipInfo { get; init; }
-
-            public bool Visible { get; set; } = true;
-        }
-
-        private sealed record ModSettingsSidebarTooltipInfo(
-            string ModId,
-            string Name,
-            string? Author,
-            string? Version,
-            string? Description,
-            string? ImagePath);
-
-        private sealed partial class ModSettingsSidebarList : Control
-        {
-            private const float ModTooltipImageSize = 128f;
-            private const float ModTooltipTextWidth = 326f;
-            private const float ModTooltipWidth = 492f;
-
-            private static readonly Dictionary<string, Texture2D?> ModImageTextureCache =
-                new(StringComparer.OrdinalIgnoreCase);
-
-            private readonly RitsuModSettingsSubmenu _owner = null!;
-            private readonly List<ModSettingsSidebarRow> _rows = [];
-            private int _activeVisibleIndex;
-            private Control? _focusTooltipCard;
-            private bool _focusTooltipEnabledByNavigation;
-            private ModSettingsSidebarRow? _focusTooltipRow;
-            private bool _hovered;
-            private int _hoveredVisibleIndex = -1;
-
-            public ModSettingsSidebarList(RitsuModSettingsSubmenu owner)
-            {
-                _owner = owner;
-                FocusMode = FocusModeEnum.All;
-                MouseFilter = MouseFilterEnum.Stop;
-                ClipContents = false;
-            }
-
-            public ModSettingsSidebarList()
-            {
-            }
-
-            public void ClearRows()
-            {
-                _rows.Clear();
-                _activeVisibleIndex = 0;
-                _hoveredVisibleIndex = -1;
-                _focusTooltipEnabledByNavigation = false;
-                HideFocusTooltip();
-                TooltipText = string.Empty;
-                UpdateMinimumSize();
-                RequestScrollContainerLayout();
-                QueueRedraw();
-            }
-
-            public void SetRows(IEnumerable<ModSettingsSidebarRow> rows)
-            {
-                _rows.Clear();
-                _rows.AddRange(rows);
-                RefreshRows(false);
-                SyncSelection(_owner._selectedModId, _owner.GetSelectedPageKey(), _owner.GetSelectedSectionKey());
-                RequestScrollContainerLayout();
-            }
-
-            public void SyncSelection(string? selectedModId, string? selectedPageKey, string? selectedSectionKey)
-            {
-                var selectedVisibleIndex = -1;
-                var visibleIndex = 0;
-                foreach (var row in _rows)
-                {
-                    row.Selected = row.Kind switch
-                    {
-                        ModSettingsSidebarItemKind.ModGroup =>
-                            string.Equals(row.ModId, selectedModId, StringComparison.OrdinalIgnoreCase),
-                        ModSettingsSidebarItemKind.Page =>
-                            string.Equals(row.Key, selectedPageKey, StringComparison.OrdinalIgnoreCase),
-                        ModSettingsSidebarItemKind.Section =>
-                            string.Equals(row.Key, selectedSectionKey, StringComparison.OrdinalIgnoreCase),
-                        _ => false,
-                    };
-                    if (!row.Visible)
-                        continue;
-                    if (row.Selected && selectedVisibleIndex < 0)
-                        selectedVisibleIndex = visibleIndex;
-                    visibleIndex++;
-                }
-
-                if (selectedVisibleIndex >= 0)
-                    _activeVisibleIndex = selectedVisibleIndex;
-                ClampActiveIndex();
-                ClampHoveredIndex();
-                UpdateTooltip();
-                UpdateFocusTooltip();
-                UpdateMinimumSize();
-                RequestScrollContainerLayout();
-                QueueRedraw();
-            }
-
-            public void RefreshRows(bool redraw = true)
-            {
-                foreach (var row in _rows)
-                    row.Visible = ModSettingsPredicate.Evaluate(row.VisibleWhen);
-
-                ClampActiveIndex();
-                ClampHoveredIndex();
-                if (!redraw)
-                    return;
-                UpdateTooltip();
-                UpdateFocusTooltip();
-                UpdateMinimumSize();
-                RequestScrollContainerLayout();
-                QueueRedraw();
-            }
-
-            public void MoveActiveBy(int delta)
-            {
-                RefreshRows(false);
-                var count = VisibleRowCount();
-                if (count == 0)
-                    return;
-
-                _hovered = false;
-                _hoveredVisibleIndex = -1;
-                _focusTooltipEnabledByNavigation = true;
-                _activeVisibleIndex = Mathf.Clamp(_activeVisibleIndex + delta, 0, count - 1);
-                EnsureActiveVisible();
-                UpdateTooltip();
-                UpdateFocusTooltip();
-                QueueRedraw();
-            }
-
-            public void EnsureActiveRowVisible()
-            {
-                EnsureActiveVisible();
-            }
-
-            public void ShowFocusTooltipFromNavigation()
-            {
-                _hovered = false;
-                _hoveredVisibleIndex = -1;
-                _focusTooltipEnabledByNavigation = true;
-                EnsureActiveVisible();
-                UpdateTooltip();
-                UpdateFocusTooltip();
-                QueueRedraw();
-            }
-
-            public override Vector2 _GetMinimumSize()
-            {
-                RefreshRows(false);
-                var height = 0f;
-                var visible = 0;
-                foreach (var row in _rows.Where(row => row.Visible))
-                {
-                    if (visible > 0)
-                        height += ResolveSeparation(row.Kind);
-                    height += ResolveRowHeight(row);
-                    visible++;
-                }
-
-                return new(1f, height);
-            }
-
-            public override void _Notification(int what)
-            {
-                base._Notification(what);
-                switch (what)
-                {
-                    case (int)NotificationMouseEnter:
-                        _hovered = true;
-                        _focusTooltipEnabledByNavigation = false;
-                        HideFocusTooltip();
-                        SetHoverFromY(GetLocalMousePosition().Y, false);
-                        break;
-                    case (int)NotificationMouseExit:
-                        _hovered = false;
-                        _hoveredVisibleIndex = -1;
-                        UpdateTooltip();
-                        QueueRedraw();
-                        break;
-                    case (int)NotificationFocusEnter:
-                        EnsureActiveVisible();
-                        QueueRedraw();
-                        break;
-                    case (int)NotificationFocusExit:
-                        _focusTooltipEnabledByNavigation = false;
-                        HideFocusTooltip();
-                        QueueRedraw();
-                        break;
-                    case (int)NotificationThemeChanged:
-                        UpdateFocusTooltip();
-                        QueueRedraw();
-                        break;
-                }
-            }
-
-            public override void _GuiInput(InputEvent @event)
-            {
-                switch (@event)
-                {
-                    case InputEventScreenTouch or InputEventScreenDrag:
-                        DisableFocusTooltip();
-                        break;
-                    case InputEventMouseMotion motion:
-                        DisableFocusTooltip();
-                        SetHoverFromY(motion.Position.Y, false);
-                        return;
-                    case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } mouse:
-                        DisableFocusTooltip();
-                        if (SetHoverFromY(mouse.Position.Y, true))
-                        {
-                            _activeVisibleIndex = _hoveredVisibleIndex;
-                            ActivateCurrent();
-                        }
-
-                        AcceptEvent();
-                        return;
-                    case InputEventMouseButton { Pressed: true }:
-                        DisableFocusTooltip();
-                        break;
-                }
-
-                if (!@event.IsEcho() &&
-                    (@event.IsActionPressed(MegaInput.select) ||
-                     @event.IsActionPressed(Sts2InputCompat.ConfirmAction) ||
-                     @event.IsActionPressed("ui_accept")))
-                {
-                    ActivateCurrent();
-                    AcceptEvent();
-                    return;
-                }
-
-                base._GuiInput(@event);
-            }
-
-            public override void _Draw()
-            {
-                RefreshRows(false);
-                var y = 0f;
-                var visibleIndex = 0;
-                foreach (var row in _rows.Where(row => row.Visible))
-                {
-                    if (visibleIndex > 0)
-                        y += ResolveSeparation(row.Kind);
-                    var h = ResolveRowHeight(row);
-                    DrawRow(row, visibleIndex, new(0f, y, Size.X, h));
-                    y += h;
-                    visibleIndex++;
-                }
-            }
-
-            public override Control _MakeCustomTooltip(string forText)
-            {
-                if (string.IsNullOrWhiteSpace(forText))
-                    return null!;
-
-                var row = GetTooltipRow();
-                return row is { Kind: ModSettingsSidebarItemKind.ModGroup, TooltipInfo: not null }
-                    ? BuildModTooltip(row)
-                    : null!;
-            }
-
-            private void DrawRow(ModSettingsSidebarRow row, int visibleIndex, Rect2 rect)
-            {
-                var active = HasFocus() && visibleIndex == _activeVisibleIndex;
-                var hovered = _hovered && visibleIndex == _hoveredVisibleIndex;
-                var highlighted = active || hovered || row.Selected;
-                DrawStyleBox(active
-                        ? ModSettingsSidebarButton.CreateFocusStyle(row.Selected, row.Kind, row.Depth)
-                        : ModSettingsSidebarButton.CreateStyle(row.Selected, hovered, row.Kind, row.Depth),
-                    rect);
-
-                var font = row.Kind == ModSettingsSidebarItemKind.ModGroup
-                    ? RitsuShellTheme.Current.Font.BodyBold
-                    : RitsuShellTheme.Current.Font.Body;
-                var fontSize = row.Kind switch
-                {
-                    ModSettingsSidebarItemKind.ModGroup => 22,
-                    ModSettingsSidebarItemKind.Page => 19,
-                    ModSettingsSidebarItemKind.Section => 16,
-                    _ => 17,
-                };
-                var style = ModSettingsSidebarButton.CreateStyle(row.Selected, active || hovered, row.Kind, row.Depth);
-                var left = style.ContentMarginLeft + ResolveTextLeftInset(row.Kind);
-                var right = style.ContentMarginRight;
-                var textX = rect.Position.X + left;
-                var textWidth = Math.Max(1f, rect.Size.X - left - right);
-                var label = string.IsNullOrWhiteSpace(row.Prefix) ? row.Label : $"{row.Prefix}  {row.Label}";
-                var color = row.Kind == ModSettingsSidebarItemKind.Section
-                    ? RitsuShellTheme.Current.Text.SidebarSection
-                    : highlighted
-                        ? RitsuShellTheme.Current.Text.HoverHighlight
-                        : RitsuShellTheme.Current.Text.LabelPrimary;
-
-                const int metaSize = 14;
-                const float metaGap = 1f;
-                var metaFont = RitsuShellTheme.Current.Font.Body;
-                var fontHeight = font.GetHeight(fontSize);
-                var baseline = ResolveCenteredTextBaseline(font, fontSize, rect.Position.Y, rect.Size.Y);
-                if (row.Kind == ModSettingsSidebarItemKind.ModGroup &&
-                    !string.IsNullOrWhiteSpace(row.Meta) &&
-                    RitsuShellTheme.Current.Metric.Sidebar.ShowInlinePageCount)
-                {
-                    var metaHeight = metaFont.GetHeight(metaSize);
-                    var totalHeight = fontHeight + metaGap + metaHeight;
-                    var textTop = rect.Position.Y + Math.Max(0f, (rect.Size.Y - totalHeight) * 0.5f);
-                    baseline = textTop + font.GetAscent(fontSize);
-                }
-
-                DrawString(font, new(textX, baseline), TrimToWidth(font, label, fontSize, textWidth),
-                    HorizontalAlignment.Left, textWidth, fontSize, color);
-
-                if (row.Kind != ModSettingsSidebarItemKind.ModGroup ||
-                    string.IsNullOrWhiteSpace(row.Meta) ||
-                    !RitsuShellTheme.Current.Metric.Sidebar.ShowInlinePageCount)
-                    return;
-
-                var metaColor = highlighted
-                    ? RitsuShellTheme.Current.Text.HoverHighlight
-                    : RitsuShellTheme.Current.Text.RichSecondary;
-                DrawString(RitsuShellTheme.Current.Font.Body,
-                    new(textX, baseline + (fontHeight - font.GetAscent(fontSize)) + metaGap +
-                               metaFont.GetAscent(metaSize)),
-                    TrimToWidth(metaFont, row.Meta, metaSize, textWidth),
-                    HorizontalAlignment.Left, textWidth, metaSize, metaColor);
-            }
-
-            private bool SetHoverFromY(float y, bool requireHit)
-            {
-                var range = ResolveVisibleRowIndexAt(y);
-                if (range < 0)
-                {
-                    if (requireHit)
-                        return false;
-
-                    _hoveredVisibleIndex = -1;
-                    UpdateTooltip();
-                    QueueRedraw();
-                    return !requireHit;
-                }
-
-                _hovered = true;
-                _hoveredVisibleIndex = range;
-                UpdateTooltip();
-                QueueRedraw();
-                return true;
-            }
-
-            private int ResolveVisibleRowIndexAt(float localY)
-            {
-                var y = 0f;
-                var visibleIndex = 0;
-                foreach (var row in _rows.Where(row => row.Visible))
-                {
-                    if (visibleIndex > 0)
-                        y += ResolveSeparation(row.Kind);
-                    var h = ResolveRowHeight(row);
-                    if (localY >= y && localY <= y + h)
-                        return visibleIndex;
-                    y += h;
-                    visibleIndex++;
-                }
-
-                return -1;
-            }
-
-            private void ActivateCurrent()
-            {
-                var row = GetActiveRow();
-                if (row == null)
-                    return;
-
-                try
-                {
-                    row.Activate();
-                }
-                catch (Exception ex)
-                {
-                    RitsuLibFramework.Logger.Warn($"[ModSettingsSidebarList] action failed: {ex.Message}");
-                }
-            }
-
-            private ModSettingsSidebarRow? GetActiveRow()
-            {
-                var visibleIndex = 0;
-                foreach (var row in _rows.Where(row => row.Visible))
-                {
-                    if (visibleIndex == _activeVisibleIndex)
-                        return row;
-                    visibleIndex++;
-                }
-
-                return null;
-            }
-
-            private ModSettingsSidebarRow? GetTooltipRow()
-            {
-                return _hovered && _hoveredVisibleIndex >= 0
-                    ? GetVisibleRow(_hoveredVisibleIndex)
-                    : GetActiveRow();
-            }
-
-            private ModSettingsSidebarRow? GetVisibleRow(int targetVisibleIndex)
-            {
-                var visibleIndex = 0;
-                foreach (var row in _rows.Where(row => row.Visible))
-                {
-                    if (visibleIndex == targetVisibleIndex)
-                        return row;
-                    visibleIndex++;
-                }
-
-                return null;
-            }
-
-            private int VisibleRowCount()
-            {
-                return _rows.Count(row => row.Visible);
-            }
-
-            private void ClampActiveIndex()
-            {
-                var count = VisibleRowCount();
-                _activeVisibleIndex = count <= 0 ? 0 : Mathf.Clamp(_activeVisibleIndex, 0, count - 1);
-            }
-
-            private void ClampHoveredIndex()
-            {
-                var count = VisibleRowCount();
-                if (count <= 0 || _hoveredVisibleIndex >= count)
-                    _hoveredVisibleIndex = -1;
-            }
-
-            private void EnsureActiveVisible()
-            {
-                if (FindAncestorScrollContainer(this) is not { } scroll)
-                    return;
-
-                var top = ResolveVisibleRowTop(_activeVisibleIndex);
-                var height = ResolveActiveRowHeight();
-                var bottom = top + height;
-                var viewTop = scroll.ScrollVertical;
-                var viewBottom = viewTop + scroll.Size.Y;
-                if (top < viewTop)
-                    scroll.ScrollVertical = Mathf.RoundToInt(top);
-                else if (bottom > viewBottom)
-                    scroll.ScrollVertical = Mathf.RoundToInt(Mathf.Max(0f, bottom - scroll.Size.Y));
-            }
-
-            private float ResolveVisibleRowTop(int visibleIndex)
-            {
-                var y = 0f;
-                var index = 0;
-                foreach (var row in _rows.Where(row => row.Visible))
-                {
-                    if (index > 0)
-                        y += ResolveSeparation(row.Kind);
-                    if (index == visibleIndex)
-                        return y;
-                    y += ResolveRowHeight(row);
-                    index++;
-                }
-
-                return 0f;
-            }
-
-            private float ResolveActiveRowHeight()
-            {
-                return GetActiveRow() is { } row ? ResolveRowHeight(row) : 0f;
-            }
-
-            private void DisableFocusTooltip()
-            {
-                _focusTooltipEnabledByNavigation = false;
-                HideFocusTooltip();
-            }
-
-            private void UpdateFocusTooltip()
-            {
-                if (!_focusTooltipEnabledByNavigation || !HasFocus() || _hovered)
-                {
-                    HideFocusTooltip();
-                    return;
-                }
-
-                var row = GetActiveRow();
-                if (row is not { Kind: ModSettingsSidebarItemKind.ModGroup, TooltipInfo: not null })
-                {
-                    HideFocusTooltip();
-                    return;
-                }
-
-                if (ReferenceEquals(_focusTooltipRow, row) &&
-                    _focusTooltipCard != null &&
-                    IsInstanceValid(_focusTooltipCard))
-                {
-                    PositionFocusTooltip(_focusTooltipCard);
-                    return;
-                }
-
-                HideFocusTooltip();
-                var card = BuildModTooltip(row);
-                card.Name = "RitsuSidebarFocusTooltip";
-                card.MouseFilter = MouseFilterEnum.Ignore;
-                card.ZIndex = 1000;
-                _owner.AddChild(card);
-                _focusTooltipCard = card;
-                _focusTooltipRow = row;
-                PositionFocusTooltip(card);
-            }
-
-            private void HideFocusTooltip()
-            {
-                if (_focusTooltipCard != null && IsInstanceValid(_focusTooltipCard))
-                    _focusTooltipCard.QueueFree();
-
-                _focusTooltipCard = null;
-                _focusTooltipRow = null;
-            }
-
-            private void PositionFocusTooltip(Control card)
-            {
-                if (!IsInstanceValid(card) || !IsInstanceValid(_owner))
-                    return;
-
-                var size = card.GetCombinedMinimumSize();
-                if (size.X <= 0f || size.Y <= 0f)
-                    size = card.CustomMinimumSize;
-                card.Size = size;
-
-                var listRect = GetGlobalRect();
-                var ownerRect = _owner.GetGlobalRect();
-                var rowTop = ResolveVisibleRowTop(_activeVisibleIndex);
-                var rowHeight = ResolveActiveRowHeight();
-                var preferredGlobal = new Vector2(
-                    listRect.End.X + 12f,
-                    listRect.Position.Y + rowTop + (rowHeight - size.Y) * 0.5f);
-
-                var position = preferredGlobal - ownerRect.Position;
-                position.X = Mathf.Clamp(position.X, 8f, Math.Max(8f, ownerRect.Size.X - size.X - 8f));
-                position.Y = Mathf.Clamp(position.Y, 8f, Math.Max(8f, ownerRect.Size.Y - size.Y - 8f));
-                card.Position = position;
-            }
-
-            private void UpdateTooltip()
-            {
-                TooltipText = GetTooltipRow() is { } row
-                    ? row.Label
-                    : string.Empty;
-            }
-
-            private static Control BuildModTooltip(ModSettingsSidebarRow row)
-            {
-                var info = row.TooltipInfo!;
-                var texture = LoadModImageTexture(info.ImagePath);
-                return new ModSettingsSidebarTooltipCard(row, texture);
-            }
-
-            private static Texture2D? LoadModImageTexture(string? path)
-            {
-                if (string.IsNullOrWhiteSpace(path))
-                    return null;
-
-                if (ModImageTextureCache.TryGetValue(path, out var cached) && IsTextureUsable(cached))
-                    return cached;
-
-                ModImageTextureCache.Remove(path);
-
-                Texture2D? texture = null;
-                try
-                {
-                    if (ResourceLoader.Exists(path))
-                        texture = ResourceLoader.Load<Texture2D>(path, null, ResourceLoader.CacheMode.Ignore);
-                }
-                catch (Exception ex)
-                {
-                    RitsuLibFramework.Logger.Warn(
-                        $"[ModSettingsSidebarTooltip] Failed to load mod image '{path}': {ex.Message}");
-                }
-
-                ModImageTextureCache[path] = texture;
-                return texture;
-            }
-
-            private static bool IsTextureUsable(Texture2D? texture)
-            {
-                if (texture == null)
-                    return false;
-
-                try
-                {
-                    return IsInstanceValid(texture);
-                }
-                catch (ObjectDisposedException)
-                {
-                    return false;
-                }
-            }
-
-            private static StyleBoxFlat CreateModImageFrameStyle()
-            {
-                var border = RitsuShellThemeLayoutResolver.ResolveEdges("components.tooltip.layout.borderWidth",
-                    RitsuShellTheme.Current.Metric.BorderWidth.Thin);
-                var cornerRadii =
-                    RitsuShellThemeLayoutResolver.ResolveCornerRadii("components.tooltip.layout.image.cornerRadius",
-                        RitsuShellTheme.Current.Metric.Radius.Default);
-                return new()
-                {
-                    BgColor = RitsuShellTheme.Current.Surface.Inset.Bg,
-                    BorderColor = RitsuShellTheme.Current.Surface.Inset.Border,
-                    BorderWidthLeft = border.Left,
-                    BorderWidthTop = border.Top,
-                    BorderWidthRight = border.Right,
-                    BorderWidthBottom = border.Bottom,
-                    CornerRadiusTopLeft = cornerRadii.TopLeft,
-                    CornerRadiusTopRight = cornerRadii.TopRight,
-                    CornerRadiusBottomRight = cornerRadii.BottomRight,
-                    CornerRadiusBottomLeft = cornerRadii.BottomLeft,
-                    ContentMarginLeft = 4,
-                    ContentMarginTop = 4,
-                    ContentMarginRight = 4,
-                    ContentMarginBottom = 4,
-                };
-            }
-
-            private static string NormalizeTooltipDescription(string? description)
-            {
-                return string.IsNullOrWhiteSpace(description) ? string.Empty : description.Trim();
-            }
-
-            private static string ResolvePlaceholderInitial(string name, string modId)
-            {
-                var source = string.IsNullOrWhiteSpace(name) ? modId : name;
-                return string.IsNullOrWhiteSpace(source)
-                    ? "?"
-                    : source.Trim()[0].ToString().ToUpperInvariant();
-            }
-
-            private void RequestScrollContainerLayout(bool defer = true)
-            {
-                UpdateMinimumSize();
-                if (GetParent() is Control parent)
-                {
-                    parent.UpdateMinimumSize();
-                    if (parent is Container container)
-                        container.QueueSort();
-                }
-
-                if (FindAncestorScrollContainer(this) is { } scroll)
-                    scroll.QueueSort();
-
-                if (defer)
-                    Callable.From(DeferredRequestScrollContainerLayout).CallDeferred();
-            }
-
-            private void DeferredRequestScrollContainerLayout()
-            {
-                if (!IsInsideTree())
-                    return;
-
-                RequestScrollContainerLayout(false);
-            }
-
-            private static float ResolveRowHeight(ModSettingsSidebarRow row)
-            {
-                return row.Kind switch
-                {
-                    ModSettingsSidebarItemKind.ModGroup =>
-                        RitsuShellTheme.Current.Metric.Sidebar.ShowInlinePageCount ? 64f : 52f,
-                    ModSettingsSidebarItemKind.Page => RitsuShellTheme.Current.Metric.Sidebar.PageRowMinHeight,
-                    ModSettingsSidebarItemKind.Section => RitsuShellTheme.Current.Metric.Sidebar.SectionRowMinHeight,
-                    _ => 44f,
-                };
-            }
-
-            private static float ResolveTextLeftInset(ModSettingsSidebarItemKind kind)
-            {
-                return kind switch
-                {
-                    ModSettingsSidebarItemKind.Page => 10f,
-                    ModSettingsSidebarItemKind.Section => 14f,
-                    _ => 0f,
-                };
-            }
-
-            private static float ResolveCenteredTextBaseline(Font font, int fontSize, float y, float height)
-            {
-                return y + Math.Max(0f, (height - font.GetHeight(fontSize)) * 0.5f) + font.GetAscent(fontSize);
-            }
-
-            private static float ResolveSeparation(ModSettingsSidebarItemKind kind)
-            {
-                return kind switch
-                {
-                    ModSettingsSidebarItemKind.ModGroup => RitsuShellTheme.Current.Metric.Sidebar.ModListSeparation,
-                    ModSettingsSidebarItemKind.Section => RitsuShellTheme.Current.Metric.Sidebar.SectionRailSeparation,
-                    _ => RitsuShellTheme.Current.Metric.Sidebar.PageTreeSeparation,
-                };
-            }
-
-            private static string TrimToWidth(Font font, string text, int fontSize, float maxWidth)
-            {
-                if (string.IsNullOrEmpty(text) ||
-                    font.GetStringSize(text, HorizontalAlignment.Left, -1f, fontSize).X <= maxWidth)
-                    return text;
-
-                const string ellipsis = "...";
-                var lo = 0;
-                var hi = text.Length;
-                while (lo < hi)
-                {
-                    var mid = (lo + hi + 1) / 2;
-                    var candidate = text[..mid] + ellipsis;
-                    if (font.GetStringSize(candidate, HorizontalAlignment.Left, -1f, fontSize).X <= maxWidth)
-                        lo = mid;
-                    else
-                        hi = mid - 1;
-                }
-
-                return text[..Math.Max(0, lo)] + ellipsis;
-            }
-
-            private static ScrollContainer? FindAncestorScrollContainer(Node node)
-            {
-                for (var current = node.GetParent(); current != null; current = current.GetParent())
-                    if (current is ScrollContainer scroll)
-                        return scroll;
-
-                return null;
-            }
-
-            private sealed partial class ModSettingsSidebarTooltipCard : Control
-            {
-                private const float Gap = 14f;
-                private const float MetaLabelWidth = 58f;
-                private const float MetaGap = 6f;
-                private const float RowGap = 4f;
-                private const float DescriptionGap = 7f;
-
-                private readonly ModSettingsSidebarRow _row = null!;
-                private readonly Texture2D? _texture;
-
-                public ModSettingsSidebarTooltipCard(ModSettingsSidebarRow row, Texture2D? texture)
-                {
-                    _row = row;
-                    _texture = texture;
-                    MouseFilter = MouseFilterEnum.Ignore;
-                    CustomMinimumSize = Measure();
-                }
-
-                public ModSettingsSidebarTooltipCard()
-                {
-                }
-
-                public override Vector2 _GetMinimumSize()
-                {
-                    return Measure();
-                }
-
-                public override void _Draw()
-                {
-                    var info = _row.TooltipInfo!;
-                    var panelStyle = RitsuShellChromeStyles.CreateTooltipPanelStyle();
-                    DrawStyleBox(panelStyle, new(Vector2.Zero, Size));
-
-                    var content = new Rect2(
-                        panelStyle.ContentMarginLeft,
-                        panelStyle.ContentMarginTop,
-                        Math.Max(1f, Size.X - panelStyle.ContentMarginLeft - panelStyle.ContentMarginRight),
-                        Math.Max(1f, Size.Y - panelStyle.ContentMarginTop - panelStyle.ContentMarginBottom));
-
-                    DrawImageSlot(info, new(content.Position, new(ModTooltipImageSize, ModTooltipImageSize)));
-
-                    var textX = content.Position.X + ModTooltipImageSize + Gap;
-                    var y = content.Position.Y;
-                    var width = Math.Max(1f, content.Size.X - ModTooltipImageSize - Gap);
-
-                    y = DrawWrappedText(info.Name, RitsuShellTheme.Current.Font.BodyBold, 22,
-                        RitsuShellTheme.Current.Text.LabelPrimary, textX, y, width);
-                    y += RowGap;
-                    y = DrawMetaLine("sidebar.tooltip.author", "Author", info.Author, textX, y, width);
-                    y = DrawMetaLine("sidebar.tooltip.version", "Version", info.Version, textX, y, width);
-                    y = DrawMetaLine("sidebar.tooltip.id", "ID", info.ModId, textX, y, width);
-
-                    var description = NormalizeTooltipDescription(info.Description);
-                    if (string.IsNullOrWhiteSpace(description))
-                        return;
-
-                    y += DescriptionGap - RowGap;
-                    DrawWrappedText(description, RitsuShellTheme.Current.Font.Body, 15,
-                        RitsuShellTheme.Current.Text.LabelSecondary, textX, y, width);
-                }
-
-                private Vector2 Measure()
-                {
-                    var panelStyle = RitsuShellChromeStyles.CreateTooltipPanelStyle();
-                    var contentWidth = ModTooltipWidth - panelStyle.ContentMarginLeft - panelStyle.ContentMarginRight;
-                    var textWidth = Math.Max(1f, contentWidth - ModTooltipImageSize - Gap);
-                    var textHeight = MeasureWrappedText(_row.TooltipInfo!.Name, RitsuShellTheme.Current.Font.BodyBold,
-                        22, textWidth);
-                    textHeight += RowGap;
-                    textHeight += MeasureMetaLine("sidebar.tooltip.author", "Author", _row.TooltipInfo.Author,
-                        textWidth);
-                    textHeight += MeasureMetaLine("sidebar.tooltip.version", "Version", _row.TooltipInfo.Version,
-                        textWidth);
-                    textHeight += MeasureMetaLine("sidebar.tooltip.id", "ID", _row.TooltipInfo.ModId, textWidth);
-
-                    var description = NormalizeTooltipDescription(_row.TooltipInfo.Description);
-                    if (!string.IsNullOrWhiteSpace(description))
-                    {
-                        textHeight += DescriptionGap;
-                        textHeight += MeasureWrappedText(description, RitsuShellTheme.Current.Font.Body, 15,
-                            textWidth);
-                    }
-
-                    var contentHeight = Math.Max(ModTooltipImageSize, textHeight);
-                    return new(
-                        ModTooltipWidth,
-                        panelStyle.ContentMarginTop + contentHeight + panelStyle.ContentMarginBottom);
-                }
-
-                private void DrawImageSlot(ModSettingsSidebarTooltipInfo info, Rect2 rect)
-                {
-                    DrawStyleBox(CreateModImageFrameStyle(), rect);
-                    var inner = rect.Grow(-4f);
-                    if (TryDrawTexture(_texture, inner))
-                        return;
-
-                    var text = ResolvePlaceholderInitial(info.Name, info.ModId);
-                    var font = RitsuShellTheme.Current.Font.BodyBold;
-                    const int fontSize = 34;
-                    var textSize = font.GetStringSize(text, HorizontalAlignment.Center, -1f, fontSize);
-                    var pos = new Vector2(
-                        inner.Position.X + Math.Max(0f, (inner.Size.X - textSize.X) * 0.5f),
-                        inner.Position.Y + Math.Max(0f, (inner.Size.Y - font.GetHeight(fontSize)) * 0.5f) +
-                        font.GetAscent(fontSize));
-                    DrawString(font, pos, text, HorizontalAlignment.Left, inner.Size.X, fontSize,
-                        RitsuShellTheme.Current.Text.HoverHighlight);
-                }
-
-                private bool TryDrawTexture(Texture2D? texture, Rect2 bounds)
-                {
-                    if (texture == null || !IsTextureUsable(texture))
-                        return false;
-
-                    try
-                    {
-                        DrawTextureRect(texture, FitTextureRect(texture, bounds), false);
-                        return true;
-                    }
-                    catch (ObjectDisposedException)
-                    {
-                        return false;
-                    }
-                }
-
-                private static Rect2 FitTextureRect(Texture2D texture, Rect2 bounds)
-                {
-                    var textureSize = texture.GetSize();
-                    if (textureSize.X <= 0f || textureSize.Y <= 0f)
-                        return bounds;
-
-                    var scale = Math.Min(bounds.Size.X / textureSize.X, bounds.Size.Y / textureSize.Y);
-                    var size = textureSize * scale;
-                    return new(bounds.Position + (bounds.Size - size) * 0.5f, size);
-                }
-
-                private float DrawMetaLine(string labelKey, string fallback, string? value, float x, float y,
-                    float width)
-                {
-                    if (string.IsNullOrWhiteSpace(value))
-                        return y;
-
-                    var label = ModSettingsLocalization.Get(labelKey, fallback);
-                    var labelFont = RitsuShellTheme.Current.Font.BodyBold;
-                    var valueFont = RitsuShellTheme.Current.Font.Body;
-                    const int fontSize = 13;
-                    var valueX = x + MetaLabelWidth + MetaGap;
-                    var valueWidth = Math.Max(1f, width - MetaLabelWidth - MetaGap);
-                    var labelHeight = labelFont.GetHeight(fontSize);
-                    var lines = WrapText(value.Trim(), valueFont, fontSize, valueWidth);
-                    var rowHeight = Math.Max(labelHeight, lines.Count * valueFont.GetHeight(fontSize));
-
-                    DrawString(labelFont, new(x, y + labelFont.GetAscent(fontSize)), label,
-                        HorizontalAlignment.Left, MetaLabelWidth, fontSize, RitsuShellTheme.Current.Text.RichSecondary);
-
-                    var lineY = y;
-                    foreach (var line in lines)
-                    {
-                        DrawString(valueFont, new(valueX, lineY + valueFont.GetAscent(fontSize)), line,
-                            HorizontalAlignment.Left, valueWidth, fontSize, RitsuShellTheme.Current.Text.LabelPrimary);
-                        lineY += valueFont.GetHeight(fontSize);
-                    }
-
-                    return y + rowHeight + RowGap;
-                }
-
-                private float DrawWrappedText(string text, Font font, int fontSize, Color color, float x,
-                    float y, float width)
-                {
-                    foreach (var line in WrapText(text, font, fontSize, width))
-                    {
-                        DrawString(font, new(x, y + font.GetAscent(fontSize)), line, HorizontalAlignment.Left, width,
-                            fontSize, color);
-                        y += font.GetHeight(fontSize);
-                    }
-
-                    return y;
-                }
-
-                private float MeasureMetaLine(string labelKey, string fallback, string? value, float width)
-                {
-                    if (string.IsNullOrWhiteSpace(value))
-                        return 0f;
-
-                    _ = ModSettingsLocalization.Get(labelKey, fallback);
-                    const int fontSize = 13;
-                    var valueWidth = Math.Max(1f, width - MetaLabelWidth - MetaGap);
-                    var valueFont = RitsuShellTheme.Current.Font.Body;
-                    var labelHeight = RitsuShellTheme.Current.Font.BodyBold.GetHeight(fontSize);
-                    var lines = WrapText(value.Trim(), valueFont, fontSize, valueWidth);
-                    return Math.Max(labelHeight, lines.Count * valueFont.GetHeight(fontSize)) + RowGap;
-                }
-
-                private static float MeasureWrappedText(string text, Font font, int fontSize, float width)
-                {
-                    if (string.IsNullOrWhiteSpace(text))
-                        return 0f;
-
-                    return WrapText(text.Trim(), font, fontSize, width).Count * font.GetHeight(fontSize);
-                }
-
-                private static List<string> WrapText(string text, Font font, int fontSize, float width)
-                {
-                    if (string.IsNullOrWhiteSpace(text))
-                        return [];
-
-                    var lines = new List<string>();
-                    foreach (var paragraph in text.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n'))
-                    {
-                        if (paragraph.Length == 0)
-                        {
-                            lines.Add(string.Empty);
-                            continue;
-                        }
-
-                        var current = "";
-                        foreach (var ch in paragraph)
-                        {
-                            var candidate = current + ch;
-                            if (current.Length > 0 &&
-                                font.GetStringSize(candidate, HorizontalAlignment.Left, -1f, fontSize).X > width)
-                            {
-                                lines.Add(current.TrimEnd());
-                                current = ch.ToString();
-                                continue;
-                            }
-
-                            current = candidate;
-                        }
-
-                        if (current.Length > 0)
-                            lines.Add(current.TrimEnd());
-                    }
-
-                    return lines;
-                }
-            }
-        }
-
-        private sealed class PageContentCache
-        {
-            public required int BuildVersion { get; set; }
-            public CancellationTokenSource? BuildCancellation { get; set; }
-            public Task? BuildTask { get; set; }
-            public required Control HeaderHost { get; init; }
-            public required Control ContentHost { get; init; }
-            public required string PageId { get; init; }
-            public required string PageKey { get; init; }
-            public required Control Root { get; init; }
-            public required PageBuildState State { get; set; }
-            public object EnableGate { get; } = new();
-            public ulong LastUsedMsec { get; set; }
-            public List<ModSettingsRefreshRegistration> RefreshRegistrations { get; } = [];
-            public List<(Control Control, Func<bool> Predicate)> VisibilityTargets { get; } = [];
-            public Dictionary<string, Control> EntryAnchors { get; } = new(StringComparer.OrdinalIgnoreCase);
-        }
-
         private sealed class PulseHighlightState(Color original)
         {
             public Color Original { get; } = original;
             public Tween? Tween { get; set; }
         }
-
-        private enum PageBuildState
-        {
-            NotBuilt,
-            Building,
-            Ready,
-            Failed,
-        }
-
-        private sealed record PageSnapshot(string Id, string ModId, string? ParentPageId, string StructureSignature);
     }
 }

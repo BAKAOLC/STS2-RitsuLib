@@ -131,6 +131,11 @@ namespace STS2RitsuLib.Settings
             submenu.RegisterEntryAnchor(page, section, entry, control);
         }
 
+        internal void RegisterSectionAnchor(ModSettingsPage page, ModSettingsSection section, Control control)
+        {
+            submenu.RegisterSectionAnchor(page, section, control);
+        }
+
         internal ModSettingsHostSurface GetSectionHostReadOnlyMask()
         {
             return ModSettingsUiHostSurfacePolicy.MergeReadOnlyMask(_sectionBuildPage, _sectionBuildSection,

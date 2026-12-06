@@ -4,104 +4,216 @@ namespace STS2RitsuLib.Ui.Shell.Theme
 {
     /// <summary>
     ///     <para xml:lang="en">
-    ///         Deep-merges Design Tokens Format Module token trees while preserving leaf-token boundaries.
+    ///         Flattens both streamlined v2 and legacy W3C Design Tokens Format Module JSON objects into a
+    ///         canonical flat dotted-path token table while preserving group/leaf replacement semantics.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         深度合并设计令牌格式模块令牌树，同时保留叶令牌边界。
+    ///         将精简 v2 格式与旧版 W3C 设计令牌格式模块 JSON 对象扁平化到规范点分路径令牌表中，
+    ///         并保持组与叶之间的完整替换语义。
     ///     </para>
     /// </summary>
-    /// <remarks>
-    ///     <para xml:lang="en">
-    ///         Group objects without <c>$value</c> are merged recursively. Leaf objects containing
-    ///         <c>$value</c>, arrays, and scalar values replace the corresponding base value as a unit.
-    ///     </para>
-    ///     <para xml:lang="zh-CN">
-    ///         不含 <c>$value</c> 的分组对象会递归合并；含 <c>$value</c> 的叶对象、数组及标量值会整体替换
-    ///         基础树中的对应值。
-    ///     </para>
-    /// </remarks>
     internal static class RitsuShellThemeMerger
     {
-        /// <summary>
-        ///     <para xml:lang="en">
-        ///         Merges <paramref name="overlay" /> over <paramref name="baseTree" /> in place. New keys are
-        ///         added; overlapping groups are merged recursively, while leaves and other values are replaced.
-        ///     </para>
-        ///     <para xml:lang="zh-CN">
-        ///         将 <paramref name="overlay" /> 原地叠加到 <paramref name="baseTree" />。新键会被添加；
-        ///         重叠的分组会递归合并，叶令牌及其他值则会被替换。
-        ///     </para>
-        /// </summary>
-        /// <param name="baseTree">
-        ///     <para xml:lang="en">The mutable base tree to update.</para>
-        ///     <para xml:lang="zh-CN">要更新的可变基础树。</para>
-        /// </param>
-        /// <param name="overlay">
-        ///     <para xml:lang="en">
-        ///         The overlay JSON object. A non-object value leaves <paramref name="baseTree" /> unchanged.
-        ///     </para>
-        ///     <para xml:lang="zh-CN">
-        ///         用作覆盖的 JSON 对象；若不是对象，则不会更改 <paramref name="baseTree" />。
-        ///     </para>
-        /// </param>
-        public static void MergeInto(Dictionary<string, object?> baseTree, JsonElement overlay)
+        private static readonly (string LegacyPrefix, string CanonicalPrefix)[] PrefixAliases =
+        [
+            ("core.color.scheme.", "palette."),
+            ("core.color.fixed.", "palette."),
+            ("semantic.color.palette.", "semantic.palette."),
+            ("semantic.color.shadow.", "semantic.shadow."),
+            ("semantic.color.text.", "text."),
+            ("semantic.color.surface.", "surface."),
+            ("semantic.metrics.", "metrics."),
+            ("semantic.fontSize.", "fontSize."),
+            ("semantic.fontFamily.", "fontFamily."),
+            ("semantic.state.", "state."),
+        ];
+
+        internal static void FlattenInto(
+            Dictionary<string, object?> target,
+            string rootPrefix,
+            JsonElement element)
         {
-            if (overlay.ValueKind != JsonValueKind.Object)
+            if (element.ValueKind != JsonValueKind.Object)
                 return;
 
-            foreach (var pair in overlay.EnumerateObject())
+            var ancestorPrefixes = BuildStrictAncestorPrefixIndex(target);
+            FlattenObject(target, ancestorPrefixes, rootPrefix, element);
+        }
+
+        internal static void FlattenInto(
+            Dictionary<string, object?> target,
+            HashSet<string> ancestorPrefixes,
+            string rootPrefix,
+            JsonElement element)
+        {
+            if (element.ValueKind != JsonValueKind.Object)
+                return;
+
+            FlattenObject(target, ancestorPrefixes, rootPrefix, element);
+        }
+
+        internal static HashSet<string> BuildPrefixIndex(Dictionary<string, object?> tokens)
+        {
+            var prefixes = new HashSet<string>(tokens.Count * 2, StringComparer.Ordinal);
+            foreach (var key in tokens.Keys)
+                AddPrefixes(prefixes, key);
+            return prefixes;
+        }
+
+        internal static string CanonicalizePath(string path)
+        {
+            if (string.IsNullOrEmpty(path))
+                return path;
+
+            foreach (var (legacyPrefix, canonicalPrefix) in PrefixAliases)
+                if (path.StartsWith(legacyPrefix, StringComparison.Ordinal))
+                    return string.Concat(canonicalPrefix, path.AsSpan(legacyPrefix.Length));
+
+            return path;
+        }
+
+        internal static bool TryCanonicalizeSpan(ReadOnlySpan<char> path, Span<char> destination, out int written)
+        {
+            foreach (var (legacyPrefix, canonicalPrefix) in PrefixAliases)
             {
-                var key = pair.Name;
+                if (!path.StartsWith(legacyPrefix, StringComparison.Ordinal))
+                    continue;
+
+                var suffix = path[legacyPrefix.Length..];
+                var total = canonicalPrefix.Length + suffix.Length;
+                if (destination.Length < total)
+                {
+                    written = 0;
+                    return false;
+                }
+
+                canonicalPrefix.AsSpan().CopyTo(destination);
+                suffix.CopyTo(destination[canonicalPrefix.Length..]);
+                written = total;
+                return true;
+            }
+
+            if (destination.Length < path.Length)
+            {
+                written = 0;
+                return false;
+            }
+
+            path.CopyTo(destination);
+            written = path.Length;
+            return true;
+        }
+
+        private static void FlattenObject(
+            Dictionary<string, object?> target,
+            HashSet<string> ancestorPrefixes,
+            string prefix,
+            JsonElement obj)
+        {
+            foreach (var pair in obj.EnumerateObject())
+            {
+                var name = pair.Name;
+                if (name.Length > 0 && name[0] == '$')
+                    continue;
+
                 var value = pair.Value;
+                var rawPath = prefix.Length == 0 ? name : string.Concat(prefix, ".", name);
 
-                if (IsLeafToken(value))
+                if (value.ValueKind == JsonValueKind.Object)
                 {
-                    baseTree[key] = CloneLeaf(value);
+                    if (value.TryGetProperty("$value", out var leafValue))
+                    {
+                        WriteLeaf(target, ancestorPrefixes, rawPath, ClonePrimitive(leafValue));
+                        continue;
+                    }
+
+                    var canonicalGroup = CanonicalizePath(rawPath);
+                    target.Remove(canonicalGroup);
+                    FlattenObject(target, ancestorPrefixes, rawPath, value);
                     continue;
                 }
 
-                if (value.ValueKind != JsonValueKind.Object)
-                {
-                    baseTree[key] = ClonePrimitive(value);
-                    continue;
-                }
-
-                if (baseTree.TryGetValue(key, out var existing) &&
-                    existing is Dictionary<string, object?> existingGroup)
-                {
-                    MergeInto(existingGroup, value);
-                    continue;
-                }
-
-                var newGroup = new Dictionary<string, object?>(StringComparer.Ordinal);
-                MergeInto(newGroup, value);
-                baseTree[key] = newGroup;
+                WriteLeaf(target, ancestorPrefixes, rawPath, ClonePrimitive(value));
             }
         }
 
-        /// <summary>
-        ///     <para xml:lang="en">
-        ///         Determines whether <paramref name="element" /> is an object containing <c>$value</c>.
-        ///     </para>
-        ///     <para xml:lang="zh-CN">
-        ///         确定 <paramref name="element" /> 是否为包含 <c>$value</c> 的对象。
-        ///     </para>
-        /// </summary>
-        /// <param name="element">
-        ///     <para xml:lang="en">The JSON element to inspect.</para>
-        ///     <para xml:lang="zh-CN">要检查的 JSON 元素。</para>
-        /// </param>
-        /// <returns>
-        ///     <para xml:lang="en">
-        ///         <see langword="true" /> if the element is a leaf token; otherwise, <see langword="false" />.
-        ///     </para>
-        ///     <para xml:lang="zh-CN">
-        ///         若该元素为叶令牌，则为 <see langword="true" />；否则为 <see langword="false" />。
-        ///     </para>
-        /// </returns>
-        public static bool IsLeafToken(JsonElement element)
+        private static void WriteLeaf(
+            Dictionary<string, object?> target,
+            HashSet<string> ancestorPrefixes,
+            string rawPath,
+            object? value)
         {
-            return element.ValueKind == JsonValueKind.Object && element.TryGetProperty("$value", out _);
+            var canonical = CanonicalizePath(rawPath);
+            RemoveConflictingAncestorsAndDescendants(target, ancestorPrefixes, canonical);
+            target[canonical] = value;
+            AddStrictAncestorPrefixes(ancestorPrefixes, canonical);
+        }
+
+        private static void RemoveConflictingAncestorsAndDescendants(
+            Dictionary<string, object?> target,
+            HashSet<string> ancestorPrefixes,
+            string canonical)
+        {
+            var dot = canonical.LastIndexOf('.');
+            while (dot > 0)
+            {
+                target.Remove(canonical[..dot]);
+                dot = canonical.LastIndexOf('.', dot - 1);
+            }
+
+            if (!ancestorPrefixes.Contains(canonical))
+                return;
+
+            var prefixWithDot = canonical + ".";
+            List<string>? toRemove = null;
+            foreach (var existingKey in target.Keys)
+            {
+                if (!existingKey.StartsWith(prefixWithDot, StringComparison.Ordinal))
+                    continue;
+
+                toRemove ??= [];
+                toRemove.Add(existingKey);
+            }
+
+            ancestorPrefixes.Remove(canonical);
+            if (toRemove == null)
+                return;
+
+            foreach (var key in toRemove)
+                target.Remove(key);
+        }
+
+        private static HashSet<string> BuildStrictAncestorPrefixIndex(Dictionary<string, object?> tokens)
+        {
+            var prefixes = new HashSet<string>(tokens.Count, StringComparer.Ordinal);
+            foreach (var key in tokens.Keys)
+                AddStrictAncestorPrefixes(prefixes, key);
+            return prefixes;
+        }
+
+        private static void AddStrictAncestorPrefixes(HashSet<string> prefixes, string canonical)
+        {
+            var dot = canonical.LastIndexOf('.');
+            while (dot > 0)
+            {
+                if (!prefixes.Add(canonical[..dot]))
+                    break;
+
+                dot = canonical.LastIndexOf('.', dot - 1);
+            }
+        }
+
+        private static void AddPrefixes(HashSet<string> prefixes, string canonical)
+        {
+            prefixes.Add(canonical);
+            var dot = canonical.LastIndexOf('.');
+            while (dot > 0)
+            {
+                if (!prefixes.Add(canonical[..dot]))
+                    break;
+
+                dot = canonical.LastIndexOf('.', dot - 1);
+            }
         }
 
         private static object? ClonePrimitive(JsonElement element)
@@ -116,69 +228,5 @@ namespace STS2RitsuLib.Ui.Shell.Theme
                 _ => element.Clone(),
             };
         }
-
-        private static LeafToken CloneLeaf(JsonElement element)
-        {
-            string? type = null;
-            string? description = null;
-            object? value = null;
-            JsonElement? extensions = null;
-
-            foreach (var prop in element.EnumerateObject())
-                switch (prop.Name)
-                {
-                    case "$type":
-                        type = prop.Value.GetString();
-                        break;
-                    case "$description":
-                        description = prop.Value.GetString();
-                        break;
-                    case "$value":
-                        value = ClonePrimitive(prop.Value);
-                        break;
-                    case "$extensions":
-                        extensions = prop.Value.Clone();
-                        break;
-                }
-
-            return new(value, type, description, extensions);
-        }
     }
-
-    /// <summary>
-    ///     <para xml:lang="en">
-    ///         Represents a cloned leaf token after merging. Scalar <c>$value</c> properties are stored as CLR
-    ///         values, while composite values and extension data retain independent <see cref="JsonElement" />
-    ///         clones.
-    ///     </para>
-    ///     <para xml:lang="zh-CN">
-    ///         表示合并后克隆的叶令牌。标量 <c>$value</c> 属性存储为 CLR 值，复合值及扩展数据则保留为独立的
-    ///         <see cref="JsonElement" /> 克隆。
-    ///     </para>
-    /// </summary>
-    /// <param name="Value">
-    ///     <para xml:lang="en">
-    ///         The raw token value: a string, number, Boolean, <see langword="null" />, or cloned composite JSON.
-    ///     </para>
-    ///     <para xml:lang="zh-CN">
-    ///         原始令牌值：字符串、数值、布尔值、<see langword="null" /> 或克隆后的复合 JSON。
-    ///     </para>
-    /// </param>
-    /// <param name="Type">
-    ///     <para xml:lang="en">
-    ///         The optional token type, such as <c>color</c>, <c>dimension</c>, or <c>fontFamily</c>.
-    ///     </para>
-    ///     <para xml:lang="zh-CN">
-    ///         可选的令牌类型，例如 <c>color</c>、<c>dimension</c> 或 <c>fontFamily</c>。
-    ///     </para>
-    /// </param>
-    /// <param name="Description">
-    ///     <para xml:lang="en">The optional human-readable description.</para>
-    ///     <para xml:lang="zh-CN">可选的易读说明。</para>
-    /// </param>
-    /// <param name="Extensions">
-    ///     <para xml:lang="en">The optional cloned <c>$extensions</c> vendor metadata.</para>
-    ///     <para xml:lang="zh-CN">可选的已克隆 <c>$extensions</c> 供应方元数据。</para>
-    /// </param>
-    internal sealed record LeafToken(object? Value, string? Type, string? Description, JsonElement? Extensions);
 }

@@ -21,12 +21,22 @@ namespace STS2RitsuLib.Settings
 
         internal static void ApplyStringLineEditTheme(LineEdit edit)
         {
-            ModSettingsUiControlTheming.ApplyEntryLineEditValueFieldTheme(edit, RitsuShellTheme.Current.Font.Body);
+            ApplyStringLineEditTheme(edit, RitsuShellTheme.Current);
+        }
+
+        internal static void ApplyStringLineEditTheme(LineEdit edit, RitsuShellTheme theme)
+        {
+            ModSettingsUiControlTheming.ApplyEntryLineEditValueFieldTheme(edit, theme.Font.Body);
         }
 
         internal static void ApplyStringTextEditTheme(TextEdit edit)
         {
-            ModSettingsUiControlTheming.ApplyEntryTextEditValueFieldTheme(edit, RitsuShellTheme.Current.Font.Body);
+            ApplyStringTextEditTheme(edit, RitsuShellTheme.Current);
+        }
+
+        internal static void ApplyStringTextEditTheme(TextEdit edit, RitsuShellTheme theme)
+        {
+            ModSettingsUiControlTheming.ApplyEntryTextEditValueFieldTheme(edit, theme.Font.Body);
         }
     }
 }

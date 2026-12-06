@@ -1,3 +1,4 @@
+using STS2RitsuLib.Ui.Toast;
 using STS2RitsuLib.Utils.Persistence;
 
 namespace STS2RitsuLib.Settings
@@ -30,8 +31,11 @@ namespace STS2RitsuLib.Settings
         public ModSettingsDebugShowcaseMode ModeValue { get; set; } = ModSettingsDebugShowcaseMode.Balanced;
         public string StringValue { get; set; } = "Single line";
         public string StringMultiValue { get; set; } = "First line\nSecond line";
+        public string ValidatedStringValue { get; set; } = "ritsu-demo";
         public int ActionCount { get; set; }
         public int ToastCount { get; set; }
+        public int ProgressToastStep { get; set; }
+        public RitsuToastHandle? ActiveProgressToast { get; set; }
 
         public List<ModSettingsDebugShowcaseListItem> ListItems { get; set; } =
         [
@@ -48,28 +52,53 @@ namespace STS2RitsuLib.Settings
         }
     }
 
-    internal sealed class ModSettingsDebugShowcaseBinding<TValue>(
-        IModSettingsValueBinding<TValue> inner,
-        Action<TValue> afterWrite)
-        : IModSettingsValueBinding<TValue>, ITransientModSettingsBinding, IModSettingsUiRefreshEquivalence,
+    internal sealed class ModSettingsDebugShowcaseBinding<TValue>
+        : IDefaultModSettingsValueBinding<TValue>, ITransientModSettingsBinding, IModSettingsUiRefreshEquivalence,
             IModSettingsUiRefreshPropagation
     {
-        public IReadOnlyList<IModSettingsBinding> UiRefreshAlsoTreatAsDirty => [inner];
-        public IEnumerable<IModSettingsBinding> ExtraBindingsToMarkDirtyForUi => [inner];
-        public string ModId => inner.ModId;
-        public string DataKey => inner.DataKey;
-        public SaveScope Scope => inner.Scope;
+        private readonly Action<TValue> _afterWrite;
+        private readonly Func<TValue> _defaultValueFactory;
+        private readonly IModSettingsValueBinding<TValue> _inner;
+
+        public ModSettingsDebugShowcaseBinding(
+            IModSettingsValueBinding<TValue> inner,
+            Action<TValue> afterWrite,
+            Func<TValue>? defaultValueFactory = null)
+        {
+            _inner = inner;
+            _afterWrite = afterWrite;
+            if (defaultValueFactory != null)
+            {
+                _defaultValueFactory = defaultValueFactory;
+            }
+            else
+            {
+                var capturedDefault = inner.Read();
+                _defaultValueFactory = () => capturedDefault;
+            }
+        }
+
+        public IReadOnlyList<IModSettingsBinding> UiRefreshAlsoTreatAsDirty => [_inner];
+        public IEnumerable<IModSettingsBinding> ExtraBindingsToMarkDirtyForUi => [_inner];
+        public string ModId => _inner.ModId;
+        public string DataKey => _inner.DataKey;
+        public SaveScope Scope => _inner.Scope;
 
         public TValue Read()
         {
-            return inner.Read();
+            return _inner.Read();
         }
 
         public void Write(TValue value)
         {
-            inner.Write(value);
-            afterWrite(value);
+            _inner.Write(value);
+            _afterWrite(value);
             ModSettingsBindingWriteEvents.NotifyValueWritten(this);
+        }
+
+        public TValue CreateDefaultValue()
+        {
+            return _defaultValueFactory();
         }
 
         public void Save()

@@ -11,13 +11,19 @@ namespace STS2RitsuLib.Settings
     /// </summary>
     public sealed partial class ModSettingsColorControl : HBoxContainer, IModSettingsTransientPopupOwner
     {
+        private readonly bool _editAlpha = true;
         private readonly Action<string?>? _onChanged;
+        private bool _hasInvalidInput;
+        private bool _hasThemeMinSize;
         private LineEdit? _hexEdit;
+        private bool _isSet;
         private string _lastCommitted = string.Empty;
+        private Color? _lastCommittedColor;
+        private string _lastDisplayedText = string.Empty;
+        private Vector2 _lastThemeMinSize;
         private ColorPickerButton? _pickerButton;
-        private bool _pickerChangedWhileOpen;
         private bool _suppressCallbacks;
-        private Color _unsetPreviewColor = RitsuShellTheme.Current.Color.UnsetPreview;
+        private Control? _unsetSlashOverlay;
 
         /// <summary>
         ///     <para xml:lang="en">Creates a color editor with alpha editing enabled and HDR intensity editing disabled.</para>
@@ -66,47 +72,41 @@ namespace STS2RitsuLib.Settings
             bool editAlpha = true,
             bool editIntensity = false)
         {
+            _editAlpha = editAlpha;
             _onChanged = onChanged;
 
-            CustomMinimumSize = RitsuShellThemeLayoutResolver.ResolveMinSize(
-                "components.color.layout.rowMinSize",
-                new(RitsuShellTheme.Current.Metric.Color.RowMinWidth,
-                    RitsuShellTheme.Current.Metric.Entry.ValueMinHeight));
             SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
             SizeFlagsVertical = SizeFlags.ShrinkCenter;
             MouseFilter = MouseFilterEnum.Ignore;
             Alignment = AlignmentMode.Center;
-            AddThemeConstantOverride("separation",
-                RitsuShellThemeLayoutResolver.ResolveInt("components.color.layout.rowSeparation", 8));
 
             var pickerButton = new ColorPickerButton
             {
-                CustomMinimumSize = RitsuShellThemeLayoutResolver.ResolveMinSize(
-                    "components.color.layout.swatch.minSize",
-                    new(RitsuShellTheme.Current.Metric.Color.SwatchSize,
-                        RitsuShellTheme.Current.Metric.Color.SwatchSize)),
                 SizeFlagsVertical = SizeFlags.ShrinkCenter,
                 MouseFilter = MouseFilterEnum.Stop,
                 FocusMode = FocusModeEnum.All,
                 EditAlpha = editAlpha,
             };
-            ModSettingsUiControlTheming.ApplyColorPickerSwatchButtonChrome(pickerButton);
             AddChild(pickerButton);
             _pickerButton = pickerButton;
+
+            var unsetOverlay = new UnsetSwatchOverlay
+            {
+                Visible = false,
+                MouseFilter = MouseFilterEnum.Ignore,
+            };
+            unsetOverlay.SetAnchorsPreset(LayoutPreset.FullRect);
+            pickerButton.AddChild(unsetOverlay);
+            _unsetSlashOverlay = unsetOverlay;
 
             var hexEdit = new LineEdit
             {
                 PlaceholderText = editAlpha ? "#RRGGBBAA" : "#RRGGBB",
                 SelectAllOnFocus = true,
                 Alignment = HorizontalAlignment.Center,
-                CustomMinimumSize = RitsuShellThemeLayoutResolver.ResolveMinSize(
-                    "components.color.layout.valueField.minSize",
-                    new(0f, RitsuShellTheme.Current.Metric.Slider.ValueFieldHeight)),
                 SizeFlagsHorizontal = SizeFlags.ExpandFill,
                 SizeFlagsVertical = SizeFlags.ShrinkCenter,
             };
-            ModSettingsUiControlTheming.ApplyEntryLineEditValueFieldTheme(hexEdit,
-                RitsuShellTheme.Current.Font.BodyBold);
             AddChild(hexEdit);
             _hexEdit = hexEdit;
 
@@ -119,6 +119,7 @@ namespace STS2RitsuLib.Settings
                 picker.DeferredMode = false;
             }
 
+            RitsuShellThemeBinding.Attach(this, ApplyTheme, applyImmediately: true);
             ApplyFromHex(initialValue, false);
         }
 
@@ -140,7 +141,6 @@ namespace STS2RitsuLib.Settings
         {
             if (_pickerButton?.GetPopup() is { Visible: true } popup)
                 popup.Hide();
-            _pickerChangedWhileOpen = false;
         }
 
         /// <summary>
@@ -211,6 +211,7 @@ namespace STS2RitsuLib.Settings
         {
             if (_hexEdit != null)
             {
+                _hexEdit.TextChanged += _ => ClearInvalidInputFeedback();
                 _hexEdit.TextSubmitted += text =>
                 {
                     ApplyFromHex(text, true);
@@ -222,8 +223,7 @@ namespace STS2RitsuLib.Settings
             if (_pickerButton == null) return;
             _pickerButton.PopupClosed += OnPickerPopupClosed;
             _pickerButton.ColorChanged += OnPickerColorChanged;
-            if (_pickerButton.GetPopup() is { } popup)
-                popup.AddThemeStyleboxOverride("panel", RitsuShellChromeStyles.CreateInsetSurfaceStyle());
+            ApplyPickerPopupTheme(RitsuShellTheme.Current);
         }
 
         /// <summary>
@@ -245,17 +245,25 @@ namespace STS2RitsuLib.Settings
         private void ApplyFromHex(string? text, bool notify)
         {
             var trimmed = text?.Trim() ?? string.Empty;
+            if (notify && string.Equals(trimmed, _lastDisplayedText, StringComparison.Ordinal))
+                return;
+
             if (string.IsNullOrWhiteSpace(trimmed))
             {
                 ApplyUnset(notify);
                 return;
             }
 
-            if (!TryDeserializeColorForSettings(trimmed, out var color))
+            if (!TryDeserializeColorForSettings(trimmed, out var color, out var explicitAlpha))
             {
                 RestoreCurrentPresentation();
+                if (notify)
+                    ShowInvalidInputFeedback();
                 return;
             }
+
+            if (notify && !_editAlpha && !explicitAlpha && _lastCommittedColor.HasValue)
+                color = new(color.R, color.G, color.B, _lastCommittedColor.Value.A);
 
             ApplyColor(color, notify);
         }
@@ -265,20 +273,26 @@ namespace STS2RitsuLib.Settings
             if (_suppressCallbacks)
                 return;
 
+            var changed = _isSet || !string.IsNullOrEmpty(_lastCommitted);
+            ClearInvalidInputFeedback();
+            _isSet = false;
+            _lastCommitted = string.Empty;
+            _lastCommittedColor = null;
+            _lastDisplayedText = string.Empty;
             _suppressCallbacks = true;
             try
             {
                 _hexEdit?.Set("text", string.Empty);
-                _pickerButton?.Set("color", _unsetPreviewColor);
+                _pickerButton?.Set("color", Colors.Transparent);
             }
             finally
             {
                 _suppressCallbacks = false;
             }
 
-            _lastCommitted = string.Empty;
+            UpdateUnsetIndicator();
 
-            if (notify)
+            if (notify && changed)
                 InvokeOnChanged(null);
         }
 
@@ -287,23 +301,29 @@ namespace STS2RitsuLib.Settings
             if (_suppressCallbacks)
                 return;
 
-            var formatted = FormatColorValue(color);
+            var stored = FormatColorValue(color);
+            var display = FormatDisplayColorValue(color, _editAlpha);
+            var changed = !_isSet || !string.Equals(_lastCommitted, stored, StringComparison.Ordinal);
+            ClearInvalidInputFeedback();
+            _isSet = true;
+            _lastCommitted = stored;
+            _lastCommittedColor = color;
+            _lastDisplayedText = display;
             _suppressCallbacks = true;
             try
             {
                 _pickerButton?.Set("color", color);
-                _hexEdit?.Set("text", formatted);
+                _hexEdit?.Set("text", display);
             }
             finally
             {
                 _suppressCallbacks = false;
             }
 
-            _lastCommitted = formatted;
-            _unsetPreviewColor = color;
+            UpdateUnsetIndicator();
 
-            if (notify)
-                InvokeOnChanged(formatted);
+            if (notify && changed)
+                InvokeOnChanged(stored);
         }
 
         private void RestoreCurrentPresentation()
@@ -313,9 +333,9 @@ namespace STS2RitsuLib.Settings
 
         private void OnPickerColorChanged(Color color)
         {
-            _pickerChangedWhileOpen = true;
-            ApplyColor(color, false);
-            InvokeOnChanged(FormatColorValue(color));
+            if (!_editAlpha && _lastCommittedColor.HasValue)
+                color = new(color.R, color.G, color.B, _lastCommittedColor.Value.A);
+            ApplyColor(color, true);
         }
 
         private void InvokeOnChanged(string? value)
@@ -325,13 +345,137 @@ namespace STS2RitsuLib.Settings
 
         private void OnPickerPopupClosed()
         {
-            _pickerChangedWhileOpen = false;
             if (_pickerButton != null && IsInstanceValid(_pickerButton) && _pickerButton.IsVisibleInTree())
                 _pickerButton.GrabFocus();
         }
 
-        private static bool TryParseHexColorString(string text, out Color color)
+        private void UpdateUnsetIndicator()
         {
+            if (_unsetSlashOverlay != null)
+            {
+                _unsetSlashOverlay.Visible = !_isSet;
+                _unsetSlashOverlay.QueueRedraw();
+            }
+
+            if (_pickerButton != null)
+                _pickerButton.TooltipText = _isSet
+                    ? _lastCommitted
+                    : RitsuModuleLocalization.Get("color.unsetTooltip", "Unset. Click to choose a color.");
+        }
+
+        private void ShowInvalidInputFeedback()
+        {
+            if (_hexEdit == null)
+                return;
+
+            _hasInvalidInput = true;
+            var theme = RitsuShellTheme.Current;
+            var errorStyle = ModSettingsUiControlTheming.CreateInvalidEntryFieldStyle(theme);
+            _hexEdit.AddThemeStyleboxOverride("normal", errorStyle);
+            _hexEdit.AddThemeStyleboxOverride("hover", errorStyle);
+            _hexEdit.AddThemeStyleboxOverride("focus", errorStyle);
+            _hexEdit.TooltipText = RitsuModuleLocalization.Get("color.invalidTooltip",
+                "Invalid color format. Use #RRGGBB, #RRGGBBAA, or [r, g, b, a].");
+        }
+
+        private void ClearInvalidInputFeedback()
+        {
+            if (!_hasInvalidInput || _hexEdit == null)
+                return;
+
+            _hasInvalidInput = false;
+            var theme = RitsuShellTheme.Current;
+            ModSettingsUiControlTheming.ApplyEntryLineEditValueFieldThemeCore(_hexEdit, theme.Font.BodyBold, 17, theme);
+            _hexEdit.TooltipText = string.Empty;
+        }
+
+        private void ApplyTheme(RitsuShellTheme theme)
+        {
+            ModSettingsUiControlTheming.ApplyThemeDefaultMinSize(
+                this,
+                ref _lastThemeMinSize,
+                ref _hasThemeMinSize,
+                RitsuShellThemeLayoutResolver.ResolveMinSize(theme,
+                    "components.color.layout.rowMinSize",
+                    new(theme.Metric.Color.RowMinWidth, theme.Metric.Entry.ValueMinHeight)));
+            AddThemeConstantOverride("separation",
+                RitsuShellThemeLayoutResolver.ResolveInt(theme, "components.color.layout.rowSeparation", 8));
+
+            if (_pickerButton != null)
+            {
+                _pickerButton.CustomMinimumSize = RitsuShellThemeLayoutResolver.ResolveMinSize(theme,
+                    "components.color.layout.swatch.minSize",
+                    new(theme.Metric.Color.SwatchSize, theme.Metric.Color.SwatchSize));
+                ModSettingsUiControlTheming.ApplyColorPickerSwatchButtonChrome(_pickerButton, theme);
+            }
+
+            if (_hexEdit != null)
+            {
+                _hexEdit.CustomMinimumSize = RitsuShellThemeLayoutResolver.ResolveMinSize(theme,
+                    "components.color.layout.valueField.minSize",
+                    new(0f, theme.Metric.Slider.ValueFieldHeight));
+                ModSettingsUiControlTheming.ApplyEntryLineEditValueFieldThemeCore(_hexEdit, theme.Font.BodyBold, 17,
+                    theme);
+                if (_hasInvalidInput)
+                    ShowInvalidInputFeedback();
+            }
+
+            ApplyPickerPopupTheme(theme);
+            _unsetSlashOverlay?.QueueRedraw();
+        }
+
+        private void ApplyPickerPopupTheme(RitsuShellTheme theme)
+        {
+            if (_pickerButton == null || !IsInstanceValid(_pickerButton))
+                return;
+
+            if (_pickerButton.GetPopup() is { } popup)
+                popup.AddThemeStyleboxOverride("panel", RitsuShellChromeStyles.CreateListShellStyle());
+
+            if (_pickerButton.GetPicker() is not { } picker)
+                return;
+
+            picker.AddThemeColorOverride("font_color", theme.Text.LabelPrimary);
+            picker.AddThemeFontOverride("font", theme.Font.Body);
+        }
+
+        private static string FormatDisplayColorValue(Color color, bool editAlpha)
+        {
+            var stored = FormatColorValue(color);
+            if (!editAlpha && stored.Length == 9 && stored.StartsWith('#'))
+                return stored[..7];
+
+            return stored;
+        }
+
+        private static bool TryDeserializeColorForSettings(string? text, out Color color, out bool explicitAlpha)
+        {
+            color = default;
+            explicitAlpha = false;
+            if (string.IsNullOrWhiteSpace(text))
+                return false;
+
+            var trimmed = text.Trim();
+            if (TryParseHexColorString(trimmed, out color, out explicitAlpha))
+                return true;
+
+            if (!Color.HtmlIsValid(trimmed))
+            {
+                if (!TryParseBracketRgbaColor(trimmed, out color))
+                    return false;
+                explicitAlpha = true;
+                return true;
+            }
+
+            color = Color.FromHtml(trimmed);
+            var hex = trimmed.StartsWith('#') ? trimmed[1..] : trimmed;
+            explicitAlpha = hex.Length is 4 or 8;
+            return true;
+        }
+
+        private static bool TryParseHexColorString(string text, out Color color, out bool explicitAlpha)
+        {
+            explicitAlpha = false;
             var trimmed = text.Trim();
             if (string.IsNullOrWhiteSpace(trimmed))
             {
@@ -349,6 +493,7 @@ namespace STS2RitsuLib.Settings
                 return false;
             }
 
+            explicitAlpha = hex.Length is 4 or 8;
             if (hex.Length is 3 or 4)
                 hex = string.Concat(hex.Select(c => new string(c, 2)));
             if (hex.Length == 6)
@@ -360,6 +505,45 @@ namespace STS2RitsuLib.Settings
                 Convert.ToByte(hex[4..6], 16) / 255f,
                 Convert.ToByte(hex[6..8], 16) / 255f);
             return true;
+        }
+
+        private sealed partial class UnsetSwatchOverlay : Control
+        {
+            public override void _Draw()
+            {
+                var rect = new Rect2(new(5f, 5f), new(Mathf.Max(0f, Size.X - 10f), Mathf.Max(0f, Size.Y - 10f)));
+                if (rect.Size.X <= 2f || rect.Size.Y <= 2f)
+                    return;
+
+                var theme = RitsuShellTheme.Current;
+                var bgA = theme.Surface.Inset.Bg;
+                var bgB = theme.Surface.Entry.Bg;
+                const float cell = 6f;
+                var cols = Mathf.CeilToInt(rect.Size.X / cell);
+                var rows = Mathf.CeilToInt(rect.Size.Y / cell);
+                for (var r = 0; r < rows; r++)
+                for (var c = 0; c < cols; c++)
+                {
+                    var x = rect.Position.X + c * cell;
+                    var y = rect.Position.Y + r * cell;
+                    var w = Mathf.Min(cell, rect.End.X - x);
+                    var h = Mathf.Min(cell, rect.End.Y - y);
+                    DrawRect(new(x, y, w, h), ((r + c) & 1) == 0 ? bgA : bgB);
+                }
+
+                var slash = theme.State.Danger;
+                DrawLine(
+                    new(rect.Position.X + 2f, rect.End.Y - 2f),
+                    new(rect.End.X - 2f, rect.Position.Y + 2f),
+                    new(slash.R, slash.G, slash.B, 0.85f),
+                    2f,
+                    true);
+            }
+        }
+
+        private static bool TryParseHexColorString(string text, out Color color)
+        {
+            return TryParseHexColorString(text, out color, out _);
         }
 
         private static bool TryParseBracketRgbaColor(string text, out Color color)

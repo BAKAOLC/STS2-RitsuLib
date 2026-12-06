@@ -5,8 +5,13 @@ namespace STS2RitsuLib.Ui.Toast
 {
     internal sealed partial class RitsuToastEntry : PanelContainer
     {
+        private const float AccentStripeWidth = 3f;
+        private const float AccentStripePaddingExtra = 5f;
         private Label? _bodyLabel;
+        private Button? _closeButton;
+        private bool _hoverPaused;
         private TextureRect? _image;
+        private bool _isHovered;
         private StyleBoxFlat? _panelHover;
         private StyleBoxFlat? _panelNormal;
         private ColorRect? _progressFill;
@@ -32,12 +37,20 @@ namespace STS2RitsuLib.Ui.Toast
         }
 
         public event Action<RitsuToastEntry>? Clicked;
+        public event Action<RitsuToastEntry>? CloseRequested;
         public event Action<RitsuToastEntry, bool>? HoverStateChanged;
+
+        internal static bool ShouldShowCloseButton(RitsuToastRequest request)
+        {
+            return request.DismissOnClick && (request.IsPersistent || request.OnClick != null);
+        }
 
         public void Configure(RitsuToastRequest request, RitsuToastVisualStyle style)
         {
             _progressVisible = false;
             _progressFraction = 1f;
+            _isHovered = false;
+            _hoverPaused = false;
             CustomMinimumSize = Vector2.Zero;
             Size = Vector2.Zero;
             UpdateRequest(request, style);
@@ -48,12 +61,42 @@ namespace STS2RitsuLib.Ui.Toast
         public void UpdateRequest(RitsuToastRequest request, RitsuToastVisualStyle style)
         {
             _request = request;
-            MouseDefaultCursorShape = request.DismissOnClick || request.OnClick != null
-                ? CursorShape.PointingHand
-                : CursorShape.Arrow;
+            UpdateInteractiveCursor(request);
             ApplyContent();
             ApplyStyle(style);
             ResetSize();
+        }
+
+        public void UpdateMetadataOnly(RitsuToastRequest request)
+        {
+            _request = request;
+            UpdateInteractiveCursor(request);
+            if (_closeButton != null)
+                _closeButton.Visible = ShouldShowCloseButton(request);
+        }
+
+        public void SetHoverPaused(bool paused)
+        {
+            if (_hoverPaused == paused)
+                return;
+            _hoverPaused = paused;
+            ApplyProgressVisual();
+        }
+
+        public override void _Draw()
+        {
+            base._Draw();
+            if (_style == null || Size.Y <= 12f)
+                return;
+
+            var inset = Math.Max(0f, _style.BorderWidth);
+            var verticalPad = _style.CornerRadius > 0
+                ? Math.Max(_style.BorderWidth + 2f, _style.CornerRadius * 0.5f)
+                : Math.Max(0f, _style.BorderWidth);
+            var stripeHeight = Math.Max(4f, Size.Y - verticalPad * 2f);
+            var accent = _style.AccentColor;
+            DrawRect(new(inset, verticalPad, AccentStripeWidth, stripeHeight),
+                new(accent.R, accent.G, accent.B, _isHovered ? 1f : 0.9f));
         }
 
         public void SetProgress(bool visible, float fraction)
@@ -98,20 +141,44 @@ namespace STS2RitsuLib.Ui.Toast
         public void ApplyStyle(RitsuToastVisualStyle style)
         {
             _style = style;
-            _panelNormal = BuildPanel(style, style.Border, false);
-            _panelHover = BuildPanel(style, style.AccentColor, true);
-            ApplyHoverVisual(false);
+            var theme = RitsuShellTheme.Current;
+            var hasCustomOverride = _request.StyleOverride != null;
+            _panelNormal = RitsuToastThemeResolver.ResolvePanelStyle(theme, _request.Level, style, hasCustomOverride,
+                false);
+            _panelHover = RitsuToastThemeResolver.ResolvePanelStyle(theme, _request.Level, style, hasCustomOverride,
+                true);
+            ApplyHoverVisual(_isHovered);
             _titleLabel?.AddThemeColorOverride("font_color", style.TitleColor);
             _titleLabel?.AddThemeFontSizeOverride("font_size", style.TitleFontSize);
-            _titleLabel?.AddThemeFontOverride("font", RitsuShellTheme.Current.Font.Body);
+            _titleLabel?.AddThemeFontOverride("font", theme.Font.BodyBold);
             _bodyLabel?.AddThemeColorOverride("font_color", style.BodyColor);
             _bodyLabel?.AddThemeFontSizeOverride("font_size", style.BodyFontSize);
-            _bodyLabel?.AddThemeFontOverride("font", RitsuShellTheme.Current.Font.Body);
+            _bodyLabel?.AddThemeFontOverride("font", theme.Font.Body);
+            if (_closeButton != null)
+            {
+                var closeSize = Math.Max(20f, style.CloseButtonSize);
+                var closeNormal = RitsuToastThemeResolver.ResolveCloseButtonStyle(
+                    theme, _request.Level, style, hasCustomOverride, false);
+                var closeHover = RitsuToastThemeResolver.ResolveCloseButtonStyle(
+                    theme, _request.Level, style, hasCustomOverride, true);
+                _closeButton.CustomMinimumSize = new(closeSize, closeSize);
+                _closeButton.AddThemeFontOverride("font", theme.Font.BodyBold);
+                _closeButton.AddThemeFontSizeOverride("font_size", Math.Max(12, style.BadgeFontSize + 1));
+                _closeButton.AddThemeColorOverride("font_color", style.TitleColor);
+                _closeButton.AddThemeColorOverride("font_hover_color", theme.Text.HoverHighlight);
+                _closeButton.AddThemeColorOverride("font_pressed_color", theme.Text.HoverHighlight);
+                _closeButton.AddThemeStyleboxOverride("normal", closeNormal);
+                _closeButton.AddThemeStyleboxOverride("hover", closeHover);
+                _closeButton.AddThemeStyleboxOverride("pressed", closeHover);
+                _closeButton.AddThemeStyleboxOverride("focus", closeHover);
+            }
+
             if (_textColumn != null)
             {
                 _textColumn.AddThemeConstantOverride("separation",
                     (int)Math.Round(style.TextSpacing, MidpointRounding.AwayFromZero));
-                _textColumn.CustomMinimumSize = new(Math.Max(1f, style.Width - style.PaddingHorizontal * 2f), 0f);
+                _textColumn.CustomMinimumSize = new(
+                    Math.Max(1f, style.Width - style.PaddingHorizontal * 2f - AccentStripePaddingExtra), 0f);
                 _textColumn.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
             }
 
@@ -130,6 +197,7 @@ namespace STS2RitsuLib.Ui.Toast
             if (_progressFill != null)
                 _progressFill.Color = style.ProgressFillColor;
             ApplyProgressVisual();
+            QueueRedraw();
         }
 
         public void SetImageOnRight(bool imageOnRight)
@@ -143,7 +211,7 @@ namespace STS2RitsuLib.Ui.Toast
             {
                 if (imageIndex > textIndex)
                     return;
-                _row.MoveChild(_image, _row.GetChildCount() - 1);
+                _row.MoveChild(_image, textIndex);
                 return;
             }
 
@@ -165,10 +233,14 @@ namespace STS2RitsuLib.Ui.Toast
             _request = new(string.Empty);
             _panelNormal = null;
             _panelHover = null;
+            _isHovered = false;
+            _hoverPaused = false;
             if (_titleLabel != null)
                 _titleLabel.Text = string.Empty;
             if (_bodyLabel != null)
                 _bodyLabel.Text = string.Empty;
+            if (_closeButton != null)
+                _closeButton.Visible = false;
 
             _progressVisible = false;
             _progressFraction = 1f;
@@ -208,6 +280,19 @@ namespace STS2RitsuLib.Ui.Toast
             };
             _row.AddChild(_textColumn);
 
+            _closeButton = new()
+            {
+                Text = "×",
+                FocusMode = FocusModeEnum.None,
+                MouseFilter = MouseFilterEnum.Stop,
+                MouseDefaultCursorShape = CursorShape.PointingHand,
+                SizeFlagsHorizontal = SizeFlags.ShrinkEnd,
+                SizeFlagsVertical = SizeFlags.ShrinkBegin,
+                Visible = false,
+            };
+            _closeButton.Pressed += () => CloseRequested?.Invoke(this);
+            _row.AddChild(_closeButton);
+
             _titleLabel = new()
             {
                 AutowrapMode = TextServer.AutowrapMode.WordSmart,
@@ -239,12 +324,16 @@ namespace STS2RitsuLib.Ui.Toast
 
             MouseEntered += () =>
             {
+                _isHovered = true;
                 ApplyHoverVisual(true);
+                QueueRedraw();
                 HoverStateChanged?.Invoke(this, true);
             };
             MouseExited += () =>
             {
+                _isHovered = false;
                 ApplyHoverVisual(false);
+                QueueRedraw();
                 HoverStateChanged?.Invoke(this, false);
             };
             GuiInput += OnGuiInput;
@@ -269,9 +358,22 @@ namespace STS2RitsuLib.Ui.Toast
             if (_bodyLabel != null)
                 _bodyLabel.Text = _request.Body;
 
-            if (_image == null) return;
-            _image.Texture = _request.Image;
-            _image.Visible = _request.Image != null;
+            var hasImage = _request.Image != null;
+            if (_image != null)
+            {
+                _image.Texture = _request.Image;
+                _image.Visible = hasImage;
+            }
+
+            if (_closeButton != null)
+                _closeButton.Visible = ShouldShowCloseButton(_request);
+        }
+
+        private void UpdateInteractiveCursor(RitsuToastRequest request)
+        {
+            MouseDefaultCursorShape = request.DismissOnClick || request.OnClick != null
+                ? CursorShape.PointingHand
+                : CursorShape.Arrow;
         }
 
         private void ApplyProgressVisual()
@@ -289,6 +391,12 @@ namespace STS2RitsuLib.Ui.Toast
             var trackSize = _progressTrack.Size;
             var height = trackSize.Y > 0f ? trackSize.Y : Math.Max(0f, _style?.ProgressHeight ?? 0f);
             _progressFill.Visible = _progressFraction > 0f && height > 0f;
+            if (_style != null)
+            {
+                var fill = _style.ProgressFillColor;
+                _progressFill.Color = _hoverPaused ? new(fill.R, fill.G, fill.B, fill.A * 0.45f) : fill;
+            }
+
             _progressFill.Position = Vector2.Zero;
             _progressFill.Size = new(Math.Max(0f, trackSize.X * _progressFraction), height);
         }
@@ -298,10 +406,12 @@ namespace STS2RitsuLib.Ui.Toast
             if (_style == null)
                 return;
 
-            var contentWidth = Math.Max(1f, outerWidth - _style.PaddingHorizontal * 2f);
-            var textWidth = contentWidth;
-            if (_request.Image != null)
-                textWidth = Math.Max(1f, contentWidth - _style.ImageSize - _style.RowSpacing);
+            var contentWidth = Math.Max(1f, outerWidth - _style.PaddingHorizontal * 2f - AccentStripePaddingExtra);
+            var textWidth = _request.Image != null
+                ? Math.Max(1f, contentWidth - _style.ImageSize - _style.RowSpacing)
+                : contentWidth;
+            if (ShouldShowCloseButton(_request))
+                textWidth = Math.Max(1f, textWidth - Math.Max(20f, _style.CloseButtonSize) - _style.RowSpacing);
 
             if (_rootColumn != null)
             {
@@ -333,30 +443,6 @@ namespace STS2RitsuLib.Ui.Toast
                 _bodyLabel.CustomMinimumSize = new(textWidth, 0f);
                 _bodyLabel.Size = new(textWidth, Math.Max(1f, _bodyLabel.Size.Y));
             }
-        }
-
-        private static StyleBoxFlat BuildPanel(RitsuToastVisualStyle style, Color borderColor, bool hovering)
-        {
-            return new()
-            {
-                BgColor = hovering ? style.Background.Lerp(style.AccentColor, 0.045f) : style.Background,
-                BorderColor = borderColor,
-                BorderWidthLeft = style.BorderWidth,
-                BorderWidthTop = style.BorderWidth,
-                BorderWidthRight = style.BorderWidth,
-                BorderWidthBottom = style.BorderWidth,
-                CornerRadiusTopLeft = style.CornerRadius,
-                CornerRadiusTopRight = style.CornerRadius,
-                CornerRadiusBottomRight = style.CornerRadius,
-                CornerRadiusBottomLeft = style.CornerRadius,
-                ShadowColor = hovering ? new(borderColor.R, borderColor.G, borderColor.B, 0.28f) : style.ShadowColor,
-                ShadowSize = (int)Math.Round(hovering ? style.ShadowSize + 5f : style.ShadowSize,
-                    MidpointRounding.AwayFromZero),
-                ContentMarginLeft = style.PaddingHorizontal,
-                ContentMarginTop = style.PaddingVertical,
-                ContentMarginRight = style.PaddingHorizontal,
-                ContentMarginBottom = style.PaddingVertical,
-            };
         }
 
         private void ApplyHoverVisual(bool hovering)

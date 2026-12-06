@@ -71,11 +71,150 @@ namespace STS2RitsuLib.Settings
 
         internal static Color ResolveDisabledForeground(Color foreground)
         {
-            var opacity = RitsuShellTheme.Current.TryGetNumber(DisabledOpacityTokenPath, out var resolved) &&
+            return ResolveDisabledForeground(RitsuShellTheme.Current, foreground);
+        }
+
+        internal static Color ResolveDisabledForeground(RitsuShellTheme theme, Color foreground)
+        {
+            var opacity = theme.TryGetNumber(DisabledOpacityTokenPath, out var resolved) &&
                           resolved is > 0.05 and <= 1.0
                 ? (float)resolved
-                : DisabledOpacityFallback;
+                : theme.State.DisabledOpacity > 0.05f
+                    ? theme.State.DisabledOpacity
+                    : DisabledOpacityFallback;
             return new(foreground.R, foreground.G, foreground.B, foreground.A * opacity);
+        }
+
+        internal static void ApplyThemeDefaultMinSize(
+            Control control,
+            ref Vector2 lastThemeMinSize,
+            ref bool hasThemeMinSize,
+            Vector2 themeMinSize)
+        {
+            if (hasThemeMinSize && !control.CustomMinimumSize.IsEqualApprox(lastThemeMinSize))
+                return;
+
+            control.CustomMinimumSize = themeMinSize;
+            lastThemeMinSize = themeMinSize;
+            hasThemeMinSize = true;
+        }
+
+        internal static StyleBoxFlat GetDisabledSurfaceStyle(RitsuShellTheme theme)
+        {
+            return RitsuShellStyleCache.GetOrBuild(theme, "chrome.surface.disabled", static t =>
+            {
+                var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(t,
+                    "components.surface.layout.cornerRadius", t.State.ControlRadius);
+                var border = RitsuShellThemeLayoutResolver.ResolveEdges(t, "components.surface.layout.borderWidth", 1);
+                var padding = RitsuShellThemeLayoutResolver.ResolveEdges(t, "components.surface.layout.padding", 12, 8);
+                return new()
+                {
+                    BgColor = t.State.DisabledBg,
+                    BorderColor = t.State.DisabledBorder,
+                    BorderWidthLeft = border.Left,
+                    BorderWidthTop = border.Top,
+                    BorderWidthRight = border.Right,
+                    BorderWidthBottom = border.Bottom,
+                    CornerRadiusTopLeft = cornerRadii.TopLeft,
+                    CornerRadiusTopRight = cornerRadii.TopRight,
+                    CornerRadiusBottomRight = cornerRadii.BottomRight,
+                    CornerRadiusBottomLeft = cornerRadii.BottomLeft,
+                    ContentMarginLeft = padding.Left,
+                    ContentMarginTop = padding.Top,
+                    ContentMarginRight = padding.Right,
+                    ContentMarginBottom = padding.Bottom,
+                };
+            });
+        }
+
+        internal static StyleBoxFlat CreateInvalidEntryFieldStyle(RitsuShellTheme theme)
+        {
+            return RitsuShellStyleCache.GetOrBuild(theme, "chrome.entryField.invalid", static t =>
+            {
+                var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(t,
+                    "components.entryField.layout.cornerRadius", t.State.ControlRadius);
+                var padding = RitsuShellThemeLayoutResolver.ResolveEdges(t,
+                    "components.entryField.layout.padding", 12, 8);
+                return new()
+                {
+                    BgColor = t.Surface.Entry.Bg,
+                    BorderColor = t.State.Danger,
+                    BorderWidthLeft = 2,
+                    BorderWidthTop = 2,
+                    BorderWidthRight = 2,
+                    BorderWidthBottom = 2,
+                    CornerRadiusTopLeft = cornerRadii.TopLeft,
+                    CornerRadiusTopRight = cornerRadii.TopRight,
+                    CornerRadiusBottomRight = cornerRadii.BottomRight,
+                    CornerRadiusBottomLeft = cornerRadii.BottomLeft,
+                    ShadowColor = new(t.State.Danger.R, t.State.Danger.G, t.State.Danger.B, 0.28f),
+                    ShadowSize = 3,
+                    ContentMarginLeft = padding.Left,
+                    ContentMarginTop = padding.Top,
+                    ContentMarginRight = padding.Right,
+                    ContentMarginBottom = padding.Bottom,
+                };
+            });
+        }
+
+        internal static void ApplyInteractiveSurfaceButtonStates(BaseButton control, RitsuShellTheme theme)
+        {
+            var normal = RitsuShellChromeStyles.CreateSurfaceStyle();
+            var hover = RitsuShellStyleCache.GetOrBuild(theme, "chrome.surface.hover", static t =>
+            {
+                var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(t,
+                    "components.surface.layout.cornerRadius", t.State.ControlRadius);
+                var border = RitsuShellThemeLayoutResolver.ResolveEdges(t, "components.surface.layout.borderWidth", 1);
+                var padding = RitsuShellThemeLayoutResolver.ResolveEdges(t, "components.surface.layout.padding", 12, 8);
+                return new()
+                {
+                    BgColor = t.Component.Dropdown.Hover.Bg,
+                    BorderColor = t.Component.Dropdown.Hover.Border,
+                    BorderWidthLeft = border.Left,
+                    BorderWidthTop = border.Top,
+                    BorderWidthRight = border.Right,
+                    BorderWidthBottom = border.Bottom,
+                    CornerRadiusTopLeft = cornerRadii.TopLeft,
+                    CornerRadiusTopRight = cornerRadii.TopRight,
+                    CornerRadiusBottomRight = cornerRadii.BottomRight,
+                    CornerRadiusBottomLeft = cornerRadii.BottomLeft,
+                    ContentMarginLeft = padding.Left,
+                    ContentMarginTop = padding.Top,
+                    ContentMarginRight = padding.Right,
+                    ContentMarginBottom = padding.Bottom,
+                };
+            });
+            var pressed = RitsuShellStyleCache.GetOrBuild(theme, "chrome.surface.pressed", static t =>
+            {
+                var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(t,
+                    "components.surface.layout.cornerRadius", t.State.ControlRadius);
+                var border = RitsuShellThemeLayoutResolver.ResolveEdges(t, "components.surface.layout.borderWidth", 1);
+                var padding = RitsuShellThemeLayoutResolver.ResolveEdges(t, "components.surface.layout.padding", 12, 8);
+                return new()
+                {
+                    BgColor = t.Component.Dropdown.Pressed.Bg,
+                    BorderColor = t.Component.Dropdown.Pressed.Border,
+                    BorderWidthLeft = border.Left,
+                    BorderWidthTop = border.Top,
+                    BorderWidthRight = border.Right,
+                    BorderWidthBottom = border.Bottom,
+                    CornerRadiusTopLeft = cornerRadii.TopLeft,
+                    CornerRadiusTopRight = cornerRadii.TopRight,
+                    CornerRadiusBottomRight = cornerRadii.BottomRight,
+                    CornerRadiusBottomLeft = cornerRadii.BottomLeft,
+                    ContentMarginLeft = padding.Left,
+                    ContentMarginTop = padding.Top,
+                    ContentMarginRight = padding.Right,
+                    ContentMarginBottom = padding.Bottom,
+                };
+            });
+            var focus = RitsuShellChromeStyles.CreateFocusRingOverlayStyle(theme.State.ControlRadius);
+            var disabled = GetDisabledSurfaceStyle(theme);
+            control.AddThemeStyleboxOverride("normal", normal);
+            control.AddThemeStyleboxOverride("hover", hover);
+            control.AddThemeStyleboxOverride("pressed", pressed);
+            control.AddThemeStyleboxOverride("focus", focus);
+            control.AddThemeStyleboxOverride("disabled", disabled);
         }
 
         /// <summary>
@@ -88,11 +227,15 @@ namespace STS2RitsuLib.Settings
         /// </param>
         public static void ApplyUniformSurfaceButtonStates(BaseButton control)
         {
-            var box = RitsuShellChromeStyles.CreateSurfaceStyle();
-            control.AddThemeStyleboxOverride("normal", box);
-            control.AddThemeStyleboxOverride("hover", box);
-            control.AddThemeStyleboxOverride("pressed", box);
-            control.AddThemeStyleboxOverride("focus", box);
+            control.BeginBulkThemeOverride();
+            try
+            {
+                ApplyInteractiveSurfaceButtonStates(control, RitsuShellTheme.Current);
+            }
+            finally
+            {
+                control.EndBulkThemeOverride();
+            }
         }
 
         /// <summary>
@@ -105,11 +248,51 @@ namespace STS2RitsuLib.Settings
         /// </param>
         public static void ApplyColorPickerSwatchButtonChrome(ColorPickerButton picker)
         {
-            var box = RitsuShellChromeStyles.CreateColorPickerSwatchFrameStyle();
-            picker.AddThemeStyleboxOverride("normal", box);
-            picker.AddThemeStyleboxOverride("hover", box);
-            picker.AddThemeStyleboxOverride("pressed", box);
-            picker.AddThemeStyleboxOverride("focus", box);
+            ApplyColorPickerSwatchButtonChrome(picker, RitsuShellTheme.Current);
+        }
+
+        internal static void ApplyColorPickerSwatchButtonChrome(ColorPickerButton picker, RitsuShellTheme theme)
+        {
+            var normal = RitsuShellChromeStyles.CreateColorPickerSwatchFrameStyle();
+            var hover = RitsuShellStyleCache.GetOrBuild(theme, "chrome.colorSwatch.hover", static t =>
+            {
+                var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(t,
+                    "components.colorSwatch.layout.cornerRadius", t.State.ControlRadius);
+                var border = RitsuShellThemeLayoutResolver.ResolveEdges(t, "components.colorSwatch.layout.borderWidth",
+                    1);
+                var padding = RitsuShellThemeLayoutResolver.ResolveEdges(t, "components.colorSwatch.layout.padding", 5);
+                return new()
+                {
+                    BgColor = t.Component.Dropdown.Hover.Bg,
+                    BorderColor = t.State.Accent,
+                    BorderWidthLeft = border.Left,
+                    BorderWidthTop = border.Top,
+                    BorderWidthRight = border.Right,
+                    BorderWidthBottom = border.Bottom,
+                    CornerRadiusTopLeft = cornerRadii.TopLeft,
+                    CornerRadiusTopRight = cornerRadii.TopRight,
+                    CornerRadiusBottomRight = cornerRadii.BottomRight,
+                    CornerRadiusBottomLeft = cornerRadii.BottomLeft,
+                    ContentMarginLeft = padding.Left,
+                    ContentMarginTop = padding.Top,
+                    ContentMarginRight = padding.Right,
+                    ContentMarginBottom = padding.Bottom,
+                };
+            });
+            var focus = RitsuShellChromeStyles.CreateFocusRingOverlayStyle(theme.State.ControlRadius);
+            picker.BeginBulkThemeOverride();
+            try
+            {
+                picker.AddThemeStyleboxOverride("normal", normal);
+                picker.AddThemeStyleboxOverride("hover", hover);
+                picker.AddThemeStyleboxOverride("pressed", hover);
+                picker.AddThemeStyleboxOverride("focus", focus);
+                picker.AddThemeStyleboxOverride("disabled", normal);
+            }
+            finally
+            {
+                picker.EndBulkThemeOverride();
+            }
         }
 
         /// <summary>
@@ -130,19 +313,38 @@ namespace STS2RitsuLib.Settings
         /// </param>
         public static void ApplyEntryLineEditValueFieldTheme(LineEdit edit, Font font, int fontSize = 17)
         {
-            edit.AddThemeFontOverride("font", font);
-            edit.AddThemeFontSizeOverride("font_size", fontSize);
-            edit.AddThemeColorOverride("font_color", RitsuShellTheme.Current.Text.RichBody);
+            ApplyEntryLineEditValueFieldThemeCore(edit, font, fontSize, RitsuShellTheme.Current);
+        }
+
+        internal static void ApplyEntryLineEditValueFieldThemeCore(
+            LineEdit edit,
+            Font font,
+            int fontSize,
+            RitsuShellTheme theme)
+        {
             var normal = RitsuShellChromeStyles.CreateEntryFieldFrameStyle(false);
-            edit.AddThemeColorOverride("font_placeholder_color",
-                RitsuShellTheme.Current.Text.LabelSecondary.Lerp(normal.BgColor, 0.25f));
-            edit.AddThemeColorOverride("caret_color", RitsuShellTheme.Current.Text.RichBody);
-            edit.AddThemeConstantOverride("caret_width", 2);
             var emphasis = RitsuShellChromeStyles.CreateEntryFieldFrameStyle(true);
-            edit.AddThemeStyleboxOverride("normal", normal);
-            edit.AddThemeStyleboxOverride("hover", emphasis);
-            edit.AddThemeStyleboxOverride("focus", emphasis);
-            edit.AddThemeStyleboxOverride("read_only", normal);
+            var readOnly = GetDisabledSurfaceStyle(theme);
+            edit.BeginBulkThemeOverride();
+            try
+            {
+                edit.AddThemeFontOverride("font", font);
+                edit.AddThemeFontSizeOverride("font_size", fontSize);
+                edit.AddThemeColorOverride("font_color", theme.Text.RichBody);
+                edit.AddThemeColorOverride("font_uneditable_color", theme.State.DisabledText);
+                edit.AddThemeColorOverride("font_placeholder_color",
+                    theme.Text.LabelSecondary.Lerp(normal.BgColor, 0.25f));
+                edit.AddThemeColorOverride("caret_color", theme.Text.RichBody);
+                edit.AddThemeConstantOverride("caret_width", 2);
+                edit.AddThemeStyleboxOverride("normal", normal);
+                edit.AddThemeStyleboxOverride("hover", emphasis);
+                edit.AddThemeStyleboxOverride("focus", emphasis);
+                edit.AddThemeStyleboxOverride("read_only", readOnly);
+            }
+            finally
+            {
+                edit.EndBulkThemeOverride();
+            }
         }
 
         /// <summary>
@@ -163,19 +365,30 @@ namespace STS2RitsuLib.Settings
         /// </param>
         public static void ApplyEntryTextEditValueFieldTheme(TextEdit edit, Font font, int fontSize = 17)
         {
-            edit.AddThemeFontOverride("font", font);
-            edit.AddThemeFontSizeOverride("font_size", fontSize);
-            edit.AddThemeColorOverride("font_color", RitsuShellTheme.Current.Text.RichBody);
+            var t = RitsuShellTheme.Current;
             var normal = RitsuShellChromeStyles.CreateEntryFieldFrameStyle(false);
-            edit.AddThemeColorOverride("font_placeholder_color",
-                RitsuShellTheme.Current.Text.LabelSecondary.Lerp(normal.BgColor, 0.25f));
-            edit.AddThemeColorOverride("caret_color", RitsuShellTheme.Current.Text.RichBody);
-            edit.AddThemeConstantOverride("caret_width", 2);
             var emphasis = RitsuShellChromeStyles.CreateEntryFieldFrameStyle(true);
-            edit.AddThemeStyleboxOverride("normal", normal);
-            edit.AddThemeStyleboxOverride("hover", emphasis);
-            edit.AddThemeStyleboxOverride("focus", emphasis);
-            edit.AddThemeStyleboxOverride("read_only", normal);
+            var readOnly = GetDisabledSurfaceStyle(t);
+            edit.BeginBulkThemeOverride();
+            try
+            {
+                edit.AddThemeFontOverride("font", font);
+                edit.AddThemeFontSizeOverride("font_size", fontSize);
+                edit.AddThemeColorOverride("font_color", t.Text.RichBody);
+                edit.AddThemeColorOverride("font_readonly_color", t.State.DisabledText);
+                edit.AddThemeColorOverride("font_placeholder_color",
+                    t.Text.LabelSecondary.Lerp(normal.BgColor, 0.25f));
+                edit.AddThemeColorOverride("caret_color", t.Text.RichBody);
+                edit.AddThemeConstantOverride("caret_width", 2);
+                edit.AddThemeStyleboxOverride("normal", normal);
+                edit.AddThemeStyleboxOverride("hover", emphasis);
+                edit.AddThemeStyleboxOverride("focus", emphasis);
+                edit.AddThemeStyleboxOverride("read_only", readOnly);
+            }
+            finally
+            {
+                edit.EndBulkThemeOverride();
+            }
         }
 
         /// <summary>
@@ -192,17 +405,26 @@ namespace STS2RitsuLib.Settings
         /// </param>
         public static void ApplyPopupMenuListTheme(PopupMenu popup, int fontSize)
         {
-            popup.AddThemeFontOverride("font", RitsuShellTheme.Current.Font.Body);
-            popup.AddThemeFontSizeOverride("font_size", fontSize);
-            popup.AddThemeColorOverride("font_color", RitsuShellTheme.Current.Text.DropdownRow);
-            popup.AddThemeColorOverride("font_hover_color", RitsuShellTheme.Current.Text.HoverHighlight);
-            popup.AddThemeColorOverride("font_disabled_color", RitsuShellTheme.Current.Text.LabelSecondary);
-            popup.AddThemeConstantOverride("v_separation",
-                RitsuShellThemeLayoutResolver.ResolveInt("components.dropdown.layout.popup.vSeparation", 12));
-            popup.AddThemeConstantOverride("h_separation",
-                RitsuShellThemeLayoutResolver.ResolveInt("components.dropdown.layout.popup.hSeparation", 10));
-            popup.AddThemeStyleboxOverride("panel", RitsuShellChromeStyles.CreateListShellStyle());
-            popup.AddThemeStyleboxOverride("hover", ModSettingsMiniButton.CreateStyle(true));
+            var t = RitsuShellTheme.Current;
+            popup.BeginBulkThemeOverride();
+            try
+            {
+                popup.AddThemeFontOverride("font", t.Font.Body);
+                popup.AddThemeFontSizeOverride("font_size", fontSize);
+                popup.AddThemeColorOverride("font_color", t.Text.DropdownRow);
+                popup.AddThemeColorOverride("font_hover_color", t.Text.HoverHighlight);
+                popup.AddThemeColorOverride("font_disabled_color", t.State.DisabledText);
+                popup.AddThemeConstantOverride("v_separation",
+                    RitsuShellThemeLayoutResolver.ResolveInt(t, "components.dropdown.layout.popup.vSeparation", 12));
+                popup.AddThemeConstantOverride("h_separation",
+                    RitsuShellThemeLayoutResolver.ResolveInt(t, "components.dropdown.layout.popup.hSeparation", 10));
+                popup.AddThemeStyleboxOverride("panel", RitsuShellChromeStyles.CreateListShellStyle());
+                popup.AddThemeStyleboxOverride("hover", ModSettingsMiniButton.CreateStyle(true));
+            }
+            finally
+            {
+                popup.EndBulkThemeOverride();
+            }
         }
 
         /// <summary>
@@ -249,7 +471,7 @@ namespace STS2RitsuLib.Settings
         /// </returns>
         public static Button CreateSegmentedToggleButton(string text, bool pressed, ButtonGroup? group = null)
         {
-            return new()
+            var button = new ModSettingsGamepadCompatibleButton
             {
                 Text = text,
                 ToggleMode = true,
@@ -260,6 +482,8 @@ namespace STS2RitsuLib.Settings
                     "components.toggle.layout.segmented.minSize",
                     new(0f, RitsuShellTheme.Current.Metric.Entry.ValueMinHeight)),
             };
+            WireSettingsToggleButtonBehavior(button, true);
+            return button;
         }
 
         /// <summary>
@@ -290,16 +514,7 @@ namespace STS2RitsuLib.Settings
                     "components.toggle.layout.settings.minSize",
                     new(0f, RitsuShellTheme.Current.Metric.Entry.ValueMinHeight)),
             };
-            ApplySettingsToggleButtonStyle(button, pressed, false);
-            EnableAdaptiveButtonText(
-                button,
-                11,
-                RitsuShellTheme.Current.Metric.FontSize.Button);
-            button.Toggled += on => ApplySettingsToggleButtonStyle(button, on, false);
-            button.MouseEntered += () => ApplySettingsToggleButtonStyle(button, button.ButtonPressed, true);
-            button.MouseExited += () => ApplySettingsToggleButtonStyle(button, button.ButtonPressed, false);
-            button.FocusEntered += () => ApplySettingsToggleButtonStyle(button, button.ButtonPressed, true);
-            button.FocusExited += () => ApplySettingsToggleButtonStyle(button, button.ButtonPressed, false);
+            WireSettingsToggleButtonBehavior(button, true);
             return button;
         }
 
@@ -332,13 +547,54 @@ namespace STS2RitsuLib.Settings
                     "components.toggle.layout.compact.minSize",
                     new(110f, RitsuShellTheme.Current.Metric.Entry.ValueMinHeight)),
             };
-            ApplySettingsToggleButtonStyle(button, pressed, false);
-            button.Toggled += on => ApplySettingsToggleButtonStyle(button, on, false);
-            button.MouseEntered += () => ApplySettingsToggleButtonStyle(button, button.ButtonPressed, true);
-            button.MouseExited += () => ApplySettingsToggleButtonStyle(button, button.ButtonPressed, false);
-            button.FocusEntered += () => ApplySettingsToggleButtonStyle(button, button.ButtonPressed, true);
-            button.FocusExited += () => ApplySettingsToggleButtonStyle(button, button.ButtonPressed, false);
+            WireSettingsToggleButtonBehavior(button, false);
             return button;
+        }
+
+        private static void WireSettingsToggleButtonBehavior(Button button, bool adaptiveText)
+        {
+            var hovered = false;
+            var focused = false;
+
+            if (adaptiveText)
+                EnableAdaptiveButtonText(button, 11, RitsuShellTheme.Current.Metric.FontSize.Button);
+
+            ApplySettingsToggleButtonStyle(button, button.ButtonPressed, false);
+            button.Toggled += _ => Refresh();
+            button.MouseEntered += () =>
+            {
+                hovered = true;
+                Refresh();
+            };
+            button.MouseExited += () =>
+            {
+                hovered = false;
+                Refresh();
+            };
+            button.FocusEntered += () =>
+            {
+                focused = true;
+                Refresh();
+            };
+            button.FocusExited += () =>
+            {
+                focused = false;
+                Refresh();
+            };
+            RitsuShellThemeBinding.Attach(button, theme =>
+            {
+                if (adaptiveText)
+                    EnableAdaptiveButtonText(button, 11, theme.Metric.FontSize.Button);
+                ApplySettingsToggleButtonStyle(button, button.ButtonPressed, hovered || focused);
+            });
+            return;
+
+            void Refresh()
+            {
+                if (!GodotObject.IsInstanceValid(button))
+                    return;
+                ApplySettingsToggleButtonStyle(button, button.ButtonPressed, hovered || focused);
+            }
         }
 
         /// <summary>
@@ -522,20 +778,29 @@ namespace STS2RitsuLib.Settings
         /// </param>
         public static void ApplySettingsToggleButtonStyle(Button button, bool on, bool hovered)
         {
-            button.AddThemeFontOverride("font", RitsuShellTheme.Current.Font.BodyBold);
-            button.AddThemeFontSizeOverride("font_size", RitsuShellTheme.Current.Metric.FontSize.Button);
-            button.AddThemeColorOverride("font_color", RitsuShellTheme.Current.Text.LabelPrimary);
-            button.AddThemeColorOverride("font_hover_color", RitsuShellTheme.Current.Text.HoverHighlight);
-            button.AddThemeColorOverride("font_pressed_color", RitsuShellTheme.Current.Text.HoverHighlight);
-            button.AddThemeColorOverride("font_focus_color", RitsuShellTheme.Current.Text.HoverHighlight);
-            button.AddThemeColorOverride("font_disabled_color",
-                ResolveDisabledForeground(RitsuShellTheme.Current.Text.LabelSecondary));
-            button.AddThemeStyleboxOverride("normal", CreateSettingsToggleButtonStyle(on, hovered));
-            button.AddThemeStyleboxOverride("hover", CreateSettingsToggleButtonStyle(on, true));
-            button.AddThemeStyleboxOverride("pressed", CreateSettingsToggleButtonStyle(true, true));
-            button.AddThemeStyleboxOverride("focus", CreateSettingsToggleButtonStyle(on, true));
-            button.AddThemeStyleboxOverride("disabled", ModSettingsToggleControl.CreateDisabledStyle());
-            RefreshAdaptiveButtonText(button);
+            var theme = RitsuShellTheme.Current;
+            button.BeginBulkThemeOverride();
+            try
+            {
+                button.AddThemeFontOverride("font", theme.Font.BodyBold);
+                button.AddThemeFontSizeOverride("font_size", theme.Metric.FontSize.Button);
+                button.AddThemeColorOverride("font_color", theme.Text.LabelPrimary);
+                button.AddThemeColorOverride("font_hover_color", theme.Text.HoverHighlight);
+                button.AddThemeColorOverride("font_pressed_color", theme.Text.HoverHighlight);
+                button.AddThemeColorOverride("font_focus_color", theme.Text.HoverHighlight);
+                button.AddThemeColorOverride("font_disabled_color", theme.State.DisabledText);
+                button.AddThemeStyleboxOverride("normal", CreateSettingsToggleButtonStyle(on, hovered));
+                button.AddThemeStyleboxOverride("hover", CreateSettingsToggleButtonStyle(on, true));
+                button.AddThemeStyleboxOverride("pressed", CreateSettingsToggleButtonStyle(true, true));
+                button.AddThemeStyleboxOverride("focus",
+                    RitsuShellChromeStyles.CreateFocusRingOverlayStyle(theme.State.ControlRadius));
+                button.AddThemeStyleboxOverride("disabled", CreateSettingsToggleButtonDisabledStyle(theme));
+                RefreshAdaptiveButtonText(button);
+            }
+            finally
+            {
+                button.EndBulkThemeOverride();
+            }
         }
 
         /// <summary>
@@ -568,32 +833,28 @@ namespace STS2RitsuLib.Settings
 
         private static StyleBoxFlat BuildSettingsToggleButtonStyle(bool on, bool hovered)
         {
+            var theme = RitsuShellTheme.Current;
             var borderColor =
                 on
-                    ? RitsuShellTheme.Current.Component.Toggle.On.Border
-                    : RitsuShellTheme.Current.Component.Toggle.Off.Border;
-            var normalBorder = RitsuShellThemeLayoutResolver.ResolveEdges("components.toggle.layout.borderWidth", 2);
-            var hoverBorder =
-                RitsuShellThemeLayoutResolver.ResolveEdges("components.toggle.layout.borderWidthHover", 3);
-            var border = hovered ? hoverBorder : normalBorder;
-            var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii("components.toggle.layout.cornerRadius",
-                RitsuShellTheme.Current.Metric.Radius.Default);
+                    ? theme.Component.Toggle.On.Border
+                    : hovered
+                        ? theme.State.Accent
+                        : theme.Component.Toggle.Off.Border;
+            var border = RitsuShellThemeLayoutResolver.ResolveEdges(theme, "components.toggle.layout.borderWidth", 2);
+            var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(theme,
+                "components.toggle.layout.cornerRadius",
+                theme.State.ControlRadius);
             var shadowSize = hovered
-                ? RitsuShellThemeLayoutResolver.ResolveInt("components.toggle.layout.shadowSizeHover", 7)
-                : RitsuShellThemeLayoutResolver.ResolveInt("components.toggle.layout.shadowSize", 2);
-            var padding = RitsuShellThemeLayoutResolver.ResolveEdges("components.toggle.layout.padding", 14);
-            padding = new(
-                RitsuShellThemeLayoutResolver.ResolveInt("components.toggle.layout.padding.left", padding.Left),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.toggle.layout.padding.top", 8),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.toggle.layout.padding.right", padding.Right),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.toggle.layout.padding.bottom", 8));
+                ? RitsuShellThemeLayoutResolver.ResolveInt(theme, "components.toggle.layout.shadowSizeHover", 4)
+                : RitsuShellThemeLayoutResolver.ResolveInt(theme, "components.toggle.layout.shadowSize", 0);
+            var padding = RitsuShellThemeLayoutResolver.ResolveEdges(theme, "components.toggle.layout.padding", 14, 8);
             return new()
             {
                 BgColor = on
-                    ? RitsuShellTheme.Current.Component.Toggle.On.Bg
+                    ? theme.Component.Toggle.On.Bg
                     : hovered
-                        ? RitsuShellTheme.Current.Component.Toggle.OffHover.Bg
-                        : RitsuShellTheme.Current.Component.Toggle.Off.Bg,
+                        ? theme.Component.Toggle.OffHover.Bg
+                        : theme.Component.Toggle.Off.Bg,
                 BorderColor = borderColor,
                 BorderWidthLeft = border.Left,
                 BorderWidthTop = border.Top,
@@ -604,14 +865,44 @@ namespace STS2RitsuLib.Settings
                 CornerRadiusBottomLeft = cornerRadii.BottomLeft,
                 CornerRadiusBottomRight = cornerRadii.BottomRight,
                 ShadowColor = hovered
-                    ? new(borderColor.R, borderColor.G, borderColor.B, 0.42f)
-                    : RitsuShellTheme.Current.Component.Toggle.Shadow,
+                    ? new(borderColor.R, borderColor.G, borderColor.B, 0.28f)
+                    : theme.Component.Toggle.Shadow,
                 ShadowSize = shadowSize,
                 ContentMarginLeft = padding.Left,
                 ContentMarginTop = padding.Top,
                 ContentMarginRight = padding.Right,
                 ContentMarginBottom = padding.Bottom,
             };
+        }
+
+        private static StyleBoxFlat CreateSettingsToggleButtonDisabledStyle(RitsuShellTheme theme)
+        {
+            return RitsuShellStyleCache.GetOrBuild(theme, "toggle.button.disabled", static t =>
+            {
+                var border = RitsuShellThemeLayoutResolver.ResolveEdges(t,
+                    "components.toggle.layout.borderWidthDisabled", 2);
+                var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(t,
+                    "components.toggle.layout.cornerRadius", t.State.ControlRadius);
+                var padding = RitsuShellThemeLayoutResolver.ResolveEdges(t,
+                    "components.toggle.layout.padding", 14, 8);
+                return new()
+                {
+                    BgColor = t.Component.Toggle.Disabled.Bg,
+                    BorderColor = t.Component.Toggle.Disabled.Border,
+                    BorderWidthLeft = border.Left,
+                    BorderWidthTop = border.Top,
+                    BorderWidthRight = border.Right,
+                    BorderWidthBottom = border.Bottom,
+                    CornerRadiusTopLeft = cornerRadii.TopLeft,
+                    CornerRadiusTopRight = cornerRadii.TopRight,
+                    CornerRadiusBottomRight = cornerRadii.BottomRight,
+                    CornerRadiusBottomLeft = cornerRadii.BottomLeft,
+                    ContentMarginLeft = padding.Left,
+                    ContentMarginTop = padding.Top,
+                    ContentMarginRight = padding.Right,
+                    ContentMarginBottom = padding.Bottom,
+                };
+            });
         }
 
         /// <summary>
@@ -649,7 +940,9 @@ namespace STS2RitsuLib.Settings
                     "components.entryField.layout.styledLineEdit.minSize",
                     new(width, height)),
             };
-            ApplyEntryLineEditValueFieldTheme(edit, RitsuShellTheme.Current.Font.Body, fontSize);
+            RitsuShellThemeBinding.Attach(edit,
+                theme => ApplyEntryLineEditValueFieldThemeCore(edit, theme.Font.Body, fontSize, theme),
+                applyImmediately: true);
             return edit;
         }
 

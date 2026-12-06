@@ -1,265 +1,51 @@
-﻿{
-  "$schema": "https://raw.githubusercontent.com/BAKAOLC/STS2-RitsuLib/main/schemas/ui/shell/v1/schema.json",
-  "themeFormatVersion": 1,
-  "themeVersion": 11,
+{
+  "$schema": "https://raw.githubusercontent.com/BAKAOLC/STS2-RitsuLib/main/schemas/ui/shell/v2/schema.json",
+  "themeFormatVersion": 2,
+  "themeVersion": 12,
   "id": "warm",
   "displayName": "Warm (Square)",
-  "inherits": "warm-rounded",
-  "semantic": {
-    "metrics": {
-      "radius": {
-        "default": {
-          "$value": 0,
-          "$type": "dimension"
-        },
-        "validation": {
-          "$value": 0,
-          "$type": "dimension"
-        },
-        "overlay": {
-          "$value": 0,
-          "$type": "dimension"
-        }
-      }
-    }
+  "inherits": "default",
+  "palette": {
+    "canvas": "#211A15",
+    "sidebar": "#191410",
+    "inset": "#15100D",
+    "panel": "#2C231C",
+    "raised": "#382D24",
+    "hover": "#493A2E",
+    "overlay": "#342920",
+    "selected": "#493321",
+    "selectedHover": "#5B4028",
+    "pressed": "#694A2F",
+    "primary": "#FBF3E8",
+    "body": "#EADCCD",
+    "secondary": "#CEBBA6",
+    "muted": "#B6A18B",
+    "focus": "#FFE8C7",
+    "accent": "#EABB7E",
+    "accentHover": "#F5D4A3",
+    "border": "#6C5745",
+    "divider": "#4C3D31",
+    "disabled": "#272019",
+    "disabledBorder": "#514234",
+    "track": "#715B44",
+    "thumb": "#896442",
+    "thumbHover": "#9F764D",
+    "thumbPressed": "#B7895B",
+    "successBg": "#214D3B",
+    "success": "#91DFB0",
+    "danger": "#F0A29F",
+    "dangerBg": "#45272C",
+    "dangerHover": "#5C3339",
+    "info": "#8AC8F2",
+    "warning": "#EBC674"
+  },
+  "fontSize": {
+    "settingLineTitle": 21
   },
   "components": {
-    "sidebarCard": {
-      "layout": {
-        "cornerRadius": {
-          "$value": 0,
-          "$type": "dimension"
-        }
-      }
-    },
-    "chromeMenu": {
-      "layout": {
-        "cornerRadius": {
-          "$value": 0,
-          "$type": "dimension"
-        }
-      }
-    },
-    "pageToolbarTray": {
-      "layout": {
-        "cornerRadius": {
-          "$value": 0,
-          "$type": "dimension"
-        }
-      }
-    },
-    "listShell": {
-      "layout": {
-        "cornerRadius": {
-          "$value": 0,
-          "$type": "dimension"
-        }
-      }
-    },
-    "listItem": {
-      "layout": {
-        "cornerRadius": {
-          "$value": 0,
-          "$type": "dimension"
-        }
-      }
-    },
-    "listEditor": {
-      "layout": {
-        "cornerRadius": {
-          "$value": 0,
-          "$type": "dimension"
-        }
-      }
-    },
-    "pill": {
-      "layout": {
-        "cornerRadius": {
-          "$value": 0,
-          "$type": "dimension"
-        }
-      }
-    },
-    "toggle": {
-      "switch": {
-        "track": {
-          "layout": {
-            "cornerRadius": { "$value": 0, "$type": "dimension" }
-          }
-        },
-        "thumb": {
-          "layout": {
-            "cornerRadius": { "$value": 0, "$type": "dimension" }
-          }
-        }
-      },
-      "layout": {
-        "cornerRadius": {
-          "$value": 0,
-          "$type": "dimension"
-        }
-      }
-    },
-    "slider": {
-      "layout": {
-        "grabber": {
-          "cornerRadius": {
-            "$value": 0,
-            "$type": "dimension"
-          }
-        }
-      }
-    },
-    "dropdown": {
-      "layout": {
-        "currentRow": {
-          "cornerRadius": {
-            "$value": 0,
-            "$type": "dimension"
-          }
-        },
-        "actionsRow": {
-          "cornerRadius": {
-            "$value": 0,
-            "$type": "dimension"
-          }
-        }
-      }
-    },
-    "stepper": {
-      "layout": {
-        "cornerRadius": {
-          "$value": 0,
-          "$type": "dimension"
-        }
-      }
-    },
-    "dragHandle": {
-      "layout": {
-        "cornerRadius": {
-          "$value": 0,
-          "$type": "dimension"
-        }
-      }
-    },
-    "collapsible": {
-      "layout": {
-        "cornerRadius": {
-          "$value": 0,
-          "$type": "dimension"
-        }
-      }
-    },
-    "textButton": {
-      "layout": {
-        "cornerRadius": {
-          "$value": 0,
-          "$type": "dimension"
-        }
-      }
-    },
-    "stringValidation": {
-      "layout": {
-        "cornerRadius": {
-          "$value": 0,
-          "$type": "dimension"
-        }
-      }
-    },
-    "tooltip": {
-      "layout": {
-        "cornerRadius": {
-          "$value": 0,
-          "$type": "dimension"
-        }
-      }
-    },
-    "toast": {
-      "layout": {
-        "cornerRadius": {
-          "$value": 0,
-          "$type": "dimension"
-        }
-      }
-    },
-    "choiceCenter": {
-      "layout": {
-        "cornerRadius": {
-          "$value": 0,
-          "$type": "dimension"
-        }
-      }
-    },
     "sidebar": {
       "layout": {
-        "button": {
-          "cornerRadius": {
-            "$value": 0,
-            "$type": "dimension"
-          }
-        },
-        "disabled": {
-          "cornerRadius": {
-            "$value": 0,
-            "$type": "dimension"
-          }
-        }
-      }
-    },
-    "scrollbar": {
-      "layout": {
-        "track": {
-          "cornerRadius": {
-            "$value": 0,
-            "$type": "dimension"
-          }
-        },
-        "grabber": {
-          "cornerRadius": {
-            "$value": 0,
-            "$type": "dimension"
-          }
-        }
-      }
-    },
-    "surface": {
-      "layout": {
-        "cornerRadius": {
-          "$value": 0,
-          "$type": "dimension"
-        }
-      }
-    },
-    "entryField": {
-      "layout": {
-        "cornerRadius": {
-          "$value": 0,
-          "$type": "dimension"
-        }
-      }
-    },
-    "colorSwatch": {
-      "layout": {
-        "cornerRadius": {
-          "$value": 0,
-          "$type": "dimension"
-        }
-      }
-    },
-    "insetSurface": {
-      "layout": {
-        "cornerRadius": {
-          "$value": 0,
-          "$type": "dimension"
-        }
-      }
-    },
-    "framedSurface": {
-      "layout": {
-        "cornerRadius": {
-          "$value": 0,
-          "$type": "dimension"
-        }
+        "width": 292
       }
     }
   }

@@ -3,6 +3,7 @@ using MegaCrit.Sts2.addons.mega_text;
 using STS2RitsuLib.Ui.Controls;
 using STS2RitsuLib.Ui.Shell;
 using STS2RitsuLib.Ui.Shell.Theme;
+using STS2RitsuLib.Ui.Toast;
 
 namespace STS2RitsuLib.Settings
 {
@@ -79,9 +80,11 @@ namespace STS2RitsuLib.Settings
             ModSettingsText? labelRefreshSource = null,
             ModSettingsText? descriptionRefreshSource = null)
         {
-            return CreateSettingLine(context, labelProvider, descriptionBodyProvider, valueControl,
+            var line = CreateSettingLine(context, labelProvider, descriptionBodyProvider, valueControl,
                 CreateEntryActionsButton(context, binding),
                 labelRefreshSource, descriptionRefreshSource);
+            AttachModifiedFromDefaultIndicator(context, line, binding);
+            return line;
         }
 
         private static Control CreateSettingLine<TValue>(ModSettingsUiContext context,
@@ -91,9 +94,11 @@ namespace STS2RitsuLib.Settings
             ModSettingsText? labelRefreshSource = null,
             ModSettingsText? descriptionRefreshSource = null)
         {
-            return CreateSettingLine(context, labelProvider, descriptionBodyProvider, valueControl,
+            var line = CreateSettingLine(context, labelProvider, descriptionBodyProvider, valueControl,
                 CreateEntryActionsButton(context, binding, capabilities),
                 labelRefreshSource, descriptionRefreshSource);
+            AttachModifiedFromDefaultIndicator(context, line, binding);
+            return line;
         }
 
         private static Control CreateSettingLine(ModSettingsUiContext context, Func<string> labelProvider,
@@ -309,6 +314,8 @@ namespace STS2RitsuLib.Settings
                         binding.Write(defaults.CreateDefaultValue());
                         context.MarkDirty(binding);
                         context.RequestRefresh();
+                        RitsuToastService.ShowInfo(
+                            ModSettingsLocalization.Get("toast.resetEntry", "Reset setting to default."));
                     }));
 
             if (capabilities.HasFlag(ModSettingsMenuCapabilities.Copy))
@@ -320,6 +327,8 @@ namespace STS2RitsuLib.Settings
                     {
                         CopyBindingValueToClipboard(binding);
                         context.RequestRefresh();
+                        RitsuToastService.ShowInfo(
+                            ModSettingsLocalization.Get("toast.copied", "Copied to clipboard."));
                     }));
             if (capabilities.HasFlag(ModSettingsMenuCapabilities.Paste))
                 actions.Add(new(
@@ -331,6 +340,8 @@ namespace STS2RitsuLib.Settings
                         if (!TryPasteBindingValueFromClipboard(context, binding)) return;
                         context.MarkDirty(binding);
                         context.RequestRefresh();
+                        RitsuToastService.ShowInfo(
+                            ModSettingsLocalization.Get("toast.pasted", "Pasted from clipboard."));
                     }));
             ModSettingsUiActionRegistry.AppendBindingActions(context, binding, actions);
             return actions;
@@ -380,6 +391,8 @@ namespace STS2RitsuLib.Settings
                     {
                         ModSettingsUiChromeClipboard.TryCopyPage(pageContext);
                         context.RequestRefresh();
+                        RitsuToastService.ShowInfo(
+                            ModSettingsLocalization.Get("toast.copiedPage", "Copied page settings to clipboard."));
                     }));
             if (pageContext.Page.MenuCapabilities.HasFlag(ModSettingsMenuCapabilities.Paste))
                 actions.Add(new(ModSettingsStandardActionIds.PagePaste,
@@ -388,15 +401,16 @@ namespace STS2RitsuLib.Settings
                           ModSettingsUiChromeClipboard.CanPastePage(pageContext),
                     () =>
                     {
-                        ModSettingsUiChromeClipboard.TryPastePage(pageContext);
+                        var result = ModSettingsUiChromeClipboard.TryPastePageDetailed(pageContext);
                         context.RequestRefresh();
+                        NotifyBulkPasteFeedback(result);
                     }));
             if (pageContext.Page.MenuCapabilities.HasFlag(ModSettingsMenuCapabilities.ResetToDefault) &&
                 PageHasResettableEntries(pageContext.Page))
                 actions.Add(new(ModSettingsStandardActionIds.PageResetToDefault,
                     ModSettingsLocalization.Get("button.resetPageDefaults", "Reset page to defaults"),
                     () => PageCanResetToDefault(pageContext.Page),
-                    () => { ResetPageToDefaults(pageContext); }));
+                    () => ConfirmResetPageToDefaults(context, pageContext)));
             ModSettingsUiActionRegistry.AppendPageActions(context, pageContext, actions);
             return actions;
         }
@@ -413,6 +427,9 @@ namespace STS2RitsuLib.Settings
                     {
                         ModSettingsUiChromeClipboard.TryCopySection(sectionContext);
                         context.RequestRefresh();
+                        RitsuToastService.ShowInfo(
+                            ModSettingsLocalization.Get("toast.copiedSection",
+                                "Copied section settings to clipboard."));
                     }));
             if (sectionContext.Section.MenuCapabilities.HasFlag(ModSettingsMenuCapabilities.Paste))
                 actions.Add(new(ModSettingsStandardActionIds.SectionPaste,
@@ -422,17 +439,97 @@ namespace STS2RitsuLib.Settings
                           ModSettingsUiChromeClipboard.CanPasteSection(sectionContext),
                     () =>
                     {
-                        ModSettingsUiChromeClipboard.TryPasteSection(sectionContext);
+                        var result = ModSettingsUiChromeClipboard.TryPasteSectionDetailed(sectionContext);
                         context.RequestRefresh();
+                        NotifyBulkPasteFeedback(result);
                     }));
             if (sectionContext.Section.MenuCapabilities.HasFlag(ModSettingsMenuCapabilities.ResetToDefault) &&
                 SectionHasResettableEntries(sectionContext.Section))
                 actions.Add(new(ModSettingsStandardActionIds.SectionResetToDefault,
                     ModSettingsLocalization.Get("button.resetSectionDefaults", "Reset section to defaults"),
                     () => SectionCanResetToDefault(sectionContext.Page, sectionContext.Section),
-                    () => { ResetSectionToDefaults(sectionContext); }));
+                    () => ConfirmResetSectionToDefaults(context, sectionContext)));
             ModSettingsUiActionRegistry.AppendSectionActions(context, sectionContext, actions);
             return actions;
+        }
+
+        private static void NotifyBulkPasteFeedback(ModSettingsUiChromeClipboard.BulkPasteResult result)
+        {
+            if (result.HandledBySubscriber)
+                return;
+
+            var unapplied = result.SkippedCount + result.FailedCount;
+            switch (result.AppliedCount)
+            {
+                case > 0 when unapplied == 0:
+                    RitsuToastService.ShowInfo(ModSettingsLocalizedFormatting.Format(
+                        ModSettingsLocalization.Get("toast.bulkPasteSuccess",
+                            "Applied {0} setting(s) from clipboard."),
+                        result.AppliedCount));
+                    break;
+                case > 0:
+                    RitsuToastService.ShowWarning(ModSettingsLocalizedFormatting.Format(
+                        ModSettingsLocalization.Get("toast.bulkPastePartial",
+                            "Applied {0} setting(s); {1} skipped or incompatible."),
+                        result.AppliedCount,
+                        unapplied));
+                    break;
+                default:
+                    RitsuToastService.ShowWarning(
+                        ModSettingsLocalization.Get("toast.bulkPasteNone",
+                            "No compatible settings were applied from the clipboard."));
+                    break;
+            }
+        }
+
+        private static void ConfirmResetPageToDefaults(ModSettingsUiContext context,
+            ModSettingsPageUiContext pageContext)
+        {
+            var pageName = ModSettingsLocalization.ResolvePageDisplayName(pageContext.Page);
+            ShowStyledConfirm(
+                context.ModalHost,
+                ModSettingsLocalization.Get("confirm.resetPage.title", "Reset page to defaults?"),
+                ModSettingsLocalizedFormatting.Format(
+                    ModSettingsLocalization.Get("confirm.resetPage.body",
+                        "Reset all editable settings on '{0}' to their default values?"),
+                    pageName),
+                ModSettingsLocalization.Get("button.cancel", "Cancel"),
+                ModSettingsLocalization.Get("button.resetPageDefaults", "Reset page to defaults"),
+                true,
+                () =>
+                {
+                    var count = ResetPageToDefaults(pageContext);
+                    if (count > 0)
+                        RitsuToastService.ShowInfo(ModSettingsLocalizedFormatting.Format(
+                            ModSettingsLocalization.Get("toast.resetCount",
+                                "Reset {0} setting(s) to default."),
+                            count));
+                });
+        }
+
+        private static void ConfirmResetSectionToDefaults(ModSettingsUiContext context,
+            ModSettingsSectionUiContext sectionContext)
+        {
+            var sectionName = ResolveSectionTitleText(sectionContext.Section);
+            ShowStyledConfirm(
+                context.ModalHost,
+                ModSettingsLocalization.Get("confirm.resetSection.title", "Reset section to defaults?"),
+                ModSettingsLocalizedFormatting.Format(
+                    ModSettingsLocalization.Get("confirm.resetSection.body",
+                        "Reset all editable settings in '{0}' to their default values?"),
+                    sectionName),
+                ModSettingsLocalization.Get("button.cancel", "Cancel"),
+                ModSettingsLocalization.Get("button.resetSectionDefaults", "Reset section to defaults"),
+                true,
+                () =>
+                {
+                    var count = ResetSectionToDefaults(sectionContext);
+                    if (count > 0)
+                        RitsuToastService.ShowInfo(ModSettingsLocalizedFormatting.Format(
+                            ModSettingsLocalization.Get("toast.resetCount",
+                                "Reset {0} setting(s) to default."),
+                            count));
+                });
         }
 
         private static bool PageCanResetToDefault(ModSettingsPage page)
@@ -456,19 +553,22 @@ namespace STS2RitsuLib.Settings
             return section.Entries.Any(static entry => entry.CanResetToDefault);
         }
 
-        private static void ResetPageToDefaults(ModSettingsPageUiContext pageContext)
+        private static int ResetPageToDefaults(ModSettingsPageUiContext pageContext)
         {
             var count = pageContext.Page.Sections.Sum(section =>
                 ResetSectionEntriesToDefaults(pageContext.Host, pageContext.Page, section));
 
             if (count > 0)
                 pageContext.Host.RequestRefreshAfterDataModelBatchChange();
+            return count;
         }
 
-        private static void ResetSectionToDefaults(ModSettingsSectionUiContext sectionContext)
+        private static int ResetSectionToDefaults(ModSettingsSectionUiContext sectionContext)
         {
-            if (ResetSectionEntriesToDefaults(sectionContext.Host, sectionContext.Page, sectionContext.Section) > 0)
+            var count = ResetSectionEntriesToDefaults(sectionContext.Host, sectionContext.Page, sectionContext.Section);
+            if (count > 0)
                 sectionContext.Host.RequestRefreshAfterDataModelBatchChange();
+            return count;
         }
 
         private static int ResetSectionEntriesToDefaults(IModSettingsUiActionHost host, ModSettingsPage page,
@@ -651,6 +751,7 @@ namespace STS2RitsuLib.Settings
 
             var visibleHost = MaybeWrapDynamicVisibility(context, built,
                 ModSettingsVisibility.CreateSectionVisibilityPredicate(page, section));
+            context.RegisterSectionAnchor(page, section, visibleHost);
             object? enableGate = null;
             if (section.EnabledWhen != null)
             {
@@ -1142,6 +1243,141 @@ namespace STS2RitsuLib.Settings
                 trailingMenu.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
 
             return new FastPageHeaderBar(titleLabel, pageDescription, back, trailingMenu);
+        }
+
+        internal static Control? CreatePageBreadcrumbsBar(ModSettingsPage page, Action<string> navigateToPage)
+        {
+            if (string.IsNullOrWhiteSpace(page.ParentPageId))
+                return null;
+
+            var pages = ModSettingsRegistry.GetPages();
+            var modPages = new Dictionary<string, ModSettingsPage>(StringComparer.OrdinalIgnoreCase);
+            foreach (var candidate in pages)
+                if (string.Equals(candidate.ModId, page.ModId, StringComparison.OrdinalIgnoreCase))
+                    modPages[candidate.Id] = candidate;
+
+            var ancestors = new List<ModSettingsPage>();
+            var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { page.Id };
+            var parentId = page.ParentPageId;
+            while (!string.IsNullOrWhiteSpace(parentId) &&
+                   visited.Add(parentId) &&
+                   modPages.TryGetValue(parentId, out var ancestor))
+            {
+                ancestors.Add(ancestor);
+                parentId = ancestor.ParentPageId;
+            }
+
+            if (ancestors.Count == 0)
+                return null;
+
+            ancestors.Reverse();
+            var pill = new PanelContainer
+            {
+                Name = "OuterPageBreadcrumbs",
+                SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin,
+                SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+                MouseFilter = Control.MouseFilterEnum.Stop,
+            };
+
+            var row = new HBoxContainer
+            {
+                Name = "PageBreadcrumbs",
+                Alignment = BoxContainer.AlignmentMode.Begin,
+                SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin,
+                SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+                MouseFilter = Control.MouseFilterEnum.Ignore,
+            };
+            row.AddThemeConstantOverride("separation", 6);
+            pill.AddChild(row);
+
+            var crumbButtons = new List<Button>(ancestors.Count);
+            var separators = new List<Label>(ancestors.Count);
+            foreach (var ancestor in ancestors)
+            {
+                var targetPageId = ancestor.Id;
+                var crumb = new ModSettingsGamepadCompatibleButton
+                {
+                    Text = ModSettingsLocalization.ResolvePageDisplayName(ancestor),
+                    Flat = true,
+                    FocusMode = Control.FocusModeEnum.All,
+                    MouseDefaultCursorShape = Control.CursorShape.PointingHand,
+                    SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+                };
+                crumb.Pressed += () => navigateToPage(targetPageId);
+                row.AddChild(crumb);
+                crumbButtons.Add(crumb);
+
+                var sep = new Label
+                {
+                    Text = "›",
+                    MouseFilter = Control.MouseFilterEnum.Ignore,
+                    VerticalAlignment = VerticalAlignment.Center,
+                };
+                row.AddChild(sep);
+                separators.Add(sep);
+            }
+
+            var currentLabel = new Label
+            {
+                Text = ModSettingsLocalization.ResolvePageDisplayName(page),
+                MouseFilter = Control.MouseFilterEnum.Ignore,
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            row.AddChild(currentLabel);
+
+            RitsuShellThemeBinding.Attach(pill, theme =>
+            {
+                var pillStyle = RitsuShellStyleCache.GetOrBuild(theme, "outerBreadcrumbs.pill", static t => new()
+                {
+                    BgColor = t.Surface.Content,
+                    BorderColor = t.Surface.Inset.Border,
+                    BorderWidthLeft = 1,
+                    BorderWidthTop = 1,
+                    BorderWidthRight = 1,
+                    BorderWidthBottom = 1,
+                    CornerRadiusTopLeft = t.State.PillRadius,
+                    CornerRadiusTopRight = t.State.PillRadius,
+                    CornerRadiusBottomRight = t.State.PillRadius,
+                    CornerRadiusBottomLeft = t.State.PillRadius,
+                    ContentMarginLeft = 12,
+                    ContentMarginTop = 3,
+                    ContentMarginRight = 12,
+                    ContentMarginBottom = 3,
+                });
+                pill.AddThemeStyleboxOverride("panel", pillStyle);
+                var focusRing = RitsuShellChromeStyles.CreateFocusRingOverlayStyle(theme.State.ControlRadius);
+                foreach (var crumb in crumbButtons)
+                {
+                    crumb.BeginBulkThemeOverride();
+                    try
+                    {
+                        crumb.AddThemeFontOverride("font", theme.Font.Body);
+                        crumb.AddThemeFontSizeOverride("font_size", 14);
+                        crumb.AddThemeColorOverride("font_color", theme.Text.RichSecondary);
+                        crumb.AddThemeColorOverride("font_hover_color", theme.Text.HoverHighlight);
+                        crumb.AddThemeColorOverride("font_pressed_color", theme.Text.HoverHighlight);
+                        crumb.AddThemeColorOverride("font_focus_color", theme.Text.HoverHighlight);
+                        crumb.AddThemeStyleboxOverride("focus", focusRing);
+                    }
+                    finally
+                    {
+                        crumb.EndBulkThemeOverride();
+                    }
+                }
+
+                foreach (var sep in separators)
+                {
+                    sep.AddThemeFontOverride("font", theme.Font.Body);
+                    sep.AddThemeFontSizeOverride("font_size", 14);
+                    sep.AddThemeColorOverride("font_color", theme.Text.RichMuted);
+                }
+
+                currentLabel.AddThemeFontOverride("font", theme.Font.BodyBold);
+                currentLabel.AddThemeFontSizeOverride("font_size", 14);
+                currentLabel.AddThemeColorOverride("font_color", theme.Text.LabelPrimary);
+            }, applyImmediately: true);
+
+            return pill;
         }
 
         /// <summary>

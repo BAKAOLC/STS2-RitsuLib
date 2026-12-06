@@ -19,8 +19,13 @@ namespace STS2RitsuLib.Settings
     {
         private readonly Func<Dictionary>? _dragDataProvider;
         private readonly Func<int>? _rowIndexZeroBased;
+        private VBoxContainer? _content;
+        private Label? _gripLabel;
+        private bool _hasThemeMinSize;
+        private Label? _hintLabel;
         private NControllerManager? _hookedControllerManagerDrag;
         private Label? _indexNumberLabel;
+        private Vector2 _lastThemeMinSize;
 
         /// <summary>
         ///     <para xml:lang="en">Creates and configures the control on the Godot main thread.</para>
@@ -51,14 +56,7 @@ namespace STS2RitsuLib.Settings
             FocusMode = FocusModeEnum.All;
             MouseFilter = MouseFilterEnum.Stop;
             Flat = false;
-            CustomMinimumSize = RitsuShellThemeLayoutResolver.ResolveMinSize(
-                "components.dragHandle.layout.minSize",
-                new(52f, 0f));
             SizeFlagsVertical = SizeFlags.ExpandFill;
-            AddThemeStyleboxOverride("normal", CreateRailStyle(false));
-            AddThemeStyleboxOverride("hover", CreateRailStyle(true));
-            AddThemeStyleboxOverride("pressed", CreateRailStyle(true));
-            AddThemeStyleboxOverride("focus", CreateRailFocusStyle());
             MouseDefaultCursorShape = CursorShape.Drag;
 
             var content = new VBoxContainer
@@ -68,9 +66,8 @@ namespace STS2RitsuLib.Settings
                 MouseFilter = MouseFilterEnum.Ignore,
                 Alignment = BoxContainer.AlignmentMode.Center,
             };
-            content.AddThemeConstantOverride("separation",
-                RitsuShellThemeLayoutResolver.ResolveInt("components.dragHandle.layout.contentSeparation", 3));
             AddChild(content);
+            _content = content;
 
             var number = new Label
             {
@@ -79,9 +76,6 @@ namespace STS2RitsuLib.Settings
                 VerticalAlignment = VerticalAlignment.Center,
                 MouseFilter = MouseFilterEnum.Ignore,
             };
-            number.AddThemeFontOverride("font", RitsuShellTheme.Current.Font.BodyBold);
-            number.AddThemeFontSizeOverride("font_size", RitsuShellTheme.Current.Metric.FontSize.ValueLabel);
-            number.AddThemeColorOverride("font_color", RitsuShellTheme.Current.Text.Number);
             content.AddChild(number);
             _indexNumberLabel = number;
 
@@ -92,10 +86,8 @@ namespace STS2RitsuLib.Settings
                 VerticalAlignment = VerticalAlignment.Center,
                 MouseFilter = MouseFilterEnum.Ignore,
             };
-            grip.AddThemeFontOverride("font", RitsuShellTheme.Current.Font.BodyBold);
-            grip.AddThemeFontSizeOverride("font_size", RitsuShellTheme.Current.Metric.FontSize.Grip);
-            grip.AddThemeColorOverride("font_color", RitsuShellTheme.Current.Text.Grip);
             content.AddChild(grip);
+            _gripLabel = grip;
 
             var hint = new Label
             {
@@ -105,10 +97,10 @@ namespace STS2RitsuLib.Settings
                 AutowrapMode = TextServer.AutowrapMode.WordSmart,
                 MouseFilter = MouseFilterEnum.Ignore,
             };
-            hint.AddThemeFontOverride("font", RitsuShellTheme.Current.Font.Body);
-            hint.AddThemeFontSizeOverride("font_size", RitsuShellTheme.Current.Metric.FontSize.HintSmall);
-            hint.AddThemeColorOverride("font_color", RitsuShellTheme.Current.Text.Hint);
             content.AddChild(hint);
+            _hintLabel = hint;
+
+            RitsuShellThemeBinding.Attach(this, ApplyTheme, applyImmediately: true);
         }
 
         /// <summary>
@@ -198,58 +190,109 @@ namespace STS2RitsuLib.Settings
             return Variant.From(_dragDataProvider());
         }
 
-        private static StyleBoxFlat CreateRailStyle(bool highlighted)
+        private void ApplyTheme(RitsuShellTheme theme)
         {
-            return RitsuShellStyleCache.GetOrBuild(
+            ModSettingsUiControlTheming.ApplyThemeDefaultMinSize(
+                this,
+                ref _lastThemeMinSize,
+                ref _hasThemeMinSize,
+                RitsuShellThemeLayoutResolver.ResolveMinSize(theme,
+                    "components.dragHandle.layout.minSize",
+                    new(52f, 0f)));
+            BeginBulkThemeOverride();
+            try
+            {
+                AddThemeStyleboxOverride("normal", CreateRailStyle(theme, false));
+                AddThemeStyleboxOverride("hover", CreateRailStyle(theme, true));
+                AddThemeStyleboxOverride("pressed", CreateRailStyle(theme, true));
+                AddThemeStyleboxOverride("focus",
+                    RitsuShellChromeStyles.CreateFocusRingOverlayStyle(theme.State.ControlRadius));
+            }
+            finally
+            {
+                EndBulkThemeOverride();
+            }
+
+            _content?.AddThemeConstantOverride("separation",
+                RitsuShellThemeLayoutResolver.ResolveInt(theme, "components.dragHandle.layout.contentSeparation", 3));
+
+            if (_indexNumberLabel != null)
+            {
+                _indexNumberLabel.BeginBulkThemeOverride();
+                try
+                {
+                    _indexNumberLabel.AddThemeFontOverride("font", theme.Font.BodyBold);
+                    _indexNumberLabel.AddThemeFontSizeOverride("font_size", theme.Metric.FontSize.ValueLabel);
+                    _indexNumberLabel.AddThemeColorOverride("font_color", theme.Text.Number);
+                }
+                finally
+                {
+                    _indexNumberLabel.EndBulkThemeOverride();
+                }
+            }
+
+            if (_gripLabel != null)
+            {
+                _gripLabel.BeginBulkThemeOverride();
+                try
+                {
+                    _gripLabel.AddThemeFontOverride("font", theme.Font.BodyBold);
+                    _gripLabel.AddThemeFontSizeOverride("font_size", theme.Metric.FontSize.Grip);
+                    _gripLabel.AddThemeColorOverride("font_color", theme.Text.Grip);
+                }
+                finally
+                {
+                    _gripLabel.EndBulkThemeOverride();
+                }
+            }
+
+            if (_hintLabel == null)
+                return;
+
+            _hintLabel.BeginBulkThemeOverride();
+            try
+            {
+                _hintLabel.AddThemeFontOverride("font", theme.Font.Body);
+                _hintLabel.AddThemeFontSizeOverride("font_size", theme.Metric.FontSize.HintSmall);
+                _hintLabel.AddThemeColorOverride("font_color", theme.Text.Hint);
+            }
+            finally
+            {
+                _hintLabel.EndBulkThemeOverride();
+            }
+        }
+
+        private static StyleBoxFlat CreateRailStyle(RitsuShellTheme theme, bool highlighted)
+        {
+            return RitsuShellStyleCache.GetOrBuild(theme,
                 highlighted ? "settings.dragHandle.highlighted" : "settings.dragHandle",
-                () => BuildRailStyle(highlighted));
+                t => BuildRailStyle(t, highlighted));
         }
 
-        private static StyleBoxFlat CreateRailFocusStyle()
+        private static StyleBoxFlat BuildRailStyle(RitsuShellTheme theme, bool highlighted)
         {
-            return RitsuShellStyleCache.GetOrBuild("settings.dragHandle.focus", BuildRailFocusStyle);
-        }
-
-        private static StyleBoxFlat BuildRailFocusStyle()
-        {
-            var style = (StyleBoxFlat)BuildRailStyle(true).Duplicate();
-            style.BorderColor = RitsuShellTheme.Current.Text.HoverHighlight;
-            style.BorderWidthLeft = Math.Max(style.BorderWidthLeft, 3);
-            style.BorderWidthTop = Math.Max(style.BorderWidthTop, 3);
-            style.BorderWidthRight = Math.Max(style.BorderWidthRight, 3);
-            style.BorderWidthBottom = Math.Max(style.BorderWidthBottom, 3);
-            style.ShadowColor = new(style.BorderColor.R, style.BorderColor.G, style.BorderColor.B, 0.45f);
-            style.ShadowSize = RitsuShellThemeLayoutResolver.ResolveInt(
-                "components.dragHandle.layout.focusShadowSize", 6);
-            return style;
-        }
-
-        private static StyleBoxFlat BuildRailStyle(bool highlighted)
-        {
-            var border = RitsuShellThemeLayoutResolver.ResolveEdges("components.dragHandle.layout.borderWidth", 0);
+            var border =
+                RitsuShellThemeLayoutResolver.ResolveEdges(theme, "components.dragHandle.layout.borderWidth", 0);
             border = new(
-                RitsuShellThemeLayoutResolver.ResolveInt("components.dragHandle.layout.borderWidth.left", 0),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.dragHandle.layout.borderWidth.top", 0),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.dragHandle.layout.borderWidth.right",
+                RitsuShellThemeLayoutResolver.ResolveInt(theme, "components.dragHandle.layout.borderWidth.left", 0),
+                RitsuShellThemeLayoutResolver.ResolveInt(theme, "components.dragHandle.layout.borderWidth.top", 0),
+                RitsuShellThemeLayoutResolver.ResolveInt(theme, "components.dragHandle.layout.borderWidth.right",
                     border.Right == 0 ? 1 : border.Right),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.dragHandle.layout.borderWidth.bottom", 0));
+                RitsuShellThemeLayoutResolver.ResolveInt(theme, "components.dragHandle.layout.borderWidth.bottom", 0));
             var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(
+                theme,
                 "components.dragHandle.layout.cornerRadius",
-                RitsuShellTheme.Current.Metric.Radius.Default);
-            var padding = RitsuShellThemeLayoutResolver.ResolveEdges("components.dragHandle.layout.padding", 6);
-            padding = new(
-                RitsuShellThemeLayoutResolver.ResolveInt("components.dragHandle.layout.padding.left", padding.Left),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.dragHandle.layout.padding.top", 8),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.dragHandle.layout.padding.right", padding.Right),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.dragHandle.layout.padding.bottom", 8));
+                theme.State.ControlRadius);
+            var padding =
+                RitsuShellThemeLayoutResolver.ResolveEdges(theme, "components.dragHandle.layout.padding", 6, 8);
             return new()
             {
                 BgColor = highlighted
-                    ? RitsuShellTheme.Current.Component.DragHandle.Selected.Bg
-                    : RitsuShellTheme.Current.Component.DragHandle.Default.Bg,
+                    ? theme.Component.DragHandle.Selected.Bg
+                    : theme.Component.DragHandle.Default.Bg,
                 BorderColor = highlighted
-                    ? RitsuShellTheme.Current.Component.DragHandle.Selected.Border
-                    : RitsuShellTheme.Current.Component.DragHandle.Default.Border,
+                    ? theme.Component.DragHandle.Selected.Border
+                    : theme.Component.DragHandle.Default.Border,
                 BorderWidthLeft = border.Left,
                 BorderWidthTop = border.Top,
                 BorderWidthRight = border.Right,

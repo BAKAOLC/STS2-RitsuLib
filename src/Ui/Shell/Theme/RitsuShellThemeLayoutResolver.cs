@@ -1,6 +1,4 @@
-using System.Collections.Concurrent;
 using Godot;
-using STS2RitsuLib.Utils;
 
 namespace STS2RitsuLib.Ui.Shell.Theme
 {
@@ -70,24 +68,8 @@ namespace STS2RitsuLib.Ui.Shell.Theme
     /// </remarks>
     public static class RitsuShellThemeLayoutResolver
     {
-        /// <summary>
-        ///     <para xml:lang="en">
-        ///         Caches resolved edge and corner sets by theme snapshot, token path, and fallback value. When a
-        ///         snapshot is replaced, its cache becomes eligible for collection with the snapshot.
-        ///     </para>
-        ///     <para xml:lang="zh-CN">
-        ///         按主题快照、令牌路径及备用值缓存已解析的边缘和圆角集合。主题快照被替换后，对应缓存会随快照一起
-        ///         进入可回收状态。
-        ///     </para>
-        /// </summary>
-        private const int MaximumCachedBoxes = 4096;
-
-        private static readonly AttachedState<RitsuShellTheme, ThemeBoxMemo> BoxMemos = new();
-
-        private static ThemeBoxMemo MemoFor(RitsuShellTheme theme)
-        {
-            return BoxMemos.GetOrAdd(theme, static _ => new());
-        }
+        private const int MaxPathLength = 512;
+        private const int StackPathBufferLength = 544;
 
         /// <summary>
         ///     <para xml:lang="en">
@@ -114,22 +96,13 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         /// </exception>
         public static int ResolveInt(string path, int fallback)
         {
-            ValidatePath(path);
-            return ReadInt(RitsuShellTheme.Current, path, fallback);
+            return ResolveInt(RitsuShellTheme.Current, path, fallback);
         }
 
-        private static int ReadInt(RitsuShellTheme theme, string path, int fallback)
+        internal static int ResolveInt(RitsuShellTheme theme, string path, int fallback)
         {
-            // Keep lookup and rounded-range validation as explicit stages.
-            // ReSharper disable once InvertIf
-            if (theme.TryGetNumber(path, out var value))
-            {
-                var rounded = Math.Round(value);
-                if (rounded is >= int.MinValue and <= int.MaxValue)
-                    return (int)rounded;
-            }
-
-            return fallback;
+            ValidatePath(path);
+            return ReadInt(theme, path.AsSpan(), fallback);
         }
 
         /// <summary>
@@ -154,18 +127,15 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         /// </exception>
         public static float ResolveFloat(string path, float fallback)
         {
+            return ResolveFloat(RitsuShellTheme.Current, path, fallback);
+        }
+
+        internal static float ResolveFloat(RitsuShellTheme theme, string path, float fallback)
+        {
             ValidatePath(path);
             if (!float.IsFinite(fallback))
                 throw new ArgumentOutOfRangeException(nameof(fallback));
-            return ReadFloat(RitsuShellTheme.Current, path, fallback);
-        }
-
-        private static float ReadFloat(RitsuShellTheme theme, string path, float fallback)
-        {
-            return theme.TryGetNumber(path, out var value) &&
-                   value is >= -float.MaxValue and <= float.MaxValue
-                ? (float)value
-                : fallback;
+            return ReadFloat(theme, path.AsSpan(), fallback);
         }
 
         /// <summary>
@@ -190,30 +160,45 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         /// </exception>
         public static BoxEdges ResolveEdges(string basePath, int fallbackAll)
         {
-            ValidatePath(basePath);
-            var theme = RitsuShellTheme.Current;
-            var memo = MemoFor(theme);
-            var key = new BoxMemoKey(basePath, fallbackAll);
-            lock (memo.Sync)
-            {
-                if (memo.Edges.TryGetValue(key, out var cached))
-                    return cached;
-                var value = ComputeEdges(theme, basePath, fallbackAll);
-                if (memo.Edges.Count + memo.Corners.Count < MaximumCachedBoxes)
-                    memo.Edges.TryAdd(key, value);
-                return value;
-            }
+            return ResolveEdges(RitsuShellTheme.Current, basePath, fallbackAll);
         }
 
-        private static BoxEdges ComputeEdges(RitsuShellTheme theme, string basePath, int fallbackAll)
+        internal static BoxEdges ResolveEdges(RitsuShellTheme theme, string basePath, int fallbackAll)
         {
-            var all = ReadInt(theme, basePath, fallbackAll);
-            all = ReadInt(theme, basePath + ".all", all);
-            var left = ReadInt(theme, basePath + ".left", all);
-            var top = ReadInt(theme, basePath + ".top", all);
-            var right = ReadInt(theme, basePath + ".right", all);
-            var bottom = ReadInt(theme, basePath + ".bottom", all);
-            return new(left, top, right, bottom);
+            ValidatePath(basePath);
+            if (!theme.HasTokenPrefix(basePath.AsSpan()))
+                return new(fallbackAll, fallbackAll, fallbackAll, fallbackAll);
+
+            var cache = theme.LayoutCache;
+            var key = new LayoutBoxKey(basePath, fallbackAll);
+            if (cache.Edges.TryGetValue(key, out var cached))
+                return cached;
+
+            var value = ComputeEdges(theme, basePath.AsSpan(), fallbackAll);
+            if (cache.Edges.Count + cache.Corners.Count < RitsuShellThemeLayoutCache.MaximumCachedBoxes)
+                cache.Edges.TryAdd(key, value);
+            return value;
+        }
+
+        internal static BoxEdges ResolveEdges(
+            RitsuShellTheme theme,
+            string basePath,
+            int fallbackHorizontal,
+            int fallbackVertical)
+        {
+            ValidatePath(basePath);
+            if (!theme.HasTokenPrefix(basePath.AsSpan()))
+                return new(fallbackHorizontal, fallbackVertical, fallbackHorizontal, fallbackVertical);
+
+            var span = basePath.AsSpan();
+            var hasUniform = TryReadUniformInt(theme, span, out var uniformValue);
+            var defaultHorizontal = hasUniform ? uniformValue : fallbackHorizontal;
+            var defaultVertical = hasUniform ? uniformValue : fallbackVertical;
+            return new(
+                ReadIntWithSuffix(theme, span, ".left", defaultHorizontal),
+                ReadIntWithSuffix(theme, span, ".top", defaultVertical),
+                ReadIntWithSuffix(theme, span, ".right", defaultHorizontal),
+                ReadIntWithSuffix(theme, span, ".bottom", defaultVertical));
         }
 
         /// <summary>
@@ -239,30 +224,24 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         /// </returns>
         public static BoxCorners ResolveCornerRadii(string basePath, int fallbackUniform)
         {
-            ValidatePath(basePath);
-            var theme = RitsuShellTheme.Current;
-            var memo = MemoFor(theme);
-            var key = new BoxMemoKey(basePath, fallbackUniform);
-            lock (memo.Sync)
-            {
-                if (memo.Corners.TryGetValue(key, out var cached))
-                    return cached;
-                var value = ComputeCornerRadii(theme, basePath, fallbackUniform);
-                if (memo.Edges.Count + memo.Corners.Count < MaximumCachedBoxes)
-                    memo.Corners.TryAdd(key, value);
-                return value;
-            }
+            return ResolveCornerRadii(RitsuShellTheme.Current, basePath, fallbackUniform);
         }
 
-        private static BoxCorners ComputeCornerRadii(RitsuShellTheme theme, string basePath, int fallbackUniform)
+        internal static BoxCorners ResolveCornerRadii(RitsuShellTheme theme, string basePath, int fallbackUniform)
         {
-            var all = ReadInt(theme, basePath, fallbackUniform);
-            all = ReadInt(theme, basePath + ".all", all);
-            var tl = ReadInt(theme, basePath + ".topLeft", all);
-            var tr = ReadInt(theme, basePath + ".topRight", all);
-            var br = ReadInt(theme, basePath + ".bottomRight", all);
-            var bl = ReadInt(theme, basePath + ".bottomLeft", all);
-            return new(tl, tr, br, bl);
+            ValidatePath(basePath);
+            if (!theme.HasTokenPrefix(basePath.AsSpan()))
+                return new(fallbackUniform, fallbackUniform, fallbackUniform, fallbackUniform);
+
+            var cache = theme.LayoutCache;
+            var key = new LayoutBoxKey(basePath, fallbackUniform);
+            if (cache.Corners.TryGetValue(key, out var cached))
+                return cached;
+
+            var value = ComputeCornerRadii(theme, basePath.AsSpan(), fallbackUniform);
+            if (cache.Edges.Count + cache.Corners.Count < RitsuShellThemeLayoutCache.MaximumCachedBoxes)
+                cache.Corners.TryAdd(key, value);
+            return value;
         }
 
         /// <summary>
@@ -294,34 +273,139 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         /// </exception>
         public static Vector2 ResolveMinSize(string basePath, Vector2 fallback, bool allowOverride = true)
         {
+            return ResolveMinSize(RitsuShellTheme.Current, basePath, fallback, allowOverride);
+        }
+
+        internal static Vector2 ResolveMinSize(
+            RitsuShellTheme theme,
+            string basePath,
+            Vector2 fallback,
+            bool allowOverride = true)
+        {
             ValidatePath(basePath);
             if (!float.IsFinite(fallback.X) || !float.IsFinite(fallback.Y) || fallback.X < 0 || fallback.Y < 0)
                 throw new ArgumentOutOfRangeException(nameof(fallback));
-            if (!allowOverride)
+            if (!allowOverride || !theme.HasTokenPrefix(basePath.AsSpan()))
                 return fallback;
 
-            var theme = RitsuShellTheme.Current;
-            var width = ReadFloat(theme, basePath + ".width", fallback.X);
-            width = ReadFloat(theme, basePath + ".minWidth", width);
-            var height = ReadFloat(theme, basePath + ".height", fallback.Y);
-            height = ReadFloat(theme, basePath + ".minHeight", height);
+            var span = basePath.AsSpan();
+            var width = ReadFloatWithSuffix(theme, span, ".width", fallback.X);
+            width = ReadFloatWithSuffix(theme, span, ".minWidth", width);
+            var height = ReadFloatWithSuffix(theme, span, ".height", fallback.Y);
+            height = ReadFloatWithSuffix(theme, span, ".minHeight", height);
             return new(Math.Max(0, width), Math.Max(0, height));
+        }
+
+        private static BoxEdges ComputeEdges(RitsuShellTheme theme, ReadOnlySpan<char> basePath, int fallbackAll)
+        {
+            var all = ReadInt(theme, basePath, fallbackAll);
+            all = ReadIntWithSuffix(theme, basePath, ".all", all);
+            var left = ReadIntWithSuffix(theme, basePath, ".left", all);
+            var top = ReadIntWithSuffix(theme, basePath, ".top", all);
+            var right = ReadIntWithSuffix(theme, basePath, ".right", all);
+            var bottom = ReadIntWithSuffix(theme, basePath, ".bottom", all);
+            return new(left, top, right, bottom);
+        }
+
+        private static BoxCorners ComputeCornerRadii(
+            RitsuShellTheme theme,
+            ReadOnlySpan<char> basePath,
+            int fallbackUniform)
+        {
+            var all = ReadInt(theme, basePath, fallbackUniform);
+            all = ReadIntWithSuffix(theme, basePath, ".all", all);
+            var tl = ReadIntWithSuffix(theme, basePath, ".topLeft", all);
+            var tr = ReadIntWithSuffix(theme, basePath, ".topRight", all);
+            var br = ReadIntWithSuffix(theme, basePath, ".bottomRight", all);
+            var bl = ReadIntWithSuffix(theme, basePath, ".bottomLeft", all);
+            return new(tl, tr, br, bl);
+        }
+
+        private static int ReadInt(RitsuShellTheme theme, ReadOnlySpan<char> path, int fallback)
+        {
+            if (!theme.TryGetNumber(path, out var value))
+                return fallback;
+
+            var rounded = Math.Round(value);
+            return rounded is >= int.MinValue and <= int.MaxValue ? (int)rounded : fallback;
+        }
+
+        private static int ReadIntWithSuffix(
+            RitsuShellTheme theme,
+            ReadOnlySpan<char> basePath,
+            ReadOnlySpan<char> suffix,
+            int fallback)
+        {
+            Span<char> buffer = stackalloc char[StackPathBufferLength];
+            basePath.CopyTo(buffer);
+            suffix.CopyTo(buffer[basePath.Length..]);
+            return ReadInt(theme, buffer[..(basePath.Length + suffix.Length)], fallback);
+        }
+
+        private static bool TryReadUniformInt(
+            RitsuShellTheme theme,
+            ReadOnlySpan<char> basePath,
+            out int value)
+        {
+            var found = false;
+            value = 0;
+            if (TryReadInt(theme, basePath, out var direct))
+            {
+                value = direct;
+                found = true;
+            }
+
+            Span<char> buffer = stackalloc char[StackPathBufferLength];
+            basePath.CopyTo(buffer);
+            ".all".AsSpan().CopyTo(buffer[basePath.Length..]);
+            if (TryReadInt(theme, buffer[..(basePath.Length + 4)], out var all))
+            {
+                value = all;
+                found = true;
+            }
+
+            return found;
+        }
+
+        private static bool TryReadInt(RitsuShellTheme theme, ReadOnlySpan<char> path, out int value)
+        {
+            value = 0;
+            if (!theme.TryGetNumber(path, out var raw))
+                return false;
+
+            var rounded = Math.Round(raw);
+            if (rounded is < int.MinValue or > int.MaxValue)
+                return false;
+
+            value = (int)rounded;
+            return true;
+        }
+
+        private static float ReadFloat(RitsuShellTheme theme, ReadOnlySpan<char> path, float fallback)
+        {
+            return theme.TryGetNumber(path, out var value) &&
+                   value is >= -float.MaxValue and <= float.MaxValue
+                ? (float)value
+                : fallback;
+        }
+
+        private static float ReadFloatWithSuffix(
+            RitsuShellTheme theme,
+            ReadOnlySpan<char> basePath,
+            ReadOnlySpan<char> suffix,
+            float fallback)
+        {
+            Span<char> buffer = stackalloc char[StackPathBufferLength];
+            basePath.CopyTo(buffer);
+            suffix.CopyTo(buffer[basePath.Length..]);
+            return ReadFloat(theme, buffer[..(basePath.Length + suffix.Length)], fallback);
         }
 
         private static void ValidatePath(string path)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(path);
-            if (path.Length > 512)
+            if (path.Length > MaxPathLength)
                 throw new ArgumentException("A layout token path may contain at most 512 characters.", nameof(path));
-        }
-
-        private readonly record struct BoxMemoKey(string BasePath, int Fallback);
-
-        private sealed class ThemeBoxMemo
-        {
-            public readonly ConcurrentDictionary<BoxMemoKey, BoxCorners> Corners = new();
-            public readonly ConcurrentDictionary<BoxMemoKey, BoxEdges> Edges = new();
-            public readonly object Sync = new();
         }
     }
 }

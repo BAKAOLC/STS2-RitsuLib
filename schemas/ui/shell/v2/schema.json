@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/BAKAOLC/STS2-RitsuLib/main/schemas/ui/shell/v2/schema.json",
+  "title": "RitsuLib Shell Theme (v2 Streamlined Format)",
+  "description": "Streamlined RitsuLib shell theme document. Leaf values may be direct scalars (#RRGGBB, #RRGGBBAA, numbers, booleans, or {path.to.token} references) or legacy W3C DTFM {$value, $type} objects. Missing component tokens are derived automatically from palette, metrics, and typography tokens.",
+  "type": "object",
+  "required": ["id"],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Optional JSON Schema URL for editors."
+    },
+    "themeFormatVersion": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2,
+      "description": "Format version (2 for streamlined direct values; 1 for legacy W3C DTFM)."
+    },
+    "themeVersion": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Content revision number used to upgrade extracted bundled theme files."
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*$",
+      "description": "Normalized lowercase theme identifier."
+    },
+    "displayName": {
+      "type": "string",
+      "description": "Human-readable theme name shown in theme selectors."
+    },
+    "inherits": {
+      "type": ["string", "null"],
+      "description": "Optional parent theme identifier layered beneath this theme."
+    },
+    "palette": {
+      "$ref": "#/$defs/tokenMap",
+      "description": "Core color scheme map (canvas, sidebar, inset, panel, raised, hover, overlay, selected, selectedHover, pressed, primary, body, secondary, muted, focus, accent, accentHover, border, divider, disabled, disabledBorder, track, thumb, thumbHover, thumbPressed, successBg, success, danger, dangerBg, dangerHover, info, warning)."
+    },
+    "text": {
+      "$ref": "#/$defs/tokenMap",
+      "description": "Optional semantic text color overrides."
+    },
+    "surface": {
+      "$ref": "#/$defs/tokenMap",
+      "description": "Optional semantic surface color overrides."
+    },
+    "state": {
+      "$ref": "#/$defs/tokenMap",
+      "description": "Optional state overrides (disabledOpacity, focusRing, disabled.*)."
+    },
+    "metrics": {
+      "$ref": "#/$defs/tokenMap",
+      "description": "Radius, borderWidth, and shadow metrics."
+    },
+    "fontSize": {
+      "$ref": "#/$defs/tokenMap",
+      "description": "Typography size scale."
+    },
+    "fontFamily": {
+      "$ref": "#/$defs/tokenMap",
+      "description": "Font resource paths (body, bodyBold, button)."
+    },
+    "components": {
+      "$ref": "#/$defs/tokenMap",
+      "description": "Optional per-component visual or layout overrides."
+    },
+    "core": {
+      "$ref": "#/$defs/tokenMap",
+      "description": "Legacy v1 core token group (still supported)."
+    },
+    "semantic": {
+      "$ref": "#/$defs/tokenMap",
+      "description": "Legacy v1 semantic token group (still supported)."
+    },
+    "scopes": {
+      "type": "object",
+      "description": "Optional scoped overrides (global, shell, modSettings, mod:<modId>).",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "palette": { "$ref": "#/$defs/tokenMap" },
+          "text": { "$ref": "#/$defs/tokenMap" },
+          "surface": { "$ref": "#/$defs/tokenMap" },
+          "state": { "$ref": "#/$defs/tokenMap" },
+          "metrics": { "$ref": "#/$defs/tokenMap" },
+          "fontSize": { "$ref": "#/$defs/tokenMap" },
+          "fontFamily": { "$ref": "#/$defs/tokenMap" },
+          "core": { "$ref": "#/$defs/tokenMap" },
+          "semantic": { "$ref": "#/$defs/tokenMap" },
+          "components": { "$ref": "#/$defs/tokenMap" },
+          "extensions": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "extensions": {
+      "type": "object",
+      "description": "Free-form per-mod extension JSON keyed by mod identifier.",
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": true,
+  "$defs": {
+    "tokenValue": {
+      "oneOf": [
+        { "type": ["string", "number", "integer", "boolean", "null"] },
+        { "$ref": "#/$defs/tokenMap" }
+      ]
+    },
+    "tokenMap": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/tokenValue"
+      }
+    }
+  }
+}

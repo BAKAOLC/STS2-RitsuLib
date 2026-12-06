@@ -38,7 +38,7 @@ namespace STS2RitsuLib.Ui.Files
                 _listingDirectory = path;
                 _listingHistoryPosition = historyPosition;
                 _loading = true;
-                _status.Text = Text("loading");
+                SetStatusMessage(Text("loading"), false, true);
                 _accept.Disabled = true;
                 _files.MouseFilter = MouseFilterEnum.Ignore;
                 _thumbnails.ChangeDirectory();
@@ -89,6 +89,7 @@ namespace STS2RitsuLib.Ui.Files
                 _entries = completed.GetAwaiter().GetResult();
                 _directory = _listingDirectory;
                 _path.Text = _directory;
+                RefreshBreadcrumbs();
                 if (_listingHistoryPosition is { } position)
                     _historyPosition = position;
                 else if (_historyPosition < 0 ||
@@ -103,6 +104,7 @@ namespace STS2RitsuLib.Ui.Files
                 }
 
                 RitsuFileDialogPreferences.Current.Remember(_options.StateKey, _directory);
+                _preferencesSaveDebounce = 0.4d;
                 _drives.SetValue(Path.GetPathRoot(_directory) ?? "");
                 PopulateFiles();
                 RefreshSidebar();
@@ -140,18 +142,26 @@ namespace STS2RitsuLib.Ui.Files
             Array.Sort(_visibleEntries, CompareEntries);
             _files.Clear();
             _files.ResetCursor();
+            var listMode = !preferences.Thumbnails;
+            var iconTint = RitsuShellTheme.Current.Text.LabelSecondary;
             foreach (var entry in _visibleEntries)
             {
-                var index = _files.AddItem(entry.Name, entry.IsDirectory ? _folderIcon : _fileIcon);
-                _files.SetItemIconModulate(index, RitsuShellTheme.Current.Text.LabelSecondary);
-                _files.SetItemTooltip(index, entry.Path);
+                var cachedThumb = !entry.IsDirectory ? _thumbnails.TryGetCached(entry) : null;
+                var icon = cachedThumb ?? (entry.IsDirectory ? _folderIcon : _fileIcon);
+                var displayText = listMode && !entry.IsDirectory
+                    ? FormatListFileLabel(entry)
+                    : entry.Name;
+                var index = _files.AddItem(displayText, icon);
+                _files.SetItemIconModulate(index, cachedThumb != null ? Colors.White : iconTint);
+                _files.SetItemTooltip(index, FormatEntryTooltip(entry));
                 if (selected.Contains(entry.Path))
                     _files.Select(index, false);
             }
 
-            _status.Text = _loading ? Text("loading") :
+            var statusText = _loading ? Text("loading") :
                 _visibleEntries.Length == 0 ? Text("empty") :
                 string.Format(Text("items"), _visibleEntries.Length);
+            SetStatusMessage(statusText, false, _loading || _visibleEntries.Length == 0);
             RefreshAccept();
             Callable.From(RebuildFocusGraph).CallDeferred();
         }
@@ -366,7 +376,55 @@ namespace STS2RitsuLib.Ui.Files
 
         private void ShowError(string message)
         {
+            SetStatusMessage(message, true, _visibleEntries.Length == 0);
+        }
+
+        private void SetStatusMessage(string message, bool isError, bool showListOverlay)
+        {
+            _statusIsError = isError;
             _status.Text = message;
+            if (IsInstanceValid(_filesOverlayLabel))
+            {
+                _filesOverlayLabel.Text = message;
+                _filesOverlayLabel.Visible = showListOverlay;
+            }
+
+            ApplyStatusTheme(RitsuShellTheme.Current);
+        }
+
+        private static string FormatListFileLabel(RitsuFileEntry entry)
+        {
+            var size = FormatFileSize(entry.Length);
+            var modified = entry.Modified > 0
+                ? new DateTime(entry.Modified, DateTimeKind.Utc).ToLocalTime().ToString("yyyy-MM-dd HH:mm")
+                : string.Empty;
+            return string.IsNullOrEmpty(modified)
+                ? $"{entry.Name}   ·   {size}"
+                : $"{entry.Name}   ·   {size}   ·   {modified}";
+        }
+
+        private static string FormatEntryTooltip(RitsuFileEntry entry)
+        {
+            if (entry.IsDirectory)
+                return entry.Path;
+            var size = FormatFileSize(entry.Length);
+            var modified = entry.Modified > 0
+                ? new DateTime(entry.Modified, DateTimeKind.Utc).ToLocalTime().ToString("yyyy-MM-dd HH:mm")
+                : string.Empty;
+            return string.IsNullOrEmpty(modified)
+                ? $"{entry.Path}\n{size}"
+                : $"{entry.Path}\n{size} · {modified}";
+        }
+
+        private static string FormatFileSize(long bytes)
+        {
+            return bytes switch
+            {
+                < 1024L => $"{bytes} B",
+                < 1024L * 1024L => $"{bytes / 1024d:0.#} KB",
+                < 1024L * 1024L * 1024L => $"{bytes / (1024d * 1024d):0.#} MB",
+                _ => $"{bytes / (1024d * 1024d * 1024d):0.##} GB",
+            };
         }
 
         private void GoUp()
@@ -395,6 +453,8 @@ namespace STS2RitsuLib.Ui.Files
             for (var index = first; index <= last; index++)
             {
                 if (_thumbnails.Get(_visibleEntries[index]) is not { } texture)
+                    continue;
+                if (ReferenceEquals(_files.GetItemIcon(index), texture))
                     continue;
                 _files.SetItemIcon(index, texture);
                 _files.SetItemIconModulate(index, Colors.White);

@@ -16,6 +16,7 @@ namespace STS2RitsuLib.Settings
     {
         private bool _applyingSelectedState;
         private Label? _arrowLabel;
+        private Label? _badgeLabel;
         private bool _contentEnabled = true;
         private Vector2 _dynamicMinimumSize;
         private BoxEdges _headerPadding;
@@ -23,6 +24,7 @@ namespace STS2RitsuLib.Settings
         private bool _selected;
         private string? _subtitle;
         private Label? _subtitleLabel;
+        private string? _summaryBadgeText;
         private int _textSeparation;
         private string _title = string.Empty;
         private Label? _titleLabel;
@@ -131,6 +133,18 @@ namespace STS2RitsuLib.Settings
             AddChild(subtitleLabel);
             _subtitleLabel = subtitleLabel;
 
+            var badgeLabel = new Label
+            {
+                Visible = false,
+                HorizontalAlignment = HorizontalAlignment.Right,
+                VerticalAlignment = VerticalAlignment.Center,
+                MouseFilter = MouseFilterEnum.Ignore,
+                SizeFlagsVertical = SizeFlags.ShrinkCenter,
+            };
+            AddChild(badgeLabel);
+            _badgeLabel = badgeLabel;
+
+            RitsuShellThemeBinding.Attach(this, ApplyTheme, applyImmediately: true);
             Pressed += action;
         }
 
@@ -200,18 +214,102 @@ namespace STS2RitsuLib.Settings
                     LayoutLabels();
                     break;
                 case (int)NotificationThemeChanged:
-                    RefreshLayoutTokens();
                     if (_applyingSelectedState)
                     {
                         RequestLayout();
                         break;
                     }
 
-                    _visualStateApplied = false;
-                    ApplySelectedState();
-                    RequestLayout();
+                    ApplyTheme(RitsuShellTheme.Current);
                     break;
             }
+        }
+
+        internal void SetCollapsedSummary(string? summary)
+        {
+            _summaryBadgeText = string.IsNullOrWhiteSpace(summary) ? null : summary.Trim();
+            UpdateBadgeVisibility();
+            RequestLayout();
+        }
+
+        private void UpdateBadgeVisibility()
+        {
+            if (_badgeLabel == null)
+                return;
+
+            var showBadge = !_selected && !string.IsNullOrWhiteSpace(_summaryBadgeText);
+            _badgeLabel.Text = _summaryBadgeText ?? string.Empty;
+            _badgeLabel.Visible = showBadge;
+        }
+
+        private void ApplyTheme(RitsuShellTheme theme)
+        {
+            RefreshLayoutTokens(theme);
+            CustomMinimumSize = ResolveHeaderMinSize(_subtitle);
+
+            if (_arrowLabel != null)
+            {
+                _arrowLabel.BeginBulkThemeOverride();
+                try
+                {
+                    _arrowLabel.AddThemeFontOverride("font", theme.Font.BodyBold);
+                    _arrowLabel.AddThemeFontSizeOverride("font_size", theme.Metric.FontSize.HeaderArrow);
+                    _arrowLabel.AddThemeColorOverride("font_color", theme.Text.RichSecondary);
+                }
+                finally
+                {
+                    _arrowLabel.EndBulkThemeOverride();
+                }
+            }
+
+            if (_titleLabel != null)
+            {
+                _titleLabel.BeginBulkThemeOverride();
+                try
+                {
+                    _titleLabel.AddThemeFontOverride("font", theme.Font.BodyBold);
+                    _titleLabel.AddThemeFontSizeOverride("font_size", theme.Metric.FontSize.HeaderTitle);
+                    _titleLabel.AddThemeColorOverride("font_color", theme.Text.LabelPrimary);
+                }
+                finally
+                {
+                    _titleLabel.EndBulkThemeOverride();
+                }
+            }
+
+            if (_subtitleLabel != null)
+            {
+                _subtitleLabel.BeginBulkThemeOverride();
+                try
+                {
+                    _subtitleLabel.AddThemeFontOverride("font", theme.Font.Body);
+                    _subtitleLabel.AddThemeFontSizeOverride("font_size", theme.Metric.FontSize.HeaderSubtitle);
+                    _subtitleLabel.AddThemeColorOverride("font_color", theme.Text.LabelSecondary);
+                }
+                finally
+                {
+                    _subtitleLabel.EndBulkThemeOverride();
+                }
+            }
+
+            if (_badgeLabel != null)
+            {
+                _badgeLabel.BeginBulkThemeOverride();
+                try
+                {
+                    _badgeLabel.AddThemeFontOverride("font", theme.Font.BodyBold);
+                    _badgeLabel.AddThemeFontSizeOverride("font_size", theme.Metric.FontSize.PillCount);
+                    _badgeLabel.AddThemeColorOverride("font_color", theme.Text.LabelSecondary);
+                }
+                finally
+                {
+                    _badgeLabel.EndBulkThemeOverride();
+                }
+            }
+
+            _visualStateApplied = false;
+            ApplySelectedState();
+            RequestLayout();
         }
 
         /// <summary>
@@ -255,25 +353,30 @@ namespace STS2RitsuLib.Settings
             _visualStateApplied = true;
 
             _applyingSelectedState = true;
+            BeginBulkThemeOverride();
             try
             {
-                AddThemeStyleboxOverride("normal", CreateHeaderStyle(_selected, false, _contentEnabled));
-                AddThemeStyleboxOverride("hover", CreateHeaderStyle(_selected, true, _contentEnabled));
-                AddThemeStyleboxOverride("pressed", CreateHeaderStyle(true, true, _contentEnabled));
-                AddThemeStyleboxOverride("focus", CreateHeaderFocusStyle(_selected, _contentEnabled));
+                var theme = RitsuShellTheme.Current;
+                AddThemeStyleboxOverride("normal", CreateHeaderStyle(theme, _selected, false, _contentEnabled));
+                AddThemeStyleboxOverride("hover", CreateHeaderStyle(theme, _selected, true, _contentEnabled));
+                AddThemeStyleboxOverride("pressed", CreateHeaderStyle(theme, true, true, _contentEnabled));
+                AddThemeStyleboxOverride("focus", CreateHeaderFocusStyle(theme, _selected, _contentEnabled));
             }
             finally
             {
+                EndBulkThemeOverride();
                 _applyingSelectedState = false;
             }
 
             if (_arrowLabel != null)
                 _arrowLabel.Text = _selected ? "▼" : "▶";
+            UpdateBadgeVisibility();
 
             var opacity = _contentEnabled ? 1f : ResolveDisabledOpacityFactor();
             ApplyLabelOpacity(_arrowLabel, opacity);
             ApplyLabelOpacity(_titleLabel, opacity);
             ApplyLabelOpacity(_subtitleLabel, opacity);
+            ApplyLabelOpacity(_badgeLabel, opacity);
             QueueRedraw();
         }
 
@@ -295,21 +398,14 @@ namespace STS2RitsuLib.Settings
             RitsuVerticalStack.RequestAncestorLayouts(this);
         }
 
-        private void RefreshLayoutTokens()
+        private void RefreshLayoutTokens(RitsuShellTheme theme)
         {
-            var headerPadding = RitsuShellThemeLayoutResolver.ResolveEdges(
-                "components.collapsible.layout.header.padding", 14);
-            _headerPadding = new(
-                RitsuShellThemeLayoutResolver.ResolveInt("components.collapsible.layout.header.padding.left",
-                    headerPadding.Left),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.collapsible.layout.header.padding.top", 10),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.collapsible.layout.header.padding.right",
-                    headerPadding.Right),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.collapsible.layout.header.padding.bottom", 10));
+            _headerPadding = RitsuShellThemeLayoutResolver.ResolveEdges(
+                theme, "components.collapsible.layout.header.padding", 14, 10);
             _headerSeparation = RitsuShellThemeLayoutResolver.ResolveInt(
-                "components.collapsible.layout.header.separation", 12);
+                theme, "components.collapsible.layout.header.separation", 12);
             _textSeparation = RitsuShellThemeLayoutResolver.ResolveInt(
-                "components.collapsible.layout.header.textSeparation", 2);
+                theme, "components.collapsible.layout.header.textSeparation", 2);
         }
 
         private void LayoutLabels()
@@ -329,7 +425,10 @@ namespace STS2RitsuLib.Settings
             }
 
             var textX = contentX + arrowMin.X + _headerSeparation;
-            var textWidth = Math.Max(0f, contentX + contentWidth - textX);
+            var badgeVisible = _badgeLabel is { Visible: true };
+            var badgeMin = badgeVisible ? _badgeLabel!.GetCombinedMinimumSize() : Vector2.Zero;
+            var badgeReserve = badgeVisible ? badgeMin.X + _headerSeparation : 0f;
+            var textWidth = Math.Max(0f, contentX + contentWidth - textX - badgeReserve);
             var titleMin = GetWrappedLabelMinSize(_titleLabel, textWidth);
             var subtitleVisible = _subtitleLabel is { Visible: true };
             var subtitleMin = subtitleVisible ? GetWrappedLabelMinSize(_subtitleLabel, textWidth) : Vector2.Zero;
@@ -339,12 +438,20 @@ namespace STS2RitsuLib.Settings
 
             var nextDynamicMin = new Vector2(
                 0f,
-                _headerPadding.Top + _headerPadding.Bottom + Math.Max(arrowMin.Y, textHeight));
+                _headerPadding.Top + _headerPadding.Bottom + Math.Max(Math.Max(arrowMin.Y, badgeMin.Y), textHeight));
             if (_dynamicMinimumSize.DistanceSquaredTo(nextDynamicMin) > 0.01f)
             {
                 _dynamicMinimumSize = nextDynamicMin;
                 UpdateMinimumSize();
                 RequestAncestorLayout();
+            }
+
+            if (badgeVisible)
+            {
+                _badgeLabel!.Position = new(
+                    contentX + contentWidth - badgeMin.X,
+                    contentY + Math.Max(0f, (contentHeight - badgeMin.Y) * 0.5f));
+                _badgeLabel.Size = badgeMin;
             }
 
             var y = contentY + Math.Max(0f, (contentHeight - textHeight) * 0.5f);
@@ -374,59 +481,63 @@ namespace STS2RitsuLib.Settings
 
         private static StyleBoxFlat CreateHeaderStyle(bool selected, bool hovered, bool contentEnabled)
         {
-            var border = RitsuShellThemeLayoutResolver.ResolveEdges("components.collapsible.layout.borderWidth", 2);
-            var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(
-                "components.collapsible.layout.cornerRadius",
-                RitsuShellTheme.Current.Metric.Radius.Default);
+            return CreateHeaderStyle(RitsuShellTheme.Current, selected, hovered, contentEnabled);
+        }
 
-            return new()
+        private static StyleBoxFlat CreateHeaderStyle(
+            RitsuShellTheme theme,
+            bool selected,
+            bool hovered,
+            bool contentEnabled)
+        {
+            var key = $"settings.collapsible.header.{selected}.{hovered}.{contentEnabled}";
+            return RitsuShellStyleCache.GetOrBuild(theme, key, t =>
             {
-                BgColor = !contentEnabled
-                    ? RitsuShellTheme.Current.Component.Collapsible.Disabled.Bg
-                    : selected
-                        ? RitsuShellTheme.Current.Component.Collapsible.Selected.Bg
-                        : hovered
-                            ? RitsuShellTheme.Current.Component.Collapsible.Hover.Bg
-                            : RitsuShellTheme.Current.Component.Collapsible.Default.Bg,
-                BorderColor = !contentEnabled
-                    ? RitsuShellTheme.Current.Component.Collapsible.Disabled.Border
-                    : selected
-                        ? RitsuShellTheme.Current.Component.Collapsible.Selected.Border
-                        : RitsuShellTheme.Current.Component.Collapsible.Default.Border,
-                BorderWidthLeft = border.Left,
-                BorderWidthTop = border.Top,
-                BorderWidthRight = border.Right,
-                BorderWidthBottom = border.Bottom,
-                CornerRadiusTopLeft = cornerRadii.TopLeft,
-                CornerRadiusTopRight = cornerRadii.TopRight,
-                CornerRadiusBottomRight = cornerRadii.BottomRight,
-                CornerRadiusBottomLeft = cornerRadii.BottomLeft,
-            };
+                var border = RitsuShellThemeLayoutResolver.ResolveEdges(t,
+                    "components.collapsible.layout.borderWidth", 2);
+                var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(t,
+                    "components.collapsible.layout.cornerRadius", t.State.ControlRadius);
+
+                return new()
+                {
+                    BgColor = !contentEnabled
+                        ? t.Component.Collapsible.Disabled.Bg
+                        : selected
+                            ? t.Component.Collapsible.Selected.Bg
+                            : hovered
+                                ? t.Component.Collapsible.Hover.Bg
+                                : t.Component.Collapsible.Default.Bg,
+                    BorderColor = !contentEnabled
+                        ? t.Component.Collapsible.Disabled.Border
+                        : selected
+                            ? t.Component.Collapsible.Selected.Border
+                            : t.Component.Collapsible.Default.Border,
+                    BorderWidthLeft = border.Left,
+                    BorderWidthTop = border.Top,
+                    BorderWidthRight = border.Right,
+                    BorderWidthBottom = border.Bottom,
+                    CornerRadiusTopLeft = cornerRadii.TopLeft,
+                    CornerRadiusTopRight = cornerRadii.TopRight,
+                    CornerRadiusBottomRight = cornerRadii.BottomRight,
+                    CornerRadiusBottomLeft = cornerRadii.BottomLeft,
+                };
+            });
         }
 
         private static StyleBoxFlat CreateHeaderFocusStyle(bool selected, bool contentEnabled)
         {
-            var key = $"settings.collapsible.header.{selected}.{contentEnabled}.focus";
-            return RitsuShellStyleCache.GetOrBuild(key, () => BuildHeaderFocusStyle(selected, contentEnabled));
+            return CreateHeaderFocusStyle(RitsuShellTheme.Current, selected, contentEnabled);
         }
 
-        private static StyleBoxFlat BuildHeaderFocusStyle(bool selected, bool contentEnabled)
+        private static StyleBoxFlat CreateHeaderFocusStyle(
+            RitsuShellTheme theme,
+            bool selected,
+            bool contentEnabled)
         {
-            var style = (StyleBoxFlat)CreateHeaderStyle(selected, true, contentEnabled).Duplicate();
             if (!contentEnabled)
-                return style;
+                return CreateHeaderStyle(theme, selected, false, false);
 
-            var border = RitsuShellThemeLayoutResolver.ResolveEdges(
-                "components.collapsible.layout.borderWidthFocus", 3);
-            style.BorderColor = RitsuShellTheme.Current.Text.HoverHighlight;
-            style.BorderWidthLeft = border.Left;
-            style.BorderWidthTop = border.Top;
-            style.BorderWidthRight = border.Right;
-            style.BorderWidthBottom = border.Bottom;
-            style.ShadowColor = new(style.BorderColor.R, style.BorderColor.G, style.BorderColor.B, 0.42f);
-            style.ShadowSize = RitsuShellThemeLayoutResolver.ResolveInt(
-                "components.collapsible.layout.focusShadowSize", 7);
-            return style;
+            return RitsuShellChromeStyles.CreateFocusRingOverlayStyle(theme.State.ControlRadius);
         }
 
         private static void ApplyLabelOpacity(Label? label, float opacity)

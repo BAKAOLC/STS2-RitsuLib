@@ -29,19 +29,26 @@ namespace STS2RitsuLib.Ui.Windows
         private const float EdgeHandleThickness = 8f;
         private const float CornerHandleSize = 16f;
         private readonly List<Control> _resizeHandles = [];
+        private ModSettingsTextButton? _closeButton;
         private Control? _content;
         private MarginContainer? _contentHost;
+        private ColorRect? _divider;
         private Vector2 _dragOffset;
         private bool _dragging;
+        private Control? _focusOwnerObserver;
         private HBoxContainer? _header;
+        private PanelContainer? _headerSurface;
         private bool _interactionLocked;
         private bool _layoutInitialized;
         private ResizeEdge _resizeEdge;
+        private ResizeGripIndicator? _resizeGrip;
         private Control? _resizeLayer;
         private Vector2 _resizeStartMouse;
         private Vector2 _resizeStartPosition;
         private Vector2 _resizeStartSize;
+        private RitsuShellThemeBinding? _themeBinding;
         private Label? _title;
+        private Viewport? _trackedViewport;
 
         /// <summary>
         ///     <para xml:lang="en">Creates a window with default fixed-window options.</para>
@@ -187,10 +194,8 @@ namespace STS2RitsuLib.Ui.Windows
         public Control? SetContent(Control content)
         {
             ArgumentNullException.ThrowIfNull(content);
-#pragma warning disable CA1513 // Preserve the public API's parameter-based ObjectName.
             if (!IsInstanceValid(content))
-                throw new ObjectDisposedException(nameof(content));
-#pragma warning restore CA1513
+                ThrowContentDisposed();
             if (content.GetParent() != null)
                 throw new InvalidOperationException("Floating window content must not already have a parent.");
 
@@ -198,6 +203,11 @@ namespace STS2RitsuLib.Ui.Windows
             _content = content;
             _contentHost?.AddChild(content);
             return previousContent;
+        }
+
+        private static void ThrowContentDisposed()
+        {
+            throw new ObjectDisposedException("content");
         }
 
         /// <summary>
@@ -282,12 +292,21 @@ namespace STS2RitsuLib.Ui.Windows
         public override void _Ready()
         {
             Options.Validate();
+            RitsuShellThemeRuntime.ValidateRuntimeFontsIfNeeded();
             var firstReady = !_layoutInitialized;
             if (firstReady)
                 BuildLayout();
+            ApplyTheme(RitsuShellTheme.Current);
+            _themeBinding ??= RitsuShellThemeBinding.Attach(this, ApplyTheme);
+            _themeBinding.MarkApplied(RitsuShellTheme.Current);
             Size = ClampSize(firstReady ? Options.InitialSize : Size);
-            GetViewport().SizeChanged += OnViewportSizeChanged;
-            RitsuShellThemeRuntime.ThemeChanged += OnShellThemeChanged;
+            _trackedViewport = GetViewport();
+            if (_trackedViewport != null)
+            {
+                _trackedViewport.SizeChanged += OnViewportSizeChanged;
+                _trackedViewport.GuiFocusChanged += OnViewportGuiFocusChanged;
+            }
+
             SetProcessInput(true);
             Callable.From(() => InitializeGeometry(firstReady)).CallDeferred();
         }
@@ -295,18 +314,47 @@ namespace STS2RitsuLib.Ui.Windows
         /// <inheritdoc />
         public override void _ExitTree()
         {
-            RitsuShellThemeRuntime.ThemeChanged -= OnShellThemeChanged;
-            var viewport = GetViewport();
-            if (viewport != null)
-                viewport.SizeChanged -= OnViewportSizeChanged;
+            FinishPointerInteraction(false);
+            _themeBinding?.Detach();
+            _themeBinding = null;
+            if (_trackedViewport != null && IsInstanceValid(_trackedViewport))
+            {
+                _trackedViewport.SizeChanged -= OnViewportSizeChanged;
+                _trackedViewport.GuiFocusChanged -= OnViewportGuiFocusChanged;
+            }
+
+            _trackedViewport = null;
+            _focusOwnerObserver = null;
             base._ExitTree();
+        }
+
+        /// <inheritdoc />
+        public override void _Notification(int what)
+        {
+            base._Notification(what);
+            if (what != NotificationSortChildren && what != (int)NotificationResized)
+                return;
+            SyncOverlayChromeGeometry();
+        }
+
+        /// <inheritdoc />
+        public override void _GuiInput(InputEvent @event)
+        {
+            if (@event is InputEventMouseButton { Pressed: true })
+                MoveToFront();
+            base._GuiInput(@event);
         }
 
         /// <inheritdoc />
         public override void _Input(InputEvent @event)
         {
             if (!_dragging && _resizeEdge == ResizeEdge.None)
+            {
+                if (@event is InputEventMouseButton { Pressed: true } && Visible)
+                    TryBringToFrontForPointerPress();
                 return;
+            }
+
             switch (@event)
             {
                 case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false }:
@@ -321,12 +369,20 @@ namespace STS2RitsuLib.Ui.Windows
             }
         }
 
+        private void TryBringToFrontForPointerPress()
+        {
+            if (GetParent() is not { } parent || GetIndex() == parent.GetChildCount() - 1)
+                return;
+            var hovered = GetViewport()?.GuiGetHoveredControl();
+            if (hovered != null && IsInstanceValid(hovered) &&
+                (ReferenceEquals(hovered, this) || IsAncestorOf(hovered)))
+                MoveToFront();
+        }
+
         private void BuildLayout()
         {
             _layoutInitialized = true;
             var compact = Options.CompactChrome;
-            AddThemeStyleboxOverride("panel", RitsuShellPanelStyles.CreateFramedSurface(
-                RitsuShellTheme.Current.Surface.Content, RitsuShellTheme.Current.Metric.Radius.Default));
 
             var root = new VBoxContainer
             {
@@ -336,6 +392,13 @@ namespace STS2RitsuLib.Ui.Windows
             root.AddThemeConstantOverride("separation", 0);
             AddChild(root);
 
+            _headerSurface = new()
+            {
+                SizeFlagsHorizontal = SizeFlags.ExpandFill,
+                MouseFilter = MouseFilterEnum.Pass,
+            };
+            root.AddChild(_headerSurface);
+
             _header = new()
             {
                 CustomMinimumSize = new(0f, compact ? 36f : HeaderHeight),
@@ -343,7 +406,7 @@ namespace STS2RitsuLib.Ui.Windows
             };
             _header.AddThemeConstantOverride("separation", compact ? 6 : 10);
             _header.GuiInput += OnHeaderInput;
-            root.AddChild(_header);
+            _headerSurface.AddChild(_header);
 
             var titleMargin = new MarginContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
             titleMargin.AddThemeConstantOverride("margin_left", compact ? 10 : 16);
@@ -359,30 +422,41 @@ namespace STS2RitsuLib.Ui.Windows
                 ClipText = true,
                 TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
             };
-            title.AddThemeFontOverride("font", RitsuShellTheme.Current.Font.BodyBold);
-            title.AddThemeFontSizeOverride("font_size", Options.TitleFontSize ?? (compact
-                ? RitsuShellTheme.Current.Metric.FontSize.HintSmall
-                : RitsuShellTheme.Current.Metric.FontSize.OverlayTitle));
-            title.AddThemeColorOverride("font_color", RitsuShellTheme.Current.Text.RichTitle);
             titleMargin.AddChild(title);
             _title = title;
 
             if (Options.Closable)
             {
-                var close = new ModSettingsTextButton("×", ModSettingsButtonTone.Normal, Close)
+                _closeButton = new("×", ModSettingsButtonTone.Normal, Close)
                 {
                     CustomMinimumSize = compact ? new(34f, 30f) : new(44f, 40f),
+                    SizeFlagsVertical = SizeFlags.ShrinkCenter,
                 };
-                if (compact)
-                    close.AddThemeFontSizeOverride("font_size", RitsuShellTheme.Current.Metric.FontSize.HintSmall);
-                _header.AddChild(close);
+                var closeMargin = new MarginContainer
+                {
+                    SizeFlagsVertical = SizeFlags.ShrinkCenter,
+                    MouseFilter = MouseFilterEnum.Ignore,
+                };
+                closeMargin.AddThemeConstantOverride("margin_right", compact ? 4 : 6);
+                closeMargin.AddChild(_closeButton);
+                _header.AddChild(closeMargin);
             }
+
+            _divider = new()
+            {
+                CustomMinimumSize = new(0f, 1f),
+                SizeFlagsHorizontal = SizeFlags.ExpandFill,
+                MouseFilter = MouseFilterEnum.Ignore,
+            };
+            root.AddChild(_divider);
 
             _contentHost = new()
             {
                 SizeFlagsHorizontal = SizeFlags.ExpandFill,
                 SizeFlagsVertical = SizeFlags.ExpandFill,
+                MouseFilter = MouseFilterEnum.Pass,
             };
+            _contentHost.GuiInput += OnContentHostInput;
             _contentHost.AddThemeConstantOverride("margin_left", compact ? 10 : 14);
             _contentHost.AddThemeConstantOverride("margin_top", compact ? 6 : 10);
             _contentHost.AddThemeConstantOverride("margin_right", compact ? 10 : 14);
@@ -399,30 +473,62 @@ namespace STS2RitsuLib.Ui.Windows
             };
             AddChild(_resizeLayer);
             AddResizeHandles();
+
+            _resizeGrip = new()
+            {
+                MouseFilter = MouseFilterEnum.Ignore,
+                Visible = Options.Resizable && !_interactionLocked,
+            };
+            _resizeLayer.AddChild(_resizeGrip);
+            SyncOverlayChromeGeometry();
             RefreshInteractionState();
         }
 
-        private void OnShellThemeChanged()
+        private void ApplyTheme(RitsuShellTheme theme)
         {
-            Callable.From(() =>
+            if (!IsInstanceValid(this) || _title == null || _header == null)
+                return;
+            RitsuShellTooltipTheme.ApplyToTreeRoot(this, theme);
+            AddThemeStyleboxOverride("panel", RitsuShellStyleCache.GetOrBuild(theme, "floatingWindow.panel", static t =>
             {
-                if (!IsInstanceValid(this) || !IsInsideTree() || _title == null || _header == null)
-                    return;
-                AddThemeStyleboxOverride("panel", RitsuShellPanelStyles.CreateFramedSurface(
-                    RitsuShellTheme.Current.Surface.Content, RitsuShellTheme.Current.Metric.Radius.Default));
-                _title.AddThemeFontOverride("font", RitsuShellTheme.Current.Font.BodyBold);
-                _title.AddThemeFontSizeOverride("font_size", Options.TitleFontSize ?? (Options.CompactChrome
-                    ? RitsuShellTheme.Current.Metric.FontSize.HintSmall
-                    : RitsuShellTheme.Current.Metric.FontSize.OverlayTitle));
-                _title.AddThemeColorOverride("font_color", RitsuShellTheme.Current.Text.RichTitle);
-                foreach (var close in _header.GetChildren().OfType<ModSettingsTextButton>())
+                var style = RitsuShellPanelStyles.CreateFramedSurface(t.Surface.Content, t.Metric.Radius.Default);
+                style.ContentMarginLeft = 0f;
+                style.ContentMarginTop = 0f;
+                style.ContentMarginRight = 0f;
+                style.ContentMarginBottom = 0f;
+                return style;
+            }));
+            _headerSurface?.AddThemeStyleboxOverride("panel", RitsuShellStyleCache.GetOrBuild(
+                theme,
+                "floatingWindow.header",
+                static t => new()
                 {
-                    close.Configure("×", ModSettingsButtonTone.Normal, Close);
-                    close.CustomMinimumSize = Options.CompactChrome ? new(34f, 30f) : new(44f, 40f);
-                    if (Options.CompactChrome)
-                        close.AddThemeFontSizeOverride("font_size", RitsuShellTheme.Current.Metric.FontSize.HintSmall);
-                }
-            }).CallDeferred();
+                    BgColor = t.Surface.Sidebar,
+                    CornerRadiusTopLeft = t.Metric.Radius.Default,
+                    CornerRadiusTopRight = t.Metric.Radius.Default,
+                    CornerRadiusBottomLeft = 0,
+                    CornerRadiusBottomRight = 0,
+                    ContentMarginLeft = 0f,
+                    ContentMarginTop = 0f,
+                    ContentMarginRight = 0f,
+                    ContentMarginBottom = 0f,
+                }));
+            if (_divider != null)
+                _divider.Color = theme.Color.Divider;
+            _title.AddThemeFontOverride("font", theme.Font.BodyBold);
+            _title.AddThemeFontSizeOverride("font_size", Options.TitleFontSize ?? (Options.CompactChrome
+                ? theme.Metric.FontSize.HintSmall
+                : theme.Metric.FontSize.OverlayTitle));
+            _title.AddThemeColorOverride("font_color", theme.Text.RichTitle);
+            if (_closeButton != null && IsInstanceValid(_closeButton))
+            {
+                _closeButton.Configure("×", ModSettingsButtonTone.Normal, Close);
+                _closeButton.CustomMinimumSize = Options.CompactChrome ? new(34f, 30f) : new(44f, 40f);
+                if (Options.CompactChrome)
+                    _closeButton.AddThemeFontSizeOverride("font_size", theme.Metric.FontSize.HintSmall);
+            }
+
+            _resizeGrip?.QueueRedraw();
         }
 
         private void AddResizeHandles()
@@ -437,8 +543,11 @@ namespace STS2RitsuLib.Ui.Windows
                 CursorShape.Hsize);
             AddResizeHandle(ResizeEdge.Top | ResizeEdge.Left, 0f, 0f, 0f, 0f, CornerHandleSize,
                 CornerHandleSize, CursorShape.Fdiagsize);
-            AddResizeHandle(ResizeEdge.Top | ResizeEdge.Right, 1f, 0f, 1f, 0f, CornerHandleSize,
-                CornerHandleSize, CursorShape.Bdiagsize);
+            if (Options.Closable)
+                AddOuterTopRightCornerHandle();
+            else
+                AddResizeHandle(ResizeEdge.Top | ResizeEdge.Right, 1f, 0f, 1f, 0f, CornerHandleSize,
+                    CornerHandleSize, CursorShape.Bdiagsize);
             AddResizeHandle(ResizeEdge.Bottom | ResizeEdge.Left, 0f, 1f, 0f, 1f, CornerHandleSize,
                 CornerHandleSize, CursorShape.Bdiagsize);
             AddResizeHandle(ResizeEdge.Bottom | ResizeEdge.Right, 1f, 1f, 1f, 1f, CornerHandleSize,
@@ -469,6 +578,28 @@ namespace STS2RitsuLib.Ui.Windows
             _resizeHandles.Add(handle);
         }
 
+        private void AddOuterTopRightCornerHandle()
+        {
+            const ResizeEdge edge = ResizeEdge.Top | ResizeEdge.Right;
+            var handle = new Control
+            {
+                LayoutMode = 0,
+                AnchorLeft = 1f,
+                AnchorTop = 0f,
+                AnchorRight = 1f,
+                AnchorBottom = 0f,
+                OffsetLeft = -4f,
+                OffsetRight = 6f,
+                OffsetTop = -6f,
+                OffsetBottom = 4f,
+                MouseDefaultCursorShape = CursorShape.Bdiagsize,
+                MouseFilter = MouseFilterEnum.Ignore,
+            };
+            handle.GuiInput += input => OnResizeInput(input, edge);
+            _resizeLayer!.AddChild(handle);
+            _resizeHandles.Add(handle);
+        }
+
         private void RefreshInteractionState()
         {
             if (_header != null)
@@ -479,52 +610,66 @@ namespace STS2RitsuLib.Ui.Windows
                 handle.MouseFilter = Options.Resizable && !_interactionLocked
                     ? MouseFilterEnum.Stop
                     : MouseFilterEnum.Ignore;
+            if (_resizeGrip != null)
+                _resizeGrip.Visible = Options.Resizable && !_interactionLocked;
             if (_interactionLocked)
                 FinishPointerInteraction(false);
         }
 
+        private void SyncOverlayChromeGeometry()
+        {
+            if (_resizeLayer == null || !IsInstanceValid(_resizeLayer))
+                return;
+            _resizeLayer.Position = Vector2.Zero;
+            _resizeLayer.Size = Size;
+            if (_resizeGrip == null || !IsInstanceValid(_resizeGrip))
+                return;
+            const float gripSize = 14f;
+            _resizeGrip.Position = new(Math.Max(0f, Size.X - gripSize - 3f), Math.Max(0f, Size.Y - gripSize - 3f));
+            _resizeGrip.Size = new(gripSize, gripSize);
+        }
+
+        private void OnContentHostInput(InputEvent input)
+        {
+            if (input is InputEventMouseButton { Pressed: true })
+                MoveToFront();
+        }
+
+        private void OnViewportGuiFocusChanged(Control? control)
+        {
+            if (control == null || ReferenceEquals(control, _focusOwnerObserver) || !IsInstanceValid(control))
+                return;
+            _focusOwnerObserver = control;
+            if (Visible && IsAncestorOf(control))
+                MoveToFront();
+        }
+
         private void OnHeaderInput(InputEvent input)
         {
+            if (input is not InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } mouse)
+                return;
+            MoveToFront();
             if (!Options.Movable || _interactionLocked)
                 return;
-            switch (input)
-            {
-                case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } mouse:
-                    _dragging = true;
-                    _dragOffset = ToParentCoordinates(mouse.GlobalPosition) - Position;
-                    MoveToFront();
-                    AcceptEvent();
-                    break;
-                case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false }:
-                    FinishPointerInteraction();
-                    break;
-                case InputEventMouseMotion motion when _dragging:
-                    Position = ClampPosition(ToParentCoordinates(motion.GlobalPosition) - _dragOffset, Size);
-                    break;
-            }
+            _dragging = true;
+            _dragOffset = ToParentCoordinates(mouse.GlobalPosition) - Position;
+            SetProcessInput(true);
+            AcceptEvent();
         }
 
         private void OnResizeInput(InputEvent input, ResizeEdge edge)
         {
             if (!Options.Resizable || _interactionLocked)
                 return;
-            switch (input)
-            {
-                case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } mouse:
-                    _resizeEdge = edge;
-                    _resizeStartMouse = ToParentCoordinates(mouse.GlobalPosition);
-                    _resizeStartPosition = Position;
-                    _resizeStartSize = Size;
-                    MoveToFront();
-                    AcceptEvent();
-                    break;
-                case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false }:
-                    FinishPointerInteraction();
-                    break;
-                case InputEventMouseMotion motion when _resizeEdge != ResizeEdge.None:
-                    ResizeTo(motion.GlobalPosition);
-                    break;
-            }
+            if (input is not InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } mouse)
+                return;
+            _resizeEdge = edge;
+            _resizeStartMouse = ToParentCoordinates(mouse.GlobalPosition);
+            _resizeStartPosition = Position;
+            _resizeStartSize = Size;
+            MoveToFront();
+            SetProcessInput(true);
+            AcceptEvent();
         }
 
         private void ResizeTo(Vector2 mousePosition)
@@ -549,11 +694,29 @@ namespace STS2RitsuLib.Ui.Windows
                 requestedPosition.Y += delta.Y * effectiveScale.Y;
             }
 
+            if (Options.ConstrainToViewport)
+            {
+                var viewport = GetViewportRectInParentCoordinates();
+                if (_resizeEdge.HasFlag(ResizeEdge.Left) && requestedPosition.X < viewport.Position.X)
+                {
+                    var anchorRight = _resizeStartPosition.X + _resizeStartSize.X * effectiveScale.X;
+                    requestedPosition.X = viewport.Position.X;
+                    requestedSize.X = (anchorRight - requestedPosition.X) / effectiveScale.X;
+                }
+
+                if (_resizeEdge.HasFlag(ResizeEdge.Top) && requestedPosition.Y < viewport.Position.Y)
+                {
+                    var anchorBottom = _resizeStartPosition.Y + _resizeStartSize.Y * effectiveScale.Y;
+                    requestedPosition.Y = viewport.Position.Y;
+                    requestedSize.Y = (anchorBottom - requestedPosition.Y) / effectiveScale.Y;
+                }
+            }
+
             var clampedSize = ClampSize(requestedSize);
             if (_resizeEdge.HasFlag(ResizeEdge.Left))
-                requestedPosition.X += (requestedSize.X - clampedSize.X) * effectiveScale.X;
+                requestedPosition.X = _resizeStartPosition.X + (_resizeStartSize.X - clampedSize.X) * effectiveScale.X;
             if (_resizeEdge.HasFlag(ResizeEdge.Top))
-                requestedPosition.Y += (requestedSize.Y - clampedSize.Y) * effectiveScale.Y;
+                requestedPosition.Y = _resizeStartPosition.Y + (_resizeStartSize.Y - clampedSize.Y) * effectiveScale.Y;
             Size = clampedSize;
             Position = ClampPosition(requestedPosition, clampedSize);
         }
@@ -663,6 +826,20 @@ namespace STS2RitsuLib.Ui.Windows
             Bottom = 2,
             Left = 4,
             Right = 8,
+        }
+
+        private sealed partial class ResizeGripIndicator : Control
+        {
+            public override void _Draw()
+            {
+                var color = RitsuShellTheme.Current.Text.Grip;
+                var tint = new Color(color.R, color.G, color.B, Math.Clamp(color.A * 0.72f, 0.25f, 0.85f));
+                var w = Size.X;
+                var h = Size.Y;
+                DrawLine(new(w - 3f, h - 1f), new(w - 1f, h - 3f), tint, 1.4f, true);
+                DrawLine(new(w - 7f, h - 1f), new(w - 1f, h - 7f), tint, 1.4f, true);
+                DrawLine(new(w - 11f, h - 1f), new(w - 1f, h - 11f), tint, 1.4f, true);
+            }
         }
     }
 }

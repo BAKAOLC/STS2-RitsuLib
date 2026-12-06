@@ -9,6 +9,8 @@ using STS2RitsuLib.Data;
 using STS2RitsuLib.Diagnostics.DebugTools;
 using STS2RitsuLib.RuntimeInput;
 using STS2RitsuLib.Settings;
+using STS2RitsuLib.Ui.Shell;
+using STS2RitsuLib.Ui.Shell.Theme;
 using STS2RitsuLib.Ui.Toast;
 using STS2RitsuLib.Ui.Windows;
 
@@ -349,6 +351,8 @@ namespace STS2RitsuLib.Ui.Overlay
     {
         private readonly Dictionary<uint, RitsuFloatingWindow> _monsterIntentWindows = [];
         private bool _backgroundFocusCaptured;
+        private long _cancelPressedBlockingGen;
+        private bool _cancelPressedUnhandled;
         private Control _combatFloatingLayer = null!;
         private Control _combatHoverTipLayer = null!;
         private RitsuDebugToolsDock? _debugToolsDock;
@@ -358,6 +362,7 @@ namespace STS2RitsuLib.Ui.Overlay
         private Control _overlayHoverTipLayer = null!;
         private Control? _previousFocus;
         private bool _switchingWorkspace;
+        private RitsuShellThemeBinding? _themeBinding;
         private Control _workspaceLayer = null!;
 
         internal IScreenContext? ActiveScreen
@@ -379,6 +384,8 @@ namespace STS2RitsuLib.Ui.Overlay
 
         public override void _ExitTree()
         {
+            _themeBinding?.Detach();
+            _themeBinding = null;
             ActiveScreenContext.Instance.Updated -= RefreshCombatFloatingLayerVisibility;
             if (_fixedStack != null)
                 _fixedStack.StackModified -= OnFixedStackModified;
@@ -392,10 +399,44 @@ namespace STS2RitsuLib.Ui.Overlay
             base._ExitTree();
         }
 
+        public override void _Input(InputEvent @event)
+        {
+            if (@event.IsEcho())
+                return;
+            if (@event.IsActionPressed(MegaInput.cancel) || @event.IsActionPressed(MegaInput.pauseAndBack))
+                _cancelPressedUnhandled = false;
+        }
+
         public override void _UnhandledInput(InputEvent @event)
         {
-            if (Files.RitsuFileDialog.ActiveDialog != null || @event.IsEcho() ||
-                !(@event.IsActionReleased(MegaInput.cancel) || @event.IsActionReleased(MegaInput.pauseAndBack)))
+            if (@event.IsEcho())
+                return;
+
+            var isCancelPress = @event.IsActionPressed(MegaInput.cancel) ||
+                                @event.IsActionPressed(MegaInput.pauseAndBack);
+            if (isCancelPress)
+            {
+                var blocked = Files.RitsuFileDialog.ActiveDialog != null ||
+                              ModSettingsModalHost.HasActiveModal(GetViewport()) ||
+                              RitsuBlockingOverlayRegistry.HasActiveBlockingOverlay(GetViewport());
+                _cancelPressedUnhandled = !blocked &&
+                                          (_fixedStack.SubmenusOpen || _debugToolsDock is { Expanded: true });
+                _cancelPressedBlockingGen = RitsuBlockingOverlayRegistry.Generation;
+                return;
+            }
+
+            var isCancelRelease = @event.IsActionReleased(MegaInput.cancel) ||
+                                  @event.IsActionReleased(MegaInput.pauseAndBack);
+            if (!isCancelRelease)
+                return;
+
+            var shouldHandleRelease = _cancelPressedUnhandled &&
+                                      _cancelPressedBlockingGen == RitsuBlockingOverlayRegistry.Generation;
+            _cancelPressedUnhandled = false;
+            if (!shouldHandleRelease ||
+                Files.RitsuFileDialog.ActiveDialog != null ||
+                ModSettingsModalHost.HasActiveModal(GetViewport()) ||
+                RitsuBlockingOverlayRegistry.HasActiveBlockingOverlay(GetViewport()))
                 return;
 
             if (_fixedStack.SubmenusOpen)
@@ -413,6 +454,7 @@ namespace STS2RitsuLib.Ui.Overlay
 
         internal RitsuModSettingsSubmenu OpenSettings()
         {
+            RitsuShellThemeRuntime.ValidateRuntimeFontsIfNeeded();
             CaptureBackgroundFocus();
             _switchingWorkspace = true;
             try
@@ -579,7 +621,7 @@ namespace STS2RitsuLib.Ui.Overlay
 
             _fixedBackdrop = new()
             {
-                Color = new(0.015f, 0.025f, 0.045f, 0.88f),
+                Color = RitsuShellTheme.Current.Color.ModalBackdrop,
                 MouseFilter = Control.MouseFilterEnum.Stop,
                 ZIndex = 60,
             };
@@ -597,9 +639,21 @@ namespace STS2RitsuLib.Ui.Overlay
             _fixedBackdrop.Hide();
             _fixedStack.Hide();
 
-            _overlayHoverTipLayer = CreateFullRectLayer("OverlayHoverTipLayer", 100);
+            _overlayHoverTipLayer = CreateFullRectLayer("OverlayHoverTipLayer", 900);
             workspaceCanvasLayer.AddChild(_overlayHoverTipLayer);
+            _themeBinding = RitsuShellThemeBinding.Attach(_workspaceLayer, ApplyOverlayTheme, applyImmediately: true);
+            SetProcessInput(true);
             SetProcessUnhandledInput(true);
+        }
+
+        private void ApplyOverlayTheme(RitsuShellTheme theme)
+        {
+            if (IsInstanceValid(_fixedBackdrop))
+                _fixedBackdrop.Color = theme.Color.ModalBackdrop;
+            if (IsInstanceValid(_workspaceLayer))
+                RitsuShellTooltipTheme.ApplyToTreeRoot(_workspaceLayer, theme);
+            if (IsInstanceValid(_combatFloatingLayer))
+                RitsuShellTooltipTheme.ApplyToTreeRoot(_combatFloatingLayer, theme);
         }
 
         internal void AttachHoverTips(Control owner, NHoverTipSet hoverTips)
@@ -672,6 +726,7 @@ namespace STS2RitsuLib.Ui.Overlay
 
         private void OnDebugToolsExpanding(object? sender, EventArgs eventArgs)
         {
+            _cancelPressedUnhandled = false;
             CaptureBackgroundFocus();
             _switchingWorkspace = true;
             try
@@ -688,6 +743,7 @@ namespace STS2RitsuLib.Ui.Overlay
 
         private void OnDebugToolsCollapsed(object? sender, EventArgs eventArgs)
         {
+            _cancelPressedUnhandled = false;
             ActiveScreenContext.Instance.Update();
             if (!_switchingWorkspace)
                 RestoreBackgroundFocus();
@@ -695,6 +751,7 @@ namespace STS2RitsuLib.Ui.Overlay
 
         private void OnFixedStackModified()
         {
+            _cancelPressedUnhandled = false;
             if (_fixedStack.SubmenusOpen)
             {
                 RefreshCombatFloatingLayerVisibility();

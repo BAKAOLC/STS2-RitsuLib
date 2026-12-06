@@ -54,9 +54,17 @@ namespace STS2RitsuLib.Ui.Catalog
         private Label? _emptyLabel;
         private RitsuCatalogItem[] _filteredItems = [];
         private RitsuCatalogFilter[] _filters = [];
+        private int _filteredVersion;
         private int _gridColumns = 1;
         private bool _hasVisibleQuickActions;
         private RitsuCatalogItem[] _items = [];
+        private int _lastVirtualColumns = -1;
+        private int _lastVirtualEnd = -1;
+        private int _lastVirtualFilteredVersion = -1;
+        private string? _lastVirtualSelectedId;
+        private int _lastVirtualStart = -1;
+        private long _lastVirtualThemeVersion = -1;
+        private float _lastVirtualWidth = -1f;
         private Label? _resultCount;
         private Control? _rowCanvas;
         private ScrollContainer? _scroll;
@@ -66,6 +74,7 @@ namespace STS2RitsuLib.Ui.Catalog
         private RitsuCatalogSearchMenu? _searchMenu;
         private int _searchRevision;
         private string? _selectedItemId;
+        private RitsuShellThemeBinding? _themeBinding;
         private bool _uiBuilt;
         private bool _virtualRefreshQueued;
         private Control? _workspace;
@@ -120,6 +129,8 @@ namespace STS2RitsuLib.Ui.Catalog
         /// </summary>
         public RitsuCatalogItem? SelectedItem => FindItem(_selectedItemId);
 
+        internal bool DeferThemeRebuildToOwner { get; set; }
+
         /// <summary>
         ///     <para xml:lang="en">
         ///         Raised synchronously after the selected stable item ID changes. Recoverable subscriber failures are
@@ -135,9 +146,12 @@ namespace STS2RitsuLib.Ui.Catalog
         public override void _Ready()
         {
             _options.Validate();
+            RitsuShellThemeRuntime.ValidateRuntimeFontsIfNeeded();
+            RitsuShellTooltipTheme.ApplyToTreeRoot(this);
             BuildUi();
             ApplyFilter();
-            RitsuShellThemeRuntime.ThemeChanged += OnShellThemeChanged;
+            _themeBinding ??= RitsuShellThemeBinding.Attach(this, OnShellThemeChanged);
+            _themeBinding.MarkApplied(RitsuShellTheme.Current);
         }
 
         /// <inheritdoc />
@@ -156,7 +170,6 @@ namespace STS2RitsuLib.Ui.Catalog
         /// <inheritdoc />
         public override void _ExitTree()
         {
-            RitsuShellThemeRuntime.ThemeChanged -= OnShellThemeChanged;
             _searchCancellation?.Cancel();
             _searchCancellation?.Dispose();
             _searchCancellation = null;
@@ -165,36 +178,35 @@ namespace STS2RitsuLib.Ui.Catalog
             base._ExitTree();
         }
 
-        private void OnShellThemeChanged()
+        private void OnShellThemeChanged(RitsuShellTheme theme)
         {
+            if (DeferThemeRebuildToOwner || !IsInstanceValid(this) || !IsInsideTree() || _workspace == null)
+                return;
+            RitsuShellTooltipTheme.ApplyToTreeRoot(this, theme);
+            var query = _search?.Text ?? string.Empty;
+            var scroll = _scroll?.ScrollVertical ?? 0;
+            var previousSearchMenu = _searchMenu;
+            _searchRevision++;
+            _searchCancellation?.Cancel();
+            _detailTween?.Kill();
+            _detailTween = null;
+            RemoveChild(_workspace);
+            _workspace.QueueFree();
+            _rowPool.Clear();
+            _tilePool.Clear();
+            _detailContent = null;
+            _uiBuilt = false;
+            InvalidateVirtualRefreshCache();
+            BuildUi();
+            if (previousSearchMenu != null)
+                _searchMenu?.RestoreSearchState(previousSearchMenu);
+            else if (_search != null)
+                _search.Text = query;
+            ApplyFilter(false);
             Callable.From(() =>
             {
-                if (!IsInstanceValid(this) || !IsInsideTree() || _workspace == null)
-                    return;
-                var query = _search?.Text ?? string.Empty;
-                var scroll = _scroll?.ScrollVertical ?? 0;
-                var previousSearchMenu = _searchMenu;
-                _searchRevision++;
-                _searchCancellation?.Cancel();
-                _detailTween?.Kill();
-                _detailTween = null;
-                RemoveChild(_workspace);
-                _workspace.QueueFree();
-                _rowPool.Clear();
-                _tilePool.Clear();
-                _detailContent = null;
-                _uiBuilt = false;
-                BuildUi();
-                if (previousSearchMenu != null)
-                    _searchMenu?.RestoreSearchState(previousSearchMenu);
-                else if (_search != null)
-                    _search.Text = query;
-                ApplyFilter(false);
-                Callable.From(() =>
-                {
-                    if (IsInsideTree() && _scroll != null)
-                        _scroll.ScrollVertical = scroll;
-                }).CallDeferred();
+                if (IsInsideTree() && _scroll != null)
+                    _scroll.ScrollVertical = scroll;
             }).CallDeferred();
         }
 
@@ -447,6 +459,15 @@ namespace STS2RitsuLib.Ui.Catalog
             summary.AddChild(_resultCount);
             catalog.AddChild(summary);
 
+            var listArea = new Control
+            {
+                SizeFlagsHorizontal = SizeFlags.ExpandFill,
+                SizeFlagsVertical = SizeFlags.ExpandFill,
+                MouseFilter = MouseFilterEnum.Pass,
+                ClipContents = true,
+            };
+            catalog.AddChild(listArea);
+
             _scroll = new()
             {
                 SizeFlagsHorizontal = SizeFlags.ExpandFill,
@@ -454,7 +475,8 @@ namespace STS2RitsuLib.Ui.Catalog
                 HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
             };
             ModSettingsUiControlTheming.ApplySettingsScrollContainerThemeForDropdownList(_scroll);
-            catalog.AddChild(_scroll);
+            listArea.AddChild(_scroll);
+            _scroll.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
             _scrollFrame = new()
             {
                 SizeFlagsHorizontal = SizeFlags.ExpandFill,
@@ -478,9 +500,8 @@ namespace STS2RitsuLib.Ui.Catalog
             };
             _emptyLabel.AddThemeFontOverride("font", RitsuShellTheme.Current.Font.Body);
             _emptyLabel.AddThemeColorOverride("font_color", RitsuShellTheme.Current.Text.LabelSecondary);
-            catalogPanel.AddChild(_emptyLabel);
+            listArea.AddChild(_emptyLabel);
             _emptyLabel.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-            _emptyLabel.OffsetTop = 112f;
 
             var detailPanel = new PanelContainer
             {
@@ -664,6 +685,7 @@ namespace STS2RitsuLib.Ui.Catalog
                 return;
             }
 
+            _filteredVersion++;
             _hasVisibleQuickActions = _filteredItems.Any(static item => item.QuickAction != null);
             if (_resultCount != null)
                 _resultCount.Text = _filteredItems.Length == _items.Length
@@ -753,6 +775,25 @@ namespace STS2RitsuLib.Ui.Catalog
             var start = Math.Max(0, firstVisible - VirtualOverscanRows);
             var end = Math.Min(_filteredItems.Length, firstVisible + visibleCount + VirtualOverscanRows);
             var required = Math.Max(0, end - start);
+            var rowWidth = Math.Max(0f, _rowCanvas.Size.X);
+            var themeVersion = RitsuShellTheme.Current.SnapshotVersion;
+            if (_lastVirtualFilteredVersion == _filteredVersion &&
+                _lastVirtualStart == start &&
+                _lastVirtualEnd == end &&
+                _lastVirtualColumns == 1 &&
+                MathF.Abs(_lastVirtualWidth - rowWidth) < 0.5f &&
+                string.Equals(_lastVirtualSelectedId, _selectedItemId, StringComparison.Ordinal) &&
+                _lastVirtualThemeVersion == themeVersion)
+                return;
+
+            _lastVirtualFilteredVersion = _filteredVersion;
+            _lastVirtualStart = start;
+            _lastVirtualEnd = end;
+            _lastVirtualColumns = 1;
+            _lastVirtualWidth = rowWidth;
+            _lastVirtualSelectedId = _selectedItemId;
+            _lastVirtualThemeVersion = themeVersion;
+
             EnsureRowPool(required);
             for (var slot = 0; slot < _rowPool.Count; slot++)
             {
@@ -765,9 +806,9 @@ namespace STS2RitsuLib.Ui.Catalog
 
                 var itemIndex = start + slot;
                 row.Position = new(0f, itemIndex * _options.RowHeight);
-                row.Size = new(Math.Max(0f, _rowCanvas.Size.X), _options.RowHeight - 4f);
+                row.Size = new(rowWidth, _options.RowHeight - 4f);
                 var item = _filteredItems[itemIndex];
-                row.Bind(item, ResolveIcon(item), item.Id == _selectedItemId);
+                row.Bind(item, ResolveIcon(item), item.Id == _selectedItemId, themeVersion);
                 row.Show();
             }
 
@@ -803,10 +844,28 @@ namespace STS2RitsuLib.Ui.Catalog
             var start = startRow * _gridColumns;
             var end = Math.Min(_filteredItems.Length, endRow * _gridColumns);
             var required = Math.Max(0, end - start);
-            EnsureTilePool(required);
-
             var tileWidth = Math.Max(1f,
                 (width - Math.Max(0, _gridColumns - 1) * GridGap) / _gridColumns);
+            var themeVersion = RitsuShellTheme.Current.SnapshotVersion;
+            if (_lastVirtualFilteredVersion == _filteredVersion &&
+                _lastVirtualStart == start &&
+                _lastVirtualEnd == end &&
+                _lastVirtualColumns == _gridColumns &&
+                MathF.Abs(_lastVirtualWidth - tileWidth) < 0.5f &&
+                string.Equals(_lastVirtualSelectedId, _selectedItemId, StringComparison.Ordinal) &&
+                _lastVirtualThemeVersion == themeVersion)
+                return;
+
+            _lastVirtualFilteredVersion = _filteredVersion;
+            _lastVirtualStart = start;
+            _lastVirtualEnd = end;
+            _lastVirtualColumns = _gridColumns;
+            _lastVirtualWidth = tileWidth;
+            _lastVirtualSelectedId = _selectedItemId;
+            _lastVirtualThemeVersion = themeVersion;
+
+            EnsureTilePool(required);
+
             for (var slot = 0; slot < _tilePool.Count; slot++)
             {
                 var tile = _tilePool[slot];
@@ -822,12 +881,23 @@ namespace STS2RitsuLib.Ui.Catalog
                 tile.Position = new(column * (tileWidth + GridGap), row * rowHeight);
                 tile.Size = new(tileWidth, _options.GridTileHeight);
                 var item = _filteredItems[itemIndex];
-                tile.Bind(item, ResolveIcon(item), item.Id == _selectedItemId);
+                tile.Bind(item, ResolveIcon(item), item.Id == _selectedItemId, themeVersion);
                 tile.Show();
             }
 
             foreach (var row in _rowPool)
                 row.Hide();
+        }
+
+        private void InvalidateVirtualRefreshCache()
+        {
+            _lastVirtualFilteredVersion = -1;
+            _lastVirtualStart = -1;
+            _lastVirtualEnd = -1;
+            _lastVirtualColumns = -1;
+            _lastVirtualWidth = -1f;
+            _lastVirtualSelectedId = null;
+            _lastVirtualThemeVersion = -1;
         }
 
         private void UpdateCanvasMinimumSize()
@@ -1180,6 +1250,10 @@ namespace STS2RitsuLib.Ui.Catalog
             private readonly CatalogQuickActionButton _quickAction;
             private readonly ColorRect _selectionIndicator;
             private readonly Label _title;
+            private Texture2D? _boundIcon;
+            private RitsuCatalogItem? _boundItem;
+            private bool _boundSelected;
+            private long _boundThemeVersion = -1;
 
             internal CatalogTile()
             {
@@ -1198,15 +1272,6 @@ namespace STS2RitsuLib.Ui.Catalog
                 _selectionIndicator = CreateSelectionIndicator();
                 AddChild(_selectionIndicator);
 
-                _quickAction = new();
-                _quickAction.AnchorLeft = 1f;
-                _quickAction.AnchorRight = 1f;
-                _quickAction.OffsetLeft = -42f;
-                _quickAction.OffsetRight = -6f;
-                _quickAction.OffsetTop = 6f;
-                _quickAction.OffsetBottom = 42f;
-                AddChild(_quickAction);
-
                 var margin = new MarginContainer { MouseFilter = MouseFilterEnum.Ignore };
                 margin.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
                 margin.AddThemeConstantOverride("margin_left", 9);
@@ -1214,6 +1279,18 @@ namespace STS2RitsuLib.Ui.Catalog
                 margin.AddThemeConstantOverride("margin_right", 9);
                 margin.AddThemeConstantOverride("margin_bottom", 8);
                 AddChild(margin);
+
+                _quickAction = new(32f, 32f)
+                {
+                    ZIndex = 1,
+                };
+                _quickAction.AnchorLeft = 1f;
+                _quickAction.AnchorRight = 1f;
+                _quickAction.OffsetLeft = -38f;
+                _quickAction.OffsetRight = -6f;
+                _quickAction.OffsetTop = 6f;
+                _quickAction.OffsetBottom = 38f;
+                AddChild(_quickAction);
 
                 var column = new VBoxContainer
                 {
@@ -1264,8 +1341,18 @@ namespace STS2RitsuLib.Ui.Catalog
 
             internal event Action<string>? ItemPressed;
 
-            internal void Bind(RitsuCatalogItem item, Texture2D? icon, bool selected)
+            internal void Bind(RitsuCatalogItem item, Texture2D? icon, bool selected, long themeVersion)
             {
+                if (ReferenceEquals(_boundItem, item) &&
+                    ReferenceEquals(_boundIcon, icon) &&
+                    _boundSelected == selected &&
+                    _boundThemeVersion == themeVersion)
+                    return;
+
+                _boundItem = item;
+                _boundIcon = icon;
+                _boundSelected = selected;
+                _boundThemeVersion = themeVersion;
                 ItemId = item.Id;
                 _icon.Texture = icon;
                 _icon.Visible = icon != null;
@@ -1300,6 +1387,10 @@ namespace STS2RitsuLib.Ui.Catalog
             private readonly ColorRect _selectionIndicator;
             private readonly Label _subtitle;
             private readonly Label _title;
+            private Texture2D? _boundIcon;
+            private RitsuCatalogItem? _boundItem;
+            private bool _boundSelected;
+            private long _boundThemeVersion = -1;
 
             internal CatalogRow()
             {
@@ -1343,7 +1434,7 @@ namespace STS2RitsuLib.Ui.Catalog
                     SizeFlagsVertical = SizeFlags.ShrinkCenter,
                     MouseFilter = MouseFilterEnum.Ignore,
                 };
-                identity.AddThemeConstantOverride("separation", -2);
+                identity.AddThemeConstantOverride("separation", 2);
                 _title = new()
                 {
                     ClipText = true,
@@ -1382,8 +1473,18 @@ namespace STS2RitsuLib.Ui.Catalog
 
             internal event Action<string>? ItemPressed;
 
-            internal void Bind(RitsuCatalogItem item, Texture2D? icon, bool selected)
+            internal void Bind(RitsuCatalogItem item, Texture2D? icon, bool selected, long themeVersion)
             {
+                if (ReferenceEquals(_boundItem, item) &&
+                    ReferenceEquals(_boundIcon, icon) &&
+                    _boundSelected == selected &&
+                    _boundThemeVersion == themeVersion)
+                    return;
+
+                _boundItem = item;
+                _boundIcon = icon;
+                _boundSelected = selected;
+                _boundThemeVersion = themeVersion;
                 ItemId = item.Id;
                 _icon.Texture = icon;
                 _icon.Visible = icon != null;
@@ -1416,6 +1517,12 @@ namespace STS2RitsuLib.Ui.Catalog
             private RitsuCatalogItemAction? _itemAction;
 
             internal CatalogQuickActionButton()
+                : this(36f, 36f)
+            {
+            }
+
+            internal CatalogQuickActionButton(float width, float height)
+                : base(width, height)
             {
                 Pressed += InvokeBoundAction;
             }

@@ -1,4 +1,5 @@
 using Godot;
+using STS2RitsuLib.Ui.Shell;
 using STS2RitsuLib.Ui.Shell.Theme;
 
 namespace STS2RitsuLib.Settings
@@ -17,10 +18,12 @@ namespace STS2RitsuLib.Settings
         private readonly int? _maxLength;
         private readonly Action<string>? _onChanged;
         private readonly Func<string, bool>? _validationVisual;
+        private bool _hasEditorThemeMinSize;
+        private bool _hasThemeMinSize;
         private string _lastCommitted = string.Empty;
+        private Vector2 _lastEditorThemeMinSize;
+        private Vector2 _lastThemeMinSize;
         private bool _suppressCallbacks;
-        private StyleBoxFlat? _validationInvalidStyle;
-        private StyleBoxFlat? _validationNeutralStyle;
 
         /// <summary>
         ///     <para xml:lang="en">
@@ -138,10 +141,6 @@ namespace STS2RitsuLib.Settings
             SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
             SizeFlagsVertical = SizeFlags.ShrinkCenter;
             MouseFilter = MouseFilterEnum.Ignore;
-            CustomMinimumSize = RitsuShellThemeLayoutResolver.ResolveMinSize(
-                "components.stringEntry.layout.singleLine.minSize",
-                new(RitsuShellTheme.Current.Metric.StringEntry.MinWidth,
-                    RitsuShellTheme.Current.Metric.Entry.ValueMinHeight));
 
             var edit = new LineEdit
             {
@@ -149,16 +148,12 @@ namespace STS2RitsuLib.Settings
                 PlaceholderText = placeholder ?? string.Empty,
                 SizeFlagsHorizontal = SizeFlags.ExpandFill,
                 SizeFlagsVertical = SizeFlags.ShrinkCenter,
-                CustomMinimumSize = RitsuShellThemeLayoutResolver.ResolveMinSize(
-                    "components.stringEntry.layout.singleLine.editorMinSize",
-                    new(0f, RitsuShellTheme.Current.Metric.Slider.ValueFieldHeight)),
                 CaretBlink = true,
                 SelectAllOnFocus = false,
                 Alignment = HorizontalAlignment.Left,
             };
             if (maxLength is >= 1)
                 edit.MaxLength = maxLength.Value;
-            ModSettingsStringEditorShared.ApplyStringLineEditTheme(edit);
             edit.TextChanged += OnLineEditTextChanged;
             edit.TextSubmitted += text =>
             {
@@ -168,7 +163,7 @@ namespace STS2RitsuLib.Settings
             edit.FocusExited += () => Commit(edit.Text, true);
             AddChild(edit);
             Editor = edit;
-            ApplyValidationChrome(_lastCommitted);
+            RitsuShellThemeBinding.Attach(this, ApplyTheme, applyImmediately: true);
         }
 
         /// <summary>
@@ -282,7 +277,31 @@ namespace STS2RitsuLib.Settings
             }
         }
 
-        private void ApplyValidationChrome(string text)
+        private void ApplyTheme(RitsuShellTheme theme)
+        {
+            ModSettingsUiControlTheming.ApplyThemeDefaultMinSize(
+                this,
+                ref _lastThemeMinSize,
+                ref _hasThemeMinSize,
+                RitsuShellThemeLayoutResolver.ResolveMinSize(theme,
+                    "components.stringEntry.layout.singleLine.minSize",
+                    new(theme.Metric.StringEntry.MinWidth, theme.Metric.Entry.ValueMinHeight)));
+
+            if (Editor == null || !IsInstanceValid(Editor))
+                return;
+
+            ModSettingsUiControlTheming.ApplyThemeDefaultMinSize(
+                Editor,
+                ref _lastEditorThemeMinSize,
+                ref _hasEditorThemeMinSize,
+                RitsuShellThemeLayoutResolver.ResolveMinSize(theme,
+                    "components.stringEntry.layout.singleLine.editorMinSize",
+                    new(0f, theme.Metric.Slider.ValueFieldHeight)));
+            ModSettingsStringEditorShared.ApplyStringLineEditTheme(Editor, theme);
+            ApplyValidationChrome(Editor.Text, theme);
+        }
+
+        private void ApplyValidationChrome(string text, RitsuShellTheme? explicitTheme = null)
         {
             var validator = _validationVisual ?? _commitValidation;
             if (validator == null || Editor == null)
@@ -300,54 +319,45 @@ namespace STS2RitsuLib.Settings
                 ok = false;
             }
 
-            var validationCorners = RitsuShellThemeLayoutResolver.ResolveCornerRadii(
-                "components.stringValidation.layout.cornerRadius",
-                RitsuShellTheme.Current.Metric.Radius.Validation);
+            var theme = explicitTheme ?? RitsuShellTheme.Current;
+            Editor.AddThemeStyleboxOverride("normal", GetValidationStyle(theme, ok));
+        }
 
-            _validationNeutralStyle ??= new()
+        private static StyleBoxFlat GetValidationStyle(RitsuShellTheme theme, bool valid)
+        {
+            var key = valid ? "stringValidation.neutral" : "stringValidation.invalid";
+            return RitsuShellStyleCache.GetOrBuild(theme, key, t =>
             {
-                BgColor = RitsuShellTheme.Current.Component.StringValidation.Neutral.Bg,
-                BorderColor = RitsuShellTheme.Current.Component.StringValidation.Neutral.Border,
-                BorderWidthBottom = RitsuShellThemeLayoutResolver.ResolveEdges(
-                    "components.stringValidation.layout.neutral.borderWidth",
-                    RitsuShellTheme.Current.Metric.BorderWidth.Thin).Bottom,
-                BorderWidthTop = RitsuShellThemeLayoutResolver.ResolveEdges(
-                    "components.stringValidation.layout.neutral.borderWidth",
-                    RitsuShellTheme.Current.Metric.BorderWidth.Thin).Top,
-                BorderWidthLeft = RitsuShellThemeLayoutResolver.ResolveEdges(
-                    "components.stringValidation.layout.neutral.borderWidth",
-                    RitsuShellTheme.Current.Metric.BorderWidth.Thin).Left,
-                BorderWidthRight = RitsuShellThemeLayoutResolver.ResolveEdges(
-                    "components.stringValidation.layout.neutral.borderWidth",
-                    RitsuShellTheme.Current.Metric.BorderWidth.Thin).Right,
-                CornerRadiusTopLeft = validationCorners.TopLeft,
-                CornerRadiusTopRight = validationCorners.TopRight,
-                CornerRadiusBottomLeft = validationCorners.BottomLeft,
-                CornerRadiusBottomRight = validationCorners.BottomRight,
-            };
-            _validationInvalidStyle ??= new()
-            {
-                BgColor = RitsuShellTheme.Current.Component.StringValidation.Invalid.Bg,
-                BorderColor = RitsuShellTheme.Current.Component.StringValidation.Invalid.Border,
-                BorderWidthBottom = RitsuShellThemeLayoutResolver.ResolveEdges(
-                    "components.stringValidation.layout.invalid.borderWidth",
-                    RitsuShellTheme.Current.Metric.BorderWidth.Normal).Bottom,
-                BorderWidthTop = RitsuShellThemeLayoutResolver.ResolveEdges(
-                    "components.stringValidation.layout.invalid.borderWidth",
-                    RitsuShellTheme.Current.Metric.BorderWidth.Normal).Top,
-                BorderWidthLeft = RitsuShellThemeLayoutResolver.ResolveEdges(
-                    "components.stringValidation.layout.invalid.borderWidth",
-                    RitsuShellTheme.Current.Metric.BorderWidth.Normal).Left,
-                BorderWidthRight = RitsuShellThemeLayoutResolver.ResolveEdges(
-                    "components.stringValidation.layout.invalid.borderWidth",
-                    RitsuShellTheme.Current.Metric.BorderWidth.Normal).Right,
-                CornerRadiusTopLeft = validationCorners.TopLeft,
-                CornerRadiusTopRight = validationCorners.TopRight,
-                CornerRadiusBottomLeft = validationCorners.BottomLeft,
-                CornerRadiusBottomRight = validationCorners.BottomRight,
-            };
-
-            Editor.AddThemeStyleboxOverride("normal", ok ? _validationNeutralStyle : _validationInvalidStyle);
+                var corners = RitsuShellThemeLayoutResolver.ResolveCornerRadii(t,
+                    "components.stringValidation.layout.cornerRadius", t.Metric.Radius.Validation);
+                var border = RitsuShellThemeLayoutResolver.ResolveEdges(t,
+                    valid
+                        ? "components.stringValidation.layout.neutral.borderWidth"
+                        : "components.stringValidation.layout.invalid.borderWidth",
+                    valid ? t.Metric.BorderWidth.Thin : t.Metric.BorderWidth.Normal);
+                var padding = RitsuShellThemeLayoutResolver.ResolveEdges(t,
+                    "components.entryField.layout.padding", 12, 8);
+                var colors = valid
+                    ? t.Component.StringValidation.Neutral
+                    : t.Component.StringValidation.Invalid;
+                return new()
+                {
+                    BgColor = colors.Bg,
+                    BorderColor = colors.Border,
+                    BorderWidthBottom = border.Bottom,
+                    BorderWidthTop = border.Top,
+                    BorderWidthLeft = border.Left,
+                    BorderWidthRight = border.Right,
+                    CornerRadiusTopLeft = corners.TopLeft,
+                    CornerRadiusTopRight = corners.TopRight,
+                    CornerRadiusBottomLeft = corners.BottomLeft,
+                    CornerRadiusBottomRight = corners.BottomRight,
+                    ContentMarginLeft = padding.Left,
+                    ContentMarginTop = padding.Top,
+                    ContentMarginRight = padding.Right,
+                    ContentMarginBottom = padding.Bottom,
+                };
+            });
         }
     }
 
@@ -363,7 +373,9 @@ namespace STS2RitsuLib.Settings
     {
         private readonly int? _maxLength;
         private readonly Action<string>? _onChanged;
+        private bool _hasThemeMinSize;
         private string _lastCommitted = string.Empty;
+        private Vector2 _lastThemeMinSize;
         private bool _suppressCallbacks;
 
         /// <summary>
@@ -418,10 +430,6 @@ namespace STS2RitsuLib.Settings
             SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
             SizeFlagsVertical = SizeFlags.ShrinkCenter;
             MouseFilter = MouseFilterEnum.Ignore;
-            CustomMinimumSize = RitsuShellThemeLayoutResolver.ResolveMinSize(
-                "components.stringEntry.layout.multiline.minSize",
-                new(RitsuShellTheme.Current.Metric.StringEntry.MinWidth,
-                    RitsuShellTheme.Current.Metric.StringEntry.MultilineMinHeight));
 
             var edit = new TextEdit
             {
@@ -433,7 +441,6 @@ namespace STS2RitsuLib.Settings
                 ScrollFitContentHeight = false,
                 CaretBlink = true,
             };
-            ModSettingsStringEditorShared.ApplyStringTextEditTheme(edit);
             edit.TextChanged += () =>
             {
                 if (_suppressCallbacks)
@@ -443,6 +450,7 @@ namespace STS2RitsuLib.Settings
             edit.FocusExited += () => Commit(edit.Text);
             AddChild(edit);
             Editor = edit;
+            RitsuShellThemeBinding.Attach(this, ApplyTheme, applyImmediately: true);
         }
 
         /// <summary>
@@ -505,6 +513,19 @@ namespace STS2RitsuLib.Settings
             }
         }
 
+        private void ApplyTheme(RitsuShellTheme theme)
+        {
+            ModSettingsUiControlTheming.ApplyThemeDefaultMinSize(
+                this,
+                ref _lastThemeMinSize,
+                ref _hasThemeMinSize,
+                RitsuShellThemeLayoutResolver.ResolveMinSize(theme,
+                    "components.stringEntry.layout.multiline.minSize",
+                    new(theme.Metric.StringEntry.MinWidth, theme.Metric.StringEntry.MultilineMinHeight)));
+            if (Editor != null && IsInstanceValid(Editor))
+                ModSettingsStringEditorShared.ApplyStringTextEditTheme(Editor, theme);
+        }
+
         private void Commit(string? text)
         {
             if (_suppressCallbacks || Editor == null)
@@ -514,10 +535,17 @@ namespace STS2RitsuLib.Settings
             var t = ModSettingsStringEditorShared.ClampToMaxLength(raw, _maxLength);
             if (t != raw)
             {
+                var caretLine = Editor.GetCaretLine();
+                var caretColumn = Editor.GetCaretColumn();
                 _suppressCallbacks = true;
                 try
                 {
                     Editor.Text = t;
+                    var maxLine = Math.Max(0, Editor.GetLineCount() - 1);
+                    var clampedLine = Math.Clamp(caretLine, 0, maxLine);
+                    var clampedCol = Math.Clamp(caretColumn, 0, Editor.GetLine(clampedLine).Length);
+                    Editor.SetCaretLine(clampedLine);
+                    Editor.SetCaretColumn(clampedCol);
                 }
                 finally
                 {
