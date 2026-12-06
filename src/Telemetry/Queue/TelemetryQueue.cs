@@ -213,6 +213,32 @@ namespace STS2RitsuLib.Telemetry
             }
         }
 
+        internal static void PruneUnauthorized(string applicantId)
+        {
+            if (!TelemetryRegistry.TryGetApplicant(applicantId, out var applicant))
+                return;
+
+            lock (Sync)
+            {
+                var doc = ReadQueue(applicantId);
+                var dropped = DropUnauthorizedEvents(applicant, doc);
+                if (dropped.Count == 0)
+                    return;
+
+                var write = WriteQueue(applicantId, doc);
+                if (!write.Success)
+                {
+                    RitsuLibFramework.Logger.Warn(
+                        $"[Telemetry] Failed to persist unauthorized telemetry removal for '{applicantId}': {write.ErrorMessage}");
+                    return;
+                }
+
+                TelemetryRuntime.ResetStartupDeliveryForDiscardedEvents(dropped);
+                RitsuLibFramework.Logger.Info(
+                    $"[Telemetry] Pruned {dropped.Count} unauthorized queued event(s) for applicant '{applicantId}'.");
+            }
+        }
+
         public static int GetQueuedEventCount(string applicantId)
         {
             lock (Sync)

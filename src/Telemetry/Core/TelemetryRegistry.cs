@@ -74,6 +74,21 @@ namespace STS2RitsuLib.Telemetry
 
             RitsuLibFramework.Logger.Info(
                 $"[Telemetry] Registered contribution '{provider.ContributorModId}/{provider.ContributionId}' ({provider.Category}, {provider.Visibility}).");
+            if (provider.Visibility != TelemetryContributionVisibility.SharedToAuthorizedSubscribers)
+                return;
+
+            try
+            {
+                TelemetrySettingsPages.RefreshPagesIfRegistered();
+            }
+            catch (Exception ex)
+            {
+                RitsuLibFramework.Logger.Warn(
+                    $"[Telemetry] Failed to refresh settings pages after contribution '{provider.ContributorModId}/{provider.ContributionId}': {ex.Message}");
+                DiagnosticsTelemetryCollector.CaptureExceptionForAuthorizedApplicants(
+                    ex,
+                    "telemetry_settings_page_refresh");
+            }
         }
 
         /// <summary>
@@ -191,6 +206,25 @@ namespace STS2RitsuLib.Telemetry
                         .ThenBy(provider => provider.ContributionId, StringComparer.OrdinalIgnoreCase),
                 ];
             }
+        }
+
+        internal static bool HasMatchingRequest(
+            TelemetryApplicant applicant,
+            ITelemetryContributionProvider provider,
+            Func<TelemetryRequest, bool> requestPredicate)
+        {
+            return applicant.Requests.Any(request =>
+                request.Category == provider.Category &&
+                requestPredicate(request) &&
+                SubscriptionMatches(provider, applicant, request.ContributionSubscriptions, false));
+        }
+
+        internal static bool HasGrantedRequestSubscribingTo(
+            TelemetryApplicant applicant,
+            ITelemetryContributionProvider provider)
+        {
+            return HasMatchingRequest(applicant, provider, request =>
+                TelemetryConsentStore.IsRequestGranted(applicant, request));
         }
 
         private static bool IsOwnedByApplicant(
