@@ -776,18 +776,22 @@ namespace STS2RitsuLib.Utils
             return text switch
             {
                 "zh_cn" or "zh_hans" or "zh_sg" or "zh" => "zhs",
+                "zh_tw" or "zh_hk" or "zh_mo" or "zh_hant" or "zht" => "zht",
                 "en_us" or "en_gb" or "en" or "eng" => "eng",
                 "ja" or "ja_jp" or "jpn" => "jpn",
                 "ko" or "ko_kr" or "kor" => "kor",
                 "de" or "de_de" or "deu" => "deu",
-                "es" or "es_es" or "esp" => "esp",
+                "es_es" or "spa" => "spa",
+                "es" or "es_419" or "esp" => "esp",
                 "fr" or "fr_fr" or "fra" => "fra",
+                "id" or "id_id" or "ind" => "ind",
                 "it" or "it_it" or "ita" => "ita",
                 "pl" or "pl_pl" or "pol" => "pol",
                 "pt" or "pt_br" or "ptb" => "ptb",
                 "ru" or "ru_ru" or "rus" => "rus",
                 "th" or "th_th" or "tha" => "tha",
                 "tr" or "tr_tr" or "tur" => "tur",
+                "ar" or "ara" => "ara",
                 _ => text,
             };
         }
