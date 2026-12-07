@@ -6,6 +6,7 @@ using CombatStateLike = MegaCrit.Sts2.Core.Combat.ICombatState;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Runs;
 using System.Runtime.CompilerServices;
+using STS2RitsuLib.Performance;
 
 namespace STS2RitsuLib.Models.Capabilities
 {
@@ -33,7 +34,9 @@ namespace STS2RitsuLib.Models.Capabilities
         {
             ArgumentNullException.ThrowIfNull(combatState);
             ArgumentNullException.ThrowIfNull(extraModels);
-            return FromModelsCore<TListener>(combatState.IterateHookListeners(), null, null, extraModels);
+            return FromModelsCore<TListener>(
+                ModelHookIndex.ScopeForInterface<TListener>(combatState.IterateHookListeners()), null, null,
+                extraModels);
         }
 
         internal static IEnumerable<ModelHookListener<TListener>> FromCombat<TListener>(
@@ -42,7 +45,8 @@ namespace STS2RitsuLib.Models.Capabilities
             params AbstractModel?[] extraModels)
             where TListener : class
         {
-            return FromModelsCore(combatState.IterateHookListeners(), globalListeners, null, extraModels);
+            return FromModelsCore(ModelHookIndex.ScopeForInterface<TListener>(combatState.IterateHookListeners()),
+                globalListeners, null, extraModels);
         }
 
         /// <summary>
@@ -90,7 +94,9 @@ namespace STS2RitsuLib.Models.Capabilities
         {
             ArgumentNullException.ThrowIfNull(runState);
             ArgumentNullException.ThrowIfNull(extraModels);
-            return FromModelsCore<TListener>(runState.IterateHookListeners(combatState), null, null, extraModels);
+            return FromModelsCore<TListener>(
+                ModelHookIndex.ScopeForInterface<TListener>(runState.IterateHookListeners(combatState)), null, null,
+                extraModels);
         }
 
         internal static IEnumerable<ModelHookListener<TListener>> FromRun<TListener>(
@@ -100,7 +106,8 @@ namespace STS2RitsuLib.Models.Capabilities
             params AbstractModel?[] extraModels)
             where TListener : class
         {
-            return FromModels(runState.IterateHookListeners(combatState), globalListeners, extraModels);
+            return FromModels(ModelHookIndex.ScopeForInterface<TListener>(runState.IterateHookListeners(combatState)),
+                globalListeners, extraModels);
         }
 
         /// <summary>
@@ -138,7 +145,6 @@ namespace STS2RitsuLib.Models.Capabilities
         {
             ListenerSet<TListener> seen = default;
             HashSet<AbstractModel>? adaptedModels = null;
-            var hasAnyAttachedCapabilities = ModelCapabilities.HasAnyAttachedCapabilities;
 
             try
             {
@@ -150,7 +156,7 @@ namespace STS2RitsuLib.Models.Capabilities
                     if (TryResolveAdapter(model, adapterResolver, ref adaptedModels, ref seen, out var adapter))
                         yield return new(adapter, model);
 
-                    if (!hasAnyAttachedCapabilities ||
+                    if (!ModelCapabilities.HasAnyAttachedCapabilities ||
                         !ModelCapabilities.TryGet(model, out var capabilities) ||
                         capabilities.Count == 0)
                         continue;
@@ -185,7 +191,7 @@ namespace STS2RitsuLib.Models.Capabilities
                     if (TryResolveAdapter(model, adapterResolver, ref adaptedModels, ref seen, out var adapter))
                         yield return new(adapter, model);
 
-                    if (!hasAnyAttachedCapabilities ||
+                    if (!ModelCapabilities.HasAnyAttachedCapabilities ||
                         !ModelCapabilities.TryGet(model, out var capabilities) ||
                         capabilities.Count == 0)
                         continue;
@@ -228,7 +234,17 @@ namespace STS2RitsuLib.Models.Capabilities
             if (adapterResolver == null || adaptedModels?.Contains(model) == true)
                 return false;
 
-            var resolved = adapterResolver(model);
+            var savedQuery = ModelHookIndex.SuspendCurrentQuery();
+            TListener? resolved;
+            try
+            {
+                resolved = adapterResolver(model);
+            }
+            finally
+            {
+                ModelHookIndex.RestoreCurrentQuery(savedQuery);
+            }
+
             if (resolved == null)
                 return false;
 

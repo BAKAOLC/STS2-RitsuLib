@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using MegaCrit.Sts2.Core.Models;
+using STS2RitsuLib.Performance;
 
 namespace STS2RitsuLib.Models.Capabilities
 {
@@ -43,19 +44,17 @@ namespace STS2RitsuLib.Models.Capabilities
         internal static void InvalidateDefaultCapabilitySourceCache()
         {
             OwnersWithoutHookCapabilities.Clear();
+            ModelHookIndex.InvalidateGlobal();
         }
 
         internal static void InvalidateOwnerHookCapabilityCache(AbstractModel owner)
         {
             OwnersWithoutHookCapabilities.Remove(owner);
+            ModelHookIndex.InvalidateCard(owner);
         }
 
         internal static IEnumerable<AbstractModel> ExpandOwnerHookListeners(IEnumerable<AbstractModel> owners)
         {
-            var canFastSkipPlainModels =
-                !ModelCapabilities.HasEverAttached(ModelCapabilityInterfaceFlags.OwnerHookListener) &&
-                !ModelCapabilityDefaults.HasAnyModifiers;
-
             foreach (var owner in owners)
             {
                 if (owner is IModelCapability capability)
@@ -65,7 +64,9 @@ namespace STS2RitsuLib.Models.Capabilities
                     continue;
                 }
 
-                if ((canFastSkipPlainModels && owner is not IModelCapabilitySource) ||
+                if ((!ModelCapabilities.HasEverAttached(ModelCapabilityInterfaceFlags.OwnerHookListener) &&
+                     !ModelCapabilityDefaults.HasAnyModifiers &&
+                     owner is not IModelCapabilitySource) ||
                     OwnersWithoutHookCapabilities.TryGetValue(owner, out _))
                 {
                     yield return owner;
@@ -109,7 +110,15 @@ namespace STS2RitsuLib.Models.Capabilities
                     return default;
                 }
 
-                collection = ModelCapabilities.Get(owner);
+                var savedQuery = ModelHookIndex.SuspendCurrentQuery();
+                try
+                {
+                    collection = ModelCapabilities.Get(owner);
+                }
+                finally
+                {
+                    ModelHookIndex.RestoreCurrentQuery(savedQuery);
+                }
             }
 
             if (collection.Count == 0 ||
@@ -128,25 +137,33 @@ namespace STS2RitsuLib.Models.Capabilities
 
             OwnerHookCapabilityEntry? singleListener = null;
             List<OwnerHookCapabilityEntry>? listeners = null;
-            for (var index = 0; index < capabilities.Length; index++)
+            var savedGetterQuery = ModelHookIndex.SuspendCurrentQuery();
+            try
             {
-                var capability = capabilities[index];
-                if (capability is not (IModelCapabilityHookListener { ShouldReceiveOwnerHooks: true } listener
-                    and AbstractModel model))
-                    continue;
-
-                var entry = new OwnerHookCapabilityEntry(capability, model, listener.OwnerHookOrder, index);
-                if (!singleListener.HasValue)
+                for (var index = 0; index < capabilities.Length; index++)
                 {
-                    singleListener = entry;
-                    continue;
+                    var capability = capabilities[index];
+                    if (capability is not (IModelCapabilityHookListener { ShouldReceiveOwnerHooks: true } listener
+                        and AbstractModel model))
+                        continue;
+
+                    var entry = new OwnerHookCapabilityEntry(capability, model, listener.OwnerHookOrder, index);
+                    if (!singleListener.HasValue)
+                    {
+                        singleListener = entry;
+                        continue;
+                    }
+
+                    listeners ??= new(capabilities.Length)
+                    {
+                        singleListener.Value,
+                    };
+                    listeners.Add(entry);
                 }
-
-                listeners ??= new(capabilities.Length)
-                {
-                    singleListener.Value,
-                };
-                listeners.Add(entry);
+            }
+            finally
+            {
+                ModelHookIndex.RestoreCurrentQuery(savedGetterQuery);
             }
 
             if (listeners == null)

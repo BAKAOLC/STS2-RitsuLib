@@ -71,6 +71,12 @@ namespace STS2RitsuLib.Models.Capabilities
             return true;
         }
 
+        internal static bool HasBag(AbstractModel model)
+        {
+            ArgumentNullException.ThrowIfNull(model);
+            return ModelBags.TryGetValue(model, out _);
+        }
+
         public static void AttachDocument(AbstractModel model, ModelSavedDataDocument? document)
         {
             ArgumentNullException.ThrowIfNull(model);

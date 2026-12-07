@@ -32,6 +32,7 @@ using STS2RitsuLib.Networking.Sidecar.Patches;
 using STS2RitsuLib.Networking.StateDivergence;
 using STS2RitsuLib.Networking.StateDivergence.Patches;
 using STS2RitsuLib.Patching.Core;
+using STS2RitsuLib.Performance.Patches;
 using STS2RitsuLib.Platform;
 using STS2RitsuLib.Platform.Patches;
 using STS2RitsuLib.Relics.Patches;
@@ -253,7 +254,9 @@ namespace STS2RitsuLib
             patcher.RegisterPatch<Models.HookedSingletonCombatEndPatch>();
 #endif
             patcher.RegisterPatch<ModModelIdentityRunStateAddCardPatch>();
+            patcher.RegisterPatch<ModModelIdentityRunStateRemoveCardPatch>();
             patcher.RegisterPatch<ModModelIdentityCombatStateAddCardPatch>();
+            patcher.RegisterPatch<ModModelIdentityCombatStateRemoveCardPatch>();
             patcher.RegisterPatch<CardCmdTransformPatch>();
             patcher.RegisterPatch<ModModelIdentityPlayerAddRelicPatch>();
             patcher.RegisterPatch<ModModelIdentityPlayerRemoveRelicPatch>();
@@ -267,9 +270,12 @@ namespace STS2RitsuLib
             patcher.RegisterPatch<ModModelIdentityOrbClearPatch>();
             patcher.RegisterPatch<ModModelIdentityEnchantmentPatch>();
             patcher.RegisterPatch<ModModelIdentityAfflictionPatch>();
+            patcher.RegisterPatch<ModModelIdentityCardAttachmentRemovalPatch>();
             patcher.RegisterPatch<ModModelIdentityCombatStateAddCreaturePatch>();
             patcher.RegisterPatch<ModModelIdentityCombatStateRemoveCreaturePatch>();
             patcher.RegisterPatch<ModModelIdentityPlayerSyncPatch>();
+            patcher.RegisterPatch<ModModelIdentityCombatResetPatch>();
+            patcher.RegisterPatch<ModModelIdentityRunCleanUpPatch>();
             patcher.RegisterPatch<RitsuLibSidecarLobbyHelloPatch>();
             patcher.RegisterPatch<RitsuLibSidecarStartRunLobbyHostClientConnectedPatch>();
             patcher.RegisterPatch<RitsuLibSidecarStartRunLobbyHostClientDisconnectedPatch>();
@@ -432,6 +438,7 @@ namespace STS2RitsuLib
             patcher.RegisterPatch<EmptyModelHookDetourPatch>();
             patcher.RegisterPatch<EmptyModelHookDispatchPatch>();
             patcher.RegisterPatch<ModelCapabilityHookListenerPatches.CombatStateHookListenersPatch>();
+            RegisterPerformancePatches(patcher);
             patcher.RegisterPatch<ModelCapabilityHookListenerPatches.HookPlayerChoiceContextConstructorPatch>();
             patcher.RegisterPatch<CombatHistoryClearSecondaryResourcesPatch>();
             patcher.RegisterPatch<CardModelCanPlaySecondaryResourcesPatch>();
@@ -841,6 +848,56 @@ namespace STS2RitsuLib
             patcher.RegisterPatch<NTimelineScreenGetEraIconPolicyPatch>();
             patcher.RegisterPatch<NEraColumnHideEmptyIconPatch>();
             RegisterFrameworkPatcher(FrameworkPatcherArea.Unlocks, patcher);
+        }
+
+        private static void RegisterPerformancePatches(ModPatcher patcher)
+        {
+            patcher.RegisterPatch<CardContainerIndexPatches.CardPileAddInternalPatch>();
+            patcher.RegisterPatch<CardContainerIndexPatches.CardPileRemoveInternalPatch>();
+            patcher.RegisterPatch<CardContainerIndexPatches.CardPileMoveInternalPatch>();
+            patcher.RegisterPatch<CardContainerIndexPatches.CardModelPileLookupPatch>();
+            patcher.RegisterPatch<CardContainerIndexPatches.CardScopeContainsCardPatch>();
+            patcher.RegisterPatch<CardContainerIndexPatches.CardScopeMutationIndexPatch>();
+            patcher.RegisterPatch<CardCloneAndSerializationPatches.DynamicVarSetClonePatch>();
+            patcher.RegisterPatch<CardCloneAndSerializationPatches.CardEnergyCostClonePatch>();
+            patcher.RegisterPatch<CardCloneAndSerializationPatches.CardModelEndOfTurnCleanupPatch>();
+            patcher.RegisterPatch<CardCloneAndSerializationPatches.SavedPropertiesFromInternalEmptyFastPathPatch>();
+            patcher.RegisterPatch<CardCloneAndSerializationPatches.ModelIdSlugifyCategoryCachePatch>();
+            patcher.RegisterPatch<CardCloneAndSerializationPatches.PacketReaderFullModelIdListPreallocPatch>();
+            patcher.RegisterPatch<CardCloneAndSerializationPatches.NetFullCombatStateCardStateFromPatch>();
+            patcher.RegisterPatch<CombatDiagnosticsAndSortPatches.NetCombatCardDbLogGuardPatch>();
+#if STS2_AT_LEAST_0_113_0
+            patcher.RegisterPatch<CombatDiagnosticsAndSortPatches.CardModelCompareToVarOrderPatch>();
+#endif
+            patcher.RegisterPatch<CombatDiagnosticsAndSortPatches.NCardGridSortingAlgorithmsPatch>();
+            patcher.RegisterPatch<CombatDiagnosticsAndSortPatches.NCardGridSetCardsIndexScopePatch>();
+            patcher.RegisterPatch<CombatDiagnosticsAndSortPatches.CombatStateTrackerDelegateCachePatch>();
+            patcher.RegisterPatch<CombatDiagnosticsAndSortPatches.CardSelectCmdFromDeckForRemovalIndexPatch>();
+            patcher.RegisterPatch<CombatDiagnosticsAndSortPatches.CardSelectCmdFromDeckForEnchantmentIndexMapPatch>();
+            patcher.RegisterPatch<CombatDiagnosticsAndSortPatches.PlayerPopulateCombatStatePreallocPatch>();
+            patcher.RegisterPatch<HookListenerIndexPatches.IterateHookListenersCardsPatch>();
+            patcher.RegisterPatch<HookListenerIndexPatches.HookMethodQueryScopePatch>();
+            patcher.RegisterPatch<HookListenerIndexPatches.ExecutionFinishedAddPatch>();
+            patcher.RegisterPatch<HookListenerIndexPatches.ExecutionFinishedRemovePatch>();
+            patcher.RegisterPatch<HookListenerIndexPatches.CardDerivedStateInvalidationPatch>();
+            patcher.RegisterPatch<HookListenerIndexPatches.PlayerCombatStateRecalculateCardValuesPatch>();
+            patcher.RegisterPatch<PlayerCombatStateAfterCombatEndScopePatch>();
+            patcher.RegisterPatch<CardPileClearBulkPatch>();
+            patcher.RegisterPatch<NetCombatCardDbStartCombatPatch>();
+            patcher.RegisterPatch<NetCombatCardDbResetPatch>();
+            patcher.RegisterPatch<NetCombatCardDbOnPileContentsChangedPatch>();
+            patcher.RegisterPatch<CardModelKeywordsFastPathPatch>();
+            patcher.RegisterPatch<SetupPlayerTurnInnateBottomOrderPatch>();
+            patcher.RegisterPatch<CardCmdPreviewCardPileAddCapPatch>();
+            patcher.RegisterPatch<PlayerSyncWithSerializedPlayerCleanupPatch>();
+            patcher.RegisterPatch<NetHostGameServiceBroadcastSingleSerializePatch>();
+#if STS2_AT_LEAST_0_111_0
+            patcher.RegisterPatch<CardPileCmdShuffleBulkAndVfxGuardPatch>();
+#endif
+            patcher.RegisterPatch<ChecksumTrackerExtremeScaleGuardPatch>();
+            patcher.RegisterPatch<CombatReplayWriterExtremeScaleGuardPatch>();
+            patcher.RegisterPatch<CombatReplayWriterStopRecordingGuardPatch>();
+            patcher.RegisterPatch<RunManagerCleanUpPoolTrimPatch>();
         }
 
         internal enum FrameworkPatcherArea

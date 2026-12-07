@@ -6,6 +6,7 @@ using HarmonyLib;
 using MegaCrit.Sts2.Core.Hooks;
 using MegaCrit.Sts2.Core.Models;
 using STS2RitsuLib.Patching.Models;
+using STS2RitsuLib.Performance;
 using STS2RitsuLib.Utils.HarmonyIl;
 
 namespace STS2RitsuLib.Lifecycle.Patches
@@ -147,6 +148,7 @@ namespace STS2RitsuLib.Lifecycle.Patches
 
         internal static void ObserveDetour(MethodBase method)
         {
+            ModelHookIndex.ObserveDetour(method);
             lock (Detours)
             {
                 if (method == DetourMethod)

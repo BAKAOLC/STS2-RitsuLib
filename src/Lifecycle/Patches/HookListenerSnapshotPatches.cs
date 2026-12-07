@@ -19,10 +19,12 @@ namespace STS2RitsuLib.Lifecycle.Patches
     internal static class HookListenerSnapshotPatches
     {
         private const int MaxRetainedSnapshots = 8;
-        private const int MaxRetainedCapacity = 4096;
+        private const int MaxRetainedCapacity = 32768;
+        private const int MaxTotalRetainedCapacity = 65536;
         private static readonly Lock Gate = new();
         private static readonly Stack<List<AbstractModel>> Available = new(MaxRetainedSnapshots);
         private static readonly ConditionalWeakTable<object, List<AbstractModel>> Active = new();
+        private static int _totalRetainedCapacity;
 
         private static readonly ConstructorInfo SnapshotConstructor =
             AccessTools.Constructor(typeof(List<AbstractModel>), [typeof(int)]);
@@ -34,7 +36,17 @@ namespace STS2RitsuLib.Lifecycle.Patches
         {
             lock (Gate)
             {
-                var snapshot = Available.Count > 0 ? Available.Pop() : new(capacity);
+                List<AbstractModel> snapshot;
+                if (Available.Count > 0)
+                {
+                    snapshot = Available.Pop();
+                    _totalRetainedCapacity = Math.Max(0, _totalRetainedCapacity - snapshot.Capacity);
+                }
+                else
+                {
+                    snapshot = new(capacity);
+                }
+
                 snapshot.EnsureCapacity(capacity);
                 Active.Add(iterator, snapshot);
                 return snapshot;
@@ -50,8 +62,22 @@ namespace STS2RitsuLib.Lifecycle.Patches
 
                 Active.Remove(iterator);
                 snapshot.Clear();
-                if (snapshot.Capacity <= MaxRetainedCapacity && Available.Count < MaxRetainedSnapshots)
+                if (snapshot.Capacity <= MaxRetainedCapacity &&
+                    Available.Count < MaxRetainedSnapshots &&
+                    _totalRetainedCapacity + snapshot.Capacity <= MaxTotalRetainedCapacity)
+                {
                     Available.Push(snapshot);
+                    _totalRetainedCapacity += snapshot.Capacity;
+                }
+            }
+        }
+
+        internal static void TrimIdlePool()
+        {
+            lock (Gate)
+            {
+                Available.Clear();
+                _totalRetainedCapacity = 0;
             }
         }
 
