@@ -54,6 +54,7 @@ namespace STS2RitsuLib.Settings
         private RitsuDebugToolsPageView[] _pages = [];
         private bool _refreshScheduled;
         private bool _fullRefreshPending;
+        private RitsuShellThemeBinding? _themeBinding;
         private bool _themeRefreshPending;
         private uint? _selectedCreatureCombatId;
         private string? _selectedCreaturePresetId;
@@ -87,7 +88,6 @@ namespace STS2RitsuLib.Settings
             RitsuDebugActionProtocol.ActionExecuted += OnDebugActionExecuted;
             RitsuDebugToolsInterfaceStateStore.CardHistoryChanged += OnCardHistoryChanged;
             RitsuDebugToolsPageRegistry.Changed += OnPageRegistryChanged;
-            RitsuShellThemeRuntime.ThemeChanged += OnShellThemeChanged;
             _modelRegistryInitializedSubscription =
                 RitsuLibFramework.SubscribeLifecycle<ModelRegistryInitializedEvent>(_ => ScheduleRefresh());
             CombatManager.Instance.StateTracker.CombatStateChanged += OnCombatStateChanged;
@@ -101,6 +101,7 @@ namespace STS2RitsuLib.Settings
             _status = new()
             {
                 Text = L("ritsulib.debugTools.status.ready", "Ready"),
+                TooltipText = L("ritsulib.debugTools.status.ready", "Ready"),
                 SizeFlagsHorizontal = SizeFlags.ExpandFill,
                 ClipText = true,
                 TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
@@ -111,6 +112,8 @@ namespace STS2RitsuLib.Settings
             AddChild(_status);
             RefreshPages();
             VisibilityChanged += OnPanelVisibilityChanged;
+            _themeBinding ??= RitsuShellThemeBinding.Attach(this, _ => OnShellThemeChanged());
+            _themeBinding.MarkApplied(RitsuShellTheme.Current);
             ScheduleRefresh();
         }
 
@@ -122,7 +125,6 @@ namespace STS2RitsuLib.Settings
             RitsuDebugActionProtocol.ActionExecuted -= OnDebugActionExecuted;
             RitsuDebugToolsInterfaceStateStore.CardHistoryChanged -= OnCardHistoryChanged;
             RitsuDebugToolsPageRegistry.Changed -= OnPageRegistryChanged;
-            RitsuShellThemeRuntime.ThemeChanged -= OnShellThemeChanged;
             _modelRegistryInitializedSubscription?.Dispose();
             _modelRegistryInitializedSubscription = null;
             CombatManager.Instance.StateTracker.CombatStateChanged -= OnCombatStateChanged;
@@ -150,6 +152,20 @@ namespace STS2RitsuLib.Settings
         internal void CancelCreaturePicking()
         {
             FinishCreaturePicking(false);
+        }
+
+        internal void RefreshPagesForThemeChange()
+        {
+            if (!IsInsideTree())
+                return;
+            if (IsVisibleInTree())
+            {
+                OnShellThemeChanged();
+                return;
+            }
+
+            _themeRefreshPending = true;
+            RefreshPages();
         }
 
         private void BuildHeader()
@@ -457,10 +473,10 @@ namespace STS2RitsuLib.Settings
         {
             var tint = RitsuShellTheme.Current.Text.LabelPrimary;
             Add("state-presets", "ritsulib.debugTools.category.statePresets", "State presets", -10, 0.78f,
-                RitsuDebugToolsGlyph.PileCards, CreateStatePresetEditor);
-            Add("cards", "ritsulib.debugTools.category.cards", "Card library", 0, 0.74f,
+                RitsuDebugToolsGlyph.Presets, CreateStatePresetEditor);
+            Add("cards", "ritsulib.debugTools.category.cards", "Card library", 0, 0.68f,
                 RitsuDebugToolsGlyph.Cards, CreateCardCatalog);
-            Add("pile-cards", "ritsulib.debugTools.category.pileCards", "Player cards", 10, 0.74f,
+            Add("pile-cards", "ritsulib.debugTools.category.pileCards", "Player cards", 10, 0.68f,
                 RitsuDebugToolsGlyph.PileCards, CreatePileCardCatalog);
             Add("relics", "ritsulib.debugTools.category.relics", "Relics", 20, 0.68f,
                 RitsuDebugToolsGlyph.Relics, CreateRelicCatalog);
@@ -481,7 +497,7 @@ namespace STS2RitsuLib.Settings
                 RitsuDebugToolsGlyph.Rooms, CreateRoomCatalog);
             Add("encounters", "ritsulib.debugTools.category.encounters", "Encounters", 90, 0.62f,
                 RitsuDebugToolsGlyph.Encounters, CreateEncounterCatalog);
-            Add("events", "ritsulib.debugTools.category.events", "Events", 100, 0.56f,
+            Add("events", "ritsulib.debugTools.category.events", "Events", 100, 0.62f,
                 RitsuDebugToolsGlyph.Events, CreateEventCatalog);
             return;
 
@@ -611,8 +627,25 @@ namespace STS2RitsuLib.Settings
             }
 
             _currentBrowser = CreateBrowser();
+            MarkOwnedCatalogsDeferThemeRebuild(_currentBrowser);
             _browserHost.AddChild(_currentBrowser);
             _currentBrowser.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        }
+
+        private static void MarkOwnedCatalogsDeferThemeRebuild(Node node)
+        {
+            switch (node)
+            {
+                case RitsuCatalogBrowser catalog:
+                    catalog.DeferThemeRebuildToOwner = true;
+                    break;
+                case RitsuDebugCardCatalog cardCatalog:
+                    cardCatalog.DeferThemeRebuildToOwner = true;
+                    break;
+            }
+
+            foreach (var child in node.GetChildren())
+                MarkOwnedCatalogsDeferThemeRebuild(child);
         }
 
         private Control CreateBrowser()
@@ -701,6 +734,7 @@ namespace STS2RitsuLib.Settings
             if (_status == null)
                 return;
             _status.Text = text;
+            _status.TooltipText = text;
             _status.AddThemeColorOverride("font_color", error
                 ? RitsuShellTheme.Current.Component.TextButton.Danger.Fg
                 : RitsuShellTheme.Current.Text.LabelSecondary);

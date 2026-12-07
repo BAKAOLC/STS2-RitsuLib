@@ -5,7 +5,7 @@ namespace STS2RitsuLib
     internal static class RitsuAssetStore
     {
         private static readonly Lazy<ResourcePack> Resources =
-            new(() => ResourcePack.FromZip(Path.Combine(RootDirectory, "assets.zip")));
+            new(() => ResourcePack.FromFile(Path.Combine(RootDirectory, "assets.rpak")));
 
         internal static ResourcePack Pack => Resources.Value;
 

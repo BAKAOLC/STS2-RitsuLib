@@ -113,6 +113,135 @@ namespace STS2RitsuLib.Telemetry
                 "flush_applicant_after_consent");
         }
 
+        internal static void SetApplicantSelections(
+            string applicantId,
+            IEnumerable<string> grantedRequests,
+            IEnumerable<(string ContributorModId, string ContributionId)> grantedSharedContributions)
+        {
+            var requestSet = new HashSet<string>(
+                grantedRequests.Where(static id => !string.IsNullOrWhiteSpace(id)),
+                StringComparer.OrdinalIgnoreCase);
+            var state = requestSet.Count > 0 ? TelemetryConsentState.Granted : TelemetryConsentState.Denied;
+
+            lock (Sync)
+            {
+                EnsureLoaded();
+                var previous = Normalize(_document!);
+                var consent = GetOrCreate(applicantId);
+                consent.Consent = state;
+                consent.GrantedRequests = requestSet;
+                consent.SharedContributionSources.Clear();
+                if (state == TelemetryConsentState.Granted)
+                    foreach (var (contributorModId, contributionId) in grantedSharedContributions)
+                    {
+                        if (string.IsNullOrWhiteSpace(contributorModId) || string.IsNullOrWhiteSpace(contributionId))
+                            continue;
+
+                        if (!consent.SharedContributionSources.TryGetValue(contributorModId, out var ids))
+                        {
+                            ids = new(StringComparer.OrdinalIgnoreCase);
+                            consent.SharedContributionSources[contributorModId] = ids;
+                        }
+
+                        ids.Add(contributionId);
+                    }
+
+                try
+                {
+                    Save();
+                }
+                catch
+                {
+                    _document = previous;
+                    throw;
+                }
+
+                RitsuLibFramework.Logger.Info(
+                    $"[Telemetry] Applicant consent selections updated: {applicantId} -> {state} " +
+                    $"({consent.GrantedRequests.Count} granted request(s), " +
+                    $"{consent.SharedContributionSources.Values.Sum(static ids => ids.Count)} shared source(s)).");
+            }
+
+            if (state != TelemetryConsentState.Granted)
+            {
+                TelemetryQueue.ClearApplicant(applicantId);
+                return;
+            }
+
+            TelemetryQueue.PruneUnauthorized(applicantId);
+            TelemetryRuntime.ReplayStartupSnapshotToApplicant(applicantId);
+            TelemetryTaskRunner.Forget(
+                TelemetryQueue.FlushApplicantAsync(applicantId),
+                "flush_applicant_after_selection");
+        }
+
+        internal static void SetRequestConsent(string applicantId, string requestId, bool granted)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(applicantId);
+            ArgumentException.ThrowIfNullOrWhiteSpace(requestId);
+
+            TelemetryConsentState resultingState;
+            lock (Sync)
+            {
+                EnsureLoaded();
+                var previous = Normalize(_document!);
+                var consent = GetOrCreate(applicantId);
+
+                if (granted)
+                {
+                    if (consent.Consent != TelemetryConsentState.Granted)
+                    {
+                        consent.GrantedRequests.Clear();
+                        consent.SharedContributionSources.Clear();
+                    }
+
+                    consent.Consent = TelemetryConsentState.Granted;
+                    consent.GrantedRequests.Add(requestId);
+                }
+                else
+                {
+                    consent.GrantedRequests.Remove(requestId);
+                    if (consent.GrantedRequests.Count == 0)
+                    {
+                        consent.Consent = TelemetryConsentState.Denied;
+                        consent.SharedContributionSources.Clear();
+                    }
+                }
+
+                resultingState = consent.Consent;
+                try
+                {
+                    Save();
+                }
+                catch
+                {
+                    _document = previous;
+                    throw;
+                }
+
+                RitsuLibFramework.Logger.Info(
+                    $"[Telemetry] Request consent updated: applicant={applicantId}, request={requestId}, " +
+                    $"granted={granted}, state={resultingState} ({consent.GrantedRequests.Count} granted request(s)).");
+            }
+
+            if (resultingState != TelemetryConsentState.Granted)
+            {
+                TelemetryQueue.ClearApplicant(applicantId);
+                return;
+            }
+
+            if (!granted)
+            {
+                TelemetryQueue.PruneUnauthorized(applicantId);
+                return;
+            }
+
+            TelemetryRuntime.ReplayStartupSnapshotToApplicant(applicantId);
+            TelemetryTaskRunner.Forget(
+                TelemetryQueue.FlushApplicantAsync(applicantId),
+                "flush_applicant_after_request_consent");
+        }
+
         public static void SetSharedContributionConsent(
             string applicantId,
             string contributorModId,

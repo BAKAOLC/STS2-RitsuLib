@@ -184,6 +184,16 @@ namespace STS2RitsuLib.Settings
                                         lineCount);
                                 },
                                 ui.PreviewStringMulti))
+                        .AddString(
+                            "preview_validated_string",
+                            T("ritsulib.showcase.validatedString.label", "Preview validated field"),
+                            new ModSettingsDebugShowcaseBinding<string>(ui.PreviewValidatedString,
+                                value => ui.DebugShowcase.ValidatedStringValue = value),
+                            T("ritsulib.showcase.validatedString.placeholder", "1-16 non-blank characters"),
+                            null,
+                            T("ritsulib.showcase.validatedString.description",
+                                "Clears or exceeds 16 characters to preview validation-error styling."),
+                            static text => !string.IsNullOrWhiteSpace(text) && text.Trim().Length <= 16)
                         .AddKeyBinding(
                             "preview_hotkey",
                             T("ritsulib.showcase.hotkey.label", "Preview key binding"),
@@ -196,7 +206,8 @@ namespace STS2RitsuLib.Settings
                         .AddKeyBinding(
                             "preview_hotkey_multi",
                             T("ritsulib.showcase.hotkeyMulti.label", "Preview multi key binding"),
-                            new ModSettingsDebugShowcaseBinding<List<string>>(ui.PreviewHotkeyMulti, _ => { }),
+                            new ModSettingsDebugShowcaseBinding<List<string>>(ui.PreviewHotkeyMulti, _ => { },
+                                static () => ["Ctrl+K", "Shift+F1"]),
                             true,
                             true,
                             true,
@@ -224,6 +235,19 @@ namespace STS2RitsuLib.Settings
                                         ui.DebugShowcase.ActionCount),
                                 ui.PreviewActionCount))
                         .AddButton(
+                            "preview_gated_button",
+                            T("ritsulib.showcase.gatedAction.label", "Toggle-gated command"),
+                            T("ritsulib.showcase.gatedAction.button", "Run"),
+                            () =>
+                            {
+                                ui.DebugShowcase.ActionCount++;
+                                ui.PreviewActionCount.Write(ui.DebugShowcase.ActionCount);
+                            },
+                            ModSettingsButtonTone.Normal,
+                            T("ritsulib.showcase.gatedAction.description",
+                                "Enabled only while Preview toggle is on; turn it off to preview disabled styling and tooltip."))
+                        .WithEntryEnabledWhen("preview_gated_button", () => ui.DebugShowcase.ToggleValue)
+                        .AddButton(
                             "preview_toast",
                             T("ritsulib.showcase.toast.label", "Toast preview"),
                             T("ritsulib.showcase.toast.button", "Show toast"),
@@ -247,6 +271,14 @@ namespace STS2RitsuLib.Settings
                             T("ritsulib.showcase.toast.description",
                                 "Shows a themed toast with randomized text length and optional image."))
                         .AddButton(
+                            "preview_progress_toast",
+                            T("ritsulib.showcase.progressToast.label", "Interactive progress toast"),
+                            T("ritsulib.showcase.progressToast.button", "Advance"),
+                            () => AdvanceProgressToastPreview(ui.DebugShowcase),
+                            ModSettingsButtonTone.Accent,
+                            T("ritsulib.showcase.progressToast.description",
+                                "Spawns and advances a clickable persistent toast with progress bar and close button."))
+                        .AddButton(
                             "preview_reset",
                             T("ritsulib.showcase.reset.label", "Reset preview bindings"),
                             T("ritsulib.showcase.reset.button", "Reset"),
@@ -260,8 +292,12 @@ namespace STS2RitsuLib.Settings
                                 ui.DebugShowcase.ModeValue = ModSettingsDebugShowcaseMode.Balanced;
                                 ui.DebugShowcase.ActionCount = 0;
                                 ui.DebugShowcase.ToastCount = 0;
+                                ui.DebugShowcase.ProgressToastStep = 0;
+                                ui.DebugShowcase.ActiveProgressToast?.Dismiss();
+                                ui.DebugShowcase.ActiveProgressToast = null;
                                 ui.DebugShowcase.StringValue = "Single line";
                                 ui.DebugShowcase.StringMultiValue = "First line\nSecond line";
+                                ui.DebugShowcase.ValidatedStringValue = "ritsu-demo";
                                 ui.DebugShowcase.ListItems =
                                 [
                                     new("Sample A", 3, true, "alpha", [new("Author", "Ritsu"), new("Mode", "Default")]),
@@ -277,6 +313,9 @@ namespace STS2RitsuLib.Settings
                                 ui.PreviewMode.Write(ui.DebugShowcase.ModeValue);
                                 ui.PreviewString.Write(ui.DebugShowcase.StringValue);
                                 ui.PreviewStringMulti.Write(ui.DebugShowcase.StringMultiValue);
+                                ui.PreviewValidatedString.Write(ui.DebugShowcase.ValidatedStringValue);
+                                ui.PreviewHotkey.Write("Ctrl+K");
+                                ui.PreviewHotkeyMulti.Write(["Ctrl+K", "Shift+F1"]);
                                 ui.PreviewActionCount.Write(ui.DebugShowcase.ActionCount);
                                 ui.PreviewList.Write(ui.DebugShowcase.ListItems);
                                 host.RequestRefreshAfterDataModelBatchChange();
@@ -326,7 +365,15 @@ namespace STS2RitsuLib.Settings
                             "preview_list",
                             T("ritsulib.showcase.list.label", "Preview structured collection"),
                             new ModSettingsDebugShowcaseBinding<List<ModSettingsDebugShowcaseListItem>>(ui.PreviewList,
-                                value => ui.DebugShowcase.ListItems = [.. value]),
+                                value => ui.DebugShowcase.ListItems = [.. value],
+                                static () =>
+                                [
+                                    new("Sample A", 3, true, "alpha",
+                                        [new("Author", "Ritsu"), new("Mode", "Default")]),
+                                    new("Sample B", 1, false, "beta", [new("Author", "Debug")]),
+                                    new("Sample C", 5, true, "gamma",
+                                        [new("Mode", "Experimental"), new("Tier", "Rare")]),
+                                ]),
                             ui.DebugShowcase.CreateListItem,
                             item => ModSettingsText.Literal($"{item.Name} ({item.Weight})"),
                             item => ModSettingsText.Literal(item.Enabled
@@ -343,6 +390,49 @@ namespace STS2RitsuLib.Settings
                             false,
                             null)),
                 "debug-showcase");
+        }
+
+        private static void AdvanceProgressToastPreview(ModSettingsDebugShowcaseState state)
+        {
+            var alive = state.ActiveProgressToast is { } existing && existing.IsAlive();
+            if (!alive)
+                state.ProgressToastStep = 0;
+
+            state.ProgressToastStep = state.ProgressToastStep >= 4 ? 1 : state.ProgressToastStep + 1;
+            var step = state.ProgressToastStep;
+            var progress = step / 4f;
+            var title = L("ritsulib.showcase.progressToast.title", "Progress toast preview");
+            var body = step < 4
+                ? L("ritsulib.showcase.progressToast.body",
+                    "Advancing updates progress without reflow. Click the card to run its action or use × to dismiss.")
+                : L("ritsulib.showcase.progressToast.done",
+                    "Completed (100%). Closing automatically.");
+            var request = new RitsuToastRequest(
+                body,
+                title,
+                null,
+                step < 4 ? RitsuToastLevel.Info : RitsuToastLevel.Warning,
+                step < 4 ? null : 2.5d,
+                () => RitsuToastService.ShowInfo(
+                    L("ritsulib.showcase.progressToast.clicked", "Interactive progress toast clicked."),
+                    title))
+            {
+                IsPersistent = step < 4,
+                ProgressFraction = progress,
+                DismissOnClick = true,
+            };
+
+            if (alive)
+            {
+                state.ActiveProgressToast!.Update(request, step >= 4);
+            }
+            else
+            {
+                state.ActiveProgressToast = RitsuToastService.ShowTracked(request);
+            }
+
+            if (step >= 4)
+                state.ProgressToastStep = 0;
         }
 
         private static string BuildRandomToastBody(int actionCount)

@@ -1,3 +1,5 @@
+using System.Reflection;
+using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Orbs;
@@ -21,17 +23,31 @@ namespace STS2RitsuLib.Models.Identity.Patches
         {
             return
             [
+#if STS2_AT_LEAST_0_113_0
+                new(typeof(RunState), nameof(RunState.CreateForNewRun),
+                [
+                    typeof(IReadOnlyList<Player>), typeof(IReadOnlyList<ActModel>),
+                    typeof(IReadOnlyList<ModifierModel>), typeof(GameMode), typeof(bool), typeof(int), typeof(string),
+                ]),
+                new(typeof(RunState), nameof(RunState.FromSerializable), [typeof(SerializableRun)]),
+                new(typeof(RunState), nameof(RunState.CreateForTest),
+                [
+                    typeof(IReadOnlyList<Player>), typeof(IReadOnlyList<ActModel>),
+                    typeof(IReadOnlyList<ModifierModel>), typeof(GameMode), typeof(bool), typeof(int), typeof(string),
+                ]),
+#else
                 new(typeof(RunState), nameof(RunState.CreateForNewRun),
                 [
                     typeof(IReadOnlyList<Player>), typeof(IReadOnlyList<ActModel>),
                     typeof(IReadOnlyList<ModifierModel>), typeof(GameMode), typeof(int), typeof(string),
-                ], true),
-                new(typeof(RunState), nameof(RunState.FromSerializable), [typeof(SerializableRun)], true),
+                ]),
+                new(typeof(RunState), nameof(RunState.FromSerializable), [typeof(SerializableRun)]),
                 new(typeof(RunState), nameof(RunState.CreateForTest),
                 [
                     typeof(IReadOnlyList<Player>), typeof(IReadOnlyList<ActModel>),
                     typeof(IReadOnlyList<ModifierModel>), typeof(GameMode), typeof(int), typeof(string),
-                ], true),
+                ]),
+#endif
             ];
         }
 
@@ -76,7 +92,24 @@ namespace STS2RitsuLib.Models.Identity.Patches
 
         public static void Postfix(CardModel card)
         {
-            ModModelIdentityRegistry.RegisterCardTree(card);
+            ModModelIdentityRegistry.RegisterRunCardTree(card);
+        }
+    }
+
+    internal sealed class ModModelIdentityRunStateRemoveCardPatch : IPatchMethod
+    {
+        public static string PatchId => "ritsulib_model_identity_run_state_remove_card";
+        public static bool IsCritical => false;
+        public static string Description => "Unregister card identities when cards leave RunState";
+
+        public static ModPatchTarget[] GetTargets()
+        {
+            return [new(typeof(RunState), nameof(RunState.RemoveCard), [typeof(CardModel)], true)];
+        }
+
+        public static void Postfix(CardModel card)
+        {
+            ModModelIdentityRegistry.UnregisterCardTree(card, removeRunOwnership: true);
         }
     }
 
@@ -95,9 +128,26 @@ namespace STS2RitsuLib.Models.Identity.Patches
             ];
         }
 
+        public static void Postfix(CombatState __instance, CardModel card)
+        {
+            ModModelIdentityRegistry.RegisterCombatCardTree(__instance, card);
+        }
+    }
+
+    internal sealed class ModModelIdentityCombatStateRemoveCardPatch : IPatchMethod
+    {
+        public static string PatchId => "ritsulib_model_identity_combat_state_remove_card";
+        public static bool IsCritical => false;
+        public static string Description => "Unregister combat card identities when cards leave CombatState";
+
+        public static ModPatchTarget[] GetTargets()
+        {
+            return [new(typeof(CombatState), nameof(CombatState.RemoveCard), [typeof(CardModel)], true)];
+        }
+
         public static void Postfix(CardModel card)
         {
-            ModModelIdentityRegistry.RegisterCardTree(card);
+            ModModelIdentityRegistry.UnregisterCardTree(card, removeRunOwnership: false);
         }
     }
 
@@ -119,7 +169,7 @@ namespace STS2RitsuLib.Models.Identity.Patches
         public static void Postfix(Player __instance, RelicModel relic)
         {
             if (__instance.RunState is not NullRunState)
-                ModModelIdentityRegistry.EnsureRegistered(relic);
+                ModModelIdentityRegistry.RegisterRunModel(relic);
         }
     }
 
@@ -158,7 +208,7 @@ namespace STS2RitsuLib.Models.Identity.Patches
         public static void Postfix(Player __instance, PotionModel potion, PotionProcureResult __result)
         {
             if (__result.success && __instance.RunState is not NullRunState)
-                ModModelIdentityRegistry.EnsureRegistered(potion);
+                ModModelIdentityRegistry.RegisterRunModel(potion);
         }
     }
 
@@ -194,9 +244,14 @@ namespace STS2RitsuLib.Models.Identity.Patches
             ];
         }
 
-        public static void Postfix(PowerModel __instance, decimal amount)
+        public static void Postfix(PowerModel __instance, Creature owner, decimal amount)
         {
-            if (amount != 0)
+            if (amount == 0)
+                return;
+
+            if (owner.CombatState is CombatState combatState)
+                ModModelIdentityRegistry.RegisterCombatModel(combatState, __instance);
+            else
                 ModModelIdentityRegistry.EnsureRegistered(__instance);
         }
     }
@@ -220,6 +275,9 @@ namespace STS2RitsuLib.Models.Identity.Patches
 
     internal sealed class ModModelIdentityOrbEnqueuePatch : IPatchMethod
     {
+        internal static readonly AccessTools.FieldRef<OrbQueue, Player> OrbQueueOwnerRef =
+            AccessTools.FieldRefAccess<OrbQueue, Player>("_owner");
+
         public static string PatchId => "ritsulib_model_identity_orb_enqueue";
         public static bool IsCritical => false;
         public static string Description => "Register orb identities after successful orb queue insertion";
@@ -229,18 +287,17 @@ namespace STS2RitsuLib.Models.Identity.Patches
             return [new(typeof(OrbQueue), nameof(OrbQueue.TryEnqueue), [typeof(OrbModel)], true)];
         }
 
-        public static void Postfix(OrbModel orb, ref Task<bool> __result)
+        public static void Postfix(OrbQueue __instance, OrbModel orb)
         {
-            __result = RegisterAfterSuccessfulEnqueue(__result, orb);
-        }
+            // OrbQueue.TryEnqueue inserts into _orbs synchronously before awaiting SmallWait(),
+            // so registering here is deterministic across host/client and scopes the orb to combat.
+            if (!__instance.Orbs.Contains(orb))
+                return;
 
-        private static async Task<bool> RegisterAfterSuccessfulEnqueue(Task<bool> resultTask, OrbModel orb)
-        {
-            var enqueued = await resultTask;
-            if (enqueued)
+            if (OrbQueueOwnerRef(__instance).Creature.CombatState is CombatState combatState)
+                ModModelIdentityRegistry.RegisterCombatModel(combatState, orb);
+            else
                 ModModelIdentityRegistry.EnsureRegistered(orb);
-
-            return enqueued;
         }
     }
 
@@ -255,9 +312,13 @@ namespace STS2RitsuLib.Models.Identity.Patches
             return [new(typeof(OrbQueue), nameof(OrbQueue.Insert), [typeof(int), typeof(OrbModel)], true)];
         }
 
-        public static void Postfix(OrbModel orb)
+        public static void Postfix(OrbQueue __instance, OrbModel orb)
         {
-            ModModelIdentityRegistry.EnsureRegistered(orb);
+            if (ModModelIdentityOrbEnqueuePatch.OrbQueueOwnerRef(__instance).Creature.CombatState is CombatState
+                combatState)
+                ModModelIdentityRegistry.RegisterCombatModel(combatState, orb);
+            else
+                ModModelIdentityRegistry.EnsureRegistered(orb);
         }
     }
 
@@ -319,7 +380,11 @@ namespace STS2RitsuLib.Models.Identity.Patches
 
         public static void Postfix(EnchantmentModel __instance)
         {
-            ModModelIdentityRegistry.EnsureRegistered(__instance);
+            // Only register attachments whose owning card already belongs to a live registered Run/Combat scope.
+            // Preview clones (e.g. NGridCardHolder / RandomForeseer) remain unregistered and never pollute
+            // _nextIdentity; genuine cloned cards register card -> affliction -> enchantment when added to state.
+            if (__instance.HasCard)
+                ModModelIdentityRegistry.RegisterCardAttachmentIfCardRegistered(__instance.Card, __instance);
         }
     }
 
@@ -336,7 +401,66 @@ namespace STS2RitsuLib.Models.Identity.Patches
 
         public static void Postfix(AfflictionModel __instance)
         {
-            ModModelIdentityRegistry.EnsureRegistered(__instance);
+            if (__instance.HasCard)
+                ModModelIdentityRegistry.RegisterCardAttachmentIfCardRegistered(__instance.Card, __instance);
+        }
+    }
+
+    internal sealed class ModModelIdentityCardAttachmentRemovalPatch : IPatchMethod
+    {
+        public static string PatchId => "ritsulib_model_identity_card_attachment_removal";
+        public static bool IsCritical => false;
+
+        public static string Description =>
+            "Unregister replaced or cleared card enchantments and afflictions from runtime model identities";
+
+        public static ModPatchTarget[] GetTargets()
+        {
+            return
+            [
+                new(typeof(CardModel), nameof(CardModel.EnchantInternal),
+                    [typeof(EnchantmentModel), typeof(decimal)], true),
+                new(typeof(CardModel), nameof(CardModel.ClearEnchantmentInternal), [], true),
+                new(typeof(CardModel), nameof(CardModel.AfflictInternal),
+                    [typeof(AfflictionModel), typeof(decimal)], true),
+                new(typeof(CardModel), nameof(CardModel.ClearAfflictionInternal), [], true),
+            ];
+        }
+
+        public static void Prefix(CardModel __instance, MethodBase __originalMethod,
+            out AbstractModel? __state)
+        {
+            __state = __originalMethod.Name is nameof(CardModel.EnchantInternal) or
+                nameof(CardModel.ClearEnchantmentInternal)
+                ? __instance.Enchantment
+                : __instance.Affliction;
+        }
+
+        public static void Postfix(CardModel __instance, MethodBase __originalMethod,
+            AbstractModel? __state)
+        {
+            if (__state == null)
+                return;
+
+            AbstractModel? current = __originalMethod.Name is nameof(CardModel.EnchantInternal) or
+                nameof(CardModel.ClearEnchantmentInternal)
+                ? __instance.Enchantment
+                : __instance.Affliction;
+            if (ReferenceEquals(current, __state))
+                return;
+
+            // Guard against re-entrant EnchantmentChanged/AfflictionChanged handlers that already
+            // re-attached the previous attachment onto a different live card before this postfix ran.
+            switch (__state)
+            {
+                case EnchantmentModel { HasCard: true } oldEnchantment
+                    when !ReferenceEquals(oldEnchantment.Card, __instance):
+                case AfflictionModel { HasCard: true } oldAffliction
+                    when !ReferenceEquals(oldAffliction.Card, __instance):
+                    return;
+            }
+
+            ModModelIdentityRegistry.Unregister(__state);
         }
     }
 
@@ -351,9 +475,9 @@ namespace STS2RitsuLib.Models.Identity.Patches
             return [new(typeof(CombatState), nameof(CombatState.AddCreature), [typeof(Creature)], true)];
         }
 
-        public static void Postfix(Creature creature)
+        public static void Postfix(CombatState __instance, Creature creature)
         {
-            ModModelIdentityRegistry.EnsureRegistered(creature.Monster);
+            ModModelIdentityRegistry.RegisterCombatModel(__instance, creature.Monster);
         }
     }
 
@@ -394,16 +518,63 @@ namespace STS2RitsuLib.Models.Identity.Patches
             return [new(typeof(Player), nameof(Player.SyncWithSerializedPlayer), [typeof(SerializablePlayer)], true)];
         }
 
+        [HarmonyPriority(Priority.First)]
         public static void Prefix(Player __instance,
             out ModModelIdentityRegistry.PlayerInventoryIdentitySnapshot __state)
         {
             __state = ModModelIdentityRegistry.CapturePlayerInventory(__instance);
+            ModModelIdentityRegistry.BeginDeferredRegistration();
         }
 
-        public static void Postfix(Player __instance,
+        [HarmonyPriority(Priority.Last)]
+        public static void Finalizer(Player __instance, Exception? __exception,
             ModModelIdentityRegistry.PlayerInventoryIdentitySnapshot __state)
         {
-            ModModelIdentityRegistry.RestorePlayerInventory(__instance, __state);
+            ModModelIdentityRegistry.EndDeferredRegistration();
+            if (__exception == null)
+                ModModelIdentityRegistry.RestorePlayerInventory(__instance, __state);
+        }
+    }
+
+    internal sealed class ModModelIdentityCombatResetPatch : IPatchMethod
+    {
+        public static string PatchId => "ritsulib_model_identity_combat_reset";
+        public static bool IsCritical => false;
+        public static string Description => "Release combat-scoped runtime model identities when CombatManager resets";
+
+        public static ModPatchTarget[] GetTargets()
+        {
+            return [new(typeof(CombatManager), nameof(CombatManager.Reset), [typeof(bool)], true)];
+        }
+
+        [HarmonyPriority(Priority.First)]
+        public static void Prefix(CombatManager __instance, out CombatState? __state)
+        {
+            __state = __instance.DebugOnlyGetState();
+        }
+
+        [HarmonyPriority(Priority.Last)]
+        public static void Finalizer(CombatState? __state)
+        {
+            ModModelIdentityRegistry.ReleaseCombatScope(__state);
+        }
+    }
+
+    internal sealed class ModModelIdentityRunCleanUpPatch : IPatchMethod
+    {
+        public static string PatchId => "ritsulib_model_identity_run_cleanup";
+        public static bool IsCritical => false;
+        public static string Description => "Clear runtime model identities when RunManager cleans up";
+
+        public static ModPatchTarget[] GetTargets()
+        {
+            return [new(typeof(RunManager), nameof(RunManager.CleanUp), [typeof(bool)], true)];
+        }
+
+        [HarmonyPriority(Priority.Last)]
+        public static void Finalizer()
+        {
+            ModModelIdentityRegistry.Clear();
         }
     }
 }

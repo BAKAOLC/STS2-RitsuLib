@@ -993,6 +993,7 @@ namespace STS2RitsuLib.Settings
                     return;
                 toggle.SetValue(entry.Binding.Read());
             }, ModSettingsUiRefreshSpec.ForBinding(entry.Binding));
+            AttachModifiedFromDefaultIndicator(context, line, entry.Binding, version);
             return line;
         }
 
@@ -1101,5 +1102,73 @@ namespace STS2RitsuLib.Settings
             Control Control,
             Control? Parent = null,
             Action<Control>? AfterAdded = null);
+
+        private static void AttachModifiedFromDefaultIndicator<TValue>(
+            ModSettingsUiContext context,
+            Control lineControl,
+            IModSettingsValueBinding<TValue> binding,
+            int? expectedReuseVersion = null)
+        {
+            if (lineControl is not FastSettingLine line ||
+                binding is not IDefaultModSettingsValueBinding<TValue> defaults)
+                return;
+
+            TValue defaultValue;
+            try
+            {
+                defaultValue = defaults.CreateDefaultValue();
+            }
+            catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+            {
+                return;
+            }
+
+            UpdateIndicator();
+            RegisterRefreshWhenAlive(context, line, UpdateIndicator, ModSettingsUiRefreshSpec.ForBinding(binding));
+            return;
+
+            void UpdateIndicator()
+            {
+                if (expectedReuseVersion.HasValue && line.ReuseVersion != expectedReuseVersion.Value)
+                    return;
+
+                try
+                {
+                    var current = binding.Read();
+                    line.SetModifiedFromDefault(!AreSettingValuesEqual(current, defaultValue));
+                }
+                catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+                {
+                    line.SetModifiedFromDefault(false);
+                }
+            }
+        }
+
+        private static bool AreSettingValuesEqual<TValue>(TValue left, TValue right)
+        {
+            if (ReferenceEquals(left, right))
+                return true;
+            if (left is null || right is null)
+                return false;
+
+            switch (left)
+            {
+                case double ld when right is double rd:
+                    return Math.Abs(ld - rd) <= 1e-9d;
+                case float lf when right is float rf:
+                    return MathF.Abs(lf - rf) <= 1e-6f;
+                case string ls when right is string rs:
+                    return string.Equals(ls, rs, StringComparison.Ordinal);
+                case System.Collections.IList leftList when right is System.Collections.IList rightList:
+                    if (leftList.Count != rightList.Count)
+                        return false;
+                    for (var i = 0; i < leftList.Count; i++)
+                        if (!Equals(leftList[i], rightList[i]))
+                            return false;
+                    return true;
+                default:
+                    return EqualityComparer<TValue>.Default.Equals(left, right);
+            }
+        }
     }
 }

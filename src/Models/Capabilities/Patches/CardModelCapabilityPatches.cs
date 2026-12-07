@@ -86,6 +86,9 @@ namespace STS2RitsuLib.Models.Capabilities.Patches
 
             public static void Postfix(CardModel __instance, ref string __result)
             {
+                if (!CardModelCapabilityHost.HasTitleContributors(__instance))
+                    return;
+
                 var baseTitleLocString = __instance.TitleLocString;
                 var baseTitle = baseTitleLocString.GetFormattedText();
                 var upgradeSuffix = GetUpgradeSuffix(__instance);
@@ -496,12 +499,13 @@ namespace STS2RitsuLib.Models.Capabilities.Patches
                 return [new(typeof(CardModel), nameof(CardModel.FromSerializable), [typeof(SerializableCard)])];
             }
 
-            public static void Prefix(out IDisposable __state)
+            public static void Prefix(out ModelCapabilityUpgradeReplayContext.ReplayScope __state)
             {
                 __state = ModelCapabilityUpgradeReplayContext.BeginCardDeserializeReplay();
             }
 
-            public static Exception? Finalizer(Exception? __exception, CardModel? __result, IDisposable? __state)
+            public static Exception? Finalizer(Exception? __exception, CardModel? __result,
+                ref ModelCapabilityUpgradeReplayContext.ReplayScope __state)
             {
                 try
                 {
@@ -513,7 +517,7 @@ namespace STS2RitsuLib.Models.Capabilities.Patches
                 }
                 finally
                 {
-                    __state?.Dispose();
+                    __state.Dispose();
                 }
 
                 return __exception;
@@ -837,6 +841,9 @@ namespace STS2RitsuLib.Models.Capabilities.Patches
 
             public static void Postfix(CardModel __instance, ref IEnumerable<IHoverTip> __result)
             {
+                if (!CardModelCapabilityHost.HasHoverTipContributors(__instance))
+                    return;
+
                 var tips = CardModelCapabilityHost.GetHoverTips(__instance).ToArray();
                 if (tips.Length == 0)
                     return;

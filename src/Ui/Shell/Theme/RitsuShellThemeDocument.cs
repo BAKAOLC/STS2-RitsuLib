@@ -5,13 +5,12 @@ namespace STS2RitsuLib.Ui.Shell.Theme
 {
     /// <summary>
     ///     <para xml:lang="en">
-    ///         Represents a shell-theme document based on the W3C Design Tokens Format Module. Token groups are
-    ///         stored as nested JSON objects, and leaf tokens contain <c>$value</c>, <c>$type</c>, and optional
-    ///         <c>$description</c> properties.
+    ///         Represents a shell-theme document supporting both the streamlined format (v2 direct values)
+    ///         and the legacy W3C Design Tokens Format Module (<c>$value</c> / <c>$type</c> leaf objects).
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         表示基于 W3C 设计令牌格式模块的 Shell 主题文档。令牌组存储为嵌套 JSON 对象，叶令牌包含
-    ///         <c>$value</c>、<c>$type</c> 及可选的 <c>$description</c> 属性。
+    ///         表示 Shell 主题文档，同时兼容精简格式（v2 直接值）与旧版 W3C 设计令牌格式模块
+    ///         （<c>$value</c> / <c>$type</c> 叶对象）。
     ///     </para>
     /// </summary>
     public sealed class RitsuShellThemeDocument
@@ -19,6 +18,8 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         private static readonly Lazy<JsonSerializerOptions> DefaultJsonOptions = new(() => new()
         {
             PropertyNameCaseInsensitive = true,
+            ReadCommentHandling = JsonCommentHandling.Skip,
+            AllowTrailingCommas = true,
         });
 
         /// <summary>
@@ -29,8 +30,8 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         public string? SchemaReference { get; set; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets or sets the theme format version, currently <c>1</c>.</para>
-        ///     <para xml:lang="zh-CN">获取或设置主题格式版本，当前为 <c>1</c>。</para>
+        ///     <para xml:lang="en">Gets or sets the theme format version (<c>1</c> legacy DTFM, <c>2</c> streamlined).</para>
+        ///     <para xml:lang="zh-CN">获取或设置主题格式版本（<c>1</c> 为旧版 DTFM，<c>2</c> 为精简格式）。</para>
         /// </summary>
         [JsonPropertyName("themeFormatVersion")]
         public int? ThemeFormatVersion { get; set; }
@@ -69,15 +70,64 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         public string? Inherits { get; set; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets or sets the primitive token group.</para>
-        ///     <para xml:lang="zh-CN">获取或设置基础令牌组。</para>
+        ///     <para xml:lang="en">Gets or sets the v2 flat color palette map.</para>
+        ///     <para xml:lang="zh-CN">获取或设置 v2 扁平调色板映射。</para>
+        /// </summary>
+        [JsonPropertyName("palette")]
+        public JsonElement? Palette { get; set; }
+
+        /// <summary>
+        ///     <para xml:lang="en">Gets or sets optional v2 semantic text color overrides.</para>
+        ///     <para xml:lang="zh-CN">获取或设置可选的 v2 语义文本颜色覆盖。</para>
+        /// </summary>
+        [JsonPropertyName("text")]
+        public JsonElement? Text { get; set; }
+
+        /// <summary>
+        ///     <para xml:lang="en">Gets or sets optional v2 semantic surface color overrides.</para>
+        ///     <para xml:lang="zh-CN">获取或设置可选的 v2 语义表面颜色覆盖。</para>
+        /// </summary>
+        [JsonPropertyName("surface")]
+        public JsonElement? Surface { get; set; }
+
+        /// <summary>
+        ///     <para xml:lang="en">Gets or sets optional v2 semantic state overrides such as disabled opacity.</para>
+        ///     <para xml:lang="zh-CN">获取或设置可选的 v2 语义状态覆盖（例如禁用不透明度）。</para>
+        /// </summary>
+        [JsonPropertyName("state")]
+        public JsonElement? State { get; set; }
+
+        /// <summary>
+        ///     <para xml:lang="en">Gets or sets optional v2 radius, border-width, and shadow metrics.</para>
+        ///     <para xml:lang="zh-CN">获取或设置可选的 v2 圆角、边框宽度与阴影度量。</para>
+        /// </summary>
+        [JsonPropertyName("metrics")]
+        public JsonElement? Metrics { get; set; }
+
+        /// <summary>
+        ///     <para xml:lang="en">Gets or sets optional v2 font-size overrides.</para>
+        ///     <para xml:lang="zh-CN">获取或设置可选的 v2 字号覆盖。</para>
+        /// </summary>
+        [JsonPropertyName("fontSize")]
+        public JsonElement? FontSize { get; set; }
+
+        /// <summary>
+        ///     <para xml:lang="en">Gets or sets optional v2 font-family overrides.</para>
+        ///     <para xml:lang="zh-CN">获取或设置可选的 v2 字体族覆盖。</para>
+        /// </summary>
+        [JsonPropertyName("fontFamily")]
+        public JsonElement? FontFamily { get; set; }
+
+        /// <summary>
+        ///     <para xml:lang="en">Gets or sets the legacy primitive token group.</para>
+        ///     <para xml:lang="zh-CN">获取或设置旧版基础令牌组。</para>
         /// </summary>
         [JsonPropertyName("core")]
         public JsonElement? Core { get; set; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets or sets the semantic and alias token group.</para>
-        ///     <para xml:lang="zh-CN">获取或设置语义令牌及别名令牌组。</para>
+        ///     <para xml:lang="en">Gets or sets the legacy semantic and alias token group.</para>
+        ///     <para xml:lang="zh-CN">获取或设置旧版语义令牌及别名令牌组。</para>
         /// </summary>
         [JsonPropertyName("semantic")]
         public JsonElement? Semantic { get; set; }
@@ -137,6 +187,11 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         public static RitsuShellThemeDocument? Deserialize(Stream stream)
         {
             return JsonSerializer.Deserialize<RitsuShellThemeDocument>(stream, DefaultJsonOptions.Value);
+        }
+
+        internal static RitsuShellThemeDocument? Deserialize(ReadOnlySpan<byte> utf8Json)
+        {
+            return JsonSerializer.Deserialize<RitsuShellThemeDocument>(utf8Json, DefaultJsonOptions.Value);
         }
     }
 }

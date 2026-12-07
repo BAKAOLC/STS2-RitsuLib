@@ -35,6 +35,15 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         }
 
         /// <summary>
+        ///     <para xml:lang="en">Creates a load-address (<c>ldloca</c>) instruction for this local.</para>
+        ///     <para xml:lang="zh-CN">为此本地变量创建取地址（<c>ldloca</c>）指令。</para>
+        /// </summary>
+        public CodeInstruction LoadAddress()
+        {
+            return Builder != null ? new(OpCodes.Ldloca, Builder) : new(OpCodes.Ldloca, Index);
+        }
+
+        /// <summary>
         ///     <para xml:lang="en">Returns true when both references point at the same local index.</para>
         ///     <para xml:lang="zh-CN">当两个引用指向同一本地变量索引时返回 true。</para>
         /// </summary>

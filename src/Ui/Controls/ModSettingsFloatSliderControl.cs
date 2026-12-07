@@ -18,7 +18,12 @@ namespace STS2RitsuLib.Settings
         private readonly float _bindingValueAtConstruct;
         private readonly Func<float, string>? _formatter;
         private readonly Action<float>? _onChanged;
+        private bool _editingRawValue;
+        private bool _hasInvalidInput;
+        private bool _hasThemeMinSize;
         private NControllerManager? _hookedControllerManagerFloat;
+        private Vector2 _lastThemeMinSize;
+        private string _rawTextOnFocus = string.Empty;
         private HSlider? _slider;
         private bool _suppressCallbacks;
         private LineEdit? _valueEdit;
@@ -59,33 +64,35 @@ namespace STS2RitsuLib.Settings
             Func<float, string> formatter,
             Action<float> onChanged)
         {
+            ArgumentNullException.ThrowIfNull(formatter);
+            ArgumentNullException.ThrowIfNull(onChanged);
+            if (!float.IsFinite(initialValue))
+                throw new ArgumentOutOfRangeException(nameof(initialValue));
+            if (!float.IsFinite(minValue))
+                throw new ArgumentOutOfRangeException(nameof(minValue));
+            if (!float.IsFinite(maxValue) || maxValue < minValue)
+                throw new ArgumentOutOfRangeException(nameof(maxValue));
+            if (!float.IsFinite(step) || step < 0f)
+                throw new ArgumentOutOfRangeException(nameof(step));
             _formatter = formatter;
             _onChanged = onChanged;
             _bindingValueAtConstruct = initialValue;
 
-            CustomMinimumSize = RitsuShellThemeLayoutResolver.ResolveMinSize(
-                "components.slider.layout.rowMinSize",
-                new(RitsuShellTheme.Current.Metric.Slider.RowMinWidth,
-                    RitsuShellTheme.Current.Metric.Entry.ValueMinHeight));
             SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
             SizeFlagsVertical = SizeFlags.ShrinkCenter;
             MouseFilter = MouseFilterEnum.Ignore;
+            var rangeTooltip = ModSettingsSliderCore.FormatRangeTooltip(minValue, maxValue, step);
 
             var valueEdit = new LineEdit
             {
                 Name = "SliderValue",
-                CustomMinimumSize = RitsuShellThemeLayoutResolver.ResolveMinSize(
-                    "components.slider.layout.valueField.minSize",
-                    new(RitsuShellTheme.Current.Metric.Slider.ValueFieldWidth,
-                        RitsuShellTheme.Current.Metric.Slider.ValueFieldHeight)),
                 SizeFlagsHorizontal = SizeFlags.ShrinkBegin,
                 SizeFlagsVertical = SizeFlags.ShrinkCenter,
                 Alignment = HorizontalAlignment.Center,
                 SelectAllOnFocus = true,
                 CaretBlink = true,
+                TooltipText = rangeTooltip,
             };
-            ModSettingsUiControlTheming.ApplyEntryLineEditValueFieldTheme(valueEdit,
-                RitsuShellTheme.Current.Font.Body);
             AddChild(valueEdit);
             _valueEdit = valueEdit;
 
@@ -95,9 +102,6 @@ namespace STS2RitsuLib.Settings
                 Name = "Slider",
                 SizeFlagsHorizontal = SizeFlags.ExpandFill,
                 SizeFlagsVertical = SizeFlags.ShrinkCenter,
-                CustomMinimumSize = RitsuShellThemeLayoutResolver.ResolveMinSize(
-                    "components.slider.layout.track.barMinSize",
-                    new(0f, 24f)),
                 FocusMode = FocusModeEnum.All,
                 MouseFilter = MouseFilterEnum.Pass,
                 Scrollable = false,
@@ -105,12 +109,12 @@ namespace STS2RitsuLib.Settings
                 MaxValue = maxValue,
                 Step = step,
                 Value = normalizedInitial,
+                TooltipText = rangeTooltip,
             };
-            slider.AddThemeStyleboxOverride("slider", CreateFloatSliderStyle(false));
-            slider.AddThemeStyleboxOverride("grabber_area", CreateFloatSliderStyle(false));
-            slider.AddThemeStyleboxOverride("grabber_area_highlight", CreateFloatSliderStyle(true));
             AddChild(slider);
             _slider = slider;
+
+            RitsuShellThemeBinding.Attach(this, ApplyTheme, applyImmediately: true);
         }
 
         /// <summary>
@@ -158,6 +162,8 @@ namespace STS2RitsuLib.Settings
             _slider.ValueChanged += OnSliderValueChanged;
             _slider.DragEnded += _ => _slider.ReleaseFocusIfInsideTree();
             if (_valueEdit == null) return;
+            _valueEdit.TextChanged += _ => ClearInvalidInputFeedback();
+            _valueEdit.FocusEntered += OnValueFocusEntered;
             _valueEdit.TextSubmitted += OnValueSubmitted;
             _valueEdit.FocusExited += OnValueFocusExited;
 
@@ -177,19 +183,7 @@ namespace STS2RitsuLib.Settings
         /// <inheritdoc />
         public override Vector2 _GetMinimumSize()
         {
-            var valueMin = _valueEdit?.GetCombinedMinimumSize() ?? Vector2.Zero;
-            var trackMin = RitsuShellThemeLayoutResolver.ResolveMinSize(
-                "components.slider.layout.track.minSize",
-                new(RitsuShellTheme.Current.Metric.Slider.TrackMinWidth,
-                    RitsuShellTheme.Current.Metric.Slider.ValueFieldHeight));
-            var separation = RitsuShellThemeLayoutResolver.ResolveInt("components.slider.layout.rowSeparation", 8);
-            var rowMin = RitsuShellThemeLayoutResolver.ResolveMinSize(
-                "components.slider.layout.rowMinSize",
-                new(RitsuShellTheme.Current.Metric.Slider.RowMinWidth,
-                    RitsuShellTheme.Current.Metric.Entry.ValueMinHeight));
-            return new(
-                Math.Max(rowMin.X, valueMin.X + separation + trackMin.X),
-                Math.Max(rowMin.Y, Math.Max(valueMin.Y, trackMin.Y)));
+            return ModSettingsSliderCore.ComputeMinimumSize(_valueEdit);
         }
 
         private void OnFloatSliderControllerUiModeChanged()
@@ -208,29 +202,13 @@ namespace STS2RitsuLib.Settings
 
         private void LayoutChildren()
         {
-            if (_valueEdit == null || _slider == null)
-                return;
+            ModSettingsSliderCore.LayoutChildren(this, _valueEdit, _slider);
+        }
 
-            var separation = RitsuShellThemeLayoutResolver.ResolveInt("components.slider.layout.rowSeparation", 8);
-            var valueMin = _valueEdit.GetCombinedMinimumSize();
-            var trackMin = RitsuShellThemeLayoutResolver.ResolveMinSize(
-                "components.slider.layout.track.minSize",
-                new(RitsuShellTheme.Current.Metric.Slider.TrackMinWidth,
-                    RitsuShellTheme.Current.Metric.Slider.ValueFieldHeight));
-            var topMargin = RitsuShellThemeLayoutResolver.ResolveInt("components.slider.layout.track.margin.top", 4);
-            var bottomMargin =
-                RitsuShellThemeLayoutResolver.ResolveInt("components.slider.layout.track.margin.bottom", 4);
-            var contentHeight = Math.Max(valueMin.Y, trackMin.Y);
-            var valueY = Math.Max(0f, (Size.Y - valueMin.Y) * 0.5f);
-            _valueEdit.Position = new(0f, valueY);
-            _valueEdit.Size = valueMin;
-
-            var trackX = valueMin.X + separation;
-            var trackW = Math.Max(0f, Size.X - trackX);
-            var trackH = Math.Max(0f, contentHeight - topMargin - bottomMargin);
-            var trackY = Math.Max(0f, (Size.Y - contentHeight) * 0.5f) + topMargin;
-            _slider.Position = new(trackX, trackY);
-            _slider.Size = new(Math.Max(trackW, trackMin.X), trackH);
+        private void ApplyTheme(RitsuShellTheme theme)
+        {
+            ModSettingsSliderCore.ApplyTheme(this, _valueEdit, _slider, theme, _hasInvalidInput,
+                ref _lastThemeMinSize, ref _hasThemeMinSize);
         }
 
         private void OnSliderValueChanged(double value)
@@ -302,7 +280,7 @@ namespace STS2RitsuLib.Settings
             {
                 _valueEdit.Text = _formatter(value);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
             {
                 RitsuLibFramework.Logger.Warn(
                     $"[ModSettingsFloatSliderControl] Formatter failed for value '{value}'; using invariant fallback: {ex}");
@@ -312,14 +290,41 @@ namespace STS2RitsuLib.Settings
 
         private void OnValueSubmitted(string text)
         {
-            TryApplyTypedValue(text);
+            CommitRawEditorText(text);
             _valueEdit.ReleaseFocusIfInsideTree();
+        }
+
+        private void OnValueFocusEntered()
+        {
+            if (_slider == null || _valueEdit == null)
+                return;
+
+            ClearInvalidInputFeedback();
+            _editingRawValue = true;
+            _rawTextOnFocus = ((float)_slider.Value).ToString("R", CultureInfo.InvariantCulture);
+            _valueEdit.Text = _rawTextOnFocus;
+            _valueEdit.SelectAll();
         }
 
         private void OnValueFocusExited()
         {
             if (_valueEdit != null)
-                TryApplyTypedValue(_valueEdit.Text);
+                CommitRawEditorText(_valueEdit.Text);
+        }
+
+        private void CommitRawEditorText(string text)
+        {
+            if (!_editingRawValue)
+                return;
+
+            _editingRawValue = false;
+            if (string.Equals(text.Trim(), _rawTextOnFocus, StringComparison.Ordinal))
+            {
+                RefreshValueLabel((float)(_slider?.Value ?? 0d));
+                return;
+            }
+
+            TryApplyTypedValue(text);
         }
 
         private void TryApplyTypedValue(string text)
@@ -327,52 +332,40 @@ namespace STS2RitsuLib.Settings
             if (_slider == null)
                 return;
 
-            if (!float.TryParse(text, NumberStyles.Float,
-                    CultureInfo.InvariantCulture, out var value) &&
-                !float.TryParse(text, out value))
+            if ((!float.TryParse(text, NumberStyles.Float,
+                     CultureInfo.InvariantCulture, out var value) &&
+                 !float.TryParse(text, out value)) ||
+                !float.IsFinite(value))
             {
                 RefreshValueLabel((float)_slider.Value);
+                ShowInvalidInputFeedback();
                 return;
             }
 
+            ClearInvalidInputFeedback();
             value = NormalizeSliderValue(value, (float)_slider.MinValue, (float)_slider.MaxValue,
                 (float)_slider.Step);
             _slider.Value = value;
+            RefreshValueLabel((float)_slider.Value);
         }
 
-        private static StyleBoxFlat CreateFloatSliderStyle(bool highlighted)
+        private void ShowInvalidInputFeedback()
         {
-            var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(
-                "components.slider.layout.grabber.cornerRadius",
-                RitsuShellTheme.Current.Metric.Radius.Default);
-            var padding = RitsuShellThemeLayoutResolver.ResolveEdges("components.slider.layout.grabber.padding", 8);
-            padding = new(
-                RitsuShellThemeLayoutResolver.ResolveInt("components.slider.layout.grabber.padding.left", padding.Left),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.slider.layout.grabber.padding.top", 6),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.slider.layout.grabber.padding.right",
-                    padding.Right),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.slider.layout.grabber.padding.bottom", 6));
-            var bg = highlighted
-                ? ResolveSliderColor("components.slider.track.highlight",
-                    RitsuShellTheme.Current.Component.Slider.GrabHighlight)
-                : ResolveSliderColor("components.slider.track.bg", RitsuShellTheme.Current.Component.Slider.GrabShadow);
-            return new()
-            {
-                BgColor = bg,
-                CornerRadiusTopLeft = cornerRadii.TopLeft,
-                CornerRadiusTopRight = cornerRadii.TopRight,
-                CornerRadiusBottomRight = cornerRadii.BottomRight,
-                CornerRadiusBottomLeft = cornerRadii.BottomLeft,
-                ContentMarginLeft = padding.Left,
-                ContentMarginTop = padding.Top,
-                ContentMarginRight = padding.Right,
-                ContentMarginBottom = padding.Bottom,
-            };
+            if (_valueEdit == null)
+                return;
+
+            _hasInvalidInput = true;
+            ModSettingsSliderCore.ApplyInvalidBorder(_valueEdit, RitsuShellTheme.Current);
         }
 
-        private static Color ResolveSliderColor(string path, Color fallback)
+        private void ClearInvalidInputFeedback()
         {
-            return RitsuShellTheme.Current.TryGetColor(path, out var color) ? color : fallback;
+            if (!_hasInvalidInput || _valueEdit == null)
+                return;
+
+            _hasInvalidInput = false;
+            var theme = RitsuShellTheme.Current;
+            ModSettingsUiControlTheming.ApplyEntryLineEditValueFieldThemeCore(_valueEdit, theme.Font.Body, 17, theme);
         }
     }
 }

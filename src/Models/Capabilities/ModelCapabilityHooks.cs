@@ -1,5 +1,6 @@
+using System.Runtime.CompilerServices;
 using MegaCrit.Sts2.Core.Models;
-using STS2RitsuLib.Utils;
+using STS2RitsuLib.Performance;
 
 namespace STS2RitsuLib.Models.Capabilities
 {
@@ -38,16 +39,18 @@ namespace STS2RitsuLib.Models.Capabilities
     {
         private static readonly object NoOwnerHookCapabilitiesMarker = new();
 
-        private static readonly AttachedState<AbstractModel, object> OwnersWithoutHookCapabilities = new();
+        private static readonly ConditionalWeakTable<AbstractModel, object> OwnersWithoutHookCapabilities = [];
 
         internal static void InvalidateDefaultCapabilitySourceCache()
         {
             OwnersWithoutHookCapabilities.Clear();
+            ModelHookIndex.InvalidateGlobal();
         }
 
         internal static void InvalidateOwnerHookCapabilityCache(AbstractModel owner)
         {
             OwnersWithoutHookCapabilities.Remove(owner);
+            ModelHookIndex.InvalidateCard(owner);
         }
 
         internal static IEnumerable<AbstractModel> ExpandOwnerHookListeners(IEnumerable<AbstractModel> owners)
@@ -61,13 +64,22 @@ namespace STS2RitsuLib.Models.Capabilities
                     continue;
                 }
 
-                if (OwnersWithoutHookCapabilities.TryGetValue(owner, out _))
+                if ((!ModelCapabilities.HasEverAttached(ModelCapabilityInterfaceFlags.OwnerHookListener) &&
+                     !ModelCapabilityDefaults.HasAnyModifiers &&
+                     owner is not IModelCapabilitySource) ||
+                    OwnersWithoutHookCapabilities.TryGetValue(owner, out _))
                 {
                     yield return owner;
                     continue;
                 }
 
                 var capabilities = GetOwnerHookCapabilities(owner);
+                if (capabilities.Count == 0)
+                {
+                    yield return owner;
+                    continue;
+                }
+
                 var index = 0;
 
                 for (; index < capabilities.Count && capabilities[index].OwnerHookOrder < 0; index++)
@@ -98,7 +110,22 @@ namespace STS2RitsuLib.Models.Capabilities
                     return default;
                 }
 
-                collection = ModelCapabilities.Get(owner);
+                var savedQuery = ModelHookIndex.SuspendCurrentQuery();
+                try
+                {
+                    collection = ModelCapabilities.Get(owner);
+                }
+                finally
+                {
+                    ModelHookIndex.RestoreCurrentQuery(savedQuery);
+                }
+            }
+
+            if (collection.Count == 0 ||
+                (collection.InterfaceMask & ModelCapabilityInterfaceFlags.OwnerHookListener) == 0)
+            {
+                MarkOwnerWithoutHookCapabilities(owner);
+                return default;
             }
 
             var capabilities = collection.GetOwnerHookCandidateSnapshot();
@@ -110,25 +137,33 @@ namespace STS2RitsuLib.Models.Capabilities
 
             OwnerHookCapabilityEntry? singleListener = null;
             List<OwnerHookCapabilityEntry>? listeners = null;
-            for (var index = 0; index < capabilities.Length; index++)
+            var savedGetterQuery = ModelHookIndex.SuspendCurrentQuery();
+            try
             {
-                var capability = capabilities[index];
-                if (capability is not (IModelCapabilityHookListener { ShouldReceiveOwnerHooks: true } listener
-                    and AbstractModel model))
-                    continue;
-
-                var entry = new OwnerHookCapabilityEntry(capability, model, listener.OwnerHookOrder, index);
-                if (!singleListener.HasValue)
+                for (var index = 0; index < capabilities.Length; index++)
                 {
-                    singleListener = entry;
-                    continue;
+                    var capability = capabilities[index];
+                    if (capability is not (IModelCapabilityHookListener { ShouldReceiveOwnerHooks: true } listener
+                        and AbstractModel model))
+                        continue;
+
+                    var entry = new OwnerHookCapabilityEntry(capability, model, listener.OwnerHookOrder, index);
+                    if (!singleListener.HasValue)
+                    {
+                        singleListener = entry;
+                        continue;
+                    }
+
+                    listeners ??= new(capabilities.Length)
+                    {
+                        singleListener.Value,
+                    };
+                    listeners.Add(entry);
                 }
-
-                listeners ??= new(capabilities.Length)
-                {
-                    singleListener.Value,
-                };
-                listeners.Add(entry);
+            }
+            finally
+            {
+                ModelHookIndex.RestoreCurrentQuery(savedGetterQuery);
             }
 
             if (listeners == null)
@@ -145,7 +180,7 @@ namespace STS2RitsuLib.Models.Capabilities
 
         private static void MarkOwnerWithoutHookCapabilities(AbstractModel owner)
         {
-            OwnersWithoutHookCapabilities.GetOrAdd(owner, static _ => NoOwnerHookCapabilitiesMarker);
+            OwnersWithoutHookCapabilities.TryAdd(owner, NoOwnerHookCapabilitiesMarker);
         }
 
         private static bool TryGetStillAttachedModel(

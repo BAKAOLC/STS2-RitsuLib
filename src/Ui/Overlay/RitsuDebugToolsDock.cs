@@ -1,4 +1,5 @@
 using Godot;
+using STS2RitsuLib.Data;
 using STS2RitsuLib.Diagnostics.DebugTools;
 using STS2RitsuLib.Settings;
 using STS2RitsuLib.Ui.Shell;
@@ -23,6 +24,7 @@ namespace STS2RitsuLib.Ui.Overlay
         private Control _clickAway = null!;
         private Control _clipHost = null!;
         private double _collapseAfter;
+        private RitsuDebugToolsIconButton _collapseButton = null!;
         private bool _layoutBuilt;
         private Label _pageTitle = null!;
         private Button _peekTab = null!;
@@ -33,6 +35,7 @@ namespace STS2RitsuLib.Ui.Overlay
         private StyleBoxFlat _railStyle = null!;
         private Tween? _railTween;
         private bool _suppressed;
+        private RitsuShellThemeBinding? _themeBinding;
         private IDisposable? _tooltipTimingScope;
         private Control _workspaceContent = null!;
         private Control _workspaceMover = null!;
@@ -71,10 +74,12 @@ namespace STS2RitsuLib.Ui.Overlay
             MouseFilter = MouseFilterEnum.Ignore;
             SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
             ZIndex = 40;
+            RitsuShellTooltipTheme.ApplyToTreeRoot(this);
             BuildLayout();
             GetViewport().SizeChanged += OnViewportSizeChanged;
             RitsuDebugToolsInterfaceStateStore.StateRestored += OnInterfaceStateRestored;
-            RitsuShellThemeRuntime.ThemeChanged += OnShellThemeChanged;
+            _themeBinding ??= RitsuShellThemeBinding.Attach(this, ApplyTheme);
+            _themeBinding.MarkApplied(RitsuShellTheme.Current);
             SetProcess(false);
             SetProcessUnhandledInput(false);
             SyncAvailability();
@@ -108,7 +113,6 @@ namespace STS2RitsuLib.Ui.Overlay
             Panel.CreaturePickingStarted -= OnCreaturePickingStarted;
             Panel.CreaturePickingFinished -= OnCreaturePickingFinished;
             RitsuDebugToolsInterfaceStateStore.StateRestored -= OnInterfaceStateRestored;
-            RitsuShellThemeRuntime.ThemeChanged -= OnShellThemeChanged;
             _railTween?.Kill();
             _railTween = null;
             ReleaseQuickTooltipTiming();
@@ -400,10 +404,15 @@ namespace STS2RitsuLib.Ui.Overlay
             _pageTitle.AddThemeFontSizeOverride("font_size", 20);
             _pageTitle.AddThemeColorOverride("font_color", RitsuShellTheme.Current.Text.RichTitle);
             header.AddChild(_pageTitle);
+            _collapseButton = new(38f, 38f);
+            _collapseButton.Pressed += () => Collapse();
+            ApplyCollapseButtonTheme(RitsuShellTheme.Current);
+            header.AddChild(_collapseButton);
             column.AddChild(header);
 
             var separator = new HSeparator();
             _workspaceSeparator = separator;
+            ApplySeparatorTheme(RitsuShellTheme.Current);
             column.AddChild(separator);
             Panel.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             Panel.SizeFlagsVertical = SizeFlags.ExpandFill;
@@ -417,7 +426,7 @@ namespace STS2RitsuLib.Ui.Overlay
                     RitsuDebugToolsGlyph.ChevronRight,
                     16,
                     Colors.White),
-                ModSettingsLocalization.Get("ritsulib.debugTools.expand", "Show developer tools"),
+                BuildPeekTabTooltip(),
                 () => Expand());
             _peekTab.Name = "DebugToolsPeekTab";
             _peekTab.FocusMode = FocusModeEnum.None;
@@ -435,35 +444,56 @@ namespace STS2RitsuLib.Ui.Overlay
             AddChild(_peekTab);
         }
 
-        private void OnShellThemeChanged()
+        private void ApplyTheme(RitsuShellTheme theme)
         {
-            Callable.From(() =>
+            if (!IsInstanceValid(this) || !IsInsideTree())
+                return;
+            RitsuShellTooltipTheme.ApplyToTreeRoot(this, theme);
+            ApplyPeekTabTheme();
+            _peekTab.TooltipText = BuildPeekTabTooltip();
+            _railStyle = RitsuShellPanelStyles.CreateFramedSurface(
+                theme.Surface.Sidebar,
+                theme.Metric.Radius.Default);
+            _rail.AddThemeStyleboxOverride("panel", _railStyle);
+            SetRailJoined(Expanded);
+            ModSettingsUiControlTheming.ApplySettingsScrollContainerTheme(_railScroll);
+            var workspaceStyle = RitsuShellPanelStyles.CreateFramedSurface(
+                theme.Surface.Content,
+                theme.Metric.Radius.Default);
+            workspaceStyle.CornerRadiusTopLeft = 0;
+            workspaceStyle.CornerRadiusBottomLeft = 0;
+            workspaceStyle.BorderWidthLeft = 0;
+            _workspaceSurface.AddThemeStyleboxOverride("panel", workspaceStyle);
+            _pageTitle.AddThemeFontOverride("font", theme.Font.BodyBold);
+            _pageTitle.AddThemeColorOverride("font_color", theme.Text.RichTitle);
+            ApplyCollapseButtonTheme(theme);
+            ApplySeparatorTheme(theme);
+            Panel.RefreshPagesForThemeChange();
+            RefreshPageButtonStyles();
+        }
+
+        private void ApplyCollapseButtonTheme(RitsuShellTheme theme)
+        {
+            _collapseButton.Configure(
+                RitsuDebugToolsIcons.Get(RitsuDebugToolsGlyph.ChevronLeft, 18, theme.Text.LabelPrimary),
+                ModSettingsLocalization.Get("ritsulib.debugTools.collapse", "Collapse developer tools"),
+                ModSettingsButtonTone.Normal);
+        }
+
+        private void ApplySeparatorTheme(RitsuShellTheme theme)
+        {
+            _workspaceSeparator.AddThemeStyleboxOverride("separator", new StyleBoxLine
             {
-                if (!IsInstanceValid(this) || !IsInsideTree())
-                    return;
-                ApplyPeekTabTheme();
-                _railStyle = RitsuShellPanelStyles.CreateFramedSurface(
-                    RitsuShellTheme.Current.Surface.Sidebar,
-                    RitsuShellTheme.Current.Metric.Radius.Default);
-                _rail.AddThemeStyleboxOverride("panel", _railStyle);
-                SetRailJoined(Expanded);
-                ModSettingsUiControlTheming.ApplySettingsScrollContainerTheme(_railScroll);
-                var workspaceStyle = RitsuShellPanelStyles.CreateFramedSurface(
-                    RitsuShellTheme.Current.Surface.Content,
-                    RitsuShellTheme.Current.Metric.Radius.Default);
-                workspaceStyle.CornerRadiusTopLeft = 0;
-                workspaceStyle.CornerRadiusBottomLeft = 0;
-                workspaceStyle.BorderWidthLeft = 0;
-                _workspaceSurface.AddThemeStyleboxOverride("panel", workspaceStyle);
-                _pageTitle.AddThemeFontOverride("font", RitsuShellTheme.Current.Font.BodyBold);
-                _pageTitle.AddThemeColorOverride("font_color", RitsuShellTheme.Current.Text.RichTitle);
-                _workspaceSeparator.AddThemeStyleboxOverride("separator", new StyleBoxLine
-                {
-                    Color = RitsuShellTheme.Current.Color.Divider,
-                    Thickness = 1,
-                });
-                RefreshPageButtonStyles();
-            }).CallDeferred();
+                Color = theme.Color.Divider,
+                Thickness = 1,
+            });
+        }
+
+        private static string BuildPeekTabTooltip()
+        {
+            var label = ModSettingsLocalization.Get("ritsulib.debugTools.expand", "Show developer tools");
+            var hotkey = RitsuLibSettingsStore.GetDebugToolsOpenHotkey();
+            return string.IsNullOrWhiteSpace(hotkey) ? label : $"{label} ({hotkey})";
         }
 
         private void ApplyPeekTabTheme()
@@ -559,13 +589,17 @@ namespace STS2RitsuLib.Ui.Overlay
 
         private void RefreshPageButtonStyles()
         {
+            var theme = RitsuShellTheme.Current;
+            var radius = theme.Metric.Radius.Default;
+            var hover = RitsuShellPanelStyles.GetSidebarModCardCompactCached(theme, radius, true, 4);
             var currentId = Panel.CurrentPageId;
             foreach (var (id, button) in _pageButtons)
             {
                 var selected = id.Equals(currentId, StringComparison.OrdinalIgnoreCase);
                 button.SetMeta("selected", selected);
-                var normal = RitsuShellPanelStyles.CreateSidebarModCardCompact(8, selected, 4);
-                var hover = RitsuShellPanelStyles.CreateSidebarModCardCompact(8, true, 4);
+                var normal = selected
+                    ? hover
+                    : RitsuShellPanelStyles.GetSidebarModCardCompactCached(theme, radius, false, 4);
                 button.AddThemeStyleboxOverride("normal", normal);
                 button.AddThemeStyleboxOverride("hover", hover);
                 button.AddThemeStyleboxOverride("pressed", hover);
@@ -728,6 +762,7 @@ namespace STS2RitsuLib.Ui.Overlay
 
         private void SyncAvailability()
         {
+            _peekTab.TooltipText = BuildPeekTabTooltip();
             Visible = _available && SessionVisible && !_suppressed;
             if (!Visible)
             {

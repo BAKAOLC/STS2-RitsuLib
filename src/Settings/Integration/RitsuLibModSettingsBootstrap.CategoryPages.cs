@@ -2,7 +2,6 @@ using STS2RitsuLib.Data;
 using STS2RitsuLib.Diagnostics;
 using STS2RitsuLib.Platform.Steam;
 using STS2RitsuLib.Ui.Overlay;
-using STS2RitsuLib.Ui.Shell.Theme;
 using STS2RitsuLib.Ui.Toast;
 using STS2RitsuLib.Updates;
 using STS2RitsuLib.Utils.Persistence;
@@ -42,15 +41,11 @@ namespace STS2RitsuLib.Settings
 #if !STS2_AT_LEAST_0_108_0
             AddLegacyModelDbDeterministicSortControls(section, ui);
 #endif
-            section.AddChoice(
+            section.AddDynamicChoice(
                 "ui_shell_theme_id",
                 T("ritsulib.uiShellTheme.label", "Interface theme"),
                 ui.UiShellThemeId,
-                [
-                    .. RitsuShellThemeCatalog.RegisteredThemeIds
-                        .Select(id => new ModSettingsChoiceOption<string>(id,
-                            T($"ritsulib.uiShellTheme.option.{id}", id))),
-                ],
+                BuildShellThemeChoiceOptions,
                 T("ritsulib.uiShellTheme.description",
                     "Applies a built-in color theme to the Ritsu settings UI shell (sidebars, rows, and modals)."),
                 ModSettingsChoicePresentation.Dropdown);
@@ -63,6 +58,22 @@ namespace STS2RitsuLib.Settings
                 false,
                 T("ritsulib.settings.hotkey.description",
                     "Opens the independent mod settings center from anywhere in the game."));
+            section.AddButton(
+                "ui_shell_theme_reload",
+                T("ritsulib.uiShellTheme.reload.label", "Reload themes from disk"),
+                T("ritsulib.uiShellTheme.reload.button", "Reload themes"),
+                TryReloadThemesFromDisk,
+                ModSettingsButtonTone.Normal,
+                T("ritsulib.uiShellTheme.reload.description",
+                    "Rescan the shell themes directory and reapply the active theme."));
+            section.AddButton(
+                "ui_shell_theme_open_folder",
+                T("ritsulib.uiShellTheme.openFolder.label", "Open themes folder"),
+                T("ritsulib.uiShellTheme.openFolder.button", "Open folder"),
+                TryOpenShellThemesFolder,
+                ModSettingsButtonTone.Normal,
+                T("ritsulib.uiShellTheme.openFolder.description",
+                    "Open the directory containing extracted and custom .theme.json files."));
             section.AddButton(
                 "ui_shell_theme_reset_file",
                 T("ritsulib.uiShellTheme.resetFile.label", "Reset existing theme files"),

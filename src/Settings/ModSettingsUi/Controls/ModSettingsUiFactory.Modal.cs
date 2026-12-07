@@ -1,7 +1,4 @@
 using Godot;
-using MegaCrit.Sts2.Core.ControllerInput;
-using STS2RitsuLib.Compat;
-using STS2RitsuLib.Ui;
 using STS2RitsuLib.Ui.Shell.Theme;
 
 namespace STS2RitsuLib.Settings
@@ -12,8 +9,6 @@ namespace STS2RitsuLib.Settings
     /// </summary>
     public static partial class ModSettingsUiFactory
     {
-        private const int ModalCanvasLayer = RitsuUiLayer.Modal;
-
         /// <summary>
         ///     <para xml:lang="en">
         ///         Shows a full-viewport, input-blocking confirmation dialog with themed chrome and restores the
@@ -98,92 +93,23 @@ namespace STS2RitsuLib.Settings
             if (viewport == null)
                 return;
 
-            var previousFocus = viewport.GuiGetFocusOwner();
-            var canvasLayer = new CanvasLayer
-            {
-                Layer = ModalCanvasLayer,
-                Name = "RitsuModSettingsStyledModal",
-            };
-            attachParent.AddChild(canvasLayer);
-
-            ModSettingsModalShield rootShield = null!;
-
-            rootShield = new(() => CloseDialog(false, true))
-            {
-                Name = "ModalShieldRoot",
-            };
-            canvasLayer.AddChild(rootShield);
-
-            viewport.SizeChanged += OnViewportSized;
-            Callable.From(OnViewportSized).CallDeferred();
-
-            var dim = new ColorRect
-            {
-                Name = "ModalDim",
-                Color = RitsuShellTheme.Current.Color.ModalBackdrop,
-                MouseFilter = Control.MouseFilterEnum.Stop,
-            };
-            dim.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-            rootShield.AddChild(dim);
-
-            var center = new CenterContainer
-            {
-                MouseFilter = Control.MouseFilterEnum.Ignore,
-            };
-            center.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-            rootShield.AddChild(center);
-
-            var rootPanel = new PanelContainer
-            {
-                MouseFilter = Control.MouseFilterEnum.Stop,
-            };
-            rootPanel.AddThemeStyleboxOverride("panel", CreateSurfaceStyle());
-            center.AddChild(rootPanel);
-
-            var margin = new MarginContainer
-            {
-                MouseFilter = Control.MouseFilterEnum.Ignore,
-            };
-            var panelMargins = RitsuShellThemeLayoutResolver.ResolveEdges("components.modal.layout.panel.margin", 22);
-            panelMargins = new(
-                RitsuShellThemeLayoutResolver.ResolveInt("components.modal.layout.panel.margin.left",
-                    panelMargins.Left),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.modal.layout.panel.margin.top", 20),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.modal.layout.panel.margin.right",
-                    panelMargins.Right),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.modal.layout.panel.margin.bottom", 20));
-            margin.AddThemeConstantOverride("margin_left", panelMargins.Left);
-            margin.AddThemeConstantOverride("margin_top", panelMargins.Top);
-            margin.AddThemeConstantOverride("margin_right", panelMargins.Right);
-            margin.AddThemeConstantOverride("margin_bottom", panelMargins.Bottom);
-            rootPanel.AddChild(margin);
-
-            var vbox = new VBoxContainer
-            {
-                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-                MouseFilter = Control.MouseFilterEnum.Ignore,
-                CustomMinimumSize = RitsuShellThemeLayoutResolver.ResolveMinSize(
-                    "components.modal.layout.panel.contentMinSize",
-                    new(560f, 0f)),
-            };
-            vbox.AddThemeConstantOverride("separation",
-                RitsuShellThemeLayoutResolver.ResolveInt("components.modal.layout.panel.separation", 14));
-            margin.AddChild(vbox);
-
-            var titleLabel = CreateHeaderLabel(title, 22, HorizontalAlignment.Left, null,
-                RitsuShellTheme.Current.Text.RichTitle);
-            titleLabel.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            vbox.AddChild(titleLabel);
-
-            var bodyLabel = CreateHeaderLabel(
-                string.IsNullOrWhiteSpace(body) ? "\u200b" : body.Trim(),
-                17,
-                HorizontalAlignment.Left,
-                null,
-                RitsuShellTheme.Current.Text.RichBody);
-            bodyLabel.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            bodyLabel.FitContent = true;
-            vbox.AddChild(bodyLabel);
+            var completed = false;
+            var (modalEntry, vbox) = ModSettingsModalHost.Open(
+                attachParent,
+                "RitsuModSettingsStyledModal",
+                title,
+                body,
+                "components.modal.layout.panel",
+                new(560f, 0f),
+                14,
+                escapeTriggersCancel,
+                (entry, isEscapeKey) =>
+                {
+                    if (isEscapeKey && !showCancel)
+                        Confirm(entry);
+                    else
+                        CloseDialog(entry, isEscapeKey, !isEscapeKey);
+                });
 
             var btnRow = new HBoxContainer
             {
@@ -202,88 +128,57 @@ namespace STS2RitsuLib.Settings
             var confirmBtn = new ModSettingsTextButton(
                 confirmText,
                 confirmIsDanger ? ModSettingsButtonTone.Danger : ModSettingsButtonTone.Accent,
-                () =>
-                {
-                    try
-                    {
-                        onConfirm();
-                    }
-                    finally
-                    {
-                        CloseDialog(false, false);
-                    }
-                })
+                () => Confirm(modalEntry))
             {
                 CustomMinimumSize = actionButtonMinSize,
                 SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd,
             };
 
             ModSettingsTextButton? cancelBtn = null;
+            var focusButtons = new List<Control>(2);
             if (showCancel)
             {
                 cancelBtn = new(
                     cancelText,
                     cancelIsDanger ? ModSettingsButtonTone.Danger : ModSettingsButtonTone.Normal,
-                    () => CloseDialog(true, false))
+                    () => CloseDialog(modalEntry, true, false))
                 {
                     CustomMinimumSize = actionButtonMinSize,
                     SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd,
                 };
                 btnRow.AddChild(cancelBtn);
+                focusButtons.Add(cancelBtn);
             }
 
             btnRow.AddChild(confirmBtn);
+            focusButtons.Add(confirmBtn);
+            ModSettingsModalHost.WireFocusTrap(modalEntry, focusButtons, false);
 
-            var confirmPath = confirmBtn.GetPath();
-            if (cancelBtn != null)
-            {
-                var cancelPath = cancelBtn.GetPath();
-                cancelBtn.FocusNeighborLeft = cancelPath;
-                cancelBtn.FocusNeighborTop = cancelPath;
-                cancelBtn.FocusNeighborBottom = cancelPath;
-                cancelBtn.FocusNeighborRight = confirmPath;
-                confirmBtn.FocusNeighborLeft = cancelPath;
-            }
-            else
-            {
-                confirmBtn.FocusNeighborLeft = confirmPath;
-            }
-
-            confirmBtn.FocusNeighborRight = confirmPath;
-            confirmBtn.FocusNeighborTop = confirmPath;
-            confirmBtn.FocusNeighborBottom = confirmPath;
-
-            var escShortcut = new Shortcut
-            {
-                Events = [new InputEventKey { Keycode = Key.Escape, Pressed = true }],
-            };
-            switch (escapeTriggersCancel)
-            {
-                case true when cancelBtn != null:
-                    cancelBtn.Shortcut = escShortcut;
-                    cancelBtn.ShortcutInTooltip = false;
-                    break;
-                case true:
-                    confirmBtn.Shortcut = escShortcut;
-                    confirmBtn.ShortcutInTooltip = false;
-                    break;
-            }
-
-            Callable.From(() =>
-            {
-                if (!GodotObject.IsInstanceValid(rootPanel))
-                    return;
-                Callable.From(ApplyPanelSizePass2).CallDeferred();
-            }).CallDeferred();
+            ModSettingsModalHost.FocusDeferred(cancelBtn ?? confirmBtn);
 
             return;
 
-            void CloseDialog(bool cancelled, bool dismissed)
+            void Confirm(ModSettingsModalHost.ModalEntry entry)
             {
-                if (GodotObject.IsInstanceValid(viewport))
-                    viewport.SizeChanged -= OnViewportSized;
-                if (GodotObject.IsInstanceValid(canvasLayer))
-                    canvasLayer.QueueFree();
+                if (completed)
+                    return;
+                completed = true;
+                try
+                {
+                    onConfirm();
+                }
+                finally
+                {
+                    ModSettingsModalHost.Close(entry);
+                }
+            }
+
+            void CloseDialog(ModSettingsModalHost.ModalEntry entry, bool cancelled, bool dismissed)
+            {
+                if (completed)
+                    return;
+                completed = true;
+                ModSettingsModalHost.Close(entry);
                 try
                 {
                     if (cancelled)
@@ -291,72 +186,10 @@ namespace STS2RitsuLib.Settings
                     else if (dismissed)
                         onDismiss?.Invoke();
                 }
-                finally
+                catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
                 {
-                    RestorePreviousFocus();
+                    RitsuLibFramework.Logger.Warn($"[Settings] Modal close callback failed: {ex.Message}");
                 }
-            }
-
-            void RestorePreviousFocus()
-            {
-                var target = previousFocus;
-                if (target == null || !GodotObject.IsInstanceValid(target) || !target.IsVisibleInTree())
-                    return;
-
-                Callable.From(() =>
-                {
-                    if (GodotObject.IsInstanceValid(target) && target.IsVisibleInTree())
-                        target.GrabFocus();
-                }).CallDeferred();
-            }
-
-            void OnViewportSized()
-            {
-                // ReSharper disable AccessToModifiedClosure
-                if (!GodotObject.IsInstanceValid(rootShield))
-                    return;
-                var sz = viewport.GetVisibleRect().Size;
-                rootShield.Position = Vector2.Zero;
-                rootShield.Size = sz;
-                // ReSharper restore AccessToModifiedClosure
-            }
-
-            void ApplyPanelSizePass2()
-            {
-                if (!GodotObject.IsInstanceValid(rootPanel))
-                    return;
-
-                var min = rootPanel.GetCombinedMinimumSize();
-                var minW = RitsuShellThemeLayoutResolver.ResolveFloat("components.modal.layout.panel.minWidth", 560f);
-                var minH = RitsuShellThemeLayoutResolver.ResolveFloat("components.modal.layout.panel.minHeight", 120f);
-                var w = Mathf.CeilToInt(Mathf.Max(min.X, minW));
-                var h = Mathf.CeilToInt(Mathf.Max(min.Y, minH));
-                rootPanel.CustomMinimumSize = new(w, h);
-                Callable.From(ApplyPanelSizeFinal).CallDeferred();
-            }
-
-            void ApplyPanelSizeFinal()
-            {
-                if (!GodotObject.IsInstanceValid(rootPanel))
-                    return;
-
-                var min = rootPanel.GetCombinedMinimumSize();
-                var minW = RitsuShellThemeLayoutResolver.ResolveFloat("components.modal.layout.panel.minWidth", 560f);
-                var minH = RitsuShellThemeLayoutResolver.ResolveFloat("components.modal.layout.panel.minHeight", 120f);
-                var w = Mathf.CeilToInt(Mathf.Max(min.X, minW));
-                var h = Mathf.CeilToInt(Mathf.Max(min.Y, minH));
-                rootPanel.CustomMinimumSize = new(w, h);
-                Callable.From(() =>
-                {
-                    if (cancelBtn != null && GodotObject.IsInstanceValid(cancelBtn) && cancelBtn.IsVisibleInTree())
-                    {
-                        cancelBtn.GrabFocus();
-                        return;
-                    }
-
-                    if (GodotObject.IsInstanceValid(confirmBtn) && confirmBtn.IsVisibleInTree())
-                        confirmBtn.GrabFocus();
-                }).CallDeferred();
             }
         }
 
@@ -395,64 +228,6 @@ namespace STS2RitsuLib.Settings
                 false,
                 static () => { },
                 false);
-        }
-
-        private sealed partial class ModSettingsModalShield : Control
-        {
-            private readonly Action? _onDismiss;
-
-            public ModSettingsModalShield(Action onDismiss)
-            {
-                _onDismiss = onDismiss;
-                MouseFilter = MouseFilterEnum.Stop;
-            }
-
-            public ModSettingsModalShield()
-            {
-            }
-
-            public override void _Ready()
-            {
-                SetProcessUnhandledInput(true);
-            }
-
-            public override void _UnhandledInput(InputEvent @event)
-            {
-                if (!@event.IsEcho() &&
-                    (@event.IsActionPressed(MegaInput.cancel) || @event.IsActionPressed(MegaInput.pauseAndBack)))
-                {
-                    _onDismiss?.Invoke();
-                    GetViewport()?.SetInputAsHandled();
-                    return;
-                }
-
-                if (ShouldConsumeModalInput(@event))
-                {
-                    GetViewport()?.SetInputAsHandled();
-                    return;
-                }
-
-                base._UnhandledInput(@event);
-            }
-
-            private static bool ShouldConsumeModalInput(InputEvent @event)
-            {
-                if (@event.IsEcho())
-                    return false;
-
-                return @event.IsActionPressed("ui_up") ||
-                       @event.IsActionPressed("ui_down") ||
-                       @event.IsActionPressed("ui_left") ||
-                       @event.IsActionPressed("ui_right") ||
-                       @event.IsActionPressed("ui_accept") ||
-                       @event.IsActionPressed("ui_cancel") ||
-                       @event.IsActionPressed(MegaInput.left) ||
-                       @event.IsActionPressed(MegaInput.right) ||
-                       @event.IsActionPressed(MegaInput.select) ||
-                       @event.IsActionPressed(Sts2InputCompat.ConfirmAction) ||
-                       @event.IsActionPressed(MegaInput.cancel) ||
-                       @event.IsActionPressed(MegaInput.pauseAndBack);
-            }
         }
     }
 }

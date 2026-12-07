@@ -1,5 +1,6 @@
 ﻿using Godot;
 using STS2RitsuLib.RuntimeInput;
+using STS2RitsuLib.Ui.Shell;
 using STS2RitsuLib.Ui.Shell.Theme;
 
 namespace STS2RitsuLib.Settings
@@ -21,8 +22,12 @@ namespace STS2RitsuLib.Settings
         private readonly HashSet<string> _pendingModifierBindings = [];
         private Button? _captureButton;
         private bool _capturing;
+        private ModSettingsMiniButton? _clearButton;
         private string _currentValue = string.Empty;
+        private bool _hasThemeMinSize;
         private Label? _hintLabel;
+        private Vector2 _lastThemeMinSize;
+        private HBoxContainer? _row;
 
         /// <summary>
         ///     <para xml:lang="en">Creates a keyboard-binding editor with the requested modifier-capture rules.</para>
@@ -92,13 +97,8 @@ namespace STS2RitsuLib.Settings
             _onChanged = onChanged;
             _currentValue = initialValue;
 
-            CustomMinimumSize = RitsuShellThemeLayoutResolver.ResolveMinSize(
-                "components.keybinding.layout.block.minSize",
-                new(RitsuShellTheme.Current.Metric.Keybinding.BlockWidth, 80f));
             SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
             MouseFilter = MouseFilterEnum.Ignore;
-            AddThemeConstantOverride("separation",
-                RitsuShellThemeLayoutResolver.ResolveInt("components.keybinding.layout.blockSeparation", 8));
 
             var row = new HBoxContainer
             {
@@ -106,62 +106,39 @@ namespace STS2RitsuLib.Settings
                 SizeFlagsHorizontal = SizeFlags.ExpandFill,
                 SizeFlagsVertical = SizeFlags.ShrinkCenter,
             };
-            row.AddThemeConstantOverride("separation",
-                RitsuShellThemeLayoutResolver.ResolveInt("components.keybinding.layout.rowSeparation", 6));
             AddChild(row);
+            _row = row;
 
             var captureButton = new Button
             {
-                CustomMinimumSize = RitsuShellThemeLayoutResolver.ResolveMinSize(
-                    "components.keybinding.layout.captureButton.minSize",
-                    new(RitsuShellTheme.Current.Metric.Keybinding.CaptureMinWidth,
-                        RitsuShellTheme.Current.Metric.Entry.ValueMinHeight)),
                 SizeFlagsHorizontal = SizeFlags.ExpandFill,
                 SizeFlagsVertical = SizeFlags.ShrinkCenter,
                 FocusMode = FocusModeEnum.All,
                 MouseFilter = MouseFilterEnum.Stop,
                 ClipText = true,
+                TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
             };
-            captureButton.AddThemeFontOverride("font", RitsuShellTheme.Current.Font.BodyBold);
-            captureButton.AddThemeFontSizeOverride("font_size", RitsuShellTheme.Current.Metric.FontSize.ValueLabel);
-            captureButton.AddThemeColorOverride("font_color", RitsuShellTheme.Current.Text.LabelPrimary);
-            captureButton.AddThemeColorOverride("font_hover_color", RitsuShellTheme.Current.Text.HoverHighlight);
-            captureButton.AddThemeColorOverride("font_pressed_color", RitsuShellTheme.Current.Text.HoverHighlight);
-            captureButton.AddThemeColorOverride("font_focus_color", RitsuShellTheme.Current.Text.HoverHighlight);
-            captureButton.AddThemeColorOverride("font_disabled_color",
-                ModSettingsUiControlTheming.ResolveDisabledForeground(RitsuShellTheme.Current.Text.LabelSecondary));
-            ModSettingsUiControlTheming.ApplyUniformSurfaceButtonStates(captureButton);
             row.AddChild(captureButton);
             _captureButton = captureButton;
 
-            row.AddChild(new ModSettingsMiniButton(RitsuModuleLocalization.Get("button.clear", "Clear"),
-                () => ApplyBinding(string.Empty, true))
+            var clearButton = new ModSettingsMiniButton(RitsuModuleLocalization.Get("button.clear", "Clear"),
+                ClearBinding)
             {
-                CustomMinimumSize = RitsuShellThemeLayoutResolver.ResolveMinSize(
-                    "components.keybinding.layout.clearButton.minSize",
-                    new(64f, RitsuShellTheme.Current.Metric.Entry.ValueMinHeight)),
                 SizeFlagsVertical = SizeFlags.ShrinkCenter,
-            });
+            };
+            row.AddChild(clearButton);
+            _clearButton = clearButton;
 
             var hint = new Label
             {
                 MouseFilter = MouseFilterEnum.Ignore,
                 SizeFlagsHorizontal = SizeFlags.ExpandFill,
                 AutowrapMode = TextServer.AutowrapMode.WordSmart,
-                Text = allowActionBindings
-                    ? RitsuModuleLocalization.Get("keybinding.hint.input",
-                        "Click to record. Supports key combinations and controller actions.")
-                    : allowModifierCombos
-                        ? RitsuModuleLocalization.Get("keybinding.hint.combo",
-                            "Click to record. Supports key combinations.")
-                        : RitsuModuleLocalization.Get("keybinding.hint.single", "Click to record a single key."),
             };
-            hint.AddThemeFontOverride("font", RitsuShellTheme.Current.Font.Body);
-            hint.AddThemeFontSizeOverride("font_size", RitsuShellTheme.Current.Metric.Keybinding.HintFontSize);
-            hint.AddThemeColorOverride("font_color", RitsuShellTheme.Current.Text.LabelSecondary);
             AddChild(hint);
             _hintLabel = hint;
 
+            RitsuShellThemeBinding.Attach(this, ApplyTheme, applyImmediately: true);
             RefreshText();
             SetProcessUnhandledKeyInput(true);
             SetProcessUnhandledInput(allowActionBindings);
@@ -183,10 +160,12 @@ namespace STS2RitsuLib.Settings
             switch ((long)what)
             {
                 case NotificationEnterTree:
-                    GetViewport().GuiFocusChanged += OnCaptureFocusChanged;
+                    if (GetViewport() is { } enterViewport)
+                        enterViewport.GuiFocusChanged += OnCaptureFocusChanged;
                     break;
                 case NotificationExitTree:
-                    GetViewport().GuiFocusChanged -= OnCaptureFocusChanged;
+                    if (GetViewport() is { } exitViewport)
+                        exitViewport.GuiFocusChanged -= OnCaptureFocusChanged;
                     CancelCapture(false);
                     break;
                 case NotificationVisibilityChanged:
@@ -194,9 +173,6 @@ namespace STS2RitsuLib.Settings
                         CancelCapture();
                     else if (!_capturing)
                         RefreshText();
-                    break;
-                case NotificationDisabled:
-                    CancelCapture();
                     break;
             }
         }
@@ -232,7 +208,7 @@ namespace STS2RitsuLib.Settings
             if (!_capturing || @event is not InputEventKey keyEvent || keyEvent.IsEcho())
                 return;
 
-            GetViewport().SetInputAsHandled();
+            GetViewport()?.SetInputAsHandled();
 
             if (keyEvent.Pressed)
             {
@@ -242,9 +218,9 @@ namespace STS2RitsuLib.Settings
                         CancelCapture();
                         return;
                     case Key.Backspace or Key.Delete:
-                        ApplyBinding(string.Empty, true);
                         _capturing = false;
                         _pendingModifierBindings.Clear();
+                        ApplyBinding(string.Empty, true);
                         return;
                 }
 
@@ -263,21 +239,24 @@ namespace STS2RitsuLib.Settings
                 if (string.IsNullOrWhiteSpace(binding))
                     return;
 
-                ApplyBinding(binding, true);
                 _capturing = false;
                 _pendingModifierBindings.Clear();
+                ApplyBinding(binding, true);
                 return;
             }
 
             if (_pendingModifierBindings.Count == 0 || !IsModifierKey(keyEvent.Keycode))
                 return;
 
-            if (_allowModifierOnly)
-                ApplyBinding(string.Join('+', OrderedModifierTokens(_pendingModifierBindings)), true);
-
+            var modifierBinding = _allowModifierOnly
+                ? string.Join('+', OrderedModifierTokens(_pendingModifierBindings))
+                : null;
             _capturing = false;
             _pendingModifierBindings.Clear();
-            RefreshText();
+            if (modifierBinding != null)
+                ApplyBinding(modifierBinding, true);
+            else
+                RefreshText();
         }
 
         /// <inheritdoc />
@@ -291,10 +270,10 @@ namespace STS2RitsuLib.Settings
             if (string.IsNullOrWhiteSpace(binding))
                 return;
 
-            GetViewport().SetInputAsHandled();
-            ApplyBinding(binding, true);
+            GetViewport()?.SetInputAsHandled();
             _capturing = false;
             _pendingModifierBindings.Clear();
+            ApplyBinding(binding, true);
         }
 
         private void BeginCapture()
@@ -305,9 +284,17 @@ namespace STS2RitsuLib.Settings
             _captureButton?.GrabFocus();
         }
 
+        private void ClearBinding()
+        {
+            _capturing = false;
+            _pendingModifierBindings.Clear();
+            ApplyBinding(string.Empty, true);
+        }
+
         private void OnCaptureFocusChanged(Control control)
         {
-            if (_capturing && control != this && !IsAncestorOf(control))
+            if (_capturing && (control == null || !IsInstanceValid(control) ||
+                               (control != this && !IsAncestorOf(control))))
                 CancelCapture();
         }
 
@@ -349,7 +336,11 @@ namespace STS2RitsuLib.Settings
                     ? RitsuModuleLocalization.Get("keybinding.unbound", "Unbound")
                     : _currentValue;
             if (_captureButton != null)
+            {
                 _captureButton.Text = captureText;
+                _captureButton.TooltipText = captureText;
+                ApplyCaptureButtonStateStyle(RitsuShellTheme.Current);
+            }
 
             var hintText = _capturing
                 ? string.IsNullOrWhiteSpace(pendingBindingText)
@@ -357,8 +348,11 @@ namespace STS2RitsuLib.Settings
                         _allowActionBindings
                             ? "Press a key combination or controller action. Esc cancels, Backspace/Delete clears."
                             : "Press a key combination. Esc cancels, Backspace/Delete clears.")
-                    : RitsuModuleLocalization.Get("keybinding.hint.capturingPending",
-                        "Modifier keys recorded. Press another key to complete, or release to keep a modifier-only binding.")
+                    : _allowModifierOnly
+                        ? RitsuModuleLocalization.Get("keybinding.hint.capturingPending",
+                            "Modifier keys recorded. Press another key to complete, or release to keep a modifier-only binding.")
+                        : RitsuModuleLocalization.Get("keybinding.hint.capturingPendingNonModifier",
+                            "Modifier keys recorded. Press a non-modifier key to complete, or Esc to cancel.")
                 : _allowActionBindings
                     ? RitsuModuleLocalization.Get("keybinding.hint.input",
                         "Click to record. Supports key combinations and controller actions.")
@@ -370,7 +364,122 @@ namespace STS2RitsuLib.Settings
                                 "Click to record. Supports key combinations and requires a non-modifier key.")
                         : RitsuModuleLocalization.Get("keybinding.hint.single", "Click to record a single key.");
             if (_hintLabel != null)
+            {
                 _hintLabel.Text = hintText;
+                _hintLabel.AddThemeColorOverride("font_color",
+                    _capturing ? RitsuShellTheme.Current.State.Accent : RitsuShellTheme.Current.Text.LabelSecondary);
+            }
+        }
+
+        private void ApplyTheme(RitsuShellTheme theme)
+        {
+            ModSettingsUiControlTheming.ApplyThemeDefaultMinSize(
+                this,
+                ref _lastThemeMinSize,
+                ref _hasThemeMinSize,
+                RitsuShellThemeLayoutResolver.ResolveMinSize(theme,
+                    "components.keybinding.layout.block.minSize",
+                    new(theme.Metric.Keybinding.BlockWidth, 80f)));
+            AddThemeConstantOverride("separation",
+                RitsuShellThemeLayoutResolver.ResolveInt(theme, "components.keybinding.layout.blockSeparation", 8));
+
+            _row?.AddThemeConstantOverride("separation",
+                RitsuShellThemeLayoutResolver.ResolveInt(theme, "components.keybinding.layout.rowSeparation", 6));
+
+            if (_captureButton != null)
+            {
+                _captureButton.BeginBulkThemeOverride();
+                try
+                {
+                    _captureButton.CustomMinimumSize = RitsuShellThemeLayoutResolver.ResolveMinSize(theme,
+                        "components.keybinding.layout.captureButton.minSize",
+                        new(theme.Metric.Keybinding.CaptureMinWidth, theme.Metric.Entry.ValueMinHeight));
+                    _captureButton.AddThemeFontOverride("font", theme.Font.BodyBold);
+                    _captureButton.AddThemeFontSizeOverride("font_size", theme.Metric.FontSize.ValueLabel);
+                    _captureButton.AddThemeColorOverride("font_color", theme.Text.LabelPrimary);
+                    _captureButton.AddThemeColorOverride("font_hover_color", theme.Text.HoverHighlight);
+                    _captureButton.AddThemeColorOverride("font_pressed_color", theme.Text.HoverHighlight);
+                    _captureButton.AddThemeColorOverride("font_focus_color", theme.Text.HoverHighlight);
+                    _captureButton.AddThemeColorOverride("font_disabled_color", theme.State.DisabledText);
+                    ApplyCaptureButtonStateStyle(theme);
+                }
+                finally
+                {
+                    _captureButton.EndBulkThemeOverride();
+                }
+            }
+
+            if (_clearButton != null)
+                _clearButton.CustomMinimumSize = RitsuShellThemeLayoutResolver.ResolveMinSize(theme,
+                    "components.keybinding.layout.clearButton.minSize",
+                    new(64f, theme.Metric.Entry.ValueMinHeight));
+
+            if (_hintLabel == null)
+                return;
+
+            _hintLabel.BeginBulkThemeOverride();
+            try
+            {
+                _hintLabel.AddThemeFontOverride("font", theme.Font.Body);
+                _hintLabel.AddThemeFontSizeOverride("font_size", theme.Metric.Keybinding.HintFontSize);
+                _hintLabel.AddThemeColorOverride("font_color",
+                    _capturing ? theme.State.Accent : theme.Text.LabelSecondary);
+            }
+            finally
+            {
+                _hintLabel.EndBulkThemeOverride();
+            }
+        }
+
+        private void ApplyCaptureButtonStateStyle(RitsuShellTheme theme)
+        {
+            if (_captureButton == null)
+                return;
+
+            if (_capturing)
+            {
+                var recording = CreateCaptureRecordingStyle(theme);
+                _captureButton.AddThemeStyleboxOverride("normal", recording);
+                _captureButton.AddThemeStyleboxOverride("hover", recording);
+                _captureButton.AddThemeStyleboxOverride("pressed", recording);
+                _captureButton.AddThemeStyleboxOverride("focus",
+                    RitsuShellChromeStyles.CreateFocusRingOverlayStyle(theme.State.ControlRadius));
+                _captureButton.AddThemeStyleboxOverride("disabled",
+                    ModSettingsUiControlTheming.GetDisabledSurfaceStyle(theme));
+                return;
+            }
+
+            ModSettingsUiControlTheming.ApplyInteractiveSurfaceButtonStates(_captureButton, theme);
+        }
+
+        internal static StyleBoxFlat CreateCaptureRecordingStyle(RitsuShellTheme theme)
+        {
+            return RitsuShellStyleCache.GetOrBuild(theme, "settings.keybinding.recording", static t =>
+            {
+                var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(t,
+                    "components.surface.layout.cornerRadius", t.State.ControlRadius);
+                var padding = RitsuShellThemeLayoutResolver.ResolveEdges(t,
+                    "components.surface.layout.padding", 12, 8);
+                return new()
+                {
+                    BgColor = t.Component.Dropdown.Open.Bg,
+                    BorderColor = t.State.Accent,
+                    BorderWidthLeft = 2,
+                    BorderWidthTop = 2,
+                    BorderWidthRight = 2,
+                    BorderWidthBottom = 2,
+                    CornerRadiusTopLeft = cornerRadii.TopLeft,
+                    CornerRadiusTopRight = cornerRadii.TopRight,
+                    CornerRadiusBottomRight = cornerRadii.BottomRight,
+                    CornerRadiusBottomLeft = cornerRadii.BottomLeft,
+                    ShadowColor = new(t.State.Accent.R, t.State.Accent.G, t.State.Accent.B, 0.30f),
+                    ShadowSize = 4,
+                    ContentMarginLeft = padding.Left,
+                    ContentMarginTop = padding.Top,
+                    ContentMarginRight = padding.Right,
+                    ContentMarginBottom = padding.Bottom,
+                };
+            });
         }
 
         internal static string BuildBindingFromPendingModifiers(InputEventKey keyEvent, bool allowModifierCombos,

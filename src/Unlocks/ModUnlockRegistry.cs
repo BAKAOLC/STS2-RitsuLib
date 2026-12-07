@@ -147,9 +147,11 @@ namespace STS2RitsuLib.Unlocks
             var changed =
                 obtainedRequiredEpochIds.Aggregate(false, (current, epochId) => current | unlockedEpochs.Add(epochId));
 
-            return changed
-                ? new(unlockedEpochs, serializable.EncountersSeen, serializable.NumberOfRuns)
-                : unlockState;
+            if (!changed)
+                return unlockState;
+
+            serializable.UnlockedEpochs = [.. unlockedEpochs];
+            return UnlockState.FromSerializable(serializable);
         }
 
         /// <summary>

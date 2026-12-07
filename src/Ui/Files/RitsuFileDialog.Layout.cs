@@ -8,10 +8,17 @@ namespace STS2RitsuLib.Ui.Files
 {
     public sealed partial class RitsuFileDialog
     {
+        private const float ToolbarControlHeight = 38f;
         private readonly List<ModSettingsTextButton> _buttons = [];
         private readonly List<PanelContainer> _panels = [];
         private readonly List<(SplitContainer Split, Label Grip)> _splits = [];
         private ColorRect _backdrop = null!;
+        private HBoxContainer _breadcrumbRow = null!;
+        private ScrollContainer _breadcrumbScroll = null!;
+        private PanelContainer _breadcrumbSurface = null!;
+        private Label _filesOverlayLabel = null!;
+        private Label? _promptErrorLabel;
+        private ColorRect? _promptShade;
         private Texture2D? _fileIcon;
         private Texture2D? _folderIcon;
         private Texture2D? _refreshIcon;
@@ -62,14 +69,52 @@ namespace STS2RitsuLib.Ui.Files
             var drives = DriveInfo.GetDrives().Select(drive => (Value: drive.Name, Label: drive.Name)).ToArray();
             _drives = new(drives, drives.FirstOrDefault().Value ?? "", value => Navigate(value))
             {
-                CustomMinimumSize = new(80, 36),
+                CustomMinimumSize = new(80, ToolbarControlHeight),
                 SizeFlagsHorizontal = SizeFlags.ShrinkBegin,
                 TooltipText = Text("driveHint"),
             };
             toolbar.AddChild(_drives);
+            _breadcrumbSurface = new()
+            {
+                SizeFlagsHorizontal = SizeFlags.ExpandFill,
+                CustomMinimumSize = new(120, ToolbarControlHeight),
+                MouseFilter = MouseFilterEnum.Stop,
+                TooltipText = Text("pathHint"),
+            };
+            _breadcrumbSurface.GuiInput += input =>
+            {
+                if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
+                    ShowPathEditor(true);
+            };
+            toolbar.AddChild(_breadcrumbSurface);
+            _breadcrumbScroll = new()
+            {
+                SizeFlagsHorizontal = SizeFlags.ExpandFill,
+                SizeFlagsVertical = SizeFlags.ExpandFill,
+                HorizontalScrollMode = ScrollContainer.ScrollMode.Auto,
+                VerticalScrollMode = ScrollContainer.ScrollMode.Disabled,
+                MouseFilter = MouseFilterEnum.Pass,
+            };
+            _breadcrumbSurface.AddChild(_breadcrumbScroll);
+            _breadcrumbRow = new()
+            {
+                SizeFlagsVertical = SizeFlags.ExpandFill,
+                MouseFilter = MouseFilterEnum.Pass,
+                Alignment = BoxContainer.AlignmentMode.Begin,
+            };
+            _breadcrumbRow.AddThemeConstantOverride("separation", 2);
+            _breadcrumbScroll.AddChild(_breadcrumbRow);
+            _regions.Add(_breadcrumbRow);
+
             _path = Edit("", "path", 120);
+            _path.Visible = false;
             toolbar.AddChild(_path);
-            _path.TextSubmitted += value => Navigate(value);
+            _path.TextSubmitted += value =>
+            {
+                HidePathEditor();
+                Navigate(value);
+            };
+            _path.FocusExited += HidePathEditor;
             _regions.Add(_path);
             IconButton(toolbar, _refreshIcon, () => Navigate(_directory, _historyPosition), "refresh");
             _favorite = IconButton(toolbar, _favoriteIcon, ToggleFavorite, "favorite");
@@ -125,11 +170,18 @@ namespace STS2RitsuLib.Ui.Files
                 preferences.SortOrder, index =>
                 {
                     preferences.SortOrder = index;
-                    preferences.Save();
+                    SchedulePreferencesSave();
                     PopulateFiles();
-                }) { CustomMinimumSize = new(150, 36), TooltipText = Text("sortHint") };
+                }) { CustomMinimumSize = new(150, ToolbarControlHeight), TooltipText = Text("sortHint") };
             tools.AddChild(sort);
             Button(tools, "…", () => ShowFileActions(_files.GetSelectedItems().FirstOrDefault(-1)), 44, "actions");
+            var filesArea = new Control
+            {
+                SizeFlagsVertical = SizeFlags.ExpandFill,
+                SizeFlagsHorizontal = SizeFlags.ExpandFill,
+                MouseFilter = MouseFilterEnum.Ignore,
+            };
+            fileBox.AddChild(filesArea);
             _files = new()
             {
                 Name = "Files",
@@ -138,7 +190,19 @@ namespace STS2RitsuLib.Ui.Files
                     : ItemList.SelectModeEnum.Single,
             };
             _files.SetGrid(preferences.Thumbnails);
-            fileBox.AddChild(_files);
+            _files.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+            filesArea.AddChild(_files);
+            _filesOverlayLabel = new()
+            {
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                AutowrapMode = TextServer.AutowrapMode.WordSmart,
+                MouseFilter = MouseFilterEnum.Ignore,
+                Visible = false,
+            };
+            _filesOverlayLabel.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+            filesArea.AddChild(_filesOverlayLabel);
+            _touchLists = [_files, _favorites, _recent];
             _files.ItemSelected += index => OnSelection((int)index);
             _files.MultiSelected += (index, _) => OnSelection((int)index);
             _files.ItemActivated += index => ActivateEntry((int)index);
@@ -159,7 +223,7 @@ namespace STS2RitsuLib.Ui.Files
             _nameFilter = Edit("", "filter", 80);
             _nameFilter.ClearButtonEnabled = true;
             _nameFilterRow.AddChild(_nameFilter);
-            _nameFilter.TextChanged += _ => PopulateFiles();
+            _nameFilter.TextChanged += _ => _nameFilterDebounce = 0.14d;
             _nameFilterRow.Visible = preferences.ShowNameFilter;
             var nameRow = Row(fileBox);
             nameRow.Visible = _options.Mode != FileDialog.FileModeEnum.OpenDir;
@@ -191,7 +255,7 @@ namespace STS2RitsuLib.Ui.Files
                 PopulateFiles();
             })
             {
-                CustomMinimumSize = new(190, 36), SizeFlagsHorizontal = SizeFlags.ExpandFill,
+                CustomMinimumSize = new(190, ToolbarControlHeight), SizeFlagsHorizontal = SizeFlags.ExpandFill,
                 TooltipText = Text("fileTypeHint"),
             };
             nameRow.AddChild(filters);
@@ -240,7 +304,8 @@ namespace STS2RitsuLib.Ui.Files
 
         private LineEdit Edit(string value, string placeholder, float width)
         {
-            var edit = ModSettingsUiControlTheming.CreateStyledLineEdit(value, Text(placeholder), width, 44, 14);
+            var edit = ModSettingsUiControlTheming.CreateStyledLineEdit(value, Text(placeholder), width,
+                ToolbarControlHeight, 14);
             edit.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             edit.TooltipText = Text(placeholder switch
             {
@@ -259,7 +324,7 @@ namespace STS2RitsuLib.Ui.Files
             var button = new ModSettingsTextButton(text, ModSettingsButtonTone.Normal, action)
             {
                 CustomMinimumSize = new(Math.Max(width, RitsuShellTheme.Current.Font.BodyBold.GetStringSize(text,
-                    fontSize: 14).X + 32), 44),
+                    fontSize: 14).X + 28), ToolbarControlHeight),
                 TooltipText = tooltip == null ? text : Text(tooltip),
             };
             _buttons.Add(button);
@@ -271,21 +336,28 @@ namespace STS2RitsuLib.Ui.Files
         {
             if (_closing || !_attached)
                 return;
-            _backdrop.Color = RitsuShellTheme.Current.Color.ModalBackdrop;
-            RitsuShellTooltipTheme.ApplyToTreeRoot(this);
+            var theme = RitsuShellTheme.Current;
+            _backdrop.Color = theme.Color.ModalBackdrop;
+            if (_promptShade != null && IsInstanceValid(_promptShade))
+                _promptShade.Color = theme.Color.ModalBackdrop;
+            RitsuShellTooltipTheme.ApplyToTreeRoot(this, theme);
             foreach (var label in _labels.Where(IsInstanceValid))
             {
-                label.AddThemeFontOverride("font", RitsuShellTheme.Current.Font.BodyBold);
+                label.AddThemeFontOverride("font", theme.Font.BodyBold);
                 label.AddThemeFontSizeOverride("font_size", 14);
-                label.AddThemeColorOverride("font_color", RitsuShellTheme.Current.Text.LabelPrimary);
+                label.AddThemeColorOverride("font_color", theme.Text.LabelPrimary);
             }
+
+            ApplyStatusTheme(theme);
+            if (_promptErrorLabel != null && IsInstanceValid(_promptErrorLabel))
+                _promptErrorLabel.AddThemeColorOverride("font_color", theme.State.Danger);
 
             foreach (var edit in _edits.Where(IsInstanceValid))
             {
-                ModSettingsUiControlTheming.ApplyEntryLineEditValueFieldTheme(edit,
-                    RitsuShellTheme.Current.Font.BodyBold, 14);
+                ModSettingsUiControlTheming.ApplyEntryLineEditValueFieldTheme(edit, theme.Font.BodyBold, 14);
                 ModSettingsUiControlTheming.ApplyPopupMenuListTheme(edit.GetMenu(), 14);
-                edit.AddThemeIconOverride("clear", Glyph(RitsuDebugToolsGlyph.Close));
+                edit.AddThemeIconOverride("clear",
+                    RitsuDebugToolsIcons.Get(RitsuDebugToolsGlyph.Close, 18, theme.Text.LabelSecondary));
             }
 
             foreach (var button in _buttons.Where(IsInstanceValid))
@@ -296,21 +368,189 @@ namespace STS2RitsuLib.Ui.Files
 
             foreach (var panel in _panels.Where(IsInstanceValid))
                 panel.AddThemeStyleboxOverride("panel", RitsuShellChromeStyles.CreateSurfaceStyle());
+            if (IsInstanceValid(_breadcrumbSurface))
+                _breadcrumbSurface.AddThemeStyleboxOverride("panel",
+                    RitsuShellChromeStyles.CreateEntryFieldFrameStyle(false));
             foreach (var (split, grip) in _splits)
             {
                 var style = (StyleBoxFlat)RitsuShellChromeStyles.CreateInsetSurfaceStyle().Duplicate();
-                style.BgColor = RitsuShellTheme.Current.Component.DragHandle.Default.Bg;
-                style.BorderColor = RitsuShellTheme.Current.Component.DragHandle.Default.Border;
+                style.BgColor = theme.Component.DragHandle.Default.Bg;
+                style.BorderColor = theme.Component.DragHandle.Default.Border;
                 split.AddThemeStyleboxOverride("split_bar_background", style);
-                grip.AddThemeFontOverride("font", RitsuShellTheme.Current.Font.BodyBold);
-                grip.AddThemeFontSizeOverride("font_size", RitsuShellTheme.Current.Metric.FontSize.Grip);
-                grip.AddThemeColorOverride("font_color", RitsuShellTheme.Current.Text.Grip);
+                grip.AddThemeFontOverride("font", theme.Font.BodyBold);
+                grip.AddThemeFontSizeOverride("font_size", theme.Metric.FontSize.Grip);
+                grip.AddThemeColorOverride("font_color", theme.Text.Grip);
             }
 
             _files.ApplyTheme();
             _favorites.ApplyTheme();
             _recent.ApplyTheme();
+            RetintListIcons(_files, theme.Text.LabelSecondary, true);
+            RetintListIcons(_favorites, theme.Text.LabelSecondary, false);
+            RetintListIcons(_recent, theme.Text.LabelSecondary, false);
+            RefreshBreadcrumbs();
             ApplyIconButtonStyles();
+        }
+
+        private void ApplyStatusTheme(RitsuShellTheme theme)
+        {
+            var statusColor = _statusIsError ? theme.State.Danger : theme.Text.LabelSecondary;
+            if (IsInstanceValid(_status))
+            {
+                _status.AddThemeFontOverride("font", theme.Font.Body);
+                _status.AddThemeFontSizeOverride("font_size", 14);
+                _status.AddThemeColorOverride("font_color", statusColor);
+            }
+
+            if (!IsInstanceValid(_filesOverlayLabel))
+                return;
+            _filesOverlayLabel.AddThemeFontOverride("font", theme.Font.Body);
+            _filesOverlayLabel.AddThemeFontSizeOverride("font_size", 15);
+            _filesOverlayLabel.AddThemeColorOverride("font_color", statusColor);
+        }
+
+        private void RetintListIcons(ItemList list, Color iconTint, bool preserveThumbnails)
+        {
+            if (!IsInstanceValid(list))
+                return;
+            for (var i = 0; i < list.ItemCount; i++)
+            {
+                var icon = list.GetItemIcon(i);
+                var isPlaceholder = ReferenceEquals(icon, _fileIcon) || ReferenceEquals(icon, _folderIcon);
+                list.SetItemIconModulate(i, !preserveThumbnails || isPlaceholder ? iconTint : Colors.White);
+            }
+        }
+
+        private void ShowPathEditor(bool selectAll)
+        {
+            if (_closing)
+                return;
+            _breadcrumbSurface.Visible = false;
+            _path.Visible = true;
+            _path.Text = _directory;
+            _path.GrabFocus();
+            if (selectAll)
+                _path.SelectAll();
+            ScheduleRebuildFocusGraph();
+        }
+
+        private void HidePathEditor()
+        {
+            if (_closing || !IsInstanceValid(_path) || !IsInstanceValid(_breadcrumbSurface))
+                return;
+            _path.Visible = false;
+            _breadcrumbSurface.Visible = true;
+            ScheduleRebuildFocusGraph();
+        }
+
+        private void RefreshBreadcrumbs()
+        {
+            if (!IsInstanceValid(_breadcrumbRow))
+                return;
+            var focus = GetViewport()?.GuiGetFocusOwner();
+            var restoreBreadcrumbFocus = focus != null && IsInstanceValid(focus) && _breadcrumbRow.IsAncestorOf(focus);
+            foreach (var child in _breadcrumbRow.GetChildren())
+            {
+                _breadcrumbRow.RemoveChild(child);
+                child.QueueFree();
+            }
+
+            if (string.IsNullOrWhiteSpace(_directory))
+            {
+                if (restoreBreadcrumbFocus && IsInstanceValid(_files))
+                    _files.GrabFocus();
+                ScheduleRebuildFocusGraph();
+                return;
+            }
+
+            var theme = RitsuShellTheme.Current;
+            var segments = BuildPathSegments(_directory);
+            var focusRing = RitsuShellChromeStyles.CreateFocusRingOverlayStyle(theme.State.ControlRadius);
+            Button? lastSegmentButton = null;
+            for (var i = 0; i < segments.Count; i++)
+            {
+                if (i > 0)
+                {
+                    var sep = new Label
+                    {
+                        Text = "›",
+                        VerticalAlignment = VerticalAlignment.Center,
+                        MouseFilter = MouseFilterEnum.Ignore,
+                    };
+                    sep.AddThemeFontOverride("font", theme.Font.Body);
+                    sep.AddThemeFontSizeOverride("font_size", 14);
+                    sep.AddThemeColorOverride("font_color", theme.Text.LabelSecondary);
+                    _breadcrumbRow.AddChild(sep);
+                }
+
+                var (label, targetPath) = segments[i];
+                var isCurrent = i == segments.Count - 1;
+                var segmentButton = new ModSettingsGamepadCompatibleButton
+                {
+                    Text = label,
+                    Flat = true,
+                    FocusMode = FocusModeEnum.All,
+                    MouseDefaultCursorShape = CursorShape.PointingHand,
+                    SizeFlagsVertical = SizeFlags.ShrinkCenter,
+                    TooltipText = targetPath,
+                };
+                segmentButton.BeginBulkThemeOverride();
+                try
+                {
+                    segmentButton.AddThemeFontOverride("font", isCurrent ? theme.Font.BodyBold : theme.Font.Body);
+                    segmentButton.AddThemeFontSizeOverride("font_size", 14);
+                    segmentButton.AddThemeColorOverride("font_color",
+                        isCurrent ? theme.Text.LabelPrimary : theme.Text.LabelSecondary);
+                    segmentButton.AddThemeColorOverride("font_hover_color", theme.Text.HoverHighlight);
+                    segmentButton.AddThemeColorOverride("font_pressed_color", theme.Text.HoverHighlight);
+                    segmentButton.AddThemeColorOverride("font_focus_color", theme.Text.HoverHighlight);
+                    segmentButton.AddThemeStyleboxOverride("focus", focusRing);
+                }
+                finally
+                {
+                    segmentButton.EndBulkThemeOverride();
+                }
+
+                segmentButton.Pressed += () => Navigate(targetPath);
+                _breadcrumbRow.AddChild(segmentButton);
+                lastSegmentButton = segmentButton;
+            }
+
+            if (restoreBreadcrumbFocus && _breadcrumbSurface.Visible)
+                (lastSegmentButton ?? (Control)_files).GrabFocus();
+
+            ScheduleRebuildFocusGraph();
+            Callable.From(() =>
+            {
+                if (IsInstanceValid(_breadcrumbScroll))
+                    _breadcrumbScroll.ScrollHorizontal = int.MaxValue;
+            }).CallDeferred();
+        }
+
+        private static List<(string Label, string FullPath)> BuildPathSegments(string directory)
+        {
+            var result = new List<(string Label, string FullPath)>();
+            var current = directory;
+            while (!string.IsNullOrEmpty(current))
+            {
+                var trimmed = Path.TrimEndingDirectorySeparator(current);
+                var name = Path.GetFileName(trimmed);
+                if (string.IsNullOrEmpty(name))
+                {
+                    result.Add((current, current));
+                    break;
+                }
+
+                result.Add((name, current));
+                var parent = Directory.GetParent(current)?.FullName;
+                if (string.IsNullOrEmpty(parent) ||
+                    RitsuFileDialogPreferences.PathComparer.Equals(parent, current))
+                    break;
+                current = parent;
+            }
+
+            result.Reverse();
+            return result;
         }
 
         private ModSettingsTextButton IconButton(Node parent, Texture2D? icon, Action action, string tooltip)
@@ -341,8 +581,19 @@ namespace STS2RitsuLib.Ui.Files
 
         private void ApplyIconButtonStyles()
         {
+            var theme = RitsuShellTheme.Current;
+            var disabledTint = new Color(
+                theme.Text.LabelSecondary.R,
+                theme.Text.LabelSecondary.G,
+                theme.Text.LabelSecondary.B,
+                0.45f);
             foreach (var button in _iconButtons)
             {
+                button.AddThemeColorOverride("icon_normal_color", theme.Text.LabelPrimary);
+                button.AddThemeColorOverride("icon_hover_color", theme.Text.HoverHighlight);
+                button.AddThemeColorOverride("icon_pressed_color", theme.Text.HoverHighlight);
+                button.AddThemeColorOverride("icon_focus_color", theme.Text.HoverHighlight);
+                button.AddThemeColorOverride("icon_disabled_color", disabledTint);
                 foreach (var state in new[] { "normal", "hover", "pressed", "focus", "disabled" })
                 {
                     var style = (StyleBox)button.GetThemeStylebox(state).Duplicate();

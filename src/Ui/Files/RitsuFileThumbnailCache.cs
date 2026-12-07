@@ -18,6 +18,7 @@ namespace STS2RitsuLib.Ui.Files
         private readonly HashSet<string> _pending = new(StringComparer.Ordinal);
         private readonly Dictionary<string, (ImageTexture? Texture, long Used)> _cache = new(StringComparer.Ordinal);
         private readonly List<Task> _tasks = [];
+        private int _activeTaskCount;
         private long _clock;
         private int _generation;
         private bool _disposed;
@@ -32,6 +33,17 @@ namespace STS2RitsuLib.Ui.Files
         internal void ChangeDirectory()
         {
             Interlocked.Increment(ref _generation);
+        }
+
+        internal Texture2D? TryGetCached(RitsuFileEntry entry)
+        {
+            if (entry.IsDirectory)
+                return null;
+            var key = Key(entry);
+            if (!_cache.TryGetValue(key, out var cached))
+                return null;
+            _cache[key] = (cached.Texture, ++_clock);
+            return cached.Texture;
         }
 
         internal Texture2D? Get(RitsuFileEntry entry)
@@ -50,6 +62,7 @@ namespace STS2RitsuLib.Ui.Files
                 if (_disposed || _pending.Count >= 32 || !_pending.Add(key))
                     return null;
                 var generation = _generation;
+                Interlocked.Increment(ref _activeTaskCount);
                 _tasks.Add(Task.Run(() => LoadAsync(entry, key, generation)));
             }
 
@@ -58,12 +71,22 @@ namespace STS2RitsuLib.Ui.Files
 
         internal void Drain()
         {
-            lock (_sync)
-            {
-                foreach (var task in _tasks.Where(task => task.IsCompleted))
-                    task.GetAwaiter().GetResult();
-                _tasks.RemoveAll(task => task.IsCompleted);
-            }
+            if (_ready.IsEmpty && Volatile.Read(ref _activeTaskCount) == 0)
+                return;
+
+            if (Volatile.Read(ref _activeTaskCount) > 0)
+                lock (_sync)
+                {
+                    for (var i = _tasks.Count - 1; i >= 0; i--)
+                    {
+                        var task = _tasks[i];
+                        if (!task.IsCompleted)
+                            continue;
+                        task.GetAwaiter().GetResult();
+                        _tasks.RemoveAt(i);
+                        Interlocked.Decrement(ref _activeTaskCount);
+                    }
+                }
 
             while (_ready.TryDequeue(out var result))
             {

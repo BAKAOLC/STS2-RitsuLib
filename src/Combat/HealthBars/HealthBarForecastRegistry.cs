@@ -79,6 +79,48 @@ namespace STS2RitsuLib.Combat.HealthBars
     }
 
     /// <summary>
+    ///     <para xml:lang="en">The phase of a side's turn when forecast damage resolves.</para>
+    ///     <para xml:lang="zh-CN">预测伤害在某一方回合内的结算阶段。</para>
+    /// </summary>
+    public enum HealthBarForecastPhase
+    {
+        /// <summary>
+        ///     <para xml:lang="en">At the start of the turn.</para>
+        ///     <para xml:lang="zh-CN">回合开始时。</para>
+        /// </summary>
+        TurnStart,
+
+        /// <summary>
+        ///     <para xml:lang="en">During the side's actions.</para>
+        ///     <para xml:lang="zh-CN">该方行动期间。</para>
+        /// </summary>
+        Action,
+
+        /// <summary>
+        ///     <para xml:lang="en">At the end of the turn.</para>
+        ///     <para xml:lang="zh-CN">回合结束时。</para>
+        /// </summary>
+        TurnEnd,
+    }
+
+    /// <summary>
+    ///     <para xml:lang="en">
+    ///         Positions damage at the next occurrence of a turn phase, starting with the active side's
+    ///         actions.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">从当前行动方的行动阶段起，将伤害排在指定阶段下一次出现的位置。</para>
+    /// </summary>
+    /// <param name="Side">
+    ///     <para xml:lang="en">The side whose turn contains the effect.</para>
+    ///     <para xml:lang="zh-CN">效果结算时的回合所属方。</para>
+    /// </param>
+    /// <param name="Phase">
+    ///     <para xml:lang="en">The phase when the effect resolves.</para>
+    ///     <para xml:lang="zh-CN">效果结算的阶段。</para>
+    /// </param>
+    public readonly record struct HealthBarForecastTiming(CombatSide Side, HealthBarForecastPhase Phase);
+
+    /// <summary>
     ///     <para xml:lang="en">Describes one forecast segment on a creature's health bar.</para>
     ///     <para xml:lang="zh-CN">描述生物生命条上的一个预测片段。</para>
     /// </summary>
@@ -102,10 +144,10 @@ namespace STS2RitsuLib.Combat.HealthBars
     /// </param>
     /// <param name="Order">
     ///     <para xml:lang="en">
-    ///         The primary render order. Lower values render earlier and remain closer to the selected origin edge.
+    ///         The order within the same timing group. Lower values render closer to the selected origin edge.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         主要渲染顺序。数值较低的片段更早渲染，并更靠近所选的起始边缘。
+    ///         同一时机组内的渲染顺序。数值较低的片段更靠近所选的起始边缘。
     ///     </para>
     /// </param>
     /// <param name="OverlayMaterial">
@@ -153,6 +195,16 @@ namespace STS2RitsuLib.Combat.HealthBars
     ///         该片段的预测致命时是否可以改变生命值文本颜色；对 OutwardFromCurrentHp 和 InwardFromMaxHp 忽略。
     ///     </para>
     /// </param>
+    /// <param name="Timing">
+    ///     <para xml:lang="en">
+    ///         Optional turn phase for FromRight damage. At the creature's turn start, negative orders precede
+    ///         Poison, followed by untimed segments and then nonnegative orders. Other directions ignore timing.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         从当前生命值向内延伸的伤害段可指定结算时机。在生物自身的回合开始阶段，依次排列负顺序片段、
+    ///         中毒、未指定时机的片段和非负顺序片段。其他方向忽略此参数。
+    ///     </para>
+    /// </param>
     public readonly record struct HealthBarForecastSegment(
         int Amount,
         Color Color,
@@ -162,7 +214,8 @@ namespace STS2RitsuLib.Combat.HealthBars
         Color? OverlaySelfModulate = null,
         HealthBarForecastLeftOriginLayout LeftOriginLayout = HealthBarForecastLeftOriginLayout.Chained,
         int LeftExclusiveZGroup = 0,
-        bool AffectsHpLabel = true)
+        bool AffectsHpLabel = true,
+        HealthBarForecastTiming? Timing = null)
     {
         /// <summary>
         ///     <para xml:lang="en">Initializes a segment without an overlay material or separate overlay color.</para>
@@ -243,6 +296,63 @@ namespace STS2RitsuLib.Combat.HealthBars
             int leftExclusiveZGroup)
             : this(amount, color, direction, order, overlayMaterial, overlaySelfModulate, leftOriginLayout,
                 leftExclusiveZGroup, true)
+        {
+        }
+
+        /// <summary>
+        ///     <para xml:lang="en">Initializes a segment with the supplied HP-label behavior and default timing.</para>
+        ///     <para xml:lang="zh-CN">初始化使用指定生命值文本行为和默认时机的片段。</para>
+        /// </summary>
+        /// <param name="amount">
+        ///     <para xml:lang="en">The amount of HP represented by the segment.</para>
+        ///     <para xml:lang="zh-CN">片段表示的生命值数值。</para>
+        /// </param>
+        /// <param name="color">
+        ///     <para xml:lang="en">The lethal HP-label color and fallback overlay color.</para>
+        ///     <para xml:lang="zh-CN">预测致命时的生命值文本颜色，也是覆盖层的默认颜色。</para>
+        /// </param>
+        /// <param name="direction">
+        ///     <para xml:lang="en">The edge and direction in which the segment extends.</para>
+        ///     <para xml:lang="zh-CN">片段的起始边缘和延伸方向。</para>
+        /// </param>
+        /// <param name="order">
+        ///     <para xml:lang="en">The sort order within the segment's timing group.</para>
+        ///     <para xml:lang="zh-CN">片段在同一时机组内的排序值。</para>
+        /// </param>
+        /// <param name="overlayMaterial">
+        ///     <para xml:lang="en">The optional material applied to the overlay.</para>
+        ///     <para xml:lang="zh-CN">应用于覆盖层的可选材质。</para>
+        /// </param>
+        /// <param name="overlaySelfModulate">
+        ///     <para xml:lang="en">The overlay tint. When null, the overlay uses <paramref name="color" />.</para>
+        ///     <para xml:lang="zh-CN">覆盖层的调制色；为空时使用 <paramref name="color" />。</para>
+        /// </param>
+        /// <param name="leftOriginLayout">
+        ///     <para xml:lang="en">How FromLeft segments share the empty edge.</para>
+        ///     <para xml:lang="zh-CN">FromLeft 片段共享空白侧边缘时使用的布局。</para>
+        /// </param>
+        /// <param name="leftExclusiveZGroup">
+        ///     <para xml:lang="en">
+        ///         The draw group for overlapping FromLeft or InwardFromMaxHp bands. Higher groups draw on top.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">重叠的 FromLeft 片段或 InwardFromMaxHp 片段所属的绘制组。组值越大，绘制层越靠上。</para>
+        /// </param>
+        /// <param name="affectsHpLabel">
+        ///     <para xml:lang="en">Whether lethal FromRight or FromLeft damage may recolor the HP label.</para>
+        ///     <para xml:lang="zh-CN">FromRight 或 FromLeft 片段预测致命时是否可以改变生命值文本颜色。</para>
+        /// </param>
+        public HealthBarForecastSegment(
+            int amount,
+            Color color,
+            HealthBarForecastGrowthDirection direction,
+            int order,
+            Material? overlayMaterial,
+            Color? overlaySelfModulate,
+            HealthBarForecastLeftOriginLayout leftOriginLayout,
+            int leftExclusiveZGroup,
+            bool affectsHpLabel)
+            : this(amount, color, direction, order, overlayMaterial, overlaySelfModulate, leftOriginLayout,
+                leftExclusiveZGroup, affectsHpLabel, null)
         {
         }
     }

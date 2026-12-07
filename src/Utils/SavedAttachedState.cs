@@ -254,6 +254,8 @@ namespace STS2RitsuLib.Utils
         private static readonly Lock SyncRoot = new();
         private static readonly List<ISavedAttachedState> RegisteredStates = [];
         private static readonly HashSet<string> RegisteredNames = [];
+        private static Dictionary<Type, ISavedAttachedState[]> _statesByModelType = [];
+        private static bool _hasAnyStates;
         private static bool _propertyNamesFinalized;
 
         private static readonly HashSet<Type> SupportedTypes =
@@ -284,6 +286,8 @@ namespace STS2RitsuLib.Utils
                     var orderCompare = a.Order.CompareTo(b.Order);
                     return orderCompare != 0 ? orderCompare : string.CompareOrdinal(a.Name, b.Name);
                 });
+                Volatile.Write(ref _hasAnyStates, true);
+                Volatile.Write(ref _statesByModelType, []);
             }
         }
 
@@ -326,9 +330,27 @@ namespace STS2RitsuLib.Utils
         {
             ArgumentNullException.ThrowIfNull(model);
 
+            if (!Volatile.Read(ref _hasAnyStates))
+                return [];
+
+            var modelType = model.GetType();
+            var cache = Volatile.Read(ref _statesByModelType);
+            if (cache.TryGetValue(modelType, out var states))
+                return states;
+
             lock (SyncRoot)
             {
-                return [.. RegisteredStates.Where(state => state.TargetType.IsInstanceOfType(model))];
+                cache = Volatile.Read(ref _statesByModelType);
+                if (cache.TryGetValue(modelType, out states))
+                    return states;
+
+                states = [.. RegisteredStates.Where(state => state.TargetType.IsAssignableFrom(modelType))];
+                var updatedCache = new Dictionary<Type, ISavedAttachedState[]>(cache)
+                {
+                    [modelType] = states,
+                };
+                Volatile.Write(ref _statesByModelType, updatedCache);
+                return states;
             }
         }
 

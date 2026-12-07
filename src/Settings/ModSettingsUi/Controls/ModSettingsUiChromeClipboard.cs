@@ -202,6 +202,13 @@ namespace STS2RitsuLib.Settings
     /// </summary>
     public static class ModSettingsUiChromeClipboard
     {
+        internal readonly record struct BulkPasteResult(
+            bool HandledBySubscriber,
+            bool SubscriberSuccess,
+            int AppliedCount,
+            int SkippedCount,
+            int FailedCount);
+
         /// <summary>
         ///     <para xml:lang="en">
         ///         Clipboard-envelope discriminator for whole-page snapshots.
@@ -476,22 +483,28 @@ namespace STS2RitsuLib.Settings
         /// </returns>
         public static bool TryPastePage(ModSettingsPageUiContext context)
         {
+            var result = TryPastePageDetailed(context);
+            return result.HandledBySubscriber ? result.SubscriberSuccess : result.AppliedCount > 0;
+        }
+
+        internal static BulkPasteResult TryPastePageDetailed(ModSettingsPageUiContext context)
+        {
             ArgumentNullException.ThrowIfNull(context);
             ModSettingsClipboardAccess.TryGetText(out var clip);
             TryGetPageDataPayload(clip, out var payload);
 
             var args = new ModSettingsPagePasteEventArgs(context, payload);
             var h = PagePasteRequested;
-            if (h == null) return TryApplyDefaultPageDataPaste(context, payload);
+            if (h == null) return TryApplyDefaultPageDataPasteDetailed(context, payload);
             foreach (var @delegate in h.GetInvocationList())
             {
                 var d = (Action<ModSettingsPagePasteEventArgs>)@delegate;
                 d(args);
                 if (args.Handled)
-                    return args.Success;
+                    return new(true, args.Success, 0, 0, 0);
             }
 
-            return TryApplyDefaultPageDataPaste(context, payload);
+            return TryApplyDefaultPageDataPasteDetailed(context, payload);
         }
 
         /// <summary>
@@ -673,31 +686,39 @@ namespace STS2RitsuLib.Settings
         /// </returns>
         public static bool TryPasteSection(ModSettingsSectionUiContext context)
         {
+            var result = TryPasteSectionDetailed(context);
+            return result.HandledBySubscriber ? result.SubscriberSuccess : result.AppliedCount > 0;
+        }
+
+        internal static BulkPasteResult TryPasteSectionDetailed(ModSettingsSectionUiContext context)
+        {
             ArgumentNullException.ThrowIfNull(context);
             ModSettingsClipboardAccess.TryGetText(out var clip);
             TryGetSectionDataPayload(clip, out var payload);
 
             var args = new ModSettingsSectionPasteEventArgs(context, payload);
             var h = SectionPasteRequested;
-            if (h == null) return TryApplyDefaultSectionDataPaste(context, payload);
+            if (h == null) return TryApplyDefaultSectionDataPasteDetailed(context, payload);
             foreach (var @delegate in h.GetInvocationList())
             {
                 var d = (Action<ModSettingsSectionPasteEventArgs>)@delegate;
                 d(args);
                 if (args.Handled)
-                    return args.Success;
+                    return new(true, args.Success, 0, 0, 0);
             }
 
-            return TryApplyDefaultSectionDataPaste(context, payload);
+            return TryApplyDefaultSectionDataPasteDetailed(context, payload);
         }
 
-        private static bool TryApplyDefaultPageDataPaste(ModSettingsPageUiContext target,
+        private static BulkPasteResult TryApplyDefaultPageDataPasteDetailed(ModSettingsPageUiContext target,
             ModSettingsPageDataClipboardPayload? payload)
         {
             if (payload?.Sections is not { Count: > 0 } || !IsPagePayloadForTarget(payload, target))
-                return false;
+                return default;
 
-            var any = false;
+            var applied = 0;
+            var skipped = 0;
+            var failed = 0;
             foreach (var section in target.Page.Sections)
             {
                 if (!payload.Sections.TryGetValue(section.Id, out var map) || map is not { Count: > 0 })
@@ -708,33 +729,47 @@ namespace STS2RitsuLib.Settings
                     if (!map.TryGetValue(entry.Id, out var snap) || snap == null)
                         continue;
                     if (!ModSettingsInteractionPolicy.CanMutateEntry(target.Page, section, entry))
+                    {
+                        skipped++;
                         continue;
+                    }
+
                     if (entry.TryPasteChromeBindingSnapshot(snap, target.Host))
-                        any = true;
+                        applied++;
+                    else
+                        failed++;
                 }
             }
 
-            return any;
+            return new(false, false, applied, skipped, failed);
         }
 
-        private static bool TryApplyDefaultSectionDataPaste(ModSettingsSectionUiContext target,
+        private static BulkPasteResult TryApplyDefaultSectionDataPasteDetailed(ModSettingsSectionUiContext target,
             ModSettingsSectionDataClipboardPayload? payload)
         {
             if (payload?.Bindings is not { Count: > 0 } || !IsSectionPayloadForTarget(payload, target))
-                return false;
+                return default;
 
-            var any = false;
+            var applied = 0;
+            var skipped = 0;
+            var failed = 0;
             foreach (var entry in target.Section.Entries)
             {
                 if (!payload.Bindings.TryGetValue(entry.Id, out var snap) || snap == null)
                     continue;
                 if (!ModSettingsInteractionPolicy.CanMutateEntry(target.Page, target.Section, entry))
+                {
+                    skipped++;
                     continue;
+                }
+
                 if (entry.TryPasteChromeBindingSnapshot(snap, target.Host))
-                    any = true;
+                    applied++;
+                else
+                    failed++;
             }
 
-            return any;
+            return new(false, false, applied, skipped, failed);
         }
 
         private static bool IsPagePayloadForTarget(

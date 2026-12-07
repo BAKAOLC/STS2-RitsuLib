@@ -16,36 +16,32 @@ namespace STS2RitsuLib.Ui.Shell.Theme
     /// </summary>
     public sealed class RitsuShellTheme
     {
-        private readonly Dictionary<string, JsonElement> _extensions;
-
-        /// <summary>
-        ///     <para xml:lang="en">
-        ///         Caches leaf lookup results by dotted path. Because the token tree is immutable after snapshot
-        ///         construction, both successful lookups and misses can be reused safely.
-        ///     </para>
-        ///     <para xml:lang="zh-CN">
-        ///         按点分路径缓存叶令牌查找结果。令牌树在快照构建后保持不变，因此命中结果和未命中结果均可安全复用。
-        ///     </para>
-        /// </summary>
-        private readonly ConcurrentDictionary<string, LeafToken?> _leafCache = new(StringComparer.Ordinal);
-
-        private readonly Dictionary<string, object?> _root;
-
-        internal RitsuShellTheme(string id,
-            Dictionary<string, object?> root,
-            ColorTokens color, TextTokens text, SurfaceTokens surface,
-            ComponentTokens component, MetricTokens metric, FontTokens font,
+        internal RitsuShellTheme(
+            string id,
+            string? displayName,
+            Dictionary<string, object?> tokens,
+            HashSet<string> presentPrefixes,
+            ColorTokens color,
+            TextTokens text,
+            SurfaceTokens surface,
+            ComponentTokens component,
+            MetricTokens metric,
+            FontTokens font,
+            RitsuShellSemanticTokens state,
             Dictionary<string, JsonElement> extensions)
         {
             Id = id;
-            _root = root;
+            DisplayName = displayName;
+            Tokens = tokens;
+            PresentPrefixes = presentPrefixes;
             Color = color;
             Text = text;
             Surface = surface;
             Component = component;
             Metric = metric;
             Font = font;
-            _extensions = extensions;
+            State = state;
+            Extensions = extensions;
         }
 
         /// <summary>
@@ -63,6 +59,22 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         ///     <para xml:lang="zh-CN">获取已解析主题的规范化小写标识符。</para>
         /// </summary>
         public string Id { get; }
+
+        internal string? DisplayName { get; }
+
+        internal long SnapshotVersion { get; set; }
+
+        internal RitsuShellSemanticTokens State { get; }
+
+        internal Dictionary<string, object?> Tokens { get; }
+
+        internal HashSet<string> PresentPrefixes { get; }
+
+        internal Dictionary<string, JsonElement> Extensions { get; }
+
+        internal RitsuShellThemeStyleStore StyleStore { get; } = new();
+
+        internal RitsuShellThemeLayoutCache LayoutCache { get; } = new();
 
         /// <summary>
         ///     <para xml:lang="en">Gets the top-level palette and shadow colors.</para>
@@ -122,10 +134,7 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         /// </returns>
         public Color GetColor(string path)
         {
-            if (TryFindLeaf(path, out var leaf) &&
-                RitsuShellThemeValueCoerce.TryAsColor(leaf, out var color))
-                return color;
-            return Colors.Magenta;
+            return TryGetColor(path, out var color) ? color : Colors.Magenta;
         }
 
         /// <summary>
@@ -155,7 +164,8 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         public bool TryGetColor(string path, out Color color)
         {
             color = Colors.Transparent;
-            return TryFindLeaf(path, out var leaf) && RitsuShellThemeValueCoerce.TryAsColor(leaf, out color);
+            return TryGetRawValue(path.AsSpan(), out var raw) &&
+                   RitsuShellThemeValueCoerce.TryAsColor(raw, out color);
         }
 
         /// <summary>
@@ -201,10 +211,7 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         /// </returns>
         public double GetDimensionDouble(string path)
         {
-            if (TryFindLeaf(path, out var leaf) &&
-                RitsuShellThemeValueCoerce.TryAsDouble(leaf, out var value))
-                return value;
-            return 0d;
+            return TryGetNumber(path, out var value) ? value : 0d;
         }
 
         /// <summary>
@@ -234,8 +241,7 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         /// </returns>
         public bool TryGetNumber(string path, out double value)
         {
-            value = 0d;
-            return TryFindLeaf(path, out var leaf) && RitsuShellThemeValueCoerce.TryAsDouble(leaf, out value);
+            return TryGetNumber(path.AsSpan(), out value);
         }
 
         /// <summary>
@@ -286,10 +292,9 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         /// </returns>
         public bool GetBool(string path)
         {
-            if (TryFindLeaf(path, out var leaf) &&
-                RitsuShellThemeValueCoerce.TryAsBool(leaf, out var value))
-                return value;
-            return false;
+            return TryGetRawValue(path.AsSpan(), out var raw) &&
+                   RitsuShellThemeValueCoerce.TryAsBool(raw, out var value) &&
+                   value;
         }
 
         /// <summary>
@@ -311,8 +316,8 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         /// </returns>
         public Font GetFontFamily(string path)
         {
-            TryFindLeaf(path, out var leaf);
-            return RitsuShellThemeValueCoerce.AsFont(leaf);
+            TryGetRawValue(path.AsSpan(), out var raw);
+            return RitsuShellThemeValueCoerce.AsFont(raw);
         }
 
         /// <summary>
@@ -346,7 +351,7 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         /// </returns>
         public bool TryGetExtension(string modId, out JsonElement json)
         {
-            return _extensions.TryGetValue(modId, out json);
+            return Extensions.TryGetValue(modId, out json);
         }
 
         /// <summary>
@@ -363,19 +368,126 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         /// </returns>
         public IReadOnlyList<string> ListExtensionModIds()
         {
-            var keys = _extensions.Keys.ToArray();
+            var keys = Extensions.Keys.ToArray();
             Array.Sort(keys, StringComparer.Ordinal);
             return keys;
         }
 
-        private bool TryFindLeaf(string path, out LeafToken? leaf)
+        internal bool HasTokenPrefix(ReadOnlySpan<char> path)
         {
-            if (_leafCache.TryGetValue(path, out leaf))
-                return leaf is not null;
+            if (path.IsEmpty)
+                return false;
 
-            var found = RitsuShellThemeReferenceResolver.TryFindLeaf(_root, path, out leaf);
-            _leafCache[path] = found ? leaf : null;
-            return found;
+            var lookup = PresentPrefixes.GetAlternateLookup<ReadOnlySpan<char>>();
+            if (lookup.Contains(path))
+                return true;
+
+            if (path.Length > 512)
+                return PresentPrefixes.Contains(RitsuShellThemeMerger.CanonicalizePath(path.ToString()));
+
+            Span<char> buffer = stackalloc char[512];
+            return RitsuShellThemeMerger.TryCanonicalizeSpan(path, buffer, out var written) &&
+                   lookup.Contains(buffer[..written]);
+        }
+
+        internal bool TryGetNumber(ReadOnlySpan<char> path, out double value)
+        {
+            value = 0d;
+            return TryGetRawValue(path, out var raw) &&
+                   RitsuShellThemeValueCoerce.TryAsDouble(raw, out value);
+        }
+
+        internal bool TryGetRawValue(ReadOnlySpan<char> path, out object? value)
+        {
+            value = null;
+            if (path.IsEmpty)
+                return false;
+
+            var lookup = Tokens.GetAlternateLookup<ReadOnlySpan<char>>();
+            if (lookup.TryGetValue(path, out value))
+                return true;
+
+            if (path.Length > 512)
+                return Tokens.TryGetValue(RitsuShellThemeMerger.CanonicalizePath(path.ToString()), out value);
+
+            Span<char> buffer = stackalloc char[512];
+            return RitsuShellThemeMerger.TryCanonicalizeSpan(path, buffer, out var written) &&
+                   lookup.TryGetValue(buffer[..written], out value);
         }
     }
+
+    internal sealed record RitsuShellSemanticTokens(
+        Color Accent,
+        Color AccentHover,
+        Color Success,
+        Color SuccessBg,
+        Color Warning,
+        Color Danger,
+        Color DangerBg,
+        Color DangerHover,
+        Color Info,
+        Color FocusRing,
+        float DisabledOpacity,
+        Color DisabledTint,
+        Color DisabledOverlay,
+        Color DisabledBg,
+        Color DisabledBorder,
+        Color DisabledText,
+        bool IsLightTheme,
+        Color ToggleTrackOnBg,
+        Color ToggleTrackOnBorder,
+        Color ToggleTrackOffBg,
+        Color ToggleTrackOffBorder,
+        Color ToggleTrackDisabledBg,
+        Color ToggleTrackDisabledBorder,
+        Color ToggleThumbOnBg,
+        Color ToggleThumbOnBorder,
+        Color ToggleThumbOffBg,
+        Color ToggleThumbOffBorder,
+        Color ToggleThumbDisabledBg,
+        Color ToggleThumbDisabledBorder,
+        Color SliderTrackBg,
+        Color SliderTrackBorder,
+        Color SliderFillBg,
+        Color SliderFillHoverBg,
+        Color OverlayShadowColor,
+        int OverlayShadowSize,
+        Color PopupShadowColor,
+        int PopupShadowSize,
+        Color TooltipShadowColor,
+        int TooltipShadowSize,
+        int ControlRadius,
+        int PillRadius,
+        float SidebarModGroupHeight,
+        float SidebarPageHeight,
+        float SidebarSectionHeight,
+        float SidebarUtilityHeight);
+
+    internal sealed class RitsuShellThemeStyleStore
+    {
+        private readonly ConcurrentDictionary<string, StyleBoxFlat> _styles = new(StringComparer.Ordinal);
+
+        internal StyleBoxFlat GetOrAdd(string key, RitsuShellTheme theme, Func<RitsuShellTheme, StyleBoxFlat> build)
+        {
+            return _styles.TryGetValue(key, out var cached)
+                ? cached
+                : _styles.GetOrAdd(key, static (_, state) => state.Build(state.Theme), (Theme: theme, Build: build));
+        }
+
+        internal StyleBoxFlat GetOrAdd(string key, Func<StyleBoxFlat> build)
+        {
+            return _styles.TryGetValue(key, out var cached)
+                ? cached
+                : _styles.GetOrAdd(key, static (_, factory) => factory(), build);
+        }
+    }
+
+    internal sealed class RitsuShellThemeLayoutCache
+    {
+        internal const int MaximumCachedBoxes = 4096;
+        internal readonly ConcurrentDictionary<LayoutBoxKey, BoxCorners> Corners = new();
+        internal readonly ConcurrentDictionary<LayoutBoxKey, BoxEdges> Edges = new();
+    }
+
+    internal readonly record struct LayoutBoxKey(string BasePath, int Fallback);
 }

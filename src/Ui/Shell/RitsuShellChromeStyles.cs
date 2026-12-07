@@ -34,18 +34,13 @@ namespace STS2RitsuLib.Ui.Shell
             return RitsuShellStyleCache.GetOrBuild("chrome.surface", BuildSurfaceStyle);
         }
 
-        private static StyleBoxFlat BuildSurfaceStyle()
+        private static StyleBoxFlat BuildSurfaceStyle(RitsuShellTheme t)
         {
-            var t = RitsuShellTheme.Current;
-            var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii("components.surface.layout.cornerRadius",
-                t.Metric.Radius.Default);
-            var border = RitsuShellThemeLayoutResolver.ResolveEdges("components.surface.layout.borderWidth", 1);
-            var padding = RitsuShellThemeLayoutResolver.ResolveEdges("components.surface.layout.padding", 12);
-            padding = new(
-                RitsuShellThemeLayoutResolver.ResolveInt("components.surface.layout.padding.left", padding.Left),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.surface.layout.padding.top", 8),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.surface.layout.padding.right", padding.Right),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.surface.layout.padding.bottom", 8));
+            var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(t,
+                "components.surface.layout.cornerRadius",
+                t.State.ControlRadius);
+            var border = RitsuShellThemeLayoutResolver.ResolveEdges(t, "components.surface.layout.borderWidth", 1);
+            var padding = RitsuShellThemeLayoutResolver.ResolveEdges(t, "components.surface.layout.padding", 12, 8);
             return new()
             {
                 BgColor = t.Surface.Entry.Bg,
@@ -59,7 +54,7 @@ namespace STS2RitsuLib.Ui.Shell
                 CornerRadiusBottomRight = cornerRadii.BottomRight,
                 CornerRadiusBottomLeft = cornerRadii.BottomLeft,
                 ShadowColor = t.Surface.Entry.Shadow,
-                ShadowSize = RitsuShellThemeLayoutResolver.ResolveInt("components.surface.layout.shadowSize", 2),
+                ShadowSize = RitsuShellThemeLayoutResolver.ResolveInt(t, "components.surface.layout.shadowSize", 0),
                 ContentMarginLeft = padding.Left,
                 ContentMarginTop = padding.Top,
                 ContentMarginRight = padding.Right,
@@ -85,26 +80,31 @@ namespace STS2RitsuLib.Ui.Shell
         /// </param>
         public static StyleBoxFlat CreateEntryFieldFrameStyle(bool emphasized)
         {
-            return RitsuShellStyleCache.GetOrBuild(emphasized ? "chrome.entryField.emph" : "chrome.entryField",
-                () => BuildEntryFieldFrameStyle(emphasized));
+            return emphasized
+                ? RitsuShellStyleCache.GetOrBuild("chrome.entryField.emph", BuildEntryFieldFrameEmphasizedStyle)
+                : RitsuShellStyleCache.GetOrBuild("chrome.entryField", BuildEntryFieldFrameNormalStyle);
         }
 
-        private static StyleBoxFlat BuildEntryFieldFrameStyle(bool emphasized)
+        private static StyleBoxFlat BuildEntryFieldFrameNormalStyle(RitsuShellTheme t)
         {
-            var t = RitsuShellTheme.Current;
-            var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(
+            return BuildEntryFieldFrameStyle(t, false);
+        }
+
+        private static StyleBoxFlat BuildEntryFieldFrameEmphasizedStyle(RitsuShellTheme t)
+        {
+            return BuildEntryFieldFrameStyle(t, true);
+        }
+
+        private static StyleBoxFlat BuildEntryFieldFrameStyle(RitsuShellTheme t, bool emphasized)
+        {
+            var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(t,
                 "components.entryField.layout.cornerRadius",
-                t.Metric.Radius.Default);
-            var borderColor = t.Surface.Entry.Border;
+                t.State.ControlRadius);
+            var borderColor = emphasized ? t.State.Accent : t.Surface.Entry.Border;
             var borderW = emphasized ? t.Metric.BorderWidth.Normal : t.Metric.BorderWidth.Thin;
-            var border =
-                RitsuShellThemeLayoutResolver.ResolveEdges("components.entryField.layout.borderWidth", borderW);
-            var padding = RitsuShellThemeLayoutResolver.ResolveEdges("components.entryField.layout.padding", 12);
-            padding = new(
-                RitsuShellThemeLayoutResolver.ResolveInt("components.entryField.layout.padding.left", padding.Left),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.entryField.layout.padding.top", 8),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.entryField.layout.padding.right", padding.Right),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.entryField.layout.padding.bottom", 8));
+            var border = RitsuShellThemeLayoutResolver.ResolveEdges(t,
+                "components.entryField.layout.borderWidth", borderW);
+            var padding = RitsuShellThemeLayoutResolver.ResolveEdges(t, "components.entryField.layout.padding", 12, 8);
             return new()
             {
                 BgColor = t.Surface.Entry.Bg,
@@ -118,11 +118,11 @@ namespace STS2RitsuLib.Ui.Shell
                 CornerRadiusBottomRight = cornerRadii.BottomRight,
                 CornerRadiusBottomLeft = cornerRadii.BottomLeft,
                 ShadowColor = emphasized
-                    ? new(borderColor.R, borderColor.G, borderColor.B, 0.42f)
+                    ? new(borderColor.R, borderColor.G, borderColor.B, 0.28f)
                     : t.Surface.Entry.Shadow,
                 ShadowSize = emphasized
-                    ? RitsuShellThemeLayoutResolver.ResolveInt("components.entryField.layout.shadowSizeHover", 7)
-                    : RitsuShellThemeLayoutResolver.ResolveInt("components.entryField.layout.shadowSize", 2),
+                    ? RitsuShellThemeLayoutResolver.ResolveInt(t, "components.entryField.layout.shadowSizeHover", 3)
+                    : RitsuShellThemeLayoutResolver.ResolveInt(t, "components.entryField.layout.shadowSize", 0),
                 ContentMarginLeft = padding.Left,
                 ContentMarginTop = padding.Top,
                 ContentMarginRight = padding.Right,
@@ -143,14 +143,13 @@ namespace STS2RitsuLib.Ui.Shell
             return RitsuShellStyleCache.GetOrBuild("chrome.colorSwatch", BuildColorPickerSwatchFrameStyle);
         }
 
-        private static StyleBoxFlat BuildColorPickerSwatchFrameStyle()
+        private static StyleBoxFlat BuildColorPickerSwatchFrameStyle(RitsuShellTheme t)
         {
-            var t = RitsuShellTheme.Current;
-            var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(
+            var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(t,
                 "components.colorSwatch.layout.cornerRadius",
-                t.Metric.Radius.Default);
-            var border = RitsuShellThemeLayoutResolver.ResolveEdges("components.colorSwatch.layout.borderWidth", 1);
-            var padding = RitsuShellThemeLayoutResolver.ResolveEdges("components.colorSwatch.layout.padding", 5);
+                t.State.ControlRadius);
+            var border = RitsuShellThemeLayoutResolver.ResolveEdges(t, "components.colorSwatch.layout.borderWidth", 1);
+            var padding = RitsuShellThemeLayoutResolver.ResolveEdges(t, "components.colorSwatch.layout.padding", 5);
             return new()
             {
                 BgColor = t.Surface.Entry.Bg,
@@ -163,7 +162,7 @@ namespace STS2RitsuLib.Ui.Shell
                 CornerRadiusTopRight = cornerRadii.TopRight,
                 CornerRadiusBottomRight = cornerRadii.BottomRight,
                 CornerRadiusBottomLeft = cornerRadii.BottomLeft,
-                ShadowSize = RitsuShellThemeLayoutResolver.ResolveInt("components.colorSwatch.layout.shadowSize", 0),
+                ShadowSize = RitsuShellThemeLayoutResolver.ResolveInt(t, "components.colorSwatch.layout.shadowSize", 0),
                 ContentMarginLeft = padding.Left,
                 ContentMarginTop = padding.Top,
                 ContentMarginRight = padding.Right,
@@ -184,19 +183,14 @@ namespace STS2RitsuLib.Ui.Shell
             return RitsuShellStyleCache.GetOrBuild("chrome.inset", BuildInsetSurfaceStyle);
         }
 
-        private static StyleBoxFlat BuildInsetSurfaceStyle()
+        private static StyleBoxFlat BuildInsetSurfaceStyle(RitsuShellTheme t)
         {
-            var t = RitsuShellTheme.Current;
-            var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(
+            var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(t,
                 "components.insetSurface.layout.cornerRadius",
                 t.Metric.Radius.Default);
-            var border = RitsuShellThemeLayoutResolver.ResolveEdges("components.insetSurface.layout.borderWidth", 1);
-            var padding = RitsuShellThemeLayoutResolver.ResolveEdges("components.insetSurface.layout.padding", 10);
-            padding = new(
-                RitsuShellThemeLayoutResolver.ResolveInt("components.insetSurface.layout.padding.left", padding.Left),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.insetSurface.layout.padding.top", 8),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.insetSurface.layout.padding.right", padding.Right),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.insetSurface.layout.padding.bottom", 8));
+            var border = RitsuShellThemeLayoutResolver.ResolveEdges(t, "components.insetSurface.layout.borderWidth", 1);
+            var padding =
+                RitsuShellThemeLayoutResolver.ResolveEdges(t, "components.insetSurface.layout.padding", 10, 8);
             return new()
             {
                 BgColor = t.Surface.Inset.Bg,
@@ -234,24 +228,29 @@ namespace STS2RitsuLib.Ui.Shell
         /// </param>
         public static StyleBoxFlat CreateChromeActionsMenuStyle(bool highlighted)
         {
-            return RitsuShellStyleCache.GetOrBuild(highlighted ? "chrome.actionsMenu.hl" : "chrome.actionsMenu",
-                () => BuildChromeActionsMenuStyle(highlighted));
+            return highlighted
+                ? RitsuShellStyleCache.GetOrBuild("chrome.actionsMenu.hl", BuildChromeActionsMenuHighlightedStyle)
+                : RitsuShellStyleCache.GetOrBuild("chrome.actionsMenu", BuildChromeActionsMenuDefaultStyle);
         }
 
-        private static StyleBoxFlat BuildChromeActionsMenuStyle(bool highlighted)
+        private static StyleBoxFlat BuildChromeActionsMenuDefaultStyle(RitsuShellTheme t)
         {
-            var t = RitsuShellTheme.Current;
-            var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(
+            return BuildChromeActionsMenuStyle(t, false);
+        }
+
+        private static StyleBoxFlat BuildChromeActionsMenuHighlightedStyle(RitsuShellTheme t)
+        {
+            return BuildChromeActionsMenuStyle(t, true);
+        }
+
+        private static StyleBoxFlat BuildChromeActionsMenuStyle(RitsuShellTheme t, bool highlighted)
+        {
+            var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(t,
                 "components.chromeMenu.layout.cornerRadius",
-                t.Metric.Radius.Default);
+                t.State.ControlRadius);
             var state = highlighted ? t.Component.ChromeMenu.Hover : t.Component.ChromeMenu.Default;
-            var border = RitsuShellThemeLayoutResolver.ResolveEdges("components.chromeMenu.layout.borderWidth", 1);
-            var padding = RitsuShellThemeLayoutResolver.ResolveEdges("components.chromeMenu.layout.padding", 10);
-            padding = new(
-                RitsuShellThemeLayoutResolver.ResolveInt("components.chromeMenu.layout.padding.left", padding.Left),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.chromeMenu.layout.padding.top", 6),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.chromeMenu.layout.padding.right", padding.Right),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.chromeMenu.layout.padding.bottom", 6));
+            var border = RitsuShellThemeLayoutResolver.ResolveEdges(t, "components.chromeMenu.layout.borderWidth", 1);
+            var padding = RitsuShellThemeLayoutResolver.ResolveEdges(t, "components.chromeMenu.layout.padding", 10, 6);
             return new()
             {
                 BgColor = state.Bg,
@@ -284,21 +283,15 @@ namespace STS2RitsuLib.Ui.Shell
             return RitsuShellStyleCache.GetOrBuild("chrome.toolbarTray", BuildPageToolbarTrayStyle);
         }
 
-        private static StyleBoxFlat BuildPageToolbarTrayStyle()
+        private static StyleBoxFlat BuildPageToolbarTrayStyle(RitsuShellTheme t)
         {
-            var t = RitsuShellTheme.Current;
-            var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(
+            var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(t,
                 "components.pageToolbarTray.layout.cornerRadius",
                 t.Metric.Radius.Default);
-            var border = RitsuShellThemeLayoutResolver.ResolveEdges("components.pageToolbarTray.layout.borderWidth", 1);
-            var padding = RitsuShellThemeLayoutResolver.ResolveEdges("components.pageToolbarTray.layout.padding", 10);
-            padding = new(
-                RitsuShellThemeLayoutResolver.ResolveInt("components.pageToolbarTray.layout.padding.left",
-                    padding.Left),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.pageToolbarTray.layout.padding.top", 8),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.pageToolbarTray.layout.padding.right",
-                    padding.Right),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.pageToolbarTray.layout.padding.bottom", 8));
+            var border =
+                RitsuShellThemeLayoutResolver.ResolveEdges(t, "components.pageToolbarTray.layout.borderWidth", 1);
+            var padding =
+                RitsuShellThemeLayoutResolver.ResolveEdges(t, "components.pageToolbarTray.layout.padding", 10, 8);
             return new()
             {
                 BgColor = t.Component.PageToolbarTray.Bg,
@@ -331,14 +324,13 @@ namespace STS2RitsuLib.Ui.Shell
             return RitsuShellStyleCache.GetOrBuild("chrome.listShell", BuildListShellStyle);
         }
 
-        private static StyleBoxFlat BuildListShellStyle()
+        private static StyleBoxFlat BuildListShellStyle(RitsuShellTheme t)
         {
-            var t = RitsuShellTheme.Current;
-            var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(
+            var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(t,
                 "components.listShell.layout.cornerRadius",
-                t.Metric.Radius.Default);
-            var border = RitsuShellThemeLayoutResolver.ResolveEdges("components.listShell.layout.borderWidth", 1);
-            var padding = RitsuShellThemeLayoutResolver.ResolveEdges("components.listShell.layout.padding", 12);
+                t.Metric.Radius.Overlay);
+            var border = RitsuShellThemeLayoutResolver.ResolveEdges(t, "components.listShell.layout.borderWidth", 1);
+            var padding = RitsuShellThemeLayoutResolver.ResolveEdges(t, "components.listShell.layout.padding", 12);
             return new()
             {
                 BgColor = t.Component.ListShell.Bg,
@@ -352,7 +344,8 @@ namespace STS2RitsuLib.Ui.Shell
                 CornerRadiusBottomRight = cornerRadii.BottomRight,
                 CornerRadiusBottomLeft = cornerRadii.BottomLeft,
                 ShadowColor = t.Component.ListShell.Shadow,
-                ShadowSize = RitsuShellThemeLayoutResolver.ResolveInt("components.listShell.layout.shadowSize", 3),
+                ShadowSize = RitsuShellThemeLayoutResolver.ResolveInt(t,
+                    "components.listShell.layout.shadowSize", t.State.PopupShadowSize),
                 ContentMarginLeft = padding.Left,
                 ContentMarginTop = padding.Top,
                 ContentMarginRight = padding.Right,
@@ -378,8 +371,9 @@ namespace STS2RitsuLib.Ui.Shell
         /// </param>
         public static StyleBoxFlat CreateListItemCardStyle(bool accent = false)
         {
-            return RitsuShellStyleCache.GetOrBuild(accent ? "chrome.listItem.accent" : "chrome.listItem",
-                () => BuildListItemCardStyle(accent));
+            return accent
+                ? RitsuShellStyleCache.GetOrBuild("chrome.listItem.accent", BuildListItemCardAccentStyle)
+                : RitsuShellStyleCache.GetOrBuild("chrome.listItem", BuildListItemCardDefaultStyle);
         }
 
         internal static StyleBoxFlat CreateSelectedListItemCardStyle()
@@ -387,29 +381,38 @@ namespace STS2RitsuLib.Ui.Shell
             return RitsuShellStyleCache.GetOrBuild("chrome.listItem.selected", BuildSelectedListItemCardStyle);
         }
 
-        private static StyleBoxFlat BuildSelectedListItemCardStyle()
+        private static StyleBoxFlat BuildListItemCardDefaultStyle(RitsuShellTheme t)
         {
-            var style = BuildListItemCardStyle(true);
-            var accent = RitsuShellTheme.Current.Component.ListItem.Accent.Border;
+            return BuildListItemCardStyle(t, false);
+        }
+
+        private static StyleBoxFlat BuildListItemCardAccentStyle(RitsuShellTheme t)
+        {
+            return BuildListItemCardStyle(t, true);
+        }
+
+        private static StyleBoxFlat BuildSelectedListItemCardStyle(RitsuShellTheme t)
+        {
+            var style = BuildListItemCardStyle(t, true);
+            var accent = t.Component.ListItem.Accent.Border;
             var borderWidth = Math.Max(2, style.BorderWidthLeft);
             style.BorderWidthLeft = borderWidth;
             style.BorderWidthTop = borderWidth;
             style.BorderWidthRight = borderWidth;
             style.BorderWidthBottom = borderWidth;
-            style.ShadowColor = new(accent.R, accent.G, accent.B, Math.Min(0.5f, accent.A));
-            style.ShadowSize = Math.Max(5, style.ShadowSize);
+            style.ShadowColor = new(accent.R, accent.G, accent.B, Math.Min(0.40f, accent.A));
+            style.ShadowSize = Math.Max(4, style.ShadowSize);
             return style;
         }
 
-        private static StyleBoxFlat BuildListItemCardStyle(bool accent)
+        private static StyleBoxFlat BuildListItemCardStyle(RitsuShellTheme t, bool accent)
         {
-            var t = RitsuShellTheme.Current;
-            var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(
+            var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(t,
                 "components.listItem.layout.cornerRadius",
                 t.Metric.Radius.Default);
             var state = accent ? t.Component.ListItem.Accent : t.Component.ListItem.Default;
-            var border = RitsuShellThemeLayoutResolver.ResolveEdges("components.listItem.layout.borderWidth", 1);
-            var padding = RitsuShellThemeLayoutResolver.ResolveEdges("components.listItem.layout.padding", 10);
+            var border = RitsuShellThemeLayoutResolver.ResolveEdges(t, "components.listItem.layout.borderWidth", 1);
+            var padding = RitsuShellThemeLayoutResolver.ResolveEdges(t, "components.listItem.layout.padding", 10);
             return new()
             {
                 BgColor = state.Bg,
@@ -423,7 +426,7 @@ namespace STS2RitsuLib.Ui.Shell
                 CornerRadiusBottomRight = cornerRadii.BottomRight,
                 CornerRadiusBottomLeft = cornerRadii.BottomLeft,
                 ShadowColor = t.Component.ListItem.Shadow,
-                ShadowSize = RitsuShellThemeLayoutResolver.ResolveInt("components.listItem.layout.shadowSize", 2),
+                ShadowSize = RitsuShellThemeLayoutResolver.ResolveInt(t, "components.listItem.layout.shadowSize", 0),
                 ContentMarginLeft = padding.Left,
                 ContentMarginTop = padding.Top,
                 ContentMarginRight = padding.Right,
@@ -444,19 +447,13 @@ namespace STS2RitsuLib.Ui.Shell
             return RitsuShellStyleCache.GetOrBuild("chrome.listEditor", BuildListEditorSurfaceStyle);
         }
 
-        private static StyleBoxFlat BuildListEditorSurfaceStyle()
+        private static StyleBoxFlat BuildListEditorSurfaceStyle(RitsuShellTheme t)
         {
-            var t = RitsuShellTheme.Current;
-            var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(
+            var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(t,
                 "components.listEditor.layout.cornerRadius",
                 t.Metric.Radius.Default);
-            var border = RitsuShellThemeLayoutResolver.ResolveEdges("components.listEditor.layout.borderWidth", 1);
-            var padding = RitsuShellThemeLayoutResolver.ResolveEdges("components.listEditor.layout.padding", 10);
-            padding = new(
-                RitsuShellThemeLayoutResolver.ResolveInt("components.listEditor.layout.padding.left", padding.Left),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.listEditor.layout.padding.top", 8),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.listEditor.layout.padding.right", padding.Right),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.listEditor.layout.padding.bottom", 8));
+            var border = RitsuShellThemeLayoutResolver.ResolveEdges(t, "components.listEditor.layout.borderWidth", 1);
+            var padding = RitsuShellThemeLayoutResolver.ResolveEdges(t, "components.listEditor.layout.padding", 10, 8);
             return new()
             {
                 BgColor = t.Component.ListEditor.Bg,
@@ -470,7 +467,7 @@ namespace STS2RitsuLib.Ui.Shell
                 CornerRadiusBottomRight = cornerRadii.BottomRight,
                 CornerRadiusBottomLeft = cornerRadii.BottomLeft,
                 ShadowColor = t.Component.ListItem.Shadow,
-                ShadowSize = RitsuShellThemeLayoutResolver.ResolveInt("components.listEditor.layout.shadowSize", 2),
+                ShadowSize = RitsuShellThemeLayoutResolver.ResolveInt(t, "components.listEditor.layout.shadowSize", 0),
                 ContentMarginLeft = padding.Left,
                 ContentMarginTop = padding.Top,
                 ContentMarginRight = padding.Right,
@@ -496,23 +493,29 @@ namespace STS2RitsuLib.Ui.Shell
         /// </param>
         public static StyleBoxFlat CreatePillStyle(bool highlighted = false)
         {
-            return RitsuShellStyleCache.GetOrBuild(highlighted ? "chrome.pill.hl" : "chrome.pill",
-                () => BuildPillStyle(highlighted));
+            return highlighted
+                ? RitsuShellStyleCache.GetOrBuild("chrome.pill.hl", BuildPillHighlightedStyle)
+                : RitsuShellStyleCache.GetOrBuild("chrome.pill", BuildPillDefaultStyle);
         }
 
-        private static StyleBoxFlat BuildPillStyle(bool highlighted)
+        private static StyleBoxFlat BuildPillDefaultStyle(RitsuShellTheme t)
         {
-            var t = RitsuShellTheme.Current;
-            var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii("components.pill.layout.cornerRadius",
-                t.Metric.Radius.Default);
+            return BuildPillStyle(t, false);
+        }
+
+        private static StyleBoxFlat BuildPillHighlightedStyle(RitsuShellTheme t)
+        {
+            return BuildPillStyle(t, true);
+        }
+
+        private static StyleBoxFlat BuildPillStyle(RitsuShellTheme t, bool highlighted)
+        {
+            var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(t,
+                "components.pill.layout.cornerRadius",
+                t.State.PillRadius);
             var state = highlighted ? t.Component.Pill.Hover : t.Component.Pill.Default;
-            var border = RitsuShellThemeLayoutResolver.ResolveEdges("components.pill.layout.borderWidth", 1);
-            var padding = RitsuShellThemeLayoutResolver.ResolveEdges("components.pill.layout.padding", 10);
-            padding = new(
-                RitsuShellThemeLayoutResolver.ResolveInt("components.pill.layout.padding.left", padding.Left),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.pill.layout.padding.top", 5),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.pill.layout.padding.right", padding.Right),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.pill.layout.padding.bottom", 5));
+            var border = RitsuShellThemeLayoutResolver.ResolveEdges(t, "components.pill.layout.borderWidth", 1);
+            var padding = RitsuShellThemeLayoutResolver.ResolveEdges(t, "components.pill.layout.padding", 10, 5);
             return new()
             {
                 BgColor = state.Bg,
@@ -547,24 +550,49 @@ namespace STS2RitsuLib.Ui.Shell
             return RitsuShellStyleCache.GetOrBuild("chrome.tooltip", BuildTooltipPanelStyle);
         }
 
-        private static StyleBoxFlat BuildTooltipPanelStyle()
+        internal static StyleBoxFlat CreateTooltipPanelStyle(RitsuShellTheme theme)
+        {
+            return RitsuShellStyleCache.GetOrBuild(theme, "chrome.tooltip", BuildTooltipPanelStyle);
+        }
+
+        internal static StyleBoxFlat CreateFocusRingOverlayStyle(int cornerRadius = -1, int borderWidth = 2)
         {
             var t = RitsuShellTheme.Current;
-            var cornerRadii =
-                RitsuShellThemeLayoutResolver.ResolveCornerRadii("components.tooltip.layout.cornerRadius", 0);
-            var borderWidth =
-                RitsuShellThemeLayoutResolver.ResolveEdges("components.tooltip.layout.borderWidth",
-                    t.Metric.BorderWidth.Thin);
-            var padding = RitsuShellThemeLayoutResolver.ResolveEdges("components.tooltip.layout.padding", 10);
-            padding = new(
-                RitsuShellThemeLayoutResolver.ResolveInt("components.tooltip.layout.padding.left", padding.Left),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.tooltip.layout.padding.top", 8),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.tooltip.layout.padding.right", padding.Right),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.tooltip.layout.padding.bottom", 8));
+            var radius = cornerRadius >= 0 ? cornerRadius : t.State.ControlRadius;
+            var key = $"chrome.focusRing.{radius}.{borderWidth}";
+            return RitsuShellStyleCache.GetOrBuild(t, key, theme => new()
+            {
+                DrawCenter = false,
+                BgColor = Colors.Transparent,
+                BorderColor = theme.State.FocusRing,
+                BorderWidthLeft = borderWidth,
+                BorderWidthTop = borderWidth,
+                BorderWidthRight = borderWidth,
+                BorderWidthBottom = borderWidth,
+                CornerRadiusTopLeft = radius,
+                CornerRadiusTopRight = radius,
+                CornerRadiusBottomRight = radius,
+                CornerRadiusBottomLeft = radius,
+                ExpandMarginLeft = 1f,
+                ExpandMarginTop = 1f,
+                ExpandMarginRight = 1f,
+                ExpandMarginBottom = 1f,
+            });
+        }
+
+        private static StyleBoxFlat BuildTooltipPanelStyle(RitsuShellTheme t)
+        {
+            var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(t,
+                "components.tooltip.layout.cornerRadius",
+                t.Metric.Radius.Overlay);
+            var borderWidth = RitsuShellThemeLayoutResolver.ResolveEdges(t,
+                "components.tooltip.layout.borderWidth",
+                t.Metric.BorderWidth.Thin);
+            var padding = RitsuShellThemeLayoutResolver.ResolveEdges(t, "components.tooltip.layout.padding", 10, 8);
             return new()
             {
-                BgColor = t.Surface.Entry.Bg,
-                BorderColor = t.Surface.Entry.Border,
+                BgColor = t.Component.OverlayPanel.Bg,
+                BorderColor = t.Component.OverlayPanel.Border,
                 BorderWidthLeft = borderWidth.Left,
                 BorderWidthTop = borderWidth.Top,
                 BorderWidthRight = borderWidth.Right,
@@ -573,8 +601,9 @@ namespace STS2RitsuLib.Ui.Shell
                 CornerRadiusTopRight = cornerRadii.TopRight,
                 CornerRadiusBottomRight = cornerRadii.BottomRight,
                 CornerRadiusBottomLeft = cornerRadii.BottomLeft,
-                ShadowColor = t.Surface.Entry.Shadow,
-                ShadowSize = RitsuShellThemeLayoutResolver.ResolveInt("components.tooltip.layout.shadowSize", 4),
+                ShadowColor = t.State.TooltipShadowColor,
+                ShadowSize = RitsuShellThemeLayoutResolver.ResolveInt(t,
+                    "components.tooltip.layout.shadowSize", t.State.TooltipShadowSize),
                 ContentMarginLeft = padding.Left,
                 ContentMarginTop = padding.Top,
                 ContentMarginRight = padding.Right,

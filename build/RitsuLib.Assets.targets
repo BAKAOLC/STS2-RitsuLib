@@ -2,10 +2,11 @@
     <PropertyGroup>
         <RitsuLibAssetSource>$(MSBuildProjectDirectory)/assets/</RitsuLibAssetSource>
         <RitsuLibAssetOutput>$(RitsuLibArtifactsRoot)assets/$(Configuration)/</RitsuLibAssetOutput>
-        <RitsuLibAssetArchive>$(RitsuLibAssetOutput)assets.zip</RitsuLibAssetArchive>
+        <RitsuLibAssetArchive>$(RitsuLibAssetOutput)assets.rpak</RitsuLibAssetArchive>
+        <RitsuLibAssetCompression Condition="'$(RitsuLibAssetCompression)' == ''">none</RitsuLibAssetCompression>
     </PropertyGroup>
     <Target Name="PrepareRitsuLibAssets">
         <MakeDir Directories="$(RitsuLibAssetOutput)"/>
-        <ZipDirectory SourceDirectory="$(RitsuLibAssetSource)" DestinationFile="$(RitsuLibAssetArchive)" Overwrite="true"/>
+        <Exec Command="uv run python &quot;$(MSBuildProjectDirectory)/scripts/release_lib/asset_pack.py&quot; &quot;$(RitsuLibAssetSource).&quot; &quot;$(RitsuLibAssetArchive)&quot; --compression &quot;$(RitsuLibAssetCompression)&quot;"/>
     </Target>
 </Project>

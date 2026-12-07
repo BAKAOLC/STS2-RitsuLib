@@ -98,6 +98,7 @@ namespace STS2RitsuLib.Settings
         private int _searchRevision;
         private string? _selectedItemId;
         private Dictionary<string, int> _sourceIndexes;
+        private RitsuShellThemeBinding? _themeBinding;
         private Control _workspace = null!;
 
         internal RitsuDebugCardCatalog(
@@ -179,6 +180,8 @@ namespace STS2RitsuLib.Settings
         }
 
         private string SearchPlaceholder { get; }
+
+        internal bool DeferThemeRebuildToOwner { get; set; }
 
         private bool CanReorderCurrentView =>
             _reorderRequested != null &&
@@ -284,14 +287,15 @@ namespace STS2RitsuLib.Settings
             SizeFlagsHorizontal = SizeFlags.ExpandFill;
             SizeFlagsVertical = SizeFlags.ExpandFill;
             MouseFilter = MouseFilterEnum.Pass;
+            RitsuShellTooltipTheme.ApplyToTreeRoot(this);
             BuildUi();
             ApplyFilter();
-            RitsuShellThemeRuntime.ThemeChanged += OnShellThemeChanged;
+            _themeBinding ??= RitsuShellThemeBinding.Attach(this, OnShellThemeChanged);
+            _themeBinding.MarkApplied(RitsuShellTheme.Current);
         }
 
         public override void _ExitTree()
         {
-            RitsuShellThemeRuntime.ThemeChanged -= OnShellThemeChanged;
             _searchCancellation?.Cancel();
             _searchCancellation?.Dispose();
             _searchCancellation = null;
@@ -319,36 +323,34 @@ namespace STS2RitsuLib.Settings
             base._ExitTree();
         }
 
-        private void OnShellThemeChanged()
+        private void OnShellThemeChanged(RitsuShellTheme theme)
         {
+            if (DeferThemeRebuildToOwner || !IsInstanceValid(this) || !IsInsideTree())
+                return;
+            RitsuShellTooltipTheme.ApplyToTreeRoot(this, theme);
+            var scroll = _scroll.ScrollVertical;
+            var previousSearchMenu = _searchMenu;
+            _searchRevision++;
+            _searchCancellation?.Cancel();
+            _reorderController?.Cancel();
+            _detailTween?.Kill();
+            _detailTween = null;
+            RemoveChild(_workspace);
+            _workspace.QueueFree();
+            _holders.Clear();
+            _selectionFrames.Clear();
+            _holderItemIds.Clear();
+            _primaryFilterButtons.Clear();
+            _sortButtons.Clear();
+            _primaryOverflowPicker = null;
+            BuildUi();
+            if (previousSearchMenu != null)
+                _searchMenu?.RestoreSearchState(previousSearchMenu);
+            ApplyFilter();
             Callable.From(() =>
             {
-                if (!IsInstanceValid(this) || !IsInsideTree())
-                    return;
-                var scroll = _scroll.ScrollVertical;
-                var previousSearchMenu = _searchMenu;
-                _searchRevision++;
-                _searchCancellation?.Cancel();
-                _reorderController?.Cancel();
-                _detailTween?.Kill();
-                _detailTween = null;
-                RemoveChild(_workspace);
-                _workspace.QueueFree();
-                _holders.Clear();
-                _selectionFrames.Clear();
-                _holderItemIds.Clear();
-                _primaryFilterButtons.Clear();
-                _sortButtons.Clear();
-                _primaryOverflowPicker = null;
-                BuildUi();
-                if (previousSearchMenu != null)
-                    _searchMenu?.RestoreSearchState(previousSearchMenu);
-                ApplyFilter();
-                Callable.From(() =>
-                {
-                    if (IsInsideTree())
-                        _scroll.ScrollVertical = scroll;
-                }).CallDeferred();
+                if (IsInsideTree())
+                    _scroll.ScrollVertical = scroll;
             }).CallDeferred();
         }
 
@@ -461,6 +463,15 @@ namespace STS2RitsuLib.Settings
                 catalog.AddChild(_reorderHintLabel);
             }
 
+            var listArea = new Control
+            {
+                SizeFlagsHorizontal = SizeFlags.ExpandFill,
+                SizeFlagsVertical = SizeFlags.ExpandFill,
+                MouseFilter = MouseFilterEnum.Pass,
+                ClipContents = true,
+            };
+            catalog.AddChild(listArea);
+
             _scroll = new()
             {
                 SizeFlagsHorizontal = SizeFlags.ExpandFill,
@@ -468,7 +479,8 @@ namespace STS2RitsuLib.Settings
                 HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
             };
             ModSettingsUiControlTheming.ApplySettingsScrollContainerThemeForDropdownList(_scroll);
-            catalog.AddChild(_scroll);
+            listArea.AddChild(_scroll);
+            _scroll.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
             _scrollFrame = new()
             {
                 SizeFlagsHorizontal = SizeFlags.ExpandFill,
@@ -487,13 +499,13 @@ namespace STS2RitsuLib.Settings
                 Text = ModSettingsLocalization.Get("ritsulib.debugTools.noMatches", "No matching items"),
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
+                AutowrapMode = TextServer.AutowrapMode.WordSmart,
                 MouseFilter = MouseFilterEnum.Ignore,
             };
             _emptyLabel.AddThemeFontOverride("font", RitsuShellTheme.Current.Font.Body);
             _emptyLabel.AddThemeColorOverride("font_color", RitsuShellTheme.Current.Text.LabelSecondary);
-            catalogPanel.AddChild(_emptyLabel);
+            listArea.AddChild(_emptyLabel);
             _emptyLabel.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-            _emptyLabel.OffsetTop = 100f;
 
             var detailPanel = new PanelContainer
             {

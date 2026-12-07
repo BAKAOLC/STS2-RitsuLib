@@ -35,11 +35,12 @@ namespace STS2RitsuLib.Ui.Files
             ItemSelected += index => _cursor = (int)index;
             MultiSelected += (index, _) => _cursor = (int)index;
             ItemClicked += (index, _, _) => _cursor = (int)index;
-            FocusExited += () => _direction = 0;
+            FocusExited += StopRepeat;
         }
 
         public override void _Ready()
         {
+            SetProcess(false);
             ApplyTheme();
         }
 
@@ -57,12 +58,23 @@ namespace STS2RitsuLib.Ui.Files
             var focus = (StyleBoxFlat)RitsuShellChromeStyles.CreateEntryFieldFrameStyle(true).Duplicate();
             focus.DrawCenter = false;
             AddThemeStyleboxOverride("focus", focus);
-            AddThemeStyleboxOverride("selected", RitsuShellChromeStyles.CreateChromeActionsMenuStyle(true));
-            AddThemeStyleboxOverride("selected_focus", RitsuShellChromeStyles.CreateChromeActionsMenuStyle(true));
-            AddThemeStyleboxOverride("hovered", RitsuShellChromeStyles.CreateChromeActionsMenuStyle(true));
-            AddThemeStyleboxOverride("hovered_selected", RitsuShellChromeStyles.CreateChromeActionsMenuStyle(true));
-            AddThemeStyleboxOverride("hovered_selected_focus",
-                RitsuShellChromeStyles.CreateChromeActionsMenuStyle(true));
+            var hovered = RitsuShellChromeStyles.CreateListItemCardStyle(true);
+            var selected = RitsuShellChromeStyles.CreateSelectedListItemCardStyle();
+            var selectedFocus = RitsuShellStyleCache.GetOrBuild(theme, "fileList.selectedFocus", static t =>
+            {
+                var s = (StyleBoxFlat)RitsuShellChromeStyles.CreateSelectedListItemCardStyle().Duplicate();
+                s.BorderColor = t.State.FocusRing;
+                s.BorderWidthLeft = 2;
+                s.BorderWidthTop = 2;
+                s.BorderWidthRight = 2;
+                s.BorderWidthBottom = 2;
+                return s;
+            });
+            AddThemeStyleboxOverride("hovered", hovered);
+            AddThemeStyleboxOverride("selected", selected);
+            AddThemeStyleboxOverride("selected_focus", selectedFocus);
+            AddThemeStyleboxOverride("hovered_selected", selected);
+            AddThemeStyleboxOverride("hovered_selected_focus", selectedFocus);
             AddThemeStyleboxOverride("cursor", RitsuShellChromeStyles.CreateEntryFieldFrameStyle(true));
             AddThemeStyleboxOverride("cursor_unfocused", new StyleBoxEmpty());
             AddThemeConstantOverride("h_separation", 8);
@@ -84,7 +96,7 @@ namespace STS2RitsuLib.Ui.Files
         internal void ResetCursor()
         {
             _cursor = 0;
-            _direction = 0;
+            StopRepeat();
             _touchIndex = -1;
             _lastTapItem = -1;
         }
@@ -186,13 +198,14 @@ namespace STS2RitsuLib.Ui.Files
                 @event.IsActionPressed(MegaInput.right) ? 1 : 0;
             if (direction == 0)
             {
-                _direction = 0;
+                StopRepeat();
                 return false;
             }
 
             MoveCursor(direction);
             _direction = direction;
             _repeat = 0.35;
+            SetProcess(true);
             return true;
         }
 
@@ -201,12 +214,22 @@ namespace STS2RitsuLib.Ui.Files
             if (!HasFocus() || _direction == 0 ||
                 !(Input.IsActionPressed(MegaInput.up) || Input.IsActionPressed(MegaInput.down) ||
                   Input.IsActionPressed(MegaInput.left) || Input.IsActionPressed(MegaInput.right)))
+            {
+                StopRepeat();
                 return;
+            }
+
             _repeat -= delta;
             if (_repeat > 0)
                 return;
             _repeat = 0.09;
             MoveCursor(_direction);
+        }
+
+        private void StopRepeat()
+        {
+            _direction = 0;
+            SetProcess(false);
         }
 
         private void MoveCursor(int direction)

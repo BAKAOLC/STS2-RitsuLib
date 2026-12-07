@@ -19,7 +19,9 @@ namespace STS2RitsuLib.Settings
         private StyleBoxFlat _centerStyle = RitsuShellChromeStyles.CreateSurfaceStyle();
         private int _currentIndex;
         private TValue? _currentValue;
+        private bool _hasThemeMinSize;
         private Label? _label;
+        private Vector2 _lastThemeMinSize;
         private Button? _nextButton;
         private (TValue Value, string Label)[] _optionsWithValues = [];
         private Button? _previousButton;
@@ -60,10 +62,6 @@ namespace STS2RitsuLib.Settings
 
             _previousButton = new ModSettingsMiniButton("<", () => Shift(-1))
             {
-                CustomMinimumSize = RitsuShellThemeLayoutResolver.ResolveMinSize(
-                    "components.choice.layout.stepButton.minSize",
-                    new(RitsuShellTheme.Current.Metric.Entry.MiniStepperButtonSize,
-                        RitsuShellTheme.Current.Metric.Entry.MiniStepperButtonSize)),
                 SizeFlagsVertical = SizeFlags.ShrinkCenter,
             };
             AddChild(_previousButton);
@@ -77,22 +75,17 @@ namespace STS2RitsuLib.Settings
                 AutowrapMode = TextServer.AutowrapMode.Off,
                 TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
                 ClipText = true,
+                MouseFilter = MouseFilterEnum.Pass,
             };
-            label.AddThemeFontOverride("font", RitsuShellTheme.Current.Font.BodyBold);
-            label.AddThemeFontSizeOverride("font_size", RitsuShellTheme.Current.Metric.FontSize.ValueLabel);
-            label.AddThemeColorOverride("font_color", RitsuShellTheme.Current.Text.LabelPrimary);
             AddChild(label);
             _label = label;
 
             _nextButton = new ModSettingsMiniButton(">", () => Shift(1))
             {
-                CustomMinimumSize = RitsuShellThemeLayoutResolver.ResolveMinSize(
-                    "components.choice.layout.stepButton.minSize",
-                    new(RitsuShellTheme.Current.Metric.Entry.MiniStepperButtonSize,
-                        RitsuShellTheme.Current.Metric.Entry.MiniStepperButtonSize)),
                 SizeFlagsVertical = SizeFlags.ShrinkCenter,
             };
             AddChild(_nextButton);
+            RitsuShellThemeBinding.Attach(this, ApplyTheme, applyImmediately: true);
             SyncAvailability();
         }
 
@@ -135,9 +128,7 @@ namespace STS2RitsuLib.Settings
 
             if (what != (int)NotificationThemeChanged)
                 return;
-            _centerStyle = RitsuShellChromeStyles.CreateSurfaceStyle();
-            LayoutChildren();
-            QueueRedraw();
+            ApplyTheme(RitsuShellTheme.Current);
         }
 
         /// <inheritdoc />
@@ -247,19 +238,59 @@ namespace STS2RitsuLib.Settings
             if (_optionsWithValues.Length == 0)
             {
                 _label.Text = RitsuModuleLocalization.Get("choice.noAvailableOptions", "No available options");
+                _label.TooltipText = _label.Text;
+                TooltipText = _label.Text;
                 return;
             }
 
-            _label.Text = _optionsWithValues[_currentIndex].Label;
+            var labelText = _optionsWithValues[_currentIndex].Label;
+            _label.Text = labelText;
+            _label.TooltipText = labelText;
+            TooltipText = labelText;
         }
 
         private void SyncAvailability()
         {
-            var disabled = _optionsWithValues.Length == 0;
+            var disabled = _optionsWithValues.Length <= 1;
             if (_previousButton != null)
                 _previousButton.Disabled = disabled;
             if (_nextButton != null)
                 _nextButton.Disabled = disabled;
+        }
+
+        private void ApplyTheme(RitsuShellTheme theme)
+        {
+            ModSettingsUiControlTheming.ApplyThemeDefaultMinSize(
+                this,
+                ref _lastThemeMinSize,
+                ref _hasThemeMinSize,
+                RitsuShellThemeLayoutResolver.ResolveMinSize(theme,
+                    "components.choice.layout.rowMinSize",
+                    new(theme.Metric.Choice.RowMinWidth, theme.Metric.Entry.ValueMinHeight)));
+            _centerStyle = RitsuShellChromeStyles.CreateSurfaceStyle();
+            var stepMin = ResolveStepButtonMinSize(theme);
+            if (_previousButton != null)
+                _previousButton.CustomMinimumSize = stepMin;
+            if (_nextButton != null)
+                _nextButton.CustomMinimumSize = stepMin;
+            if (_label != null)
+            {
+                _label.BeginBulkThemeOverride();
+                try
+                {
+                    _label.AddThemeFontOverride("font", theme.Font.BodyBold);
+                    _label.AddThemeFontSizeOverride("font_size", theme.Metric.FontSize.ValueLabel);
+                    _label.AddThemeColorOverride("font_color", theme.Text.LabelPrimary);
+                }
+                finally
+                {
+                    _label.EndBulkThemeOverride();
+                }
+            }
+
+            UpdateMinimumSize();
+            LayoutChildren();
+            QueueRedraw();
         }
 
         private void LayoutChildren()
@@ -288,8 +319,9 @@ namespace STS2RitsuLib.Settings
             var centerMin = ResolveCenterMinSize();
             var separation = ResolveRowSeparation();
             var x = buttonMin.X + separation;
-            var width = Math.Max(centerMin.X, Size.X - buttonMin.X * 2f - separation * 2f);
-            var height = Math.Max(centerMin.Y, Size.Y);
+            var availableWidth = Math.Max(0f, Size.X - buttonMin.X * 2f - separation * 2f);
+            var width = Size.X > 1f ? availableWidth : centerMin.X;
+            var height = Size.Y > 1f ? Math.Min(Size.Y, Math.Max(centerMin.Y, Size.Y)) : centerMin.Y;
             var y = Math.Max(0f, (Size.Y - height) * 0.5f);
             return new(x, y, width, height);
         }
@@ -305,10 +337,15 @@ namespace STS2RitsuLib.Settings
 
         private static Vector2 ResolveStepButtonMinSize()
         {
-            return RitsuShellThemeLayoutResolver.ResolveMinSize(
+            return ResolveStepButtonMinSize(RitsuShellTheme.Current);
+        }
+
+        private static Vector2 ResolveStepButtonMinSize(RitsuShellTheme theme)
+        {
+            return RitsuShellThemeLayoutResolver.ResolveMinSize(theme,
                 "components.choice.layout.stepButton.minSize",
-                new(RitsuShellTheme.Current.Metric.Entry.MiniStepperButtonSize,
-                    RitsuShellTheme.Current.Metric.Entry.MiniStepperButtonSize));
+                new(theme.Metric.Entry.MiniStepperButtonSize,
+                    theme.Metric.Entry.MiniStepperButtonSize));
         }
 
         private static Vector2 ResolveCenterMinSize()

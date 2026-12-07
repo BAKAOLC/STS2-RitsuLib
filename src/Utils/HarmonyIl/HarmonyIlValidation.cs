@@ -93,7 +93,49 @@ namespace STS2RitsuLib.Utils.HarmonyIl
                 ValidateOperand(i, instruction, definedLabels, issues);
             }
 
+            ValidateExceptionBlocks(code, issues);
+
             return new(operation, issues);
+        }
+
+        private static void ValidateExceptionBlocks(
+            IReadOnlyList<CodeInstruction> code,
+            List<HarmonyIlValidationIssue> issues)
+        {
+            var depth = 0;
+            for (var i = 0; i < code.Count; i++)
+            {
+                var instruction = code[i];
+                if (instruction == null)
+                    continue;
+
+                foreach (var block in instruction.blocks)
+                    switch (block.blockType)
+                    {
+                        case ExceptionBlockType.BeginExceptionBlock:
+                            depth++;
+                            break;
+                        case ExceptionBlockType.BeginCatchBlock:
+                        case ExceptionBlockType.BeginExceptFilterBlock:
+                        case ExceptionBlockType.BeginFinallyBlock:
+                        case ExceptionBlockType.BeginFaultBlock:
+                            if (depth <= 0)
+                                issues.Add(new(i,
+                                    $"Exception handler marker {block.blockType} appears outside an open exception block."));
+                            break;
+                        case ExceptionBlockType.EndExceptionBlock:
+                            if (depth <= 0)
+                                issues.Add(new(i,
+                                    "EndExceptionBlock appears without a matching BeginExceptionBlock."));
+                            else
+                                depth--;
+                            break;
+                    }
+            }
+
+            if (depth > 0)
+                issues.Add(new(Math.Max(0, code.Count - 1),
+                    $"Method ends with {depth} unclosed exception block(s)."));
         }
 
         /// <summary>
@@ -128,6 +170,391 @@ namespace STS2RitsuLib.Utils.HarmonyIl
             }
 
             reason = null;
+            return true;
+        }
+
+        /// <summary>
+        ///     <para xml:lang="en">
+        ///         Returns true when a control-flow region (which may contain internal loops or balanced exception
+        ///         blocks) has no branches from outside targeting its interior and no exception-block boundaries
+        ///         crossing out of the region.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         当控制流区间（可包含内部循环或配对异常块）不存在来自区间外部指向其内部的跳转，且不存在跨越区间
+        ///         边界的异常块时返回 true。
+        ///     </para>
+        /// </summary>
+        public static bool CanReplaceControlFlowRegion(
+            IReadOnlyList<CodeInstruction> code,
+            HarmonyIlMatch match,
+            out string? reason)
+        {
+            ArgumentNullException.ThrowIfNull(code);
+
+            if (match.Index < 0 || match.Length <= 0 || match.EndExclusive > code.Count)
+            {
+                reason = $"Invalid region span index={match.Index}, length={match.Length}, codeCount={code.Count}.";
+                return false;
+            }
+
+            var interiorLabels = new HashSet<Label>();
+            var exceptionDepth = 0;
+            for (var i = match.Index; i < match.EndExclusive; i++)
+            {
+                var instruction = code[i];
+                if (i > match.Index)
+                    foreach (var label in instruction.labels)
+                        interiorLabels.Add(label);
+
+                foreach (var block in instruction.blocks)
+                {
+                    switch (block.blockType)
+                    {
+                        case ExceptionBlockType.BeginExceptionBlock:
+                            exceptionDepth++;
+                            break;
+                        case ExceptionBlockType.BeginCatchBlock:
+                        case ExceptionBlockType.BeginExceptFilterBlock:
+                        case ExceptionBlockType.BeginFinallyBlock:
+                        case ExceptionBlockType.BeginFaultBlock:
+                            if (exceptionDepth <= 0)
+                            {
+                                reason =
+                                    $"Instruction #{i} transitions an outer exception block ({block.blockType}) started before region #{match.Index}.";
+                                return false;
+                            }
+
+                            break;
+                        case ExceptionBlockType.EndExceptionBlock:
+                        {
+                            exceptionDepth--;
+                            if (exceptionDepth < 0)
+                            {
+                                reason =
+                                    $"Instruction #{i} closes an exception block started before region #{match.Index}.";
+                                return false;
+                            }
+
+                            break;
+                        }
+                    }
+                }
+            }
+
+            if (exceptionDepth != 0)
+            {
+                reason = $"Control-flow region [{match.Index}..{match.EndExclusive}) has unbalanced exception blocks.";
+                return false;
+            }
+
+            if (interiorLabels.Count > 0)
+                for (var i = 0; i < code.Count; i++)
+                {
+                    if (i >= match.Index && i < match.EndExclusive)
+                        continue;
+
+                    if (code[i].operand is Label target && interiorLabels.Contains(target))
+                    {
+                        reason = $"External instruction #{i} branches into region interior.";
+                        return false;
+                    }
+
+                    if (code[i].operand is Label[] targets && targets.Any(interiorLabels.Contains))
+                    {
+                        reason = $"External switch instruction #{i} branches into region interior.";
+                        return false;
+                    }
+                }
+
+            reason = null;
+            return true;
+        }
+
+        /// <summary>
+        ///     <para xml:lang="en">
+        ///         Returns true when <paramref name="span" /> is a self-contained control-flow region whose reachable
+        ///         exits all arrive at <see cref="HarmonyIlMatch.EndExclusive" /> with a net zero evaluation-stack delta
+        ///         and without underflowing the stack.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         当 <paramref name="span" /> 为自包含控制流区间、所有可达出口均以净 0 求值栈增量到达
+        ///         <see cref="HarmonyIlMatch.EndExclusive" /> 且不发生栈下溢时返回 true。
+        ///     </para>
+        /// </summary>
+        public static bool CanGuardSpan(
+            IReadOnlyList<CodeInstruction> code,
+            HarmonyIlMatch span,
+            out string? reason)
+        {
+            ArgumentNullException.ThrowIfNull(code);
+            if (span.EndExclusive >= code.Count)
+            {
+                reason = "Guarded span must be followed by a continuation instruction.";
+                return false;
+            }
+
+            if (!CanReplaceControlFlowRegion(code, span, out reason))
+                return false;
+
+            for (var i = span.Index; i < span.EndExclusive; i++)
+                if (code[i].blocks.Count > 0)
+                {
+                    reason = $"Guarded span instruction #{i} contains an exception block marker.";
+                    return false;
+                }
+
+            var labelToIndex = new Dictionary<Label, int>();
+            for (var i = 0; i < code.Count; i++)
+                foreach (var label in code[i].labels)
+                    labelToIndex.TryAdd(label, i);
+
+            var depthByIndex = new Dictionary<int, int> { [span.Index] = 0 };
+            var worklist = new Queue<int>();
+            worklist.Enqueue(span.Index);
+            var reachedExit = false;
+
+            while (worklist.Count > 0)
+            {
+                var index = worklist.Dequeue();
+                var depth = depthByIndex[index];
+                var instruction = code[index];
+
+                if (!TryGetStackEffect(instruction, out var pop, out var push))
+                {
+                    reason = $"Cannot prove evaluation-stack effect of instruction #{index} ({instruction.opcode}).";
+                    return false;
+                }
+
+                if (depth < pop)
+                {
+                    reason =
+                        $"Guarded span instruction #{index} ({instruction.opcode}) consumes values pushed before the span.";
+                    return false;
+                }
+
+                var nextDepth = depth - pop + push;
+                var opcode = instruction.opcode;
+                if (opcode == OpCodes.Leave || opcode == OpCodes.Leave_S)
+                {
+                    if (instruction.operand is not Label leaveTarget ||
+                        !labelToIndex.TryGetValue(leaveTarget, out var targetIndex) ||
+                        !TryEnqueueTarget(targetIndex, 0, span, depthByIndex, worklist, ref reachedExit, out reason))
+                        return false;
+                    continue;
+                }
+
+                switch (opcode.FlowControl)
+                {
+                    case FlowControl.Next:
+                    case FlowControl.Call:
+                    case FlowControl.Meta:
+                        if (!TryEnqueueTarget(index + 1, nextDepth, span, depthByIndex, worklist, ref reachedExit,
+                                out reason))
+                            return false;
+                        break;
+                    case FlowControl.Branch:
+                        if (instruction.operand is not Label branchTarget ||
+                            !labelToIndex.TryGetValue(branchTarget, out var branchIndex) ||
+                            !TryEnqueueTarget(branchIndex, nextDepth, span, depthByIndex, worklist, ref reachedExit,
+                                out reason))
+                        {
+                            reason ??= $"Unresolvable branch at guarded instruction #{index}.";
+                            return false;
+                        }
+
+                        break;
+                    case FlowControl.Cond_Branch:
+                        if (!TryEnqueueTarget(index + 1, nextDepth, span, depthByIndex, worklist, ref reachedExit,
+                                out reason))
+                            return false;
+
+                        switch (instruction.operand)
+                        {
+                            case Label condTarget:
+                            {
+                                if (!labelToIndex.TryGetValue(condTarget, out var condIndex) ||
+                                    !TryEnqueueTarget(condIndex, nextDepth, span, depthByIndex, worklist,
+                                        ref reachedExit, out reason))
+                                {
+                                    reason ??= $"Unresolvable conditional branch at guarded instruction #{index}.";
+                                    return false;
+                                }
+
+                                break;
+                            }
+                            case Label[] switchTargets:
+                            {
+                                foreach (var switchTarget in switchTargets)
+                                    if (!labelToIndex.TryGetValue(switchTarget, out var targetIdx) ||
+                                        !TryEnqueueTarget(targetIdx, nextDepth, span, depthByIndex, worklist,
+                                            ref reachedExit, out reason))
+                                    {
+                                        reason ??= $"Unresolvable switch target at guarded instruction #{index}.";
+                                        return false;
+                                    }
+
+                                break;
+                            }
+                            default:
+                                reason = $"Unsupported conditional branch operand at guarded instruction #{index}.";
+                                return false;
+                        }
+
+                        break;
+                    default:
+                        reason =
+                            $"Guarded span instruction #{index} ({opcode}) has non-skippable flow control {opcode.FlowControl}.";
+                        return false;
+                }
+            }
+
+            if (!reachedExit)
+            {
+                reason = "Guarded span has no reachable continuation at EndExclusive.";
+                return false;
+            }
+
+            reason = null;
+            return true;
+        }
+
+        private static bool TryEnqueueTarget(
+            int targetIndex,
+            int targetDepth,
+            HarmonyIlMatch span,
+            Dictionary<int, int> depthByIndex,
+            Queue<int> worklist,
+            ref bool reachedExit,
+            out string? reason)
+        {
+            if (targetIndex == span.EndExclusive)
+            {
+                if (targetDepth != 0)
+                {
+                    reason = $"Guarded span exits with non-zero stack depth ({targetDepth}).";
+                    return false;
+                }
+
+                reachedExit = true;
+                reason = null;
+                return true;
+            }
+
+            if (targetIndex < span.Index || targetIndex > span.EndExclusive)
+            {
+                reason = $"Guarded span branches outside [{span.Index}..{span.EndExclusive}] to #{targetIndex}.";
+                return false;
+            }
+
+            if (depthByIndex.TryGetValue(targetIndex, out var existingDepth))
+            {
+                if (existingDepth != targetDepth)
+                {
+                    reason =
+                        $"Inconsistent stack depth at guarded instruction #{targetIndex} ({existingDepth} vs {targetDepth}).";
+                    return false;
+                }
+
+                reason = null;
+                return true;
+            }
+
+            depthByIndex[targetIndex] = targetDepth;
+            worklist.Enqueue(targetIndex);
+            reason = null;
+            return true;
+        }
+
+        private static bool TryGetStackEffect(CodeInstruction instruction, out int pop, out int push)
+        {
+            var opcode = instruction.opcode;
+            switch (opcode.StackBehaviourPop)
+            {
+                case StackBehaviour.Pop0:
+                    pop = 0;
+                    break;
+                case StackBehaviour.Pop1:
+                case StackBehaviour.Popi:
+                case StackBehaviour.Popref:
+                    pop = 1;
+                    break;
+                case StackBehaviour.Pop1_pop1:
+                case StackBehaviour.Popi_pop1:
+                case StackBehaviour.Popi_popi:
+                case StackBehaviour.Popi_popi8:
+                case StackBehaviour.Popi_popr4:
+                case StackBehaviour.Popi_popr8:
+                case StackBehaviour.Popref_pop1:
+                case StackBehaviour.Popref_popi:
+                    pop = 2;
+                    break;
+                case StackBehaviour.Popi_popi_popi:
+                case StackBehaviour.Popref_popi_popi:
+                case StackBehaviour.Popref_popi_popi8:
+                case StackBehaviour.Popref_popi_popr4:
+                case StackBehaviour.Popref_popi_popr8:
+                case StackBehaviour.Popref_popi_popref:
+                case StackBehaviour.Popref_popi_pop1:
+                    pop = 3;
+                    break;
+                case StackBehaviour.Varpop:
+                    if ((opcode == OpCodes.Call || opcode == OpCodes.Callvirt || opcode == OpCodes.Newobj) &&
+                        instruction.operand is MethodBase called &&
+                        !called.CallingConvention.HasFlag(CallingConventions.VarArgs))
+                    {
+                        pop = called.GetParameters().Length +
+                              (called.IsStatic || opcode == OpCodes.Newobj ? 0 : 1);
+                        break;
+                    }
+
+                    pop = 0;
+                    push = 0;
+                    return false;
+                default:
+                    pop = 0;
+                    push = 0;
+                    return false;
+            }
+
+            switch (opcode.StackBehaviourPush)
+            {
+                case StackBehaviour.Push0:
+                    push = 0;
+                    break;
+                case StackBehaviour.Push1:
+                case StackBehaviour.Pushi:
+                case StackBehaviour.Pushi8:
+                case StackBehaviour.Pushr4:
+                case StackBehaviour.Pushr8:
+                case StackBehaviour.Pushref:
+                    push = 1;
+                    break;
+                case StackBehaviour.Push1_push1:
+                    push = 2;
+                    break;
+                case StackBehaviour.Varpush:
+                    if (opcode == OpCodes.Call || opcode == OpCodes.Callvirt)
+                    {
+                        if (instruction.operand is MethodInfo calledMethod)
+                        {
+                            push = calledMethod.ReturnType == typeof(void) ? 0 : 1;
+                            break;
+                        }
+
+                        if (instruction.operand is ConstructorInfo)
+                        {
+                            push = 0;
+                            break;
+                        }
+                    }
+
+                    push = 0;
+                    return false;
+                default:
+                    push = 0;
+                    return false;
+            }
+
             return true;
         }
 

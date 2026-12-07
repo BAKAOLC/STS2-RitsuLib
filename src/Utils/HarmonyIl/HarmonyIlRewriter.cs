@@ -755,6 +755,164 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         }
 
         /// <summary>
+        ///     <para xml:lang="en">Inserts before every matched pattern in reverse order and returns a rewrite report.</para>
+        ///     <para xml:lang="zh-CN">按逆序在每个匹配模式前插入指令并返回改写报告。</para>
+        /// </summary>
+        public HarmonyIlRewriteReport TryInsertBeforeAll(
+            string operation,
+            HarmonyIlPattern pattern,
+            IEnumerable<CodeInstruction> instructions,
+            Func<IReadOnlyList<CodeInstruction>, bool>? alreadySatisfied = null,
+            bool moveLabelsAndBlocksToInserted = false)
+        {
+            return TryInsertAroundAll(
+                operation,
+                pattern,
+                instructions,
+                false,
+                alreadySatisfied,
+                moveLabelsAndBlocksToInserted);
+        }
+
+        /// <summary>
+        ///     <para xml:lang="en">Inserts after every matched pattern in reverse order and returns a rewrite report.</para>
+        ///     <para xml:lang="zh-CN">按逆序在每个匹配模式后插入指令并返回改写报告。</para>
+        /// </summary>
+        public HarmonyIlRewriteReport TryInsertAfterAll(
+            string operation,
+            HarmonyIlPattern pattern,
+            IEnumerable<CodeInstruction> instructions,
+            Func<IReadOnlyList<CodeInstruction>, bool>? alreadySatisfied = null)
+        {
+            return TryInsertAroundAll(operation, pattern, instructions, true, alreadySatisfied);
+        }
+
+        /// <summary>
+        ///     <para xml:lang="en">
+        ///         Inserts an entry-point early-return guard at instruction #0, migrating entry labels and exception
+        ///         blocks onto the guard. When <paramref name="loadCondition" /> evaluates to true, executes
+        ///         <paramref name="loadReturnValue" /> (if provided) and returns immediately.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         在指令 #0 处插入入口早返回守卫，并将入口标签与异常块迁移到守卫指令。当
+        ///         <paramref name="loadCondition" /> 求值为 true 时，执行 <paramref name="loadReturnValue" />（若提供）
+        ///         并立即返回。
+        ///     </para>
+        /// </summary>
+        public HarmonyIlRewriteReport TryInsertEntryEarlyReturn(
+            string operation,
+            ILGenerator generator,
+            IEnumerable<CodeInstruction> loadCondition,
+            IEnumerable<CodeInstruction>? loadReturnValue = null,
+            Func<IReadOnlyList<CodeInstruction>, bool>? alreadySatisfied = null)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(operation);
+            ArgumentNullException.ThrowIfNull(generator);
+            ArgumentNullException.ThrowIfNull(loadCondition);
+
+            var before = _code.Count;
+            if (before == 0 || alreadySatisfied?.Invoke(_code) == true)
+                return new(operation, 0, 0, before, before, before > 0);
+
+            var continueLabel = generator.DefineLabel();
+            var guard = new List<CodeInstruction>(loadCondition) { new(OpCodes.Brfalse, continueLabel) };
+            if (loadReturnValue != null)
+                guard.AddRange(loadReturnValue);
+            guard.Add(new(OpCodes.Ret));
+
+            // Keep both labels and exception blocks on the original first instruction so
+            // any internal back-edge to instruction #0 stays inside its original try region.
+            _code.InsertRange(0, guard);
+            _code[guard.Count].labels.Add(continueLabel);
+            return new(operation, 1, 1, before, _code.Count, MatchedIndexes: [0], AppliedIndexes: [0]);
+        }
+
+        /// <summary>
+        ///     <para xml:lang="en">
+        ///         Wraps a verified self-contained control-flow span with a conditional skip branch. When
+        ///         <paramref name="loadSkipCondition" /> evaluates to true, execution jumps to the instruction
+        ///         immediately after <paramref name="span" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         为已验证的自包含控制流区间包裹条件跳过分支。当 <paramref name="loadSkipCondition" /> 求值为
+        ///         true 时，执行直接跳转到 <paramref name="span" /> 之后的第一条指令。
+        ///     </para>
+        /// </summary>
+        public HarmonyIlRewriteReport TryGuardSpan(
+            string operation,
+            HarmonyIlMatch span,
+            ILGenerator generator,
+            IEnumerable<CodeInstruction> loadSkipCondition)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(operation);
+            ArgumentNullException.ThrowIfNull(generator);
+            ArgumentNullException.ThrowIfNull(loadSkipCondition);
+
+            var before = _code.Count;
+            if (!HarmonyIlValidation.CanGuardSpan(_code, span, out _))
+                return NewReport(operation, [], [], before, null);
+
+            var afterLabel = generator.DefineLabel();
+            var guard = new List<CodeInstruction>(loadSkipCondition) { new(OpCodes.Brtrue, afterLabel) };
+            _code[span.EndExclusive].labels.Add(afterLabel);
+            // Move only labels onto the guard so any exception block starting at span.Index
+            // stays bound to the guarded span rather than wrapping the skip branch.
+            MoveLabelsToFirst(_code[span.Index], guard);
+            _code.InsertRange(span.Index, guard);
+            return new(operation, 1, 1, before, _code.Count, MatchedIndexes: [span.Index],
+                AppliedIndexes: [span.Index]);
+        }
+
+        /// <summary>
+        ///     <para xml:lang="en">
+        ///         Replaces a self-contained control-flow region (such as a loop or balanced try/finally block) after
+        ///         verifying no external branches enter its interior and no exception blocks cross its boundary.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         在验证不存在外部跳转进入区间内部且不存在跨边界异常块后，替换自包含控制流区间（如循环或配对
+        ///         try/finally 块）。
+        ///     </para>
+        /// </summary>
+        public HarmonyIlRewriteReport TryReplaceControlFlowRegion(
+            string operation,
+            HarmonyIlMatch region,
+            IEnumerable<CodeInstruction> replacement)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(operation);
+            ArgumentNullException.ThrowIfNull(replacement);
+
+            var before = _code.Count;
+            if (!HarmonyIlValidation.CanReplaceControlFlowRegion(_code, region, out _))
+                return NewReport(operation, [], [], before, null);
+
+            var replacements = replacement.ToList();
+            if (replacements.Count > 0)
+            {
+                // All exception blocks on region.Index are verified to be closed inside the
+                // replaced region, so migrate only entry labels onto the replacement.
+                MoveLabelsToFirst(_code[region.Index], replacements);
+            }
+            else if (_code[region.Index].labels.Count > 0)
+            {
+                return NewReport(operation, [], [], before, null);
+            }
+
+            _code.RemoveRange(region.Index, region.Length);
+            _code.InsertRange(region.Index, replacements);
+            return new(operation, 1, 1, before, _code.Count, MatchedIndexes: [region.Index],
+                AppliedIndexes: [region.Index]);
+        }
+
+        private static void MoveLabelsToFirst(CodeInstruction source, List<CodeInstruction> targets)
+        {
+            if (targets.Count == 0 || source.labels.Count == 0)
+                return;
+
+            targets[0].labels.AddRange(source.labels);
+            source.labels.Clear();
+        }
+
+        /// <summary>
         ///     <para xml:lang="en">
         ///         Replaces a matched span with new instructions. For a non-empty replacement, labels and exception
         ///         blocks on the first replaced instruction move to the first replacement instruction.
@@ -1228,6 +1386,43 @@ namespace STS2RitsuLib.Utils.HarmonyIl
 
             return new(operation, found.Count, 1, before, _code.Count, MatchedIndexes: MatchIndexes(found),
                 AppliedIndexes: [match.Index]);
+        }
+
+        private HarmonyIlRewriteReport TryInsertAroundAll(
+            string operation,
+            HarmonyIlPattern pattern,
+            IEnumerable<CodeInstruction> instructions,
+            bool insertAfter,
+            Func<IReadOnlyList<CodeInstruction>, bool>? alreadySatisfied = null,
+            bool moveLabelsAndBlocksToInserted = false)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(operation);
+            ArgumentNullException.ThrowIfNull(pattern);
+            ArgumentNullException.ThrowIfNull(instructions);
+
+            var before = _code.Count;
+            if (alreadySatisfied?.Invoke(_code) == true)
+                return new(operation, 0, 0, before, before, true);
+
+            var found = pattern.FindAll(_code);
+            if (found.Count == 0)
+                return NewReport(operation, [], [], before, alreadySatisfied);
+
+            var template = instructions.ToList();
+            var matchedIndexes = MatchIndexes(found);
+            for (var i = found.Count - 1; i >= 0; i--)
+            {
+                var match = found[i];
+                var cloned = HarmonyIl.CloneAll(template);
+                if (insertAfter)
+                    InsertAfter(match, cloned);
+                else
+                    InsertBefore(match, cloned, moveLabelsAndBlocksToInserted);
+            }
+
+            return new(operation, found.Count, found.Count, before, _code.Count,
+                MatchedIndexes: matchedIndexes,
+                AppliedIndexes: matchedIndexes);
         }
 
         private HarmonyIlRewriteReport NewReport(

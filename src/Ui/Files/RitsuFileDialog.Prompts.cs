@@ -18,6 +18,7 @@ namespace STS2RitsuLib.Ui.Files
                 Color = contextMenu ? Colors.Transparent : RitsuShellTheme.Current.Color.ModalBackdrop,
                 MouseFilter = MouseFilterEnum.Stop,
             };
+            _promptShade = contextMenu ? null : shade;
             shade.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
             _prompt.AddChild(shade);
             if (contextMenu)
@@ -97,6 +98,7 @@ namespace STS2RitsuLib.Ui.Files
             body.AddChild(name);
             var error = Label("");
             error.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            _promptErrorLabel = error;
             body.AddChild(error);
             var row = Row(body);
             Button(row, Text("cancel"), ClosePrompt, 110);
@@ -203,6 +205,8 @@ namespace STS2RitsuLib.Ui.Files
             _prompt.QueueFree();
             _prompt = null;
             _promptFocus = null;
+            _promptShade = null;
+            _promptErrorLabel = null;
             _lastFocus = _beforePromptFocus;
             if (_beforePromptFocus != null && IsInstanceValid(_beforePromptFocus) &&
                 _beforePromptFocus.IsInsideTree() && _beforePromptFocus.IsVisibleInTree())

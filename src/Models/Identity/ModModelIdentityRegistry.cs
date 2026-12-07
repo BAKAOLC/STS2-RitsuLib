@@ -1,6 +1,8 @@
+using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Models;
 using STS2RitsuLib.Content.Patches;
+using ModelSortIds = STS2RitsuLib.Content.Patches.ModelIdSerializationCacheDynamicContentPatch.ModelSortIds;
 
 namespace STS2RitsuLib.Models.Identity
 {
@@ -17,9 +19,34 @@ namespace STS2RitsuLib.Models.Identity
         private const uint FirstIdentityValue = 1;
 
         private static readonly Lock Gate = new();
-        private static readonly Dictionary<AbstractModel, uint> ObjectToIdentity = new(new ReferenceComparer());
+
+        private static readonly Dictionary<AbstractModel, uint> ObjectToIdentity =
+            new(ReferenceComparer<AbstractModel>.Instance);
+
         private static readonly Dictionary<uint, AbstractModel> IdentityToObject = [];
+        private static readonly HashSet<AbstractModel> RunOwnedModels = new(ReferenceComparer<AbstractModel>.Instance);
+
+        private static readonly Dictionary<CombatState, HashSet<AbstractModel>> CombatScopedModels =
+            new(ReferenceComparer<CombatState>.Instance);
+
+        private static readonly Dictionary<AbstractModel, CombatState> ModelToCombatScope =
+            new(ReferenceComparer<AbstractModel>.Instance);
+
         private static uint _nextIdentity = FirstIdentityValue;
+        [ThreadStatic] private static int _deferredRegistrationDepth;
+
+        private static bool IsDeferringRegistration => _deferredRegistrationDepth > 0;
+
+        public static void BeginDeferredRegistration()
+        {
+            _deferredRegistrationDepth++;
+        }
+
+        public static void EndDeferredRegistration()
+        {
+            if (_deferredRegistrationDepth > 0)
+                _deferredRegistrationDepth--;
+        }
 
         public static void Clear()
         {
@@ -27,31 +54,107 @@ namespace STS2RitsuLib.Models.Identity
             {
                 ObjectToIdentity.Clear();
                 IdentityToObject.Clear();
+                RunOwnedModels.Clear();
+                foreach (var models in CombatScopedModels.Values)
+                    models.Clear();
+                CombatScopedModels.Clear();
+                ModelToCombatScope.Clear();
                 _nextIdentity = FirstIdentityValue;
+            }
+        }
+
+        public static void EnsureCapacityForAdditional(int additionalEntries)
+        {
+            if (additionalEntries <= 0)
+                return;
+
+            lock (Gate)
+            {
+                var target = checked(ObjectToIdentity.Count + additionalEntries);
+                ObjectToIdentity.EnsureCapacity(target);
+                IdentityToObject.EnsureCapacity(target);
             }
         }
 
         public static ModModelIdentity EnsureRegistered(AbstractModel? model)
         {
-            if (model is not { IsMutable: true } || IsLocalOnly(model))
+            if (IsDeferringRegistration)
+                return ModModelIdentity.None;
+
+            var localOnly = ModelIdSerializationCacheDynamicContentPatch.GetLocalOnlyModelSortIdsSnapshot();
+            if (model is not { IsMutable: true } || IsLocalOnly(model, localOnly))
                 return ModModelIdentity.None;
 
             lock (Gate)
             {
-                if (ObjectToIdentity.TryGetValue(model, out var existing))
-                    return new(existing);
+                return EnsureRegisteredLocked(model);
+            }
+        }
 
-                var value = _nextIdentity++;
-                ObjectToIdentity[model] = value;
-                IdentityToObject[value] = model;
-                return new(value);
+        public static ModModelIdentity RegisterRunModel(AbstractModel? model)
+        {
+            if (IsDeferringRegistration)
+                return ModModelIdentity.None;
+
+            var localOnly = ModelIdSerializationCacheDynamicContentPatch.GetLocalOnlyModelSortIdsSnapshot();
+            if (model is not { IsMutable: true } || IsLocalOnly(model, localOnly))
+                return ModModelIdentity.None;
+
+            lock (Gate)
+            {
+                var identity = EnsureRegisteredLocked(model);
+                MarkRunOwnedLocked(model);
+                return identity;
+            }
+        }
+
+        public static ModModelIdentity RegisterCombatModel(CombatState? combatState, AbstractModel? model)
+        {
+            if (IsDeferringRegistration)
+                return ModModelIdentity.None;
+
+            var localOnly = ModelIdSerializationCacheDynamicContentPatch.GetLocalOnlyModelSortIdsSnapshot();
+            if (model is not { IsMutable: true } || IsLocalOnly(model, localOnly))
+                return ModModelIdentity.None;
+
+            lock (Gate)
+            {
+                var identity = EnsureRegisteredLocked(model);
+                if (combatState != null)
+                    AttachToCombatScopeLocked(combatState, model);
+                return identity;
+            }
+        }
+
+        public static ModModelIdentity RegisterCardAttachmentIfCardRegistered(CardModel? card,
+            AbstractModel? attachment)
+        {
+            if (IsDeferringRegistration || card == null)
+                return ModModelIdentity.None;
+
+            var localOnly = ModelIdSerializationCacheDynamicContentPatch.GetLocalOnlyModelSortIdsSnapshot();
+            if (attachment is not { IsMutable: true } || IsLocalOnly(attachment, localOnly))
+                return ModModelIdentity.None;
+
+            lock (Gate)
+            {
+                if (!ObjectToIdentity.ContainsKey(card))
+                    return ModModelIdentity.None;
+
+                var identity = EnsureRegisteredLocked(attachment);
+                if (RunOwnedModels.Contains(card))
+                    MarkRunOwnedLocked(attachment);
+                else if (ModelToCombatScope.TryGetValue(card, out var combatState))
+                    AttachToCombatScopeLocked(combatState, attachment);
+                return identity;
             }
         }
 
         public static bool TryGetToken(AbstractModel? model, out ModModelIdentityToken token)
         {
             token = default;
-            if (model == null || IsLocalOnly(model))
+            var localOnly = ModelIdSerializationCacheDynamicContentPatch.GetLocalOnlyModelSortIdsSnapshot();
+            if (model == null || IsLocalOnly(model, localOnly))
                 return false;
 
             lock (Gate)
@@ -64,9 +167,10 @@ namespace STS2RitsuLib.Models.Identity
             }
         }
 
-        private static bool IsLocalOnly(AbstractModel model)
+        private static bool IsLocalOnly(AbstractModel model,
+            IReadOnlyDictionary<ModelId, ModelSortIds> localOnlySnapshot)
         {
-            return ModelIdSerializationCacheDynamicContentPatch.IsLocalOnlyModelId(model.Id);
+            return localOnlySnapshot.Count > 0 && localOnlySnapshot.ContainsKey(model.Id);
         }
 
         public static bool TryResolve(ModModelIdentityToken token, out AbstractModel model)
@@ -94,35 +198,104 @@ namespace STS2RitsuLib.Models.Identity
 
             lock (Gate)
             {
-                if (!ObjectToIdentity.Remove(model, out var identity))
-                    return;
-
-                if (IdentityToObject.TryGetValue(identity, out var current) && ReferenceEquals(current, model))
-                    IdentityToObject.Remove(identity);
+                UnregisterLocked(model, removeRunOwnership: true);
             }
         }
 
-        public static void RegisterCardTree(CardModel? card)
+        public static void UnregisterCardTree(CardModel? card, bool removeRunOwnership)
         {
             if (card == null)
                 return;
 
-            EnsureRegistered(card);
-            EnsureRegistered(card.Affliction);
-            EnsureRegistered(card.Enchantment);
+            lock (Gate)
+            {
+                UnregisterLocked(card, removeRunOwnership);
+                if (card.Affliction != null)
+                    UnregisterLocked(card.Affliction, removeRunOwnership);
+                if (card.Enchantment != null)
+                    UnregisterLocked(card.Enchantment, removeRunOwnership);
+            }
+        }
+
+        public static void ReleaseCombatScope(CombatState? combatState)
+        {
+            if (combatState == null)
+                return;
+
+            lock (Gate)
+            {
+                if (!CombatScopedModels.Remove(combatState, out var models))
+                    return;
+
+                foreach (var model in models)
+                {
+                    if (!ModelToCombatScope.TryGetValue(model, out var ownerScope) ||
+                        !ReferenceEquals(ownerScope, combatState))
+                        continue;
+
+                    ModelToCombatScope.Remove(model);
+                    if (RunOwnedModels.Contains(model))
+                        continue;
+
+                    if (!ObjectToIdentity.Remove(model, out var identity))
+                        continue;
+
+                    if (IdentityToObject.TryGetValue(identity, out var current) && ReferenceEquals(current, model))
+                        IdentityToObject.Remove(identity);
+                }
+
+                models.Clear();
+            }
+        }
+
+        public static void RegisterRunCardTree(CardModel? card)
+        {
+            if (IsDeferringRegistration || card == null)
+                return;
+
+            var localOnly = ModelIdSerializationCacheDynamicContentPatch.GetLocalOnlyModelSortIdsSnapshot();
+            lock (Gate)
+            {
+                RegisterCardTreeLocked(card, localOnly, null, markRunOwned: true);
+            }
+        }
+
+        public static void RegisterCombatCardTree(CombatState? combatState, CardModel? card)
+        {
+            if (IsDeferringRegistration || card == null)
+                return;
+
+            var localOnly = ModelIdSerializationCacheDynamicContentPatch.GetLocalOnlyModelSortIdsSnapshot();
+            lock (Gate)
+            {
+                RegisterCardTreeLocked(card, localOnly, combatState, markRunOwned: false);
+            }
         }
 
         public static void RegisterPlayerInventory(Player? player)
         {
-            if (player == null)
+            if (IsDeferringRegistration || player == null)
                 return;
 
-            foreach (var card in player.Deck.Cards)
-                RegisterCardTree(card);
-            foreach (var relic in player.Relics)
-                EnsureRegistered(relic);
-            foreach (var potion in player.PotionSlots)
-                EnsureRegistered(potion);
+            var localOnly = ModelIdSerializationCacheDynamicContentPatch.GetLocalOnlyModelSortIdsSnapshot();
+            lock (Gate)
+            {
+                foreach (var card in player.Deck.Cards)
+                    RegisterCardTreeLocked(card, localOnly, null, markRunOwned: true);
+                foreach (var relic in player.Relics)
+                    if (relic is { IsMutable: true } && !IsLocalOnly(relic, localOnly))
+                    {
+                        EnsureRegisteredLocked(relic);
+                        MarkRunOwnedLocked(relic);
+                    }
+
+                foreach (var potion in player.PotionSlots)
+                    if (potion is { IsMutable: true } && !IsLocalOnly(potion, localOnly))
+                    {
+                        EnsureRegisteredLocked(potion);
+                        MarkRunOwnedLocked(potion);
+                    }
+            }
         }
 
         public static PlayerInventoryIdentitySnapshot CapturePlayerInventory(Player player)
@@ -189,7 +362,7 @@ namespace STS2RitsuLib.Models.Identity
             for (var i = count; i < previous.Count; i++)
                 Unregister(previous[i]);
             for (var i = count; i < current.Count; i++)
-                RegisterCardTree(current[i]);
+                RegisterRunCardTree(current[i]);
         }
 
         private static void RestoreModels<TModel>(
@@ -204,10 +377,11 @@ namespace STS2RitsuLib.Models.Identity
             for (var i = count; i < previous.Count; i++)
                 Unregister(previous[i].Model);
             for (var i = count; i < current.Count; i++)
-                EnsureRegistered(current[i]);
+                RegisterRunModel(current[i]);
         }
 
-        private static void Restore(ModelIdentitySnapshot previous, AbstractModel? current)
+        private static void Restore(ModelIdentitySnapshot previous, AbstractModel? current,
+            bool registerCardChildren = true)
         {
             if (current == null)
             {
@@ -217,12 +391,12 @@ namespace STS2RitsuLib.Models.Identity
 
             if (previous.Token.IsValid && previous.Token.ModelId == current.Id)
             {
-                BindIdentity(current, previous.Token.Identity);
+                BindIdentity(current, previous.Token.Identity, registerCardChildren);
                 return;
             }
 
             Unregister(previous.Model);
-            EnsureRegistered(current);
+            RegisterRunModel(current);
         }
 
         private static void RestoreCardTree(CardIdentitySnapshot previous, CardModel? current)
@@ -233,9 +407,9 @@ namespace STS2RitsuLib.Models.Identity
                 return;
             }
 
-            Restore(previous.Card, current);
-            Restore(previous.Affliction, current.Affliction);
-            Restore(previous.Enchantment, current.Enchantment);
+            Restore(previous.Card, current, registerCardChildren: false);
+            Restore(previous.Affliction, current.Affliction, registerCardChildren: false);
+            Restore(previous.Enchantment, current.Enchantment, registerCardChildren: false);
         }
 
         private static void Unregister(CardIdentitySnapshot snapshot)
@@ -245,7 +419,8 @@ namespace STS2RitsuLib.Models.Identity
             Unregister(snapshot.Enchantment.Model);
         }
 
-        private static void BindIdentity(AbstractModel model, ModModelIdentity identity)
+        private static void BindIdentity(AbstractModel model, ModModelIdentity identity,
+            bool registerCardChildren = true)
         {
             if (!identity.IsValid || !model.IsMutable)
                 return;
@@ -258,14 +433,112 @@ namespace STS2RitsuLib.Models.Identity
                     IdentityToObject.Remove(oldIdentity);
 
                 if (IdentityToObject.TryGetValue(identity.Value, out var previous))
+                {
                     ObjectToIdentity.Remove(previous);
+                    RunOwnedModels.Remove(previous);
+                    DetachFromCombatScopeLocked(previous);
+                }
 
                 ObjectToIdentity[model] = identity.Value;
                 IdentityToObject[identity.Value] = model;
+                MarkRunOwnedLocked(model);
             }
 
-            if (model is CardModel card)
-                RegisterCardTree(card);
+            if (registerCardChildren && model is CardModel card)
+                RegisterRunCardTree(card);
+        }
+
+        private static ModModelIdentity EnsureRegisteredLocked(AbstractModel model)
+        {
+            if (ObjectToIdentity.TryGetValue(model, out var existing))
+                return new(existing);
+
+            var value = _nextIdentity++;
+            ObjectToIdentity[model] = value;
+            IdentityToObject[value] = model;
+            return new(value);
+        }
+
+        private static void RegisterCardTreeLocked(
+            CardModel card,
+            IReadOnlyDictionary<ModelId, ModelSortIds> localOnlySnapshot,
+            CombatState? combatState,
+            bool markRunOwned)
+        {
+            RegisterModelNodeLocked(card, localOnlySnapshot, combatState, markRunOwned);
+            if (card.Affliction != null)
+                RegisterModelNodeLocked(card.Affliction, localOnlySnapshot, combatState, markRunOwned);
+            if (card.Enchantment != null)
+                RegisterModelNodeLocked(card.Enchantment, localOnlySnapshot, combatState, markRunOwned);
+        }
+
+        private static void RegisterModelNodeLocked(
+            AbstractModel model,
+            IReadOnlyDictionary<ModelId, ModelSortIds> localOnlySnapshot,
+            CombatState? combatState,
+            bool markRunOwned)
+        {
+            if (!model.IsMutable || IsLocalOnly(model, localOnlySnapshot))
+                return;
+
+            EnsureRegisteredLocked(model);
+            if (markRunOwned)
+                MarkRunOwnedLocked(model);
+            else if (combatState != null)
+                AttachToCombatScopeLocked(combatState, model);
+        }
+
+        private static void MarkRunOwnedLocked(AbstractModel model)
+        {
+            RunOwnedModels.Add(model);
+            DetachFromCombatScopeLocked(model);
+        }
+
+        private static void AttachToCombatScopeLocked(CombatState combatState, AbstractModel model)
+        {
+            if (RunOwnedModels.Contains(model))
+                return;
+
+            if (ModelToCombatScope.TryGetValue(model, out var previousScope))
+            {
+                if (ReferenceEquals(previousScope, combatState))
+                    return;
+
+                if (CombatScopedModels.TryGetValue(previousScope, out var previousSet))
+                    previousSet.Remove(model);
+            }
+
+            if (!CombatScopedModels.TryGetValue(combatState, out var scopeSet))
+            {
+                scopeSet = new(ReferenceComparer<AbstractModel>.Instance);
+                CombatScopedModels[combatState] = scopeSet;
+            }
+
+            scopeSet.Add(model);
+            ModelToCombatScope[model] = combatState;
+        }
+
+        private static void DetachFromCombatScopeLocked(AbstractModel model)
+        {
+            if (ModelToCombatScope.Remove(model, out var scope) &&
+                CombatScopedModels.TryGetValue(scope, out var scopeSet))
+                scopeSet.Remove(model);
+        }
+
+        private static void UnregisterLocked(AbstractModel model, bool removeRunOwnership)
+        {
+            if (removeRunOwnership)
+                RunOwnedModels.Remove(model);
+            else if (RunOwnedModels.Contains(model))
+                return;
+
+            DetachFromCombatScopeLocked(model);
+
+            if (!ObjectToIdentity.Remove(model, out var identity))
+                return;
+
+            if (IdentityToObject.TryGetValue(identity, out var current) && ReferenceEquals(current, model))
+                IdentityToObject.Remove(identity);
         }
 
         internal readonly record struct PlayerInventoryIdentitySnapshot(
@@ -282,14 +555,17 @@ namespace STS2RitsuLib.Models.Identity
             AbstractModel? Model,
             ModModelIdentityToken Token);
 
-        private sealed class ReferenceComparer : IEqualityComparer<AbstractModel>
+        private sealed class ReferenceComparer<T> : IEqualityComparer<T>
+            where T : class
         {
-            public bool Equals(AbstractModel? x, AbstractModel? y)
+            internal static readonly ReferenceComparer<T> Instance = new();
+
+            public bool Equals(T? x, T? y)
             {
                 return ReferenceEquals(x, y);
             }
 
-            public int GetHashCode(AbstractModel obj)
+            public int GetHashCode(T obj)
             {
                 return ReferenceEqualityComparer.Instance.GetHashCode(obj);
             }

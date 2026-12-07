@@ -1,4 +1,5 @@
 using Godot;
+using STS2RitsuLib.Ui.Shell;
 
 namespace STS2RitsuLib.Ui.Toast
 {
@@ -57,6 +58,8 @@ namespace STS2RitsuLib.Ui.Toast
             }
 
             Visible = _settings.Enabled;
+            RitsuShellTooltipTheme.ApplyToTreeRoot(_root);
+            SetProcess(false);
             TryDequeue();
             QueueDeferredReflow();
         }
@@ -75,7 +78,10 @@ namespace STS2RitsuLib.Ui.Toast
         public override void _Process(double delta)
         {
             if (_visible.Count == 0 && _closing.Count == 0)
+            {
+                SetProcess(false);
                 return;
+            }
 
             StepAnimations(delta);
             if (_hoveringCount > 0)
@@ -121,6 +127,7 @@ namespace STS2RitsuLib.Ui.Toast
                 _pendingEnter.Clear();
                 _pending.Clear();
                 _hoveringCount = 0;
+                SyncProcessState();
                 return;
             }
 
@@ -227,22 +234,19 @@ namespace STS2RitsuLib.Ui.Toast
             if (item == null)
                 return false;
 
-            if (durationSeconds.HasValue)
-            {
-                ApplyRequestUpdate(item, item.Request.WithDuration(durationSeconds), true);
-            }
-            else
-            {
-                item.TotalSeconds = ResolveDuration(item.Request);
-                item.RemainingSeconds = item.TotalSeconds;
-                UpdateProgress(item);
-            }
-
+            ApplyRequestUpdate(
+                item,
+                durationSeconds.HasValue
+                    ? item.Request.WithDuration(durationSeconds)
+                    : item.Request,
+                true);
             return true;
         }
 
         public void RefreshTheme()
         {
+            if (_root != null && IsInstanceValid(_root))
+                RitsuShellTooltipTheme.ApplyToTreeRoot(_root);
             foreach (var toast in _prewarming.Concat(_visible).Distinct())
             {
                 if (!IsInstanceValid(toast.Entry))
@@ -290,20 +294,43 @@ namespace STS2RitsuLib.Ui.Toast
 
         private void ApplyRequestUpdate(VisibleToast item, RitsuToastRequest request, bool resetDuration)
         {
+            var previous = item.Request;
+            var wasProgressVisible = ShouldShowProgress(previous, item.TotalSeconds);
+            var nextTotalSeconds = resetDuration ? ResolveDuration(request) : item.TotalSeconds;
+            var isProgressVisible = ShouldShowProgress(request, nextTotalSeconds);
+            var layoutOrStyleChanged =
+                !string.Equals(previous.Title, request.Title, StringComparison.Ordinal) ||
+                !string.Equals(previous.Body, request.Body, StringComparison.Ordinal) ||
+                !ReferenceEquals(previous.Image, request.Image) ||
+                previous.Level != request.Level ||
+                !Equals(previous.StyleOverride, request.StyleOverride) ||
+                previous.OnClick != null != (request.OnClick != null) ||
+                RitsuToastEntry.ShouldShowCloseButton(previous) != RitsuToastEntry.ShouldShowCloseButton(request) ||
+                wasProgressVisible != isProgressVisible;
+
             item.Request = request;
+            if (resetDuration)
+            {
+                item.TotalSeconds = nextTotalSeconds;
+                item.RemainingSeconds = nextTotalSeconds;
+            }
+
+            if (!layoutOrStyleChanged)
+            {
+                item.Entry.UpdateMetadataOnly(request);
+                UpdateProgress(item);
+                SyncProcessState();
+                return;
+            }
+
             item.Style = request.StyleOverride ?? RitsuToastThemeResolver.Resolve(request.Level);
             item.Entry.UpdateRequest(request, item.Style);
             item.HasMeasuredSize = false;
-            if (resetDuration)
-            {
-                item.TotalSeconds = ResolveDuration(request);
-                item.RemainingSeconds = item.TotalSeconds;
-            }
-
             UpdateProgress(item);
 
             Reflow(false);
             QueueDeferredReflow();
+            SyncProcessState();
         }
 
         private double ResolveDuration(RitsuToastRequest request)
@@ -318,6 +345,11 @@ namespace STS2RitsuLib.Ui.Toast
             return double.IsFinite(duration) ? Math.Max(0d, duration) : fallback;
         }
 
+        private static bool ShouldShowProgress(RitsuToastRequest request, double totalSeconds)
+        {
+            return request.ProgressFraction.HasValue || (!request.IsPersistent && totalSeconds > 0d);
+        }
+
         private static void UpdateProgress(VisibleToast item)
         {
             if (item.Request.ProgressFraction is { } explicitProgress)
@@ -326,7 +358,7 @@ namespace STS2RitsuLib.Ui.Toast
                 return;
             }
 
-            var show = !item.Request.IsPersistent && item.TotalSeconds > 0d;
+            var show = ShouldShowProgress(item.Request, item.TotalSeconds);
             var fraction = show ? (float)(item.RemainingSeconds / item.TotalSeconds) : 1f;
             item.Entry.SetProgress(show, fraction);
         }
@@ -340,6 +372,7 @@ namespace STS2RitsuLib.Ui.Toast
             var entry = AcquireEntry();
             entry.Configure(request, style);
             entry.Clicked += OnEntryClicked;
+            entry.CloseRequested += OnEntryCloseRequested;
             entry.HoverStateChanged += OnEntryHoverStateChanged;
             _warmupRoot.AddChild(entry);
             var duration = ResolveDuration(request);
@@ -356,6 +389,7 @@ namespace STS2RitsuLib.Ui.Toast
 
             item.IsClosing = true;
             item.Entry.Clicked -= OnEntryClicked;
+            item.Entry.CloseRequested -= OnEntryCloseRequested;
             item.Entry.HoverStateChanged -= OnEntryHoverStateChanged;
             _prewarming.Remove(item);
             _pendingEnter.Remove(item);
@@ -364,7 +398,7 @@ namespace STS2RitsuLib.Ui.Toast
             if (item.IsHovering)
             {
                 item.IsHovering = false;
-                _hoveringCount = Math.Max(0, _hoveringCount - 1);
+                ReconcileHoverPausedState();
             }
 
             if (immediate)
@@ -387,6 +421,7 @@ namespace STS2RitsuLib.Ui.Toast
             item.ExitFromPosition = item.Entry.Position;
             item.ExitFromScale = item.Entry.Scale;
             item.ExitFromAlpha = item.Entry.Modulate.A;
+            SyncProcessState();
         }
 
         private void FinalizeClose(VisibleToast item)
@@ -398,7 +433,7 @@ namespace STS2RitsuLib.Ui.Toast
             if (item.IsHovering)
             {
                 item.IsHovering = false;
-                _hoveringCount = Math.Max(0, _hoveringCount - 1);
+                ReconcileHoverPausedState();
             }
 
             if (IsInstanceValid(item.Entry))
@@ -410,6 +445,7 @@ namespace STS2RitsuLib.Ui.Toast
 
             TryDequeue(true);
             Reflow(false);
+            SyncProcessState();
         }
 
         private void TryDequeue(bool commitImmediately = false)
@@ -449,15 +485,37 @@ namespace STS2RitsuLib.Ui.Toast
             }
         }
 
+        private void OnEntryCloseRequested(RitsuToastEntry entry)
+        {
+            var item = _visible.FirstOrDefault(x => x.Entry == entry);
+            if (item == null || item.IsClosing)
+                return;
+            RequestClose(item, false);
+        }
+
         private void OnEntryHoverStateChanged(RitsuToastEntry entry, bool hovering)
         {
             var item = _visible.FirstOrDefault(x => x.Entry == entry);
             if (item == null || item.IsClosing || item.IsHovering == hovering)
                 return;
             item.IsHovering = hovering;
-            _hoveringCount += hovering ? 1 : -1;
-            if (_hoveringCount < 0)
-                _hoveringCount = 0;
+            ReconcileHoverPausedState();
+        }
+
+        private void ReconcileHoverPausedState()
+        {
+            var count = _visible.Count(static item =>
+                item is { IsClosing: false, IsHovering: true } && IsInstanceValid(item.Entry));
+            _hoveringCount = count;
+            var paused = count > 0;
+            foreach (var item in _visible)
+                if (!item.IsClosing && IsInstanceValid(item.Entry))
+                    item.Entry.SetHoverPaused(paused);
+        }
+
+        private void SyncProcessState()
+        {
+            SetProcess(_visible.Count > 0 || _closing.Count > 0);
         }
 
         private void Reflow(bool immediate)
@@ -485,7 +543,8 @@ namespace STS2RitsuLib.Ui.Toast
                 margin = Math.Max(margin, item.Style.ScreenMargin);
             }
 
-            var slotYs = BuildSlotYPositions(measured, gap, stackModel.HeadY, stackModel.Direction);
+            var slotYs = BuildSlotYPositions(measured, gap, stackModel.HeadY, stackModel.Direction,
+                stackModel.CenterVertically);
             var shiftY = ResolveVerticalBlockShift(slotYs, measured, viewportSize.Y, margin, stackModel.Direction);
 
             for (var i = 0; i < _visible.Count; i++)
@@ -554,6 +613,7 @@ namespace STS2RitsuLib.Ui.Toast
             foreach (var item in prewarmed.Where(item => !item.IsClosing && IsInstanceValid(item.Entry)))
             {
                 item.Entry.SetImageOnRight(imageOnRight);
+                item.Entry.SetHoverPaused(_hoveringCount > 0);
                 item.MeasuredSize = MeasureItem(item, viewportSize.X);
                 item.HasMeasuredSize = true;
                 item.Entry.GetParent()?.RemoveChild(item.Entry);
@@ -572,6 +632,7 @@ namespace STS2RitsuLib.Ui.Toast
                 QueuePendingEnterDispatch();
             QueueDeferredReflow();
             TryDequeue();
+            SyncProcessState();
         }
 
         private void DispatchPendingEnterAnimations()
@@ -607,8 +668,6 @@ namespace STS2RitsuLib.Ui.Toast
             var desiredMinHeight = item.Style.MinHeight;
             if (item.Request.Image != null)
             {
-                var extraImageSlotWidth = item.Style.ImageSize + item.Style.RowSpacing;
-                desiredWidth += extraImageSlotWidth;
                 var imageDrivenHeight = item.Style.ImageSize + item.Style.PaddingVertical * 2f;
                 desiredMinHeight = Math.Max(desiredMinHeight, imageDrivenHeight);
             }
@@ -622,6 +681,7 @@ namespace STS2RitsuLib.Ui.Toast
         private void RecyclePrewarming(VisibleToast item)
         {
             item.Entry.Clicked -= OnEntryClicked;
+            item.Entry.CloseRequested -= OnEntryCloseRequested;
             item.Entry.HoverStateChanged -= OnEntryHoverStateChanged;
             if (!IsInstanceValid(item.Entry))
                 return;
@@ -631,16 +691,25 @@ namespace STS2RitsuLib.Ui.Toast
         }
 
         private static List<float> BuildSlotYPositions(IReadOnlyList<Vector2> sizes, float gap, float headY,
-            int direction)
+            int direction, bool centerVertically)
         {
             var positions = new List<float>(sizes.Count);
+            var startY = headY;
+            if (centerVertically && sizes.Count > 0)
+            {
+                var totalHeight = gap * (sizes.Count - 1);
+                for (var i = 0; i < sizes.Count; i++)
+                    totalHeight += sizes[i].Y;
+                startY = headY - totalHeight * 0.5f;
+            }
+
             var cursor = 0f;
             for (var i = 0; i < sizes.Count; i++)
             {
                 var h = sizes[i].Y;
                 var y = direction >= 0
-                    ? headY + cursor
-                    : headY - cursor - h;
+                    ? startY + cursor
+                    : startY - cursor - h;
                 positions.Add(y);
                 cursor += h + gap;
             }
@@ -703,17 +772,19 @@ namespace STS2RitsuLib.Ui.Toast
             var offset = placement.Offset;
             return placement.Anchor switch
             {
-                RitsuToastAnchor.TopLeft => new(0f + offset.Y, 1, ToastHorizontalAnchor.Left),
-                RitsuToastAnchor.TopCenter => new(0f + offset.Y, 1, ToastHorizontalAnchor.Center),
-                RitsuToastAnchor.TopRight => new(0f + offset.Y, 1, ToastHorizontalAnchor.Right),
-                RitsuToastAnchor.MiddleLeft => new(viewportSize.Y * 0.5f + offset.Y, 1, ToastHorizontalAnchor.Left),
+                RitsuToastAnchor.TopLeft => new(0f + offset.Y, 1, ToastHorizontalAnchor.Left, false),
+                RitsuToastAnchor.TopCenter => new(0f + offset.Y, 1, ToastHorizontalAnchor.Center, false),
+                RitsuToastAnchor.TopRight => new(0f + offset.Y, 1, ToastHorizontalAnchor.Right, false),
+                RitsuToastAnchor.MiddleLeft => new(viewportSize.Y * 0.5f + offset.Y, 1, ToastHorizontalAnchor.Left,
+                    true),
                 RitsuToastAnchor.MiddleCenter =>
-                    new(viewportSize.Y * 0.5f + offset.Y, 1, ToastHorizontalAnchor.Center),
+                    new(viewportSize.Y * 0.5f + offset.Y, 1, ToastHorizontalAnchor.Center, true),
                 RitsuToastAnchor.MiddleRight =>
-                    new(viewportSize.Y * 0.5f + offset.Y, 1, ToastHorizontalAnchor.Right),
-                RitsuToastAnchor.BottomLeft => new(viewportSize.Y + offset.Y, -1, ToastHorizontalAnchor.Left),
-                RitsuToastAnchor.BottomCenter => new(viewportSize.Y + offset.Y, -1, ToastHorizontalAnchor.Center),
-                _ => new(viewportSize.Y + offset.Y, -1, ToastHorizontalAnchor.Right),
+                    new(viewportSize.Y * 0.5f + offset.Y, 1, ToastHorizontalAnchor.Right, true),
+                RitsuToastAnchor.BottomLeft => new(viewportSize.Y + offset.Y, -1, ToastHorizontalAnchor.Left, false),
+                RitsuToastAnchor.BottomCenter => new(viewportSize.Y + offset.Y, -1, ToastHorizontalAnchor.Center,
+                    false),
+                _ => new(viewportSize.Y + offset.Y, -1, ToastHorizontalAnchor.Right, false),
             };
         }
 
@@ -815,11 +886,15 @@ namespace STS2RitsuLib.Ui.Toast
         {
             var dt = (float)Math.Max(0d, delta);
 
-            foreach (var item in _visible.Where(item => !item.IsClosing && IsInstanceValid(item.Entry)))
+            foreach (var item in _visible)
+            {
+                if (item.IsClosing || !IsInstanceValid(item.Entry))
+                    continue;
                 if (item.Entering)
                     StepEnter(item, dt);
                 else if (item.Moving)
                     StepMove(item, dt);
+            }
 
             for (var i = _closing.Count - 1; i >= 0; i--)
             {
@@ -992,6 +1067,10 @@ namespace STS2RitsuLib.Ui.Toast
             Right,
         }
 
-        private readonly record struct ToastStackModel(float HeadY, int Direction, ToastHorizontalAnchor Horizontal);
+        private readonly record struct ToastStackModel(
+            float HeadY,
+            int Direction,
+            ToastHorizontalAnchor Horizontal,
+            bool CenterVertically);
     }
 }

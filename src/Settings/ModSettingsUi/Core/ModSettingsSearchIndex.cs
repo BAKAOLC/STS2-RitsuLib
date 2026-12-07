@@ -1,14 +1,24 @@
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using MegaCrit.Sts2.Core.Localization;
 using STS2RitsuLib.Search;
 
 namespace STS2RitsuLib.Settings
 {
+    internal enum ModSettingsSearchResultKind
+    {
+        Page,
+        Section,
+        Entry,
+    }
+
     internal sealed record ModSettingsSearchResult(
         string Title,
         string Path,
         string SearchText,
         ModSettingsLocation Location,
-        int Order)
+        int Order,
+        ModSettingsSearchResultKind Kind)
     {
         internal RitsuSearchPreparedText PreparedTitle { get; } = new(Title);
         internal RitsuSearchPreparedText PreparedPath { get; } = new(Path);
@@ -24,90 +34,35 @@ namespace STS2RitsuLib.Settings
 
     internal static class ModSettingsSearchIndex
     {
+        private static long _cachedRevision = -1;
+        private static string? _cachedLocale;
+        private static List<CachedSearchEntry>? _cachedEntries;
+
+        internal static void InvalidateCache()
+        {
+            _cachedRevision = -1;
+            _cachedLocale = null;
+            _cachedEntries = null;
+        }
+
         internal static IReadOnlyList<ModSettingsSearchResult> BuildVisible()
         {
-            var results = new List<ModSettingsSearchResult>();
-            var pages = ModSettingsRegistry.GetPages();
-            var pageMap = pages.ToDictionary(
-                static page => CreatePageKey(page.ModId, page.Id),
-                StringComparer.OrdinalIgnoreCase);
-            var order = 0;
-
-            foreach (var page in pages)
+            var revision = ModSettingsRegistry.Revision;
+            var locale = LocManager.Instance?.Language ?? string.Empty;
+            if (_cachedEntries == null || _cachedRevision != revision ||
+                !string.Equals(_cachedLocale, locale, StringComparison.OrdinalIgnoreCase))
             {
-                if (!ModSettingsVisibility.IsPageVisible(page))
-                    continue;
-
-                var modTitle = ModSettingsLocalization.ResolveModName(page.ModId, page.ModId);
-                var modFallbackTitle = ModSettingsLocalization.ResolveModNameFallback(page.ModId, page.ModId);
-                var pageTitles = ResolvePageTitles(page, pageMap, false);
-                var pageFallbackTitles = ResolvePageTitles(page, pageMap, true);
-                var pageTitle = pageTitles[^1];
-                var pagePath = JoinPath([modTitle, .. pageTitles]);
-                results.Add(CreateResult(
-                    pageTitle,
-                    JoinPath([modTitle, .. pageTitles.Take(pageTitles.Count - 1)]),
-                    ModSettingsUiContext.ResolvePageDescription(page),
-                    new(page.ModId, page.Id),
-                    order++,
-                    [modFallbackTitle, .. pageFallbackTitles, page.Description?.FallbackText ?? string.Empty],
-                    page.ModId,
-                    page.Id));
-
-                foreach (var section in page.Sections)
-                {
-                    if (!ModSettingsVisibility.IsSectionVisible(page, section))
-                        continue;
-
-                    var sectionTitle = ResolveSectionTitle(section);
-                    if (section.Title != null)
-                        results.Add(CreateResult(
-                            sectionTitle,
-                            pagePath,
-                            section.Description?.Resolve(),
-                            new(page.ModId, page.Id, section.Id),
-                            order++,
-                            [
-                                modFallbackTitle,
-                                .. pageFallbackTitles,
-                                section.Title?.FallbackText ?? string.Empty,
-                                section.Description?.FallbackText ?? string.Empty,
-                            ],
-                            page.ModId,
-                            page.Id,
-                            section.Id));
-
-                    var sectionPath = section.Title == null
-                        ? pagePath
-                        : JoinPath([modTitle, .. pageTitles, sectionTitle]);
-                    foreach (var entry in section.Entries)
-                    {
-                        if (!ModSettingsVisibility.IsEntryVisible(page, entry))
-                            continue;
-
-                        var entryTitle = ModSettingsUiFactory.ResolveEntryLabelDisplay(entry.Label);
-                        results.Add(CreateResult(
-                            entryTitle,
-                            sectionPath,
-                            entry.Description?.Resolve(),
-                            new(page.ModId, page.Id, section.Id, entry.Id),
-                            order++,
-                            [
-                                modFallbackTitle,
-                                .. pageFallbackTitles,
-                                section.Title?.FallbackText ?? string.Empty,
-                                entry.Label.FallbackText ?? string.Empty,
-                                entry.Description?.FallbackText ?? string.Empty,
-                            ],
-                            page.ModId,
-                            page.Id,
-                            section.Id,
-                            entry.Id));
-                    }
-                }
+                var pages = ModSettingsRegistry.GetPages();
+                _cachedEntries = BuildCachedEntries(pages);
+                _cachedRevision = revision;
+                _cachedLocale = locale;
             }
 
-            return results.AsReadOnly();
+            return _cachedEntries
+                .Where(static cached => cached.IsVisible())
+                .Select(static cached => cached.Result)
+                .ToList()
+                .AsReadOnly();
         }
 
         internal static IReadOnlyList<ModSettingsSearchResult> Search(
@@ -124,16 +79,15 @@ namespace STS2RitsuLib.Settings
             if (terms.Length == 0)
                 return [];
 
-            return
-            [
-                .. index
-                    .Select(result => (Result: result, Score: Score(result, terms)))
-                    .Where(static match => match.Score >= 0)
-                    .OrderBy(static match => match.Score)
-                    .ThenBy(static match => match.Result.Order)
-                    .Take(limit)
-                    .Select(static match => match.Result),
-            ];
+            var top = new List<(ModSettingsSearchResult Result, int Score)>(Math.Min(limit, index.Count));
+            foreach (var result in index)
+            {
+                var score = Score(result, terms);
+                if (score >= 0)
+                    InsertTopK(top, result, score, limit);
+            }
+
+            return [.. top.Select(static match => match.Result)];
         }
 
         internal static async Task<ModSettingsSearchBatch> SearchAsync(
@@ -167,28 +121,151 @@ namespace STS2RitsuLib.Settings
                 yield break;
             }
 
-            const int resultsPerBatch = 12;
-            var matches = new List<(ModSettingsSearchResult Result, int Score)>();
+            const int itemsPerBatch = 24;
+            const double frameBudgetMs = 4d;
+            var top = new List<(ModSettingsSearchResult Result, int Score)>(Math.Min(limit, index.Count));
+            var totalMatches = 0;
+            var sliceStart = Stopwatch.GetTimestamp();
+
             for (var indexPosition = 0; indexPosition < index.Count; indexPosition++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 var result = index[indexPosition];
                 var score = await ScoreAsync(result, terms, cancellationToken).ConfigureAwait(false);
                 if (score >= 0)
-                    matches.Add((result, score));
-
-                var processedCount = indexPosition + 1;
-                if (matches.Count > limit)
                 {
-                    yield return CreateBatch(matches, limit, processedCount, index.Count, true, true);
-                    yield break;
+                    totalMatches++;
+                    InsertTopK(top, result, score, limit);
                 }
 
-                if (processedCount % resultsPerBatch == 0)
-                    yield return CreateBatch(matches, limit, processedCount, index.Count, false, false);
+                var processedCount = indexPosition + 1;
+                if (processedCount < index.Count &&
+                    processedCount % itemsPerBatch == 0 &&
+                    Stopwatch.GetElapsedTime(sliceStart).TotalMilliseconds >= frameBudgetMs)
+                {
+                    yield return CreateBatch(top, processedCount, index.Count, false, totalMatches > limit);
+                    sliceStart = Stopwatch.GetTimestamp();
+                }
             }
 
-            yield return CreateBatch(matches, limit, index.Count, index.Count, true, false);
+            yield return CreateBatch(top, index.Count, index.Count, true, totalMatches > limit);
+        }
+
+        private static List<CachedSearchEntry> BuildCachedEntries(IReadOnlyList<ModSettingsPage> pages)
+        {
+            var entries = new List<CachedSearchEntry>();
+            var pageMap = pages.ToDictionary(
+                static page => CreatePageKey(page.ModId, page.Id),
+                StringComparer.OrdinalIgnoreCase);
+            var order = 0;
+
+            foreach (var page in pages)
+            {
+                var capturedPage = page;
+                var modTitle = ModSettingsLocalization.ResolveModName(page.ModId, page.ModId);
+                var modFallbackTitle = ModSettingsLocalization.ResolveModNameFallback(page.ModId, page.ModId);
+                var pageTitles = ResolvePageTitles(page, pageMap, false);
+                var pageFallbackTitles = ResolvePageTitles(page, pageMap, true);
+                var pageTitle = pageTitles[^1];
+                var pagePath = JoinPath([modTitle, .. pageTitles]);
+                entries.Add(new(
+                    CreateResult(
+                        pageTitle,
+                        JoinPath([modTitle, .. pageTitles.Take(pageTitles.Count - 1)]),
+                        ModSettingsUiContext.ResolvePageDescription(page),
+                        new(page.ModId, page.Id),
+                        order++,
+                        ModSettingsSearchResultKind.Page,
+                        [modFallbackTitle, .. pageFallbackTitles, page.Description?.FallbackText ?? string.Empty],
+                        page.ModId,
+                        page.Id),
+                    () => ModSettingsVisibility.IsPageVisible(capturedPage)));
+
+                foreach (var section in page.Sections)
+                {
+                    var capturedSection = section;
+                    var sectionTitle = ResolveSectionTitle(section);
+                    if (section.Title != null)
+                        entries.Add(new(
+                            CreateResult(
+                                sectionTitle,
+                                pagePath,
+                                section.Description?.Resolve(),
+                                new(page.ModId, page.Id, section.Id),
+                                order++,
+                                ModSettingsSearchResultKind.Section,
+                                [
+                                    modFallbackTitle,
+                                    .. pageFallbackTitles,
+                                    section.Title?.FallbackText ?? string.Empty,
+                                    section.Description?.FallbackText ?? string.Empty,
+                                ],
+                                page.ModId,
+                                page.Id,
+                                section.Id),
+                            () => ModSettingsVisibility.IsPageVisible(capturedPage) &&
+                                  ModSettingsVisibility.IsSectionVisible(capturedPage, capturedSection)));
+
+                    var sectionPath = section.Title == null
+                        ? pagePath
+                        : JoinPath([modTitle, .. pageTitles, sectionTitle]);
+                    foreach (var entry in section.Entries)
+                    {
+                        var capturedEntry = entry;
+                        var entryTitle = ModSettingsUiFactory.ResolveEntryLabelDisplay(entry.Label);
+                        entries.Add(new(
+                            CreateResult(
+                                entryTitle,
+                                sectionPath,
+                                entry.Description?.Resolve(),
+                                new(page.ModId, page.Id, section.Id, entry.Id),
+                                order++,
+                                ModSettingsSearchResultKind.Entry,
+                                [
+                                    modFallbackTitle,
+                                    .. pageFallbackTitles,
+                                    section.Title?.FallbackText ?? string.Empty,
+                                    entry.Label.FallbackText ?? string.Empty,
+                                    entry.Description?.FallbackText ?? string.Empty,
+                                ],
+                                page.ModId,
+                                page.Id,
+                                section.Id,
+                                entry.Id),
+                            () => ModSettingsVisibility.IsPageVisible(capturedPage) &&
+                                  ModSettingsVisibility.IsSectionVisible(capturedPage, capturedSection) &&
+                                  ModSettingsVisibility.IsEntryVisible(capturedPage, capturedEntry)));
+                    }
+                }
+            }
+
+            return entries;
+        }
+
+        private static void InsertTopK(
+            List<(ModSettingsSearchResult Result, int Score)> top,
+            ModSettingsSearchResult candidate,
+            int score,
+            int limit)
+        {
+            if (top.Count >= limit && CompareMatches(score, candidate.Order, top[^1].Score, top[^1].Result.Order) >= 0)
+                return;
+
+            var insertIndex = top.Count;
+            while (insertIndex > 0 &&
+                   CompareMatches(score, candidate.Order, top[insertIndex - 1].Score,
+                       top[insertIndex - 1].Result.Order) < 0)
+                insertIndex--;
+
+            if (top.Count >= limit)
+                top.RemoveAt(top.Count - 1);
+            top.Insert(insertIndex, (candidate, score));
+        }
+
+        private static int CompareMatches(int leftScore, int leftOrder, int rightScore, int rightOrder)
+        {
+            var scoreCmp = leftScore.CompareTo(rightScore);
+            return scoreCmp != 0 ? scoreCmp : leftOrder.CompareTo(rightOrder);
         }
 
         private static ModSettingsSearchResult CreateResult(
@@ -197,6 +274,7 @@ namespace STS2RitsuLib.Settings
             string? description,
             ModSettingsLocation location,
             int order,
+            ModSettingsSearchResultKind kind,
             IReadOnlyList<string> alternateTexts,
             params string[] ids)
         {
@@ -205,7 +283,7 @@ namespace STS2RitsuLib.Settings
                 [displayTitle, path, description ?? string.Empty, .. alternateTexts, .. ids];
             var searchText = string.Join('\n',
                 searchParts.Where(static value => !string.IsNullOrWhiteSpace(value)));
-            return new(displayTitle, path, searchText, location, order);
+            return new(displayTitle, path, searchText, location, order, kind);
         }
 
         private static int Score(ModSettingsSearchResult result, IReadOnlyList<string> terms)
@@ -314,21 +392,13 @@ namespace STS2RitsuLib.Settings
         }
 
         private static ModSettingsSearchBatch CreateBatch(
-            IReadOnlyList<(ModSettingsSearchResult Result, int Score)> matches,
-            int limit,
+            IReadOnlyList<(ModSettingsSearchResult Result, int Score)> sortedTop,
             int processedCount,
             int totalCount,
             bool isComplete,
             bool hasMore)
         {
-            IReadOnlyList<ModSettingsSearchResult> results =
-            [
-                .. matches
-                    .OrderBy(static match => match.Score)
-                    .ThenBy(static match => match.Result.Order)
-                    .Take(limit)
-                    .Select(static match => match.Result),
-            ];
+            IReadOnlyList<ModSettingsSearchResult> results = [.. sortedTop.Select(static match => match.Result)];
             return new(results, processedCount, totalCount, isComplete, hasMore);
         }
 
@@ -375,5 +445,7 @@ namespace STS2RitsuLib.Settings
         {
             return $"{modId}::{pageId}";
         }
+
+        private sealed record CachedSearchEntry(ModSettingsSearchResult Result, Func<bool> IsVisible);
     }
 }

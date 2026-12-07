@@ -1,4 +1,4 @@
-﻿{
+{
   "title.directory": "选择文件夹",
   "title.save": "保存文件",
   "title.multiple": "打开多个文件",
@@ -9,7 +9,7 @@
   "forward": "下一个文件夹",
   "up": "上级文件夹",
   "refresh": "刷新",
-  "favorite": "添加或移除收藏",
+  "favorite": "将当前文件夹加入或移出收藏夹",
   "newFolder": "新建文件夹",
   "favorites": "收藏夹",
   "favoriteUp": "上移收藏",
@@ -20,11 +20,11 @@
   "hiddenHint": "显示或隐藏隐藏文件与文件夹",
   "gridHint": "以网格显示缩略图",
   "listHint": "以列表显示文件与文件夹",
-  "filterHint": "按名称筛选当前文件夹的内容",
+  "filterHint": "按名称筛选当前文件夹中的内容",
   "sortHint": "选择排序方式",
   "fileTypeHint": "选择要显示的文件类型",
   "driveHint": "切换磁盘或文件系统根目录",
-  "pathHint": "输入文件夹路径并按回车跳转",
+  "pathHint": "输入文件夹路径后按回车跳转",
   "grid": "网格",
   "list": "列表",
   "filter": "筛选",

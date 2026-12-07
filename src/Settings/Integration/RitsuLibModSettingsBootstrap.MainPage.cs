@@ -3,10 +3,9 @@ using MegaCrit.Sts2.Core.Runs;
 using STS2RitsuLib.Content.Patches;
 using STS2RitsuLib.Interop.Patches;
 #endif
+using STS2RitsuLib.Diagnostics;
 using STS2RitsuLib.Ui.Shell.Theme;
-#if !STS2_AT_LEAST_0_108_0
 using STS2RitsuLib.Ui.Toast;
-#endif
 
 namespace STS2RitsuLib.Settings
 {
@@ -112,6 +111,41 @@ namespace STS2RitsuLib.Settings
                 T("button.open", "Open"),
                 T("ritsulib.reference.gallery.description",
                     "Reference page only. Values on this page are not persisted."));
+        }
+
+        private static IReadOnlyList<ModSettingsChoiceOption<string>> BuildShellThemeChoiceOptions()
+        {
+            return
+            [
+                .. RitsuShellThemeCatalog.RegisteredThemeIds.Select(id =>
+                {
+                    var fallback = RitsuShellThemeCatalog.TryGetDisplayName(id, out var displayName)
+                        ? displayName
+                        : id;
+                    return new ModSettingsChoiceOption<string>(id, T($"ritsulib.uiShellTheme.option.{id}", fallback));
+                }),
+            ];
+        }
+
+        private static void TryReloadThemesFromDisk()
+        {
+            var title = L("ritsulib.uiShellTheme.label", "Interface theme");
+            if (RitsuShellThemeFileWatcher.ReloadNowFromUserAction())
+                RitsuToastService.ShowInfo(
+                    L("ritsulib.uiShellTheme.reload.toastSuccess", "Shell themes reloaded."),
+                    title);
+            else
+                RitsuToastService.ShowWarning(
+                    L("ritsulib.uiShellTheme.reload.toastFailed",
+                        "Could not reload the active theme from disk. Kept the last valid theme; check logs for details."),
+                    title);
+        }
+
+        private static void TryOpenShellThemesFolder()
+        {
+            GameCommonFolderOpener.OpenShellThemesFromUi(
+                L("ritsulib.uiShellTheme.label", "Interface theme"),
+                "[ShellTheme]");
         }
 
         private static void TryResetExistingThemeFiles()

@@ -4,6 +4,7 @@ import argparse
 import subprocess
 from pathlib import Path
 
+from release_lib.asset_pack import build_asset_pack, extract_asset_pack
 from release_lib.bundle import compose_bundle_zip
 from release_lib.msbuild_eval import get_csproj_property
 from release_lib.nuget import build_artifacts
@@ -18,6 +19,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--compat-targets", help="latest, all, or a comma-separated list of declared API versions")
     parser.add_argument("--signature-root", type=Path)
     parser.add_argument("--game-dir", type=Path)
+    parser.add_argument("--compression", choices=("none", "auto"), help="Per-resource compression for the assets command")
+    parser.add_argument("--source", type=Path, help="Resource directory for the assets command")
+    parser.add_argument("--output", type=Path, help="Output resource file, or extraction directory with --extract")
+    parser.add_argument("--extract", type=Path, help="Export an RPAK resource file to an empty --output directory")
     args = parser.parse_args(argv)
     repo = Path(__file__).resolve().parents[1]
     project = repo / RITSULIB_CSPROJ_NAME
@@ -25,9 +30,22 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "assets":
         if args.compat_targets or args.signature_root or args.game_dir:
             parser.error("Resource packaging does not use game compatibility or installation options.")
-        subprocess.run(["dotnet", "msbuild", str(project), "/t:PrepareRitsuLibAssets", f"/p:Configuration={configuration}"], cwd=repo, check=True)
-        print(repo / "artifacts" / "assets" / configuration / "assets.zip")
+        if args.extract:
+            if not args.output or args.source or args.compression:
+                parser.error("--extract requires --output and cannot be combined with --source or --compression.")
+            extract_asset_pack(args.extract, args.output)
+            print(args.output.resolve())
+            return 0
+        if args.source or args.output:
+            destination = args.output or repo / "artifacts" / "assets" / configuration / "assets.rpak"
+            build_asset_pack(args.source or repo / "assets", destination, args.compression or "none")
+            print(destination.resolve())
+            return 0
+        subprocess.run(["dotnet", "msbuild", str(project), "/t:PrepareRitsuLibAssets", f"/p:Configuration={configuration}", f"/p:RitsuLibAssetCompression={args.compression or 'none'}"], cwd=repo, check=True)
+        print(repo / "artifacts" / "assets" / configuration / "assets.rpak")
         return 0
+    if args.compression or args.source or args.output or args.extract:
+        parser.error("Resource options are only supported by the assets command; normal builds use /p:RitsuLibAssetCompression.")
     declared = get_csproj_property(project, "RitsuLibCompatTargets").split(";")
     latest = get_csproj_property(project, "RitsuLibLatestApiCompat")
     selection = args.compat_targets or ("all" if args.command == "bundle" else "latest")

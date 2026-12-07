@@ -1,142 +1,42 @@
-﻿{
-  "$schema": "https://raw.githubusercontent.com/BAKAOLC/STS2-RitsuLib/main/schemas/ui/shell/v1/schema.json",
-  "themeFormatVersion": 1,
-  "themeVersion": 11,
+{
+  "$schema": "https://raw.githubusercontent.com/BAKAOLC/STS2-RitsuLib/main/schemas/ui/shell/v2/schema.json",
+  "themeFormatVersion": 2,
+  "themeVersion": 12,
   "id": "sakura",
   "displayName": "Sakura (Square)",
   "inherits": "default",
-  "core": {
-    "color": {
-      "scheme": {
-        "canvas": {
-          "$value": "#251B25",
-          "$type": "color"
-        },
-        "sidebar": {
-          "$value": "#1D141D",
-          "$type": "color"
-        },
-        "inset": {
-          "$value": "#170F17",
-          "$type": "color"
-        },
-        "panel": {
-          "$value": "#332632",
-          "$type": "color"
-        },
-        "raised": {
-          "$value": "#423140",
-          "$type": "color"
-        },
-        "hover": {
-          "$value": "#543E50",
-          "$type": "color"
-        },
-        "overlay": {
-          "$value": "#3D2C3B",
-          "$type": "color"
-        },
-        "selected": {
-          "$value": "#533345",
-          "$type": "color"
-        },
-        "selectedHover": {
-          "$value": "#674157",
-          "$type": "color"
-        },
-        "pressed": {
-          "$value": "#784D65",
-          "$type": "color"
-        },
-        "primary": {
-          "$value": "#FCF0F6",
-          "$type": "color"
-        },
-        "body": {
-          "$value": "#EEDCE6",
-          "$type": "color"
-        },
-        "secondary": {
-          "$value": "#D6BACB",
-          "$type": "color"
-        },
-        "muted": {
-          "$value": "#BB9EB0",
-          "$type": "color"
-        },
-        "focus": {
-          "$value": "#FFE0EF",
-          "$type": "color"
-        },
-        "accent": {
-          "$value": "#F0ADC9",
-          "$type": "color"
-        },
-        "accentHover": {
-          "$value": "#FFCEE1",
-          "$type": "color"
-        },
-        "border": {
-          "$value": "#785A70",
-          "$type": "color"
-        },
-        "divider": {
-          "$value": "#503C4B",
-          "$type": "color"
-        },
-        "disabled": {
-          "$value": "#2C202B",
-          "$type": "color"
-        },
-        "disabledBorder": {
-          "$value": "#564052",
-          "$type": "color"
-        },
-        "track": {
-          "$value": "#77586C",
-          "$type": "color"
-        },
-        "thumb": {
-          "$value": "#9A627F",
-          "$type": "color"
-        },
-        "thumbHover": {
-          "$value": "#AF7492",
-          "$type": "color"
-        },
-        "thumbPressed": {
-          "$value": "#C388A5",
-          "$type": "color"
-        },
-        "successBg": {
-          "$value": "#214D3B",
-          "$type": "color"
-        },
-        "success": {
-          "$value": "#91DFB0",
-          "$type": "color"
-        },
-        "danger": {
-          "$value": "#F0A29F",
-          "$type": "color"
-        },
-        "dangerBg": {
-          "$value": "#45272C",
-          "$type": "color"
-        },
-        "dangerHover": {
-          "$value": "#5C3339",
-          "$type": "color"
-        },
-        "info": {
-          "$value": "#8AC8F2",
-          "$type": "color"
-        },
-        "warning": {
-          "$value": "#EBC674",
-          "$type": "color"
-        }
-      }
-    }
+  "palette": {
+    "canvas": "#251B25",
+    "sidebar": "#1D141D",
+    "inset": "#170F17",
+    "panel": "#332632",
+    "raised": "#423140",
+    "hover": "#543E50",
+    "overlay": "#3D2C3B",
+    "selected": "#533345",
+    "selectedHover": "#674157",
+    "pressed": "#784D65",
+    "primary": "#FCF0F6",
+    "body": "#EEDCE6",
+    "secondary": "#D6BACB",
+    "muted": "#BB9EB0",
+    "focus": "#FFE0EF",
+    "accent": "#F0ADC9",
+    "accentHover": "#FFCEE1",
+    "border": "#785A70",
+    "divider": "#503C4B",
+    "disabled": "#2C202B",
+    "disabledBorder": "#564052",
+    "track": "#77586C",
+    "thumb": "#9A627F",
+    "thumbHover": "#AF7492",
+    "thumbPressed": "#C388A5",
+    "successBg": "#214D3B",
+    "success": "#91DFB0",
+    "danger": "#F0A29F",
+    "dangerBg": "#45272C",
+    "dangerHover": "#5C3339",
+    "info": "#8AC8F2",
+    "warning": "#EBC674"
   }
 }

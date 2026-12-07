@@ -19,9 +19,11 @@ namespace STS2RitsuLib.Settings
         private readonly ModSettingsActionsButton? _headerActions;
         private readonly string? _sectionId;
         private readonly string? _title;
+        private string? _collapsedSummary;
         private Control? _content;
         private bool _contentEnabled = true;
         private Control? _header;
+        private HBoxContainer? _headerRow;
         private bool _layoutRefreshDeferred;
         private Action? _lazyContentBuilder;
         private bool _lazyContentBuilt;
@@ -92,6 +94,7 @@ namespace STS2RitsuLib.Settings
             ClipContents = true;
             SizeFlagsHorizontal = SizeFlags.ExpandFill;
             _separation = RitsuShellThemeLayoutResolver.ResolveInt("components.collapsible.layout.cardSeparation", 8);
+            RitsuShellThemeBinding.Attach(this, ApplyTheme);
         }
 
         /// <summary>
@@ -147,6 +150,7 @@ namespace STS2RitsuLib.Settings
                     headerRow.AddThemeConstantOverride("separation",
                         RitsuShellThemeLayoutResolver.ResolveInt("components.collapsible.layout.headerRowSeparation",
                             10));
+                    _headerRow = headerRow;
                     if (_toggle != null)
                     {
                         _toggle.SizeFlagsHorizontal = SizeFlags.ExpandFill;
@@ -188,6 +192,8 @@ namespace STS2RitsuLib.Settings
 
             ApplyCollapsedState();
             ApplyContentEnabledState();
+            if (!string.IsNullOrWhiteSpace(_collapsedSummary))
+                _toggle?.SetCollapsedSummary(_collapsedSummary);
             RequestLayout();
         }
 
@@ -201,12 +207,29 @@ namespace STS2RitsuLib.Settings
                     LayoutChildren();
                     break;
                 case (int)NotificationThemeChanged:
-                    _surfaceStyle = RitsuShellChromeStyles.CreateSurfaceStyle();
-                    _separation = RitsuShellThemeLayoutResolver.ResolveInt(
-                        "components.collapsible.layout.cardSeparation", 8);
-                    RequestLayout();
+                    ApplyTheme(RitsuShellTheme.Current);
                     break;
             }
+        }
+
+        internal void SetCollapsedSummary(string? summary)
+        {
+            _collapsedSummary = summary;
+            _toggle?.SetCollapsedSummary(summary);
+        }
+
+        private void ApplyTheme(RitsuShellTheme theme)
+        {
+            _surfaceStyle = RitsuShellChromeStyles.CreateSurfaceStyle();
+            _separation = RitsuShellThemeLayoutResolver.ResolveInt(theme,
+                "components.collapsible.layout.cardSeparation", 8);
+            _headerRow?.AddThemeConstantOverride("separation",
+                RitsuShellThemeLayoutResolver.ResolveInt(theme, "components.collapsible.layout.headerRowSeparation",
+                    10));
+            if (_content is RitsuVerticalStack stack)
+                stack.Separation = RitsuShellThemeLayoutResolver.ResolveInt(theme,
+                    "components.collapsible.layout.contentSeparation", 8);
+            RequestLayout();
         }
 
         /// <inheritdoc />
@@ -389,7 +412,7 @@ namespace STS2RitsuLib.Settings
         private void DeferredRequestLayout()
         {
             _layoutRefreshDeferred = false;
-            if (!IsInsideTree())
+            if (!IsInstanceValid(this) || !IsInsideTree())
                 return;
 
             RequestLayout(false);
@@ -477,11 +500,18 @@ namespace STS2RitsuLib.Settings
 
         private void EnsureExpandedSectionVisible()
         {
-            if (!IsVisibleInTree())
+            if (!IsInstanceValid(this) || !IsInsideTree() || !IsVisibleInTree())
                 return;
 
             var scroll = FindAncestorScrollContainer(this);
-            scroll?.EnsureControlVisible(this);
+            if (scroll == null || !IsInstanceValid(scroll))
+                return;
+
+            var target = _header ?? this;
+            var scrollRect = scroll.GetGlobalRect();
+            var targetRect = target.GetGlobalRect();
+            if (targetRect.Position.Y < scrollRect.Position.Y || targetRect.End.Y > scrollRect.End.Y)
+                scroll.EnsureControlVisible(target);
         }
 
         private static ScrollContainer? FindAncestorScrollContainer(Node node)

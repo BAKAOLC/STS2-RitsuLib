@@ -1,6 +1,7 @@
 ﻿using Godot;
 using MegaCrit.Sts2.Core.Nodes.Screens.ScreenContext;
 using STS2RitsuLib.Settings;
+using STS2RitsuLib.Ui.Shell;
 using STS2RitsuLib.Ui.Shell.Theme;
 using STS2RitsuLib.Ui.Windows;
 
@@ -35,6 +36,7 @@ namespace STS2RitsuLib.Ui.Files
         private readonly List<Control> _regions = [];
         private readonly List<LineEdit> _edits = [];
         private readonly List<Label> _labels = [];
+        private RitsuFileList[] _touchLists = [];
         private RitsuFileDialogOptions _options = new();
         private Action<IReadOnlyList<string>>? _selected;
         private Action? _canceled;
@@ -50,7 +52,10 @@ namespace STS2RitsuLib.Ui.Files
         private LineEdit _filename = null!;
         private LineEdit _nameFilter = null!;
         private Control _nameFilterRow = null!;
+        private double _nameFilterDebounce = -1d;
+        private double _preferencesSaveDebounce = -1d;
         private Label _status = null!;
+        private bool _statusIsError;
         private ModSettingsTextButton _back = null!;
         private ModSettingsTextButton _forward = null!;
         private ModSettingsTextButton _favorite = null!;
@@ -66,6 +71,7 @@ namespace STS2RitsuLib.Ui.Files
         private bool _keyboardOpen;
         private bool _closing;
         private bool _attached;
+        private RitsuShellThemeBinding? _themeBinding;
         private bool _loading;
         private int _historyPosition = -1;
         private int _filterIndex;
@@ -175,13 +181,17 @@ namespace STS2RitsuLib.Ui.Files
         {
             _attached = true;
             OpenDialogs.Add(this);
+            if (IsInstanceValid(_layer))
+                RitsuBlockingOverlayRegistry.Register(_layer);
             SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
             Input.MouseMode = Input.MouseModeEnum.Visible;
             BuildLayout();
-            RitsuShellThemeRuntime.ThemeChanged += ApplyTheme;
+            RitsuShellThemeRuntime.ValidateRuntimeFontsIfNeeded();
+            _themeBinding = RitsuShellThemeBinding.Attach(this, _ => ApplyTheme());
             GetViewport().SizeChanged += FitViewport;
             _thumbnails.Evicting += ResetThumbnail;
             ApplyTheme();
+            _themeBinding.MarkApplied(RitsuShellTheme.Current);
             FitViewport();
             ActiveScreenContext.Instance.Update();
             Navigate(ResolveInitialDirectory());
@@ -200,7 +210,11 @@ namespace STS2RitsuLib.Ui.Files
         {
             if (!_closing && _attached)
                 Finish(null);
-            RitsuShellThemeRuntime.ThemeChanged -= ApplyTheme;
+            if (IsInstanceValid(_layer))
+                RitsuBlockingOverlayRegistry.Unregister(_layer);
+            RitsuFileDialogPreferences.Current.FlushIfDirty();
+            _themeBinding?.Detach();
+            _themeBinding = null;
             if (GetViewport() is { } viewport)
                 viewport.SizeChanged -= FitViewport;
             _listingCancellation?.Cancel();
@@ -227,6 +241,9 @@ namespace STS2RitsuLib.Ui.Files
             var wasActive = ActiveDialog == this;
             _closing = true;
             Hide();
+            if (IsInstanceValid(_layer))
+                RitsuBlockingOverlayRegistry.Unregister(_layer);
+            RitsuFileDialogPreferences.Current.FlushIfDirty();
             _listingCancellation?.Cancel();
             OpenDialogs.Remove(this);
             CloseKeyboard();
@@ -271,6 +288,26 @@ namespace STS2RitsuLib.Ui.Files
                 return;
             CompleteListing();
             _thumbnails.Drain();
+            if (_nameFilterDebounce >= 0d)
+            {
+                _nameFilterDebounce -= delta;
+                if (_nameFilterDebounce <= 0d)
+                {
+                    _nameFilterDebounce = -1d;
+                    PopulateFiles();
+                }
+            }
+
+            if (_preferencesSaveDebounce >= 0d)
+            {
+                _preferencesSaveDebounce -= delta;
+                if (_preferencesSaveDebounce <= 0d)
+                {
+                    _preferencesSaveDebounce = -1d;
+                    RitsuFileDialogPreferences.Current.FlushIfDirty();
+                }
+            }
+
             _thumbnailRefresh -= delta;
             if (_thumbnailRefresh <= 0)
             {
@@ -291,6 +328,12 @@ namespace STS2RitsuLib.Ui.Files
         {
             Size = GetViewportRect().Size;
             Callable.From(RebuildFocusGraph).CallDeferred();
+        }
+
+        private void SchedulePreferencesSave()
+        {
+            RitsuFileDialogPreferences.Current.MarkDirty();
+            _preferencesSaveDebounce = 0.4d;
         }
 
         private static string Text(string key) => RitsuFileDialogText.Get(key);

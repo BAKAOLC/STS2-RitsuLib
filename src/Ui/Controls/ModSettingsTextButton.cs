@@ -11,9 +11,12 @@ namespace STS2RitsuLib.Settings
     public partial class ModSettingsTextButton : ModSettingsGamepadCompatibleButton
     {
         private Action? _action;
+        private bool _hasThemeMinSize;
+        private Vector2 _lastThemeMinSize;
         private bool _pressedHandlerAttached;
         private bool _selected;
         private string? _text;
+        private RitsuShellThemeBinding? _themeBinding;
         private ModSettingsButtonTone _tone;
 
         /// <summary>
@@ -52,31 +55,25 @@ namespace STS2RitsuLib.Settings
             _text = text;
             _tone = tone;
             _action = action;
+            _hasThemeMinSize = false;
             Text = text;
             Alignment = HorizontalAlignment.Center;
-            CustomMinimumSize = RitsuShellThemeLayoutResolver.ResolveMinSize(
-                "components.textButton.layout.minSize",
-                new(RitsuShellTheme.Current.Metric.Entry.ValueMinWidth,
-                    RitsuShellTheme.Current.Metric.Entry.ValueMinHeight));
             SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
             SizeFlagsVertical = SizeFlags.ShrinkCenter;
             FocusMode = FocusModeEnum.All;
             MouseFilter = MouseFilterEnum.Stop;
             Flat = false;
             ClipText = true;
-            AddThemeFontOverride("font", RitsuShellTheme.Current.Font.BodyBold);
-            AddThemeFontSizeOverride("font_size", RitsuShellTheme.Current.Metric.FontSize.Button);
-            AddThemeColorOverride("font_color", ResolveToneTextForeground(tone));
-            AddThemeColorOverride("font_hover_color", RitsuShellTheme.Current.Text.HoverHighlight);
-            AddThemeColorOverride("font_pressed_color", RitsuShellTheme.Current.Text.HoverHighlight);
-            AddThemeColorOverride("font_focus_color", RitsuShellTheme.Current.Text.HoverHighlight);
-            AddThemeColorOverride("font_disabled_color",
-                ModSettingsUiControlTheming.ResolveDisabledForeground(ResolveToneTextForeground(tone)));
-            ModSettingsUiControlTheming.EnableAdaptiveButtonText(
-                this,
-                11,
-                RitsuShellTheme.Current.Metric.FontSize.Button);
-            ApplyVisualState();
+            if (_themeBinding == null)
+            {
+                _themeBinding = RitsuShellThemeBinding.Attach(this, ApplyTheme, applyImmediately: true);
+            }
+            else
+            {
+                _themeBinding.RebindForPool();
+                ApplyTheme(RitsuShellTheme.Current);
+                _themeBinding.MarkApplied(RitsuShellTheme.Current);
+            }
         }
 
         internal void ClearAction()
@@ -87,7 +84,7 @@ namespace STS2RitsuLib.Settings
             Disabled = false;
             ProcessMode = ProcessModeEnum.Inherit;
             Modulate = Colors.White;
-            ApplyVisualState();
+            ApplyVisualState(RitsuShellTheme.Current);
         }
 
         /// <inheritdoc />
@@ -130,100 +127,155 @@ namespace STS2RitsuLib.Settings
 
         private void ApplyVisualState()
         {
-            AddThemeStyleboxOverride("normal", CreateStyle(_selected, false, _tone));
-            AddThemeStyleboxOverride("hover", CreateStyle(_selected, true, _tone));
-            AddThemeStyleboxOverride("pressed", CreateStyle(true, true, _tone));
-            AddThemeStyleboxOverride("focus", CreateFocusStyle(_selected, _tone));
-            AddThemeStyleboxOverride("disabled", CreateStyle(false, false, _tone));
+            ApplyVisualState(RitsuShellTheme.Current);
         }
 
-        private static Color ResolveToneForeground(ModSettingsButtonTone tone)
+        private void ApplyTheme(RitsuShellTheme theme)
+        {
+            ModSettingsUiControlTheming.ApplyThemeDefaultMinSize(
+                this,
+                ref _lastThemeMinSize,
+                ref _hasThemeMinSize,
+                RitsuShellThemeLayoutResolver.ResolveMinSize(theme,
+                    "components.textButton.layout.minSize",
+                    new(theme.Metric.Entry.ValueMinWidth, theme.Metric.Entry.ValueMinHeight)));
+            BeginBulkThemeOverride();
+            try
+            {
+                AddThemeFontOverride("font", theme.Font.BodyBold);
+                AddThemeFontSizeOverride("font_size", theme.Metric.FontSize.Button);
+                AddThemeColorOverride("font_color", ResolveToneTextForeground(theme, _tone));
+                AddThemeColorOverride("font_hover_color", theme.Text.HoverHighlight);
+                AddThemeColorOverride("font_pressed_color", theme.Text.HoverHighlight);
+                AddThemeColorOverride("font_focus_color", theme.Text.HoverHighlight);
+                AddThemeColorOverride("font_disabled_color", theme.State.DisabledText);
+                ModSettingsUiControlTheming.EnableAdaptiveButtonText(this, 11, theme.Metric.FontSize.Button);
+                ApplyVisualStateCore(theme);
+            }
+            finally
+            {
+                EndBulkThemeOverride();
+            }
+        }
+
+        private void ApplyVisualState(RitsuShellTheme theme)
+        {
+            BeginBulkThemeOverride();
+            try
+            {
+                ApplyVisualStateCore(theme);
+            }
+            finally
+            {
+                EndBulkThemeOverride();
+            }
+        }
+
+        private void ApplyVisualStateCore(RitsuShellTheme theme)
+        {
+            AddThemeStyleboxOverride("normal", CreateStyle(theme, _selected, false, false, _tone));
+            AddThemeStyleboxOverride("hover", CreateStyle(theme, _selected, true, false, _tone));
+            AddThemeStyleboxOverride("pressed", CreateStyle(theme, true, true, true, _tone));
+            AddThemeStyleboxOverride("focus",
+                RitsuShellChromeStyles.CreateFocusRingOverlayStyle(theme.State.ControlRadius));
+            AddThemeStyleboxOverride("disabled", CreateDisabledStyle(theme));
+        }
+
+        private static Color ResolveToneForeground(RitsuShellTheme theme, ModSettingsButtonTone tone)
         {
             return tone switch
             {
-                ModSettingsButtonTone.Accent => RitsuShellTheme.Current.Component.TextButton.Accent.Fg,
-                ModSettingsButtonTone.Danger => RitsuShellTheme.Current.Component.TextButton.Danger.Fg,
-                _ => RitsuShellTheme.Current.Component.TextButton.Neutral.Fg,
+                ModSettingsButtonTone.Accent => theme.Component.TextButton.Accent.Fg,
+                ModSettingsButtonTone.Danger => theme.Component.TextButton.Danger.Fg,
+                _ => theme.Component.TextButton.Neutral.Fg,
             };
         }
 
-        private static Color ResolveToneTextForeground(ModSettingsButtonTone tone)
+        private static Color ResolveToneTextForeground(RitsuShellTheme theme, ModSettingsButtonTone tone)
         {
-            return ResolveToneForeground(tone).Lerp(RitsuShellTheme.Current.Text.LabelPrimary, 0.5f);
+            return ResolveToneForeground(theme, tone).Lerp(theme.Text.LabelPrimary, 0.5f);
         }
 
-        private static StyleBoxFlat CreateStyle(bool selected, bool hovered, ModSettingsButtonTone tone)
+        private static StyleBoxFlat CreateStyle(
+            RitsuShellTheme theme,
+            bool selected,
+            bool hovered,
+            bool pressed,
+            ModSettingsButtonTone tone)
         {
-            var key = $"settings.textButton.{tone}.{selected}.{hovered}";
-            return RitsuShellStyleCache.GetOrBuild(key, () => BuildStyle(selected, hovered, tone));
+            var key = $"settings.textButton.{tone}.{selected}.{hovered}.{pressed}";
+            return RitsuShellStyleCache.GetOrBuild(theme, key, t => BuildStyle(t, selected, hovered, pressed, tone));
         }
 
-        private static StyleBoxFlat CreateFocusStyle(bool selected, ModSettingsButtonTone tone)
+        private static StyleBoxFlat CreateDisabledStyle(RitsuShellTheme theme)
         {
-            var key = $"settings.textButton.{tone}.{selected}.focus";
-            return RitsuShellStyleCache.GetOrBuild(key, () => BuildFocusStyle(selected, tone));
-        }
-
-        private static StyleBoxFlat BuildFocusStyle(bool selected, ModSettingsButtonTone tone)
-        {
-            var style = (StyleBoxFlat)BuildStyle(selected, true, tone).Duplicate();
-            var border = RitsuShellThemeLayoutResolver.ResolveEdges(
-                "components.textButton.layout.borderWidthFocus", 3);
-            var focusColor = ResolveToneForeground(tone);
-            style.BorderColor = focusColor;
-            style.BorderWidthLeft = border.Left;
-            style.BorderWidthTop = border.Top;
-            style.BorderWidthRight = border.Right;
-            style.BorderWidthBottom = border.Bottom;
-            style.ShadowColor = new(focusColor.R, focusColor.G, focusColor.B, 0.48f);
-            style.ShadowSize = RitsuShellThemeLayoutResolver.ResolveInt(
-                "components.textButton.layout.focusShadowSize", 8);
-            return style;
-        }
-
-        private static StyleBoxFlat BuildStyle(bool selected, bool hovered, ModSettingsButtonTone tone)
-        {
-            var borderColor = tone switch
+            return RitsuShellStyleCache.GetOrBuild(theme, "settings.textButton.disabled", static t =>
             {
-                ModSettingsButtonTone.Accent => RitsuShellTheme.Current.Component.TextButton.Accent.Fg,
-                ModSettingsButtonTone.Danger => RitsuShellTheme.Current.Component.TextButton.Danger.Fg,
-                _ => RitsuShellTheme.Current.Component.TextButton.Neutral.Fg,
-            };
+                var border =
+                    RitsuShellThemeLayoutResolver.ResolveEdges(t, "components.textButton.layout.borderWidth", 1);
+                var padding =
+                    RitsuShellThemeLayoutResolver.ResolveEdges(t, "components.textButton.layout.padding", 14, 8);
+                var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(t,
+                    "components.textButton.layout.cornerRadius", t.State.ControlRadius);
+                return new()
+                {
+                    BgColor = t.State.DisabledBg,
+                    BorderColor = t.State.DisabledBorder,
+                    BorderWidthLeft = border.Left,
+                    BorderWidthTop = border.Top,
+                    BorderWidthRight = border.Right,
+                    BorderWidthBottom = border.Bottom,
+                    CornerRadiusTopLeft = cornerRadii.TopLeft,
+                    CornerRadiusTopRight = cornerRadii.TopRight,
+                    CornerRadiusBottomRight = cornerRadii.BottomRight,
+                    CornerRadiusBottomLeft = cornerRadii.BottomLeft,
+                    ContentMarginLeft = padding.Left,
+                    ContentMarginTop = padding.Top,
+                    ContentMarginRight = padding.Right,
+                    ContentMarginBottom = padding.Bottom,
+                };
+            });
+        }
 
-            var backgroundColor = tone switch
+        private static StyleBoxFlat BuildStyle(
+            RitsuShellTheme theme,
+            bool selected,
+            bool hovered,
+            bool pressed,
+            ModSettingsButtonTone tone)
+        {
+            var borderColor = ResolveToneForeground(theme, tone);
+            var baseBg = tone switch
             {
                 ModSettingsButtonTone.Accent => selected || hovered
-                    ? RitsuShellTheme.Current.Component.TextButton.Accent.BgHover
-                    : RitsuShellTheme.Current.Component.TextButton.Accent.Bg,
+                    ? theme.Component.TextButton.Accent.BgHover
+                    : theme.Component.TextButton.Accent.Bg,
                 ModSettingsButtonTone.Danger => selected || hovered
-                    ? RitsuShellTheme.Current.Component.TextButton.Danger.BgHover
-                    : RitsuShellTheme.Current.Component.TextButton.Danger.Bg,
+                    ? theme.Component.TextButton.Danger.BgHover
+                    : theme.Component.TextButton.Danger.Bg,
                 _ => selected || hovered
-                    ? RitsuShellTheme.Current.Component.TextButton.Neutral.BgHover
-                    : RitsuShellTheme.Current.Component.TextButton.Neutral.Bg,
+                    ? theme.Component.TextButton.Neutral.BgHover
+                    : theme.Component.TextButton.Neutral.Bg,
             };
+            var backgroundColor = pressed ? baseBg.Lerp(theme.Surface.Inset.Bg, 0.25f) : baseBg;
 
-            var shadowSize = RitsuShellThemeLayoutResolver.ResolveInt(
-                hovered ? "components.textButton.layout.shadowSizeHover" : "components.textButton.layout.shadowSize",
-                hovered ? 7 : 2);
-            var shadowColor = hovered
-                ? new(borderColor.R, borderColor.G, borderColor.B, 0.42f)
-                : RitsuShellTheme.Current.Color.Shadow.Ambient;
-            var normalBorder =
-                RitsuShellThemeLayoutResolver.ResolveEdges("components.textButton.layout.borderWidth", 1);
-            var hoverBorder = RitsuShellThemeLayoutResolver.ResolveEdges(
-                "components.textButton.layout.borderWidthHover",
-                normalBorder.Left + 1);
-            var padding = RitsuShellThemeLayoutResolver.ResolveEdges("components.textButton.layout.padding", 14);
-            padding = new(
-                RitsuShellThemeLayoutResolver.ResolveInt("components.textButton.layout.padding.left", padding.Left),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.textButton.layout.padding.top", 8),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.textButton.layout.padding.right", padding.Right),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.textButton.layout.padding.bottom", 8));
-            var border = hovered ? hoverBorder : normalBorder;
-            var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(
+            var shadowSize = pressed
+                ? 0
+                : RitsuShellThemeLayoutResolver.ResolveInt(theme,
+                    hovered
+                        ? "components.textButton.layout.shadowSizeHover"
+                        : "components.textButton.layout.shadowSize",
+                    hovered ? 4 : 0);
+            var shadowColor = hovered && !pressed
+                ? new(borderColor.R, borderColor.G, borderColor.B, 0.28f)
+                : theme.Color.Shadow.Ambient;
+            var border =
+                RitsuShellThemeLayoutResolver.ResolveEdges(theme, "components.textButton.layout.borderWidth", 1);
+            var padding =
+                RitsuShellThemeLayoutResolver.ResolveEdges(theme, "components.textButton.layout.padding", 14, 8);
+            var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(theme,
                 "components.textButton.layout.cornerRadius",
-                RitsuShellTheme.Current.Metric.Radius.Default);
+                theme.State.ControlRadius);
 
             return new()
             {

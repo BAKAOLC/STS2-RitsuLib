@@ -1,142 +1,42 @@
-﻿{
-  "$schema": "https://raw.githubusercontent.com/BAKAOLC/STS2-RitsuLib/main/schemas/ui/shell/v1/schema.json",
-  "themeFormatVersion": 1,
-  "themeVersion": 11,
+{
+  "$schema": "https://raw.githubusercontent.com/BAKAOLC/STS2-RitsuLib/main/schemas/ui/shell/v2/schema.json",
+  "themeFormatVersion": 2,
+  "themeVersion": 12,
   "id": "terracotta",
   "displayName": "Terracotta (Square)",
   "inherits": "default",
-  "core": {
-    "color": {
-      "scheme": {
-        "canvas": {
-          "$value": "#2D1918",
-          "$type": "color"
-        },
-        "sidebar": {
-          "$value": "#201210",
-          "$type": "color"
-        },
-        "inset": {
-          "$value": "#1B0D0D",
-          "$type": "color"
-        },
-        "panel": {
-          "$value": "#402422",
-          "$type": "color"
-        },
-        "raised": {
-          "$value": "#512E2A",
-          "$type": "color"
-        },
-        "hover": {
-          "$value": "#643A34",
-          "$type": "color"
-        },
-        "overlay": {
-          "$value": "#492824",
-          "$type": "color"
-        },
-        "selected": {
-          "$value": "#62352C",
-          "$type": "color"
-        },
-        "selectedHover": {
-          "$value": "#774033",
-          "$type": "color"
-        },
-        "pressed": {
-          "$value": "#854A3B",
-          "$type": "color"
-        },
-        "primary": {
-          "$value": "#FFF2E9",
-          "$type": "color"
-        },
-        "body": {
-          "$value": "#F2DBCF",
-          "$type": "color"
-        },
-        "secondary": {
-          "$value": "#DCC0B3",
-          "$type": "color"
-        },
-        "muted": {
-          "$value": "#C6A69A",
-          "$type": "color"
-        },
-        "focus": {
-          "$value": "#FFE7D4",
-          "$type": "color"
-        },
-        "accent": {
-          "$value": "#FFB79B",
-          "$type": "color"
-        },
-        "accentHover": {
-          "$value": "#FFD0B5",
-          "$type": "color"
-        },
-        "border": {
-          "$value": "#86554B",
-          "$type": "color"
-        },
-        "divider": {
-          "$value": "#593731",
-          "$type": "color"
-        },
-        "disabled": {
-          "$value": "#34201D",
-          "$type": "color"
-        },
-        "disabledBorder": {
-          "$value": "#603E36",
-          "$type": "color"
-        },
-        "track": {
-          "$value": "#875747",
-          "$type": "color"
-        },
-        "thumb": {
-          "$value": "#B06348",
-          "$type": "color"
-        },
-        "thumbHover": {
-          "$value": "#C57959",
-          "$type": "color"
-        },
-        "thumbPressed": {
-          "$value": "#DA8D68",
-          "$type": "color"
-        },
-        "successBg": {
-          "$value": "#214D3B",
-          "$type": "color"
-        },
-        "success": {
-          "$value": "#91DFB0",
-          "$type": "color"
-        },
-        "danger": {
-          "$value": "#F0A29F",
-          "$type": "color"
-        },
-        "dangerBg": {
-          "$value": "#45272C",
-          "$type": "color"
-        },
-        "dangerHover": {
-          "$value": "#5C3339",
-          "$type": "color"
-        },
-        "info": {
-          "$value": "#8AC8F2",
-          "$type": "color"
-        },
-        "warning": {
-          "$value": "#EBC674",
-          "$type": "color"
-        }
-      }
-    }
+  "palette": {
+    "canvas": "#2D1918",
+    "sidebar": "#201210",
+    "inset": "#1B0D0D",
+    "panel": "#402422",
+    "raised": "#512E2A",
+    "hover": "#643A34",
+    "overlay": "#492824",
+    "selected": "#62352C",
+    "selectedHover": "#774033",
+    "pressed": "#854A3B",
+    "primary": "#FFF2E9",
+    "body": "#F2DBCF",
+    "secondary": "#DCC0B3",
+    "muted": "#C6A69A",
+    "focus": "#FFE7D4",
+    "accent": "#FFB79B",
+    "accentHover": "#FFD0B5",
+    "border": "#86554B",
+    "divider": "#593731",
+    "disabled": "#34201D",
+    "disabledBorder": "#603E36",
+    "track": "#875747",
+    "thumb": "#B06348",
+    "thumbHover": "#C57959",
+    "thumbPressed": "#DA8D68",
+    "successBg": "#214D3B",
+    "success": "#91DFB0",
+    "danger": "#F0A29F",
+    "dangerBg": "#45272C",
+    "dangerHover": "#5C3339",
+    "info": "#8AC8F2",
+    "warning": "#EBC674"
   }
 }

@@ -22,6 +22,7 @@
 
 - 支持 `net9.0` 的 .NET SDK；
 - Node.js 和 npm（内置日志查看器要用）；
+- uv，用于常规构建所调用的 Python 资源生成器；
 - 与目标 API 匹配的游戏程序集。
 
 用 Rider（或带 ReSharper 的 Visual Studio）打开 `STS2-RitsuLib.sln`，即可使用仓库配置的格式化与检查。
@@ -68,13 +69,26 @@ pack 和 bundle 只生成分发产物，不安装。兼容目标始终顺序执�
 `RitsuLib.References.props` 引用；玩家安装完整运行时目录。
 
 随附资源位于 `assets/images/`、`assets/localization/<分类>/` 和 `assets/themes/`。
-Debug、Release 安装与 NuGet 包统一使用一份供所有兼容目标共用的 `assets.zip`，资源在使用时按路径从归档读取。
+Debug、Release 安装与 NuGet 包统一使用一份供所有兼容目标共用的 `assets.rpak`。
+Python 生成器写入规范完整公开的 RPAK v1 资源格式，不在内部嵌入 ZIP 或其他归档。
+文件前置索引将区分大小写的 UTF-8 路径映射到资源偏移与长度。数据按父目录和扩展名分组，每组从 4 KiB 边界开始；
+存储后小于 64 KiB 的资源优先排列并按 16 字节对齐，较大资源按 4 KiB 对齐，同级资源按路径的序号顺序排列。
+这让相关的小资源相邻放置，并支持直接读取单个资源，无需向磁盘展开文件。
+默认直接存储资源；可选的自动压缩仅对压缩后变小的条目使用 zlib，各条目仍可独立读取。资源包不加密。
+输出可重复且不包含时间戳；读取器保留路径索引，不缓存资源内容。
 
-通用 `ResourcePack` API 接受任意 ZIP 路径或目录，不依赖上述资源布局。
-ZIP 首次使用时打开，保持到实例释放；资源包本身不缓存文件内容。
+RPAK v1 的整数采用小端序。32 字节文件头依次包含 `RITSUPK\0`（8 字节）、版本（uint32）、条目数（uint32）、
+索引字节长度（uint64）及按页对齐的数据起点（uint64）。随后是按路径排序的索引，各条目依次为路径字节长度（uint32）、
+编码方式（uint32，0 为直接存储、1 为 zlib）、文件内绝对偏移（uint64）、存储字节长度（uint64）、
+解码后字节长度（uint64）和 UTF-8 路径字节。不支持的编码会被拒绝；直接存储条目的两个长度必须相等。填充区为零。
+限制为 100,000 个条目、16 MiB 索引及每条路径 4,096 个 UTF-8 字节；路径使用正斜线，不允许空路径段、点路径段、
+冒号、空字符或重复名称。资源源目录不支持符号链接。
+
+通用 `ResourcePack` API 接受 RPAK 文件、ZIP 文件或目录，不依赖上述资源布局。
+资源包首次使用时打开，保持到实例释放；资源包本身不缓存文件内容。
 
 ```csharp
-using var pack = ResourcePack.FromZip("/path/to/my-content.zip");
+using var pack = ResourcePack.FromFile("/path/to/my-content.rpak");
 var imageBytes = pack.ReadAllBytes("portraits/hero.png");
 var text = pack.ReadAllText("credits.txt");
 var paths = pack.EnumerateFiles("portraits", recursive: true);
@@ -82,13 +96,36 @@ using var translations = I18N.FromResourcePack(pack, "languages", instanceName: 
 ```
 
 两个类型均位于 `STS2RitsuLib.Utils`。资源包应活到使用方释放之后；散装文件使用
-`ResourcePack.FromDirectory`。替换 ZIP 前释放实例，替换后重新创建；同一资源包上的读取串行执行，
-缺失资源在实际请求时正常报错。
+`ResourcePack.FromDirectory`，已有 ZIP 使用 `FromZip`。替换资源文件后应新建读取器；已有 RPAK 读取器继续读取其原文件快照。
+缺失资源在实际请求时正常报错。RPAK 与目录支持并发读取，ZIP 仍保持串行。
+
+```csharp
+var images = await Task.WhenAll(paths.Select(path => pack.ReadAllBytesAsync(path, cancellationToken)));
+```
+
+RPAK 的异步读取在同一句柄上使用独立偏移，压缩资源在工作线程解码；方法只返回字节，纹理等游戏对象仍应在游戏线程创建。
+释放实例会等待已开始的读取完成。每个请求分配完整资源大小，压缩数据还需分配存储数据大小；
+请按可用内存控制同时读取的大资源数量。
 
 仅重新打包资源、不编译 DLL 时，运行 `uv run python scripts/build_cli.py assets`。
-默认生成 `artifacts/assets/Release/assets.zip`，可通过 `--configuration Debug` 选择 Debug 输出目录。
-先关闭游戏，将归档复制到安装目录，再启动游戏加载替换后的资源；
+默认生成 `artifacts/assets/Release/assets.rpak`，可通过 `--configuration Debug` 选择 Debug 输出目录。
+先关闭游戏，将资源文件复制到安装目录，再启动游戏加载替换后的资源；
 用户主题目录中的文件仍按主题目录现有的覆盖与版本规则处理。
+
+需要查看或修改已安装资源时，使用现有构建入口将资源导出到空目录：
+
+```powershell
+uv run python scripts/build_cli.py assets --extract /path/to/assets.rpak --output /path/to/editable-assets
+# 用普通编辑器修改导出的图像、JSON 和文本，然后重新生成完整资源文件：
+uv run python scripts/build_cli.py assets --source /path/to/editable-assets --output /path/to/assets.rpak
+```
+
+仓库的 `assets/` 目录也持续维护原始资源。自定义目录生成与导出仅需 uv/Python，不必进行 .NET 构建。
+生成资源时可添加 `--compression auto`；常规构建可传 `/p:RitsuLibAssetCompression=auto`，默认均为 `none`。
+导出与生成过程流式处理资源数据，不将整个资源包装入内存。生成器先在目标卷写入完整临时文件，再原子替换输出；
+生成失败时保留原文件。发布替换文件时，已有 RPAK 读取器可继续读取原文件；新建读取器后才使用替换版本。
+多个生成器同时写同一输出不进行协调，以最后成功替换的版本为准。
+实际安装时关闭游戏并整体替换生成的资源文件；导出的散装文件用于编辑，不作为覆盖安装层。无需另行使用专用资源查看器。
 
 ## 代码与 API 设计
 

@@ -12,7 +12,8 @@ namespace STS2RitsuLib.Ui.Layout
     public sealed partial class RitsuFixedWidthScrollContent : Control
     {
         private Control? _content;
-        private float _viewportHeight;
+        private bool _layingOut;
+        private float _lastMeasuredContentHeight = -1f;
         private float _viewportWidth = -1f;
 
         /// <summary>
@@ -97,22 +98,23 @@ namespace STS2RitsuLib.Ui.Layout
             if (!float.IsFinite(size.X) || !float.IsFinite(size.Y))
                 throw new ArgumentOutOfRangeException(nameof(size));
             var width = size.X > 1f ? size.X : -1f;
-            var height = Math.Max(0f, size.Y);
-            if (Math.Abs(_viewportWidth - width) < 0.5f &&
-                Math.Abs(_viewportHeight - height) < 0.5f)
+            if (Math.Abs(_viewportWidth - width) < 0.5f)
                 return;
 
             _viewportWidth = width;
-            _viewportHeight = height;
             RequestLayout();
         }
 
         /// <inheritdoc />
         public override Vector2 _GetMinimumSize()
         {
+            var contentWidth = ResolveContentWidth(ResolveViewportWidth());
+            if (_content is IRitsuWidthConstrainedControl constrained && contentWidth > 1f)
+                constrained.SetLayoutWidthFromParent(contentWidth);
             var contentHeight = _content is { Visible: true }
                 ? _content.GetCombinedMinimumSize().Y
                 : 0f;
+            _lastMeasuredContentHeight = contentHeight;
             return new(1f, contentHeight);
         }
 
@@ -141,14 +143,32 @@ namespace STS2RitsuLib.Ui.Layout
 
         private void LayoutChildren()
         {
-            var width = ResolveViewportWidth();
-            var contentWidth = ResolveContentWidth(width);
-            PrepareContentWidth(contentWidth);
+            if (_layingOut)
+                return;
 
-            if (_content is not { Visible: true }) return;
-            var contentHeight = _content.GetCombinedMinimumSize().Y;
-            _content.Position = Vector2.Zero;
-            _content.Size = new(contentWidth, contentHeight);
+            _layingOut = true;
+            try
+            {
+                var width = ResolveViewportWidth();
+                var contentWidth = ResolveContentWidth(width);
+                PrepareContentWidth(contentWidth);
+
+                if (_content is not { Visible: true }) return;
+                var contentHeight = _content.GetCombinedMinimumSize().Y;
+                _content.Position = Vector2.Zero;
+                if (Math.Abs(_content.Size.X - contentWidth) >= 0.5f ||
+                    Math.Abs(_content.Size.Y - contentHeight) >= 0.5f)
+                    _content.Size = new(contentWidth, contentHeight);
+                if (Math.Abs(contentHeight - _lastMeasuredContentHeight) >= 0.5f)
+                {
+                    _lastMeasuredContentHeight = contentHeight;
+                    UpdateMinimumSize();
+                }
+            }
+            finally
+            {
+                _layingOut = false;
+            }
         }
 
         private void PrepareContentWidth(float width)
@@ -156,8 +176,8 @@ namespace STS2RitsuLib.Ui.Layout
             if (_content == null || width <= 1f)
                 return;
 
-            if (_content is RitsuVerticalStack stack)
-                stack.SetLayoutWidth(width);
+            if (_content is IRitsuWidthConstrainedControl constrained)
+                constrained.SetLayoutWidthFromParent(width);
             if (Math.Abs(_content.Size.X - width) >= 0.5f)
                 _content.Size = new(width, _content.Size.Y);
         }

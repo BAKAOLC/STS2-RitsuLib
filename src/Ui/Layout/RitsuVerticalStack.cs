@@ -2,6 +2,11 @@
 
 namespace STS2RitsuLib.Ui.Layout
 {
+    internal interface IRitsuWidthConstrainedControl
+    {
+        void SetLayoutWidthFromParent(float width);
+    }
+
     /// <summary>
     ///     <para xml:lang="en">
     ///         Lays out visible child controls vertically at the available width, recalculating their minimum
@@ -9,10 +14,12 @@ namespace STS2RitsuLib.Ui.Layout
     ///     </para>
     ///     <para xml:lang="zh-CN">按可用宽度纵向排列可见子控件，并重新计算它们的最小高度。请在 Godot 主线程使用。</para>
     /// </summary>
-    public sealed partial class RitsuVerticalStack : Container
+    public sealed partial class RitsuVerticalStack : Container, IRitsuWidthConstrainedControl
     {
         private static readonly HashSet<RitsuVerticalStack> DeferredLayoutStacks = [];
         private static int _layoutDeferDepth;
+        private bool _layingOut;
+        private float _lastMeasuredMinHeight = -1f;
         private float _layoutWidthOverride = -1f;
         private int _separation;
 
@@ -97,8 +104,8 @@ namespace STS2RitsuLib.Ui.Layout
                 if (child is not Control control || !IsInstanceValid(control) || !control.Visible)
                     continue;
 
-                if (layoutWidth > 1f)
-                    PrepareChildWidth(control, layoutWidth);
+                if (layoutWidth > 1f && control is IRitsuWidthConstrainedControl constrained)
+                    constrained.SetLayoutWidthFromParent(layoutWidth);
                 var childMin = control.GetCombinedMinimumSize();
                 minHeight += childMin.Y;
                 if (layoutWidth <= 1f)
@@ -108,6 +115,7 @@ namespace STS2RitsuLib.Ui.Layout
 
             if (visibleCount > 1)
                 minHeight += (float)_separation * (visibleCount - 1);
+            _lastMeasuredMinHeight = minHeight;
             if (layoutWidth > 1f)
                 return new(1f, minHeight);
 
@@ -135,6 +143,11 @@ namespace STS2RitsuLib.Ui.Layout
         internal void SetLayoutWidthFromParent(float width)
         {
             SetLayoutWidth(width, false);
+        }
+
+        void IRitsuWidthConstrainedControl.SetLayoutWidthFromParent(float width)
+        {
+            SetLayoutWidthFromParent(width);
         }
 
         private void SetLayoutWidth(float width, bool requestLayout)
@@ -221,16 +234,6 @@ namespace STS2RitsuLib.Ui.Layout
                 if (stack.IsInsideTree())
                     stack.QueueSort();
             }
-
-            foreach (var stack in stacks.Reverse())
-            {
-                if (!IsInstanceValid(stack))
-                    continue;
-
-                stack.UpdateMinimumSize();
-                if (stack.IsInsideTree())
-                    stack.QueueSort();
-            }
         }
 
         private static int GetTreeDepth(Node node)
@@ -243,26 +246,46 @@ namespace STS2RitsuLib.Ui.Layout
 
         private void LayoutChildren()
         {
-            var width = ResolveLayoutWidth();
-            if (width <= 1f)
-                width = Size.X;
-            var y = 0f;
-            var placedAny = false;
-            foreach (var child in GetChildren())
+            if (_layingOut)
+                return;
+
+            _layingOut = true;
+            try
             {
-                if (child is not Control control || !IsInstanceValid(control) || !control.Visible)
-                    continue;
+                var width = ResolveLayoutWidth();
+                if (width <= 1f)
+                    width = Size.X;
+                var y = 0f;
+                var placedAny = false;
+                foreach (var child in GetChildren())
+                {
+                    if (child is not Control control || !IsInstanceValid(control) || !control.Visible)
+                        continue;
 
-                if (placedAny)
-                    y += _separation;
+                    if (placedAny)
+                        y += _separation;
 
-                if (width > 1f)
-                    PrepareChildWidth(control, width);
-                var childMin = control.GetCombinedMinimumSize();
-                control.Position = new(0f, y);
-                control.Size = new(width > 1f ? width : childMin.X, childMin.Y);
-                y += childMin.Y;
-                placedAny = true;
+                    if (width > 1f)
+                        PrepareChildWidthForLayout(control, width);
+                    var childMin = control.GetCombinedMinimumSize();
+                    var targetWidth = width > 1f ? width : childMin.X;
+                    control.Position = new(0f, y);
+                    if (Math.Abs(control.Size.X - targetWidth) >= 0.5f ||
+                        Math.Abs(control.Size.Y - childMin.Y) >= 0.5f)
+                        control.Size = new(targetWidth, childMin.Y);
+                    y += childMin.Y;
+                    placedAny = true;
+                }
+
+                if (Math.Abs(y - _lastMeasuredMinHeight) >= 0.5f)
+                {
+                    _lastMeasuredMinHeight = y;
+                    UpdateMinimumSize();
+                }
+            }
+            finally
+            {
+                _layingOut = false;
             }
         }
 
@@ -273,14 +296,14 @@ namespace STS2RitsuLib.Ui.Layout
             return Size.X > 1f ? Size.X : 0f;
         }
 
-        private static void PrepareChildWidth(Control control, float width)
+        private static void PrepareChildWidthForLayout(Control control, float width)
         {
             if (width <= 1f)
                 return;
 
-            if (control is RitsuVerticalStack stack)
-                stack.SetLayoutWidthFromParent(width);
-            if (Math.Abs(control.Size.X - width) >= 0.5f)
+            if (control is IRitsuWidthConstrainedControl constrained)
+                constrained.SetLayoutWidthFromParent(width);
+            else if (Math.Abs(control.Size.X - width) >= 0.5f)
                 control.Size = new(width, control.Size.Y);
         }
 

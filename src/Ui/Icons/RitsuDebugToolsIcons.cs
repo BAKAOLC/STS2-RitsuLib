@@ -1,12 +1,14 @@
 using System.Globalization;
 using Godot;
 using STS2RitsuLib.Settings;
+using STS2RitsuLib.Ui.Shell;
 using STS2RitsuLib.Ui.Shell.Theme;
 
 namespace STS2RitsuLib.Ui.Overlay
 {
     internal enum RitsuDebugToolsGlyph
     {
+        Presets,
         Cards,
         PileCards,
         Relics,
@@ -38,7 +40,13 @@ namespace STS2RitsuLib.Ui.Overlay
 
     internal static class RitsuDebugToolsIcons
     {
-        private static readonly Dictionary<(RitsuDebugToolsGlyph Glyph, int Size, uint Color), ImageTexture> Cache = [];
+        private const int MaxCacheEntries = 256;
+
+        private static readonly
+            Dictionary<(RitsuDebugToolsGlyph Glyph, int Size, uint Color), (ImageTexture Texture, long LastUsed)>
+            Cache = [];
+
+        private static long _accessClock;
 
         internal static ImageTexture? Get(RitsuDebugToolsGlyph glyph, int size, Color color)
         {
@@ -49,8 +57,11 @@ namespace STS2RitsuLib.Ui.Overlay
                 !float.IsFinite(color.A))
                 return null;
             var key = (glyph, size, color.ToRgba32());
-            if (Cache.TryGetValue(key, out var cached) && GodotObject.IsInstanceValid(cached))
-                return cached;
+            if (Cache.TryGetValue(key, out var cached) && GodotObject.IsInstanceValid(cached.Texture))
+            {
+                Cache[key] = (cached.Texture, ++_accessClock);
+                return cached.Texture;
+            }
 
             var svg = BuildSvg(glyph, color);
             var image = new Image();
@@ -61,8 +72,43 @@ namespace STS2RitsuLib.Ui.Overlay
                 image.Resize(size, size, Image.Interpolation.Cubic);
 
             var texture = ImageTexture.CreateFromImage(image);
-            Cache[key] = texture;
+            EvictIfNeeded();
+            Cache[key] = (texture, ++_accessClock);
             return texture;
+        }
+
+        private static void EvictIfNeeded()
+        {
+            if (Cache.Count < MaxCacheEntries)
+                return;
+
+            List<(RitsuDebugToolsGlyph Glyph, int Size, uint Color)>? invalidKeys = null;
+            (RitsuDebugToolsGlyph Glyph, int Size, uint Color) oldestKey = default;
+            var oldestUse = long.MaxValue;
+            var hasOldest = false;
+            foreach (var (key, entry) in Cache)
+            {
+                if (!GodotObject.IsInstanceValid(entry.Texture))
+                {
+                    invalidKeys ??= [];
+                    invalidKeys.Add(key);
+                    continue;
+                }
+
+                if (entry.LastUsed < oldestUse)
+                {
+                    oldestUse = entry.LastUsed;
+                    oldestKey = key;
+                    hasOldest = true;
+                }
+            }
+
+            if (invalidKeys != null)
+                foreach (var invalid in invalidKeys)
+                    Cache.Remove(invalid);
+
+            if (Cache.Count >= MaxCacheEntries && hasOldest)
+                Cache.Remove(oldestKey);
         }
 
         private static string BuildSvg(RitsuDebugToolsGlyph glyph, Color color)
@@ -71,6 +117,8 @@ namespace STS2RitsuLib.Ui.Overlay
             var opacity = Mathf.Clamp(color.A, 0f, 1f).ToString(CultureInfo.InvariantCulture);
             var body = glyph switch
             {
+                RitsuDebugToolsGlyph.Presets =>
+                    "<path d='M6 4h12a1.5 1.5 0 0 1 1.5 1.5v15l-7.5-4.5L4.5 20.5v-15A1.5 1.5 0 0 1 6 4z'/><path d='M9 9h6M9 12.5h4'/>",
                 RitsuDebugToolsGlyph.Cards =>
                     "<rect x='5' y='3.5' width='13' height='17' rx='2'/><path d='M9 7h5M9 11h5M9 15h3'/>",
                 RitsuDebugToolsGlyph.PileCards =>
@@ -169,31 +217,36 @@ namespace STS2RitsuLib.Ui.Overlay
 
         private static StyleBoxFlat CreateStyle(ModSettingsButtonTone tone, bool hovered, bool focused)
         {
-            var colors = tone switch
+            var theme = RitsuShellTheme.Current;
+            var key = $"debugTools.iconBtn.{(int)tone}.{(hovered ? 1 : 0)}.{(focused ? 1 : 0)}";
+            return RitsuShellStyleCache.GetOrBuild(theme, key, t =>
             {
-                ModSettingsButtonTone.Accent => RitsuShellTheme.Current.Component.TextButton.Accent,
-                ModSettingsButtonTone.Danger => RitsuShellTheme.Current.Component.TextButton.Danger,
-                _ => RitsuShellTheme.Current.Component.TextButton.Neutral,
-            };
-            var borderWidth = focused ? 2 : 1;
-            var radius = RitsuShellTheme.Current.Metric.Radius.Default;
-            return new()
-            {
-                BgColor = hovered ? colors.BgHover : colors.Bg,
-                BorderColor = colors.Fg,
-                BorderWidthLeft = borderWidth,
-                BorderWidthTop = borderWidth,
-                BorderWidthRight = borderWidth,
-                BorderWidthBottom = borderWidth,
-                CornerRadiusTopLeft = radius,
-                CornerRadiusTopRight = radius,
-                CornerRadiusBottomRight = radius,
-                CornerRadiusBottomLeft = radius,
-                ContentMarginLeft = 5f,
-                ContentMarginTop = 5f,
-                ContentMarginRight = 5f,
-                ContentMarginBottom = 5f,
-            };
+                var colors = tone switch
+                {
+                    ModSettingsButtonTone.Accent => t.Component.TextButton.Accent,
+                    ModSettingsButtonTone.Danger => t.Component.TextButton.Danger,
+                    _ => t.Component.TextButton.Neutral,
+                };
+                var borderWidth = focused ? 2 : 1;
+                var radius = t.Metric.Radius.Default;
+                return new()
+                {
+                    BgColor = hovered ? colors.BgHover : colors.Bg,
+                    BorderColor = colors.Fg,
+                    BorderWidthLeft = borderWidth,
+                    BorderWidthTop = borderWidth,
+                    BorderWidthRight = borderWidth,
+                    BorderWidthBottom = borderWidth,
+                    CornerRadiusTopLeft = radius,
+                    CornerRadiusTopRight = radius,
+                    CornerRadiusBottomRight = radius,
+                    CornerRadiusBottomLeft = radius,
+                    ContentMarginLeft = 5f,
+                    ContentMarginTop = 5f,
+                    ContentMarginRight = 5f,
+                    ContentMarginBottom = 5f,
+                };
+            });
         }
     }
 }

@@ -1,4 +1,6 @@
-﻿using Godot;
+﻿using System.Runtime.CompilerServices;
+using Godot;
+using STS2RitsuLib.Ui.Shell;
 using STS2RitsuLib.Ui.Shell.Theme;
 
 namespace STS2RitsuLib.Settings
@@ -9,11 +11,16 @@ namespace STS2RitsuLib.Settings
     /// </summary>
     public sealed partial class ModSettingsToggleControl : ModSettingsGamepadCompatibleButton
     {
+        private static readonly StyleBoxEmpty EmptyStyle = new();
+        private static readonly ConditionalWeakTable<RitsuShellTheme, SwitchDrawBundle> DrawBundles = [];
         private bool _initialValue;
         private bool _isOn;
         private bool _switchOnly;
         private bool _applyingVisualState;
+        private bool _hasThemeMinSize;
+        private Vector2 _lastThemeMinSize;
         private Action<bool>? _onChanged;
+        private readonly RitsuShellThemeBinding? _themeBinding;
 
         /// <summary>
         ///     <para xml:lang="en">Creates a toggle with an initial value and an optional user-change callback.</para>
@@ -32,34 +39,19 @@ namespace STS2RitsuLib.Settings
             _initialValue = initialValue;
             _onChanged = onChanged;
 
-            CustomMinimumSize = RitsuShellThemeLayoutResolver.ResolveMinSize(
-                "components.toggle.layout.entry.minSize",
-                new(RitsuShellTheme.Current.Metric.Entry.ValueMinWidth,
-                    RitsuShellTheme.Current.Metric.Entry.ValueMinHeight));
             SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
             SizeFlagsVertical = SizeFlags.ShrinkCenter;
             FocusMode = FocusModeEnum.All;
             MouseFilter = MouseFilterEnum.Stop;
             Flat = false;
             Alignment = HorizontalAlignment.Center;
-            AddThemeFontOverride("font", RitsuShellTheme.Current.Font.BodyBold);
-            AddThemeFontSizeOverride("font_size", RitsuShellTheme.Current.Metric.FontSize.Button);
-            AddThemeColorOverride("font_color", RitsuShellTheme.Current.Text.LabelPrimary);
-            AddThemeColorOverride("font_hover_color", RitsuShellTheme.Current.Text.HoverHighlight);
-            AddThemeColorOverride("font_pressed_color", RitsuShellTheme.Current.Text.HoverHighlight);
-            AddThemeColorOverride("font_focus_color", RitsuShellTheme.Current.Text.HoverHighlight);
-            AddThemeColorOverride("font_disabled_color",
-                ModSettingsUiControlTheming.ResolveDisabledForeground(RitsuShellTheme.Current.Text.LabelSecondary));
-            ModSettingsUiControlTheming.EnableAdaptiveButtonText(
-                this,
-                11,
-                RitsuShellTheme.Current.Metric.FontSize.Button);
             Pressed += ToggleValue;
             Resized += RefreshLayout;
             MouseEntered += QueueRedraw;
             MouseExited += QueueRedraw;
             FocusEntered += QueueRedraw;
             FocusExited += QueueRedraw;
+            _themeBinding = RitsuShellThemeBinding.Attach(this, ApplyTheme, applyImmediately: true);
         }
 
         /// <summary>
@@ -74,7 +66,10 @@ namespace STS2RitsuLib.Settings
         {
             _initialValue = value;
             _onChanged = onChanged;
+            _hasThemeMinSize = false;
+            _themeBinding?.RebindForPool();
             SetValue(value);
+            _themeBinding?.ApplyLatestNow();
         }
 
         internal void ClearBinding()
@@ -99,85 +94,50 @@ namespace STS2RitsuLib.Settings
         /// <inheritdoc />
         public override void _Draw()
         {
-            var theme = RitsuShellTheme.Current;
-            var foregroundFallback = Disabled
-                ? ModSettingsUiControlTheming.ResolveDisabledForeground(theme.Text.LabelPrimary)
-                : theme.Text.LabelPrimary;
-            var state = Disabled ? "disabled" : _isOn ? "on" : "off";
-            var foreground = ResolveSwitchColor($"thumb.{state}.bg", foregroundFallback);
-            var trackColorFallback = Disabled
-                ? theme.Component.Toggle.Disabled.Border
-                : _isOn
-                    ? theme.Component.Toggle.On.Border
-                    : theme.Component.Toggle.Off.Border;
-            var trackColor = ResolveSwitchColor($"track.{state}.bg", trackColorFallback);
-            var switchSize = RitsuShellThemeLayoutResolver.ResolveMinSize(
-                "components.toggle.switch.layout.size", new(52f, 26f));
-            switchSize = new(Mathf.Max(switchSize.X, 2f), Mathf.Max(switchSize.Y, 2f));
-            var inset = Mathf.Clamp(RitsuShellThemeLayoutResolver.ResolveFloat(
-                "components.toggle.switch.layout.inset", 3f), 0f, (Mathf.Min(switchSize.X, switchSize.Y) - 1f) * 0.5f);
-            var padding = RitsuShellThemeLayoutResolver.ResolveEdges("components.toggle.layout.padding", 14);
-            var rightPadding = RitsuShellThemeLayoutResolver.ResolveInt(
-                "components.toggle.layout.padding.right", padding.Right);
+            var bundle = GetSwitchDrawBundle(RitsuShellTheme.Current);
+            var switchSize = bundle.SwitchSize;
+            var inset = bundle.Inset;
             var trackRect = new Rect2(
-                _switchOnly ? (Size.X - switchSize.X) * 0.5f : Size.X - rightPadding - switchSize.X,
+                _switchOnly ? (Size.X - switchSize.X) * 0.5f : Size.X - bundle.RightPadding - switchSize.X,
                 (Size.Y - switchSize.Y) * 0.5f, switchSize.X, switchSize.Y);
-            var trackRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(
-                "components.toggle.switch.track.layout.cornerRadius", 0);
-            var trackBorder = RitsuShellThemeLayoutResolver.ResolveEdges(
-                "components.toggle.switch.track.layout.borderWidth", 1);
-            var track = new StyleBoxFlat
-            {
-                BgColor = trackColor,
-                BorderColor = _switchOnly && !Disabled && (IsHovered() || HasFocus())
-                    ? theme.Text.HoverHighlight
-                    : ResolveSwitchColor($"track.{state}.border", theme.Text.LabelSecondary),
-                BorderWidthLeft = trackBorder.Left,
-                BorderWidthTop = trackBorder.Top,
-                BorderWidthRight = trackBorder.Right,
-                BorderWidthBottom = trackBorder.Bottom,
-                CornerRadiusTopLeft = trackRadii.TopLeft,
-                CornerRadiusTopRight = trackRadii.TopRight,
-                CornerRadiusBottomLeft = trackRadii.BottomLeft,
-                CornerRadiusBottomRight = trackRadii.BottomRight,
-            };
+
+            var emphasizedTrack = _switchOnly && !Disabled && (IsHovered() || HasFocus());
+            var track = Disabled
+                ? bundle.TrackDisabled
+                : _isOn
+                    ? emphasizedTrack ? bundle.TrackOnEmph : bundle.TrackOn
+                    : emphasizedTrack
+                        ? bundle.TrackOffEmph
+                        : bundle.TrackOff;
             track.Draw(GetCanvasItem(), trackRect);
+
             var thumbSize = Mathf.Min(switchSize.X, switchSize.Y) - inset * 2f;
             var thumbRect = new Rect2(
                 _isOn ? trackRect.End.X - inset - thumbSize : trackRect.Position.X + inset,
                 trackRect.Position.Y + (switchSize.Y - thumbSize) * 0.5f, thumbSize, thumbSize);
-            var thumbRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(
-                "components.toggle.switch.thumb.layout.cornerRadius", 0);
-            var thumbBorder = RitsuShellThemeLayoutResolver.ResolveEdges(
-                "components.toggle.switch.thumb.layout.borderWidth", 1);
-            var thumb = new StyleBoxFlat
-            {
-                BgColor = foreground,
-                BorderColor = ResolveSwitchColor($"thumb.{state}.border", theme.Component.Toggle.Off.Bg),
-                BorderWidthLeft = thumbBorder.Left,
-                BorderWidthTop = thumbBorder.Top,
-                BorderWidthRight = thumbBorder.Right,
-                BorderWidthBottom = thumbBorder.Bottom,
-                CornerRadiusTopLeft = thumbRadii.TopLeft,
-                CornerRadiusTopRight = thumbRadii.TopRight,
-                CornerRadiusBottomLeft = thumbRadii.BottomLeft,
-                CornerRadiusBottomRight = thumbRadii.BottomRight,
-            };
+            var thumb = Disabled
+                ? bundle.ThumbDisabled
+                : _isOn
+                    ? bundle.ThumbOn
+                    : bundle.ThumbOff;
             thumb.Draw(GetCanvasItem(), thumbRect);
+
+            if (_switchOnly && !Disabled && HasFocus())
+                bundle.FocusRing.Draw(GetCanvasItem(), trackRect.Grow(2f));
         }
 
-        private static Color ResolveSwitchColor(string path, Color fallback)
+        private static Color ResolveSwitchColor(RitsuShellTheme theme, string path, Color fallback)
         {
-            return RitsuShellTheme.Current.TryGetColor($"components.toggle.switch.{path}", out var color)
+            return theme.TryGetColor($"components.toggle.switch.{path}", out var color)
                 ? color
                 : fallback;
         }
 
-        private static float ResolveSwitchContentWidth()
+        private static float ResolveSwitchContentWidth(RitsuShellTheme theme)
         {
-            var size = RitsuShellThemeLayoutResolver.ResolveMinSize(
+            var size = RitsuShellThemeLayoutResolver.ResolveMinSize(theme,
                 "components.toggle.switch.layout.size", new(52f, 26f));
-            var gap = RitsuShellThemeLayoutResolver.ResolveFloat("components.toggle.switch.layout.textGap", 12f);
+            var gap = RitsuShellThemeLayoutResolver.ResolveFloat(theme, "components.toggle.switch.layout.textGap", 12f);
             return Mathf.Max(size.X, 2f) + Mathf.Max(gap, 0f);
         }
 
@@ -200,13 +160,14 @@ namespace STS2RitsuLib.Settings
             if (width <= 0f)
                 return false;
 
+            var theme = RitsuShellTheme.Current;
             var font = GetThemeFont("font");
-            var fontSize = RitsuShellTheme.Current.Metric.FontSize.Button;
+            var fontSize = theme.Metric.FontSize.Button;
             var onWidth = font.GetStringSize(RitsuModuleLocalization.Get("toggle.on", "On"),
                 HorizontalAlignment.Left, -1f, fontSize).X;
             var offWidth = font.GetStringSize(RitsuModuleLocalization.Get("toggle.off", "Off"),
                 HorizontalAlignment.Left, -1f, fontSize).X;
-            var style = CreateStyle(_isOn, false);
+            var style = GetCardStyle(theme, _isOn, false, false);
             return width < Mathf.Max(onWidth, offWidth) + style.ContentMarginLeft + style.ContentMarginRight;
         }
 
@@ -238,6 +199,40 @@ namespace STS2RitsuLib.Settings
 
         private void ApplyVisualState()
         {
+            ApplyVisualState(RitsuShellTheme.Current);
+        }
+
+        private void ApplyTheme(RitsuShellTheme theme)
+        {
+            ModSettingsUiControlTheming.ApplyThemeDefaultMinSize(
+                this,
+                ref _lastThemeMinSize,
+                ref _hasThemeMinSize,
+                RitsuShellThemeLayoutResolver.ResolveMinSize(theme,
+                    "components.toggle.layout.entry.minSize",
+                    new(theme.Metric.Entry.ValueMinWidth, theme.Metric.Entry.ValueMinHeight)));
+            BeginBulkThemeOverride();
+            try
+            {
+                AddThemeFontOverride("font", theme.Font.BodyBold);
+                AddThemeFontSizeOverride("font_size", theme.Metric.FontSize.Button);
+                AddThemeColorOverride("font_color", theme.Text.LabelPrimary);
+                AddThemeColorOverride("font_hover_color", theme.Text.HoverHighlight);
+                AddThemeColorOverride("font_pressed_color", theme.Text.HoverHighlight);
+                AddThemeColorOverride("font_focus_color", theme.Text.HoverHighlight);
+                AddThemeColorOverride("font_disabled_color", theme.State.DisabledText);
+                ModSettingsUiControlTheming.EnableAdaptiveButtonText(this, 11, theme.Metric.FontSize.Button);
+            }
+            finally
+            {
+                EndBulkThemeOverride();
+            }
+
+            ApplyVisualState(theme);
+        }
+
+        private void ApplyVisualState(RitsuShellTheme theme)
+        {
             if (_applyingVisualState)
                 return;
 
@@ -253,20 +248,20 @@ namespace STS2RitsuLib.Settings
                 TooltipText = _switchOnly ? stateText : string.Empty;
                 if (_switchOnly)
                 {
-                    var empty = new StyleBoxEmpty();
-                    AddThemeStyleboxOverride("normal", empty);
-                    AddThemeStyleboxOverride("hover", empty);
-                    AddThemeStyleboxOverride("pressed", empty);
-                    AddThemeStyleboxOverride("focus", empty);
-                    AddThemeStyleboxOverride("disabled", empty);
+                    AddThemeStyleboxOverride("normal", EmptyStyle);
+                    AddThemeStyleboxOverride("hover", EmptyStyle);
+                    AddThemeStyleboxOverride("pressed", EmptyStyle);
+                    AddThemeStyleboxOverride("focus", EmptyStyle);
+                    AddThemeStyleboxOverride("disabled", EmptyStyle);
                 }
                 else
                 {
-                    AddThemeStyleboxOverride("normal", CreateStyle(_isOn, false));
-                    AddThemeStyleboxOverride("hover", CreateStyle(_isOn, true));
-                    AddThemeStyleboxOverride("pressed", CreateStyle(_isOn, true));
-                    AddThemeStyleboxOverride("focus", CreateFocusStyle(_isOn));
-                    AddThemeStyleboxOverride("disabled", CreateDisabledStyle());
+                    AddThemeStyleboxOverride("normal", GetCardStyle(theme, _isOn, false, false));
+                    AddThemeStyleboxOverride("hover", GetCardStyle(theme, _isOn, true, false));
+                    AddThemeStyleboxOverride("pressed", GetCardStyle(theme, _isOn, true, true));
+                    AddThemeStyleboxOverride("focus",
+                        RitsuShellChromeStyles.CreateFocusRingOverlayStyle(theme.State.ControlRadius));
+                    AddThemeStyleboxOverride("disabled", GetDisabledStyle(theme));
                 }
 
                 ModSettingsUiControlTheming.RefreshAdaptiveButtonText(this);
@@ -279,98 +274,221 @@ namespace STS2RitsuLib.Settings
             }
         }
 
-        private static StyleBoxFlat CreateFocusStyle(bool on)
+        private static StyleBoxFlat GetSwitchTrackStyle(
+            RitsuShellTheme theme,
+            bool disabled,
+            bool on,
+            bool emphasized)
         {
-            var style = (StyleBoxFlat)CreateStyle(on, true).Duplicate();
-            style.DrawCenter = false;
-            var border = RitsuShellThemeLayoutResolver.ResolveEdges("components.toggle.layout.borderWidthFocus", 4);
-            var focusColor = on
-                ? RitsuShellTheme.Current.Component.Toggle.On.Border
-                : RitsuShellTheme.Current.Text.HoverHighlight;
-            style.BorderColor = focusColor;
-            style.BorderWidthLeft = border.Left;
-            style.BorderWidthTop = border.Top;
-            style.BorderWidthRight = border.Right;
-            style.BorderWidthBottom = border.Bottom;
-            style.ShadowColor = new(focusColor.R, focusColor.G, focusColor.B, 0.48f);
-            style.ShadowSize = RitsuShellThemeLayoutResolver.ResolveInt(
-                "components.toggle.layout.shadowSizeFocus", 8);
-            return style;
+            var state = disabled ? "disabled" : on ? "on" : "off";
+            var key = emphasized ? $"toggle.switch.track.{state}.emph" : $"toggle.switch.track.{state}";
+            return RitsuShellStyleCache.GetOrBuild(theme, key, t =>
+            {
+                var bgFallback = disabled
+                    ? t.State.ToggleTrackDisabledBg
+                    : on
+                        ? t.State.ToggleTrackOnBg
+                        : t.State.ToggleTrackOffBg;
+                var borderFallback = disabled
+                    ? t.State.ToggleTrackDisabledBorder
+                    : on
+                        ? t.State.ToggleTrackOnBorder
+                        : t.State.ToggleTrackOffBorder;
+                var trackRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(t,
+                    "components.toggle.switch.track.layout.cornerRadius", t.State.PillRadius);
+                var trackBorder = RitsuShellThemeLayoutResolver.ResolveEdges(t,
+                    "components.toggle.switch.track.layout.borderWidth", 1);
+                return new()
+                {
+                    BgColor = ResolveSwitchColor(t, $"track.{state}.bg", bgFallback),
+                    BorderColor = emphasized
+                        ? t.State.FocusRing
+                        : ResolveSwitchColor(t, $"track.{state}.border", borderFallback),
+                    BorderWidthLeft = trackBorder.Left,
+                    BorderWidthTop = trackBorder.Top,
+                    BorderWidthRight = trackBorder.Right,
+                    BorderWidthBottom = trackBorder.Bottom,
+                    CornerRadiusTopLeft = trackRadii.TopLeft,
+                    CornerRadiusTopRight = trackRadii.TopRight,
+                    CornerRadiusBottomRight = trackRadii.BottomRight,
+                    CornerRadiusBottomLeft = trackRadii.BottomLeft,
+                };
+            });
         }
 
-        private static StyleBoxFlat CreateStyle(bool on, bool hovered)
+        private static StyleBoxFlat GetSwitchThumbStyle(RitsuShellTheme theme, bool disabled, bool on)
         {
-            var borderColor = on
-                ? RitsuShellTheme.Current.Component.Toggle.On.Border
-                : RitsuShellTheme.Current.Component.Toggle.Off.Border;
-            var normalBorder = RitsuShellThemeLayoutResolver.ResolveEdges("components.toggle.layout.borderWidth", 2);
-            var hoverBorder =
-                RitsuShellThemeLayoutResolver.ResolveEdges("components.toggle.layout.borderWidthHover", 3);
-            var border = hovered ? hoverBorder : normalBorder;
-            var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii("components.toggle.layout.cornerRadius",
-                RitsuShellTheme.Current.Metric.Radius.Default);
-            var padding = RitsuShellThemeLayoutResolver.ResolveEdges("components.toggle.layout.padding", 14);
-            padding = new(
-                RitsuShellThemeLayoutResolver.ResolveInt("components.toggle.layout.padding.left", padding.Left),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.toggle.layout.padding.top", 8),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.toggle.layout.padding.right", padding.Right),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.toggle.layout.padding.bottom", 8));
-            var shadowSize = hovered
-                ? RitsuShellThemeLayoutResolver.ResolveInt("components.toggle.layout.shadowSizeHover", 7)
-                : RitsuShellThemeLayoutResolver.ResolveInt("components.toggle.layout.shadowSize", 2);
-            return new()
+            var state = disabled ? "disabled" : on ? "on" : "off";
+            var key = $"toggle.switch.thumb.{state}";
+            return RitsuShellStyleCache.GetOrBuild(theme, key, t =>
             {
-                BgColor = on
-                    ? RitsuShellTheme.Current.Component.Toggle.On.Bg
-                    : RitsuShellTheme.Current.Component.Toggle.Off.Bg,
-                BorderColor = borderColor,
-                BorderWidthLeft = border.Left,
-                BorderWidthTop = border.Top,
-                BorderWidthRight = border.Right,
-                BorderWidthBottom = border.Bottom,
-                CornerRadiusTopLeft = cornerRadii.TopLeft,
-                CornerRadiusTopRight = cornerRadii.TopRight,
-                CornerRadiusBottomRight = cornerRadii.BottomRight,
-                CornerRadiusBottomLeft = cornerRadii.BottomLeft,
-                ShadowColor = hovered
-                    ? new(borderColor.R, borderColor.G, borderColor.B, 0.42f)
-                    : RitsuShellTheme.Current.Component.Toggle.Shadow,
-                ShadowSize = shadowSize,
-                ContentMarginLeft = padding.Left,
-                ContentMarginTop = padding.Top,
-                ContentMarginRight = padding.Right + ResolveSwitchContentWidth(),
-                ContentMarginBottom = padding.Bottom,
+                var bgFallback = disabled
+                    ? t.State.ToggleThumbDisabledBg
+                    : on
+                        ? t.State.ToggleThumbOnBg
+                        : t.State.ToggleThumbOffBg;
+                var borderFallback = disabled
+                    ? t.State.ToggleThumbDisabledBorder
+                    : on
+                        ? t.State.ToggleThumbOnBorder
+                        : t.State.ToggleThumbOffBorder;
+                var thumbRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(t,
+                    "components.toggle.switch.thumb.layout.cornerRadius", t.State.PillRadius);
+                var thumbBorder = RitsuShellThemeLayoutResolver.ResolveEdges(t,
+                    "components.toggle.switch.thumb.layout.borderWidth", 1);
+                return new()
+                {
+                    BgColor = ResolveSwitchColor(t, $"thumb.{state}.bg", bgFallback),
+                    BorderColor = ResolveSwitchColor(t, $"thumb.{state}.border", borderFallback),
+                    BorderWidthLeft = thumbBorder.Left,
+                    BorderWidthTop = thumbBorder.Top,
+                    BorderWidthRight = thumbBorder.Right,
+                    BorderWidthBottom = thumbBorder.Bottom,
+                    CornerRadiusTopLeft = thumbRadii.TopLeft,
+                    CornerRadiusTopRight = thumbRadii.TopRight,
+                    CornerRadiusBottomRight = thumbRadii.BottomRight,
+                    CornerRadiusBottomLeft = thumbRadii.BottomLeft,
+                };
+            });
+        }
+
+        private static StyleBoxFlat GetCardStyle(RitsuShellTheme theme, bool on, bool hovered, bool pressed)
+        {
+            var stateKey = (on, hovered, pressed) switch
+            {
+                (true, _, true) => "toggle.card.on.pressed",
+                (true, true, false) => "toggle.card.on.hover",
+                (true, false, false) => "toggle.card.on",
+                (false, _, true) => "toggle.card.off.pressed",
+                (false, true, false) => "toggle.card.off.hover",
+                _ => "toggle.card.off",
             };
+            return RitsuShellStyleCache.GetOrBuild(theme, stateKey, t =>
+            {
+                var borderColor = on
+                    ? t.Component.Toggle.On.Border
+                    : hovered
+                        ? t.State.Accent
+                        : t.Component.Toggle.Off.Border;
+                var border = RitsuShellThemeLayoutResolver.ResolveEdges(t, "components.toggle.layout.borderWidth", 2);
+                var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(t,
+                    "components.toggle.layout.cornerRadius", t.State.ControlRadius);
+                var padding = RitsuShellThemeLayoutResolver.ResolveEdges(t, "components.toggle.layout.padding", 14, 8);
+                var shadowSize = hovered && !pressed
+                    ? RitsuShellThemeLayoutResolver.ResolveInt(t, "components.toggle.layout.shadowSizeHover", 4)
+                    : RitsuShellThemeLayoutResolver.ResolveInt(t, "components.toggle.layout.shadowSize", 0);
+                var baseBg = on
+                    ? t.Component.Toggle.On.Bg
+                    : hovered
+                        ? t.Component.Toggle.OffHover.Bg
+                        : t.Component.Toggle.Off.Bg;
+                var bg = pressed
+                    ? baseBg.Lerp(t.Surface.Inset.Bg, 0.25f)
+                    : on && hovered
+                        ? baseBg.Lerp(t.Component.Toggle.On.Border, 0.14f)
+                        : baseBg;
+                return new()
+                {
+                    BgColor = bg,
+                    BorderColor = borderColor,
+                    BorderWidthLeft = border.Left,
+                    BorderWidthTop = border.Top,
+                    BorderWidthRight = border.Right,
+                    BorderWidthBottom = border.Bottom,
+                    CornerRadiusTopLeft = cornerRadii.TopLeft,
+                    CornerRadiusTopRight = cornerRadii.TopRight,
+                    CornerRadiusBottomRight = cornerRadii.BottomRight,
+                    CornerRadiusBottomLeft = cornerRadii.BottomLeft,
+                    ShadowColor = hovered && !pressed
+                        ? new(borderColor.R, borderColor.G, borderColor.B, 0.28f)
+                        : t.Component.Toggle.Shadow,
+                    ShadowSize = shadowSize,
+                    ContentMarginLeft = padding.Left,
+                    ContentMarginTop = padding.Top,
+                    ContentMarginRight = padding.Right + ResolveSwitchContentWidth(t),
+                    ContentMarginBottom = padding.Bottom,
+                };
+            });
         }
 
         internal static StyleBoxFlat CreateDisabledStyle()
         {
-            var border = RitsuShellThemeLayoutResolver.ResolveEdges("components.toggle.layout.borderWidthDisabled", 2);
-            var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii("components.toggle.layout.cornerRadius",
-                RitsuShellTheme.Current.Metric.Radius.Default);
-            var padding = RitsuShellThemeLayoutResolver.ResolveEdges("components.toggle.layout.padding", 14);
-            padding = new(
-                RitsuShellThemeLayoutResolver.ResolveInt("components.toggle.layout.padding.left", padding.Left),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.toggle.layout.padding.top", 8),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.toggle.layout.padding.right", padding.Right),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.toggle.layout.padding.bottom", 8));
-            return new()
+            return GetDisabledStyle(RitsuShellTheme.Current);
+        }
+
+        private static StyleBoxFlat GetDisabledStyle(RitsuShellTheme theme)
+        {
+            return RitsuShellStyleCache.GetOrBuild(theme, "toggle.card.disabled", static t =>
             {
-                BgColor = RitsuShellTheme.Current.Component.Toggle.Disabled.Bg,
-                BorderColor = RitsuShellTheme.Current.Component.Toggle.Disabled.Border,
-                BorderWidthLeft = border.Left,
-                BorderWidthTop = border.Top,
-                BorderWidthRight = border.Right,
-                BorderWidthBottom = border.Bottom,
-                CornerRadiusTopLeft = cornerRadii.TopLeft,
-                CornerRadiusTopRight = cornerRadii.TopRight,
-                CornerRadiusBottomRight = cornerRadii.BottomRight,
-                CornerRadiusBottomLeft = cornerRadii.BottomLeft,
-                ContentMarginLeft = padding.Left,
-                ContentMarginTop = padding.Top,
-                ContentMarginRight = padding.Right + ResolveSwitchContentWidth(),
-                ContentMarginBottom = padding.Bottom,
-            };
+                var border = RitsuShellThemeLayoutResolver.ResolveEdges(t,
+                    "components.toggle.layout.borderWidthDisabled", 2);
+                var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(t,
+                    "components.toggle.layout.cornerRadius", t.State.ControlRadius);
+                var padding = RitsuShellThemeLayoutResolver.ResolveEdges(t, "components.toggle.layout.padding", 14, 8);
+                return new()
+                {
+                    BgColor = t.Component.Toggle.Disabled.Bg,
+                    BorderColor = t.Component.Toggle.Disabled.Border,
+                    BorderWidthLeft = border.Left,
+                    BorderWidthTop = border.Top,
+                    BorderWidthRight = border.Right,
+                    BorderWidthBottom = border.Bottom,
+                    CornerRadiusTopLeft = cornerRadii.TopLeft,
+                    CornerRadiusTopRight = cornerRadii.TopRight,
+                    CornerRadiusBottomRight = cornerRadii.BottomRight,
+                    CornerRadiusBottomLeft = cornerRadii.BottomLeft,
+                    ContentMarginLeft = padding.Left,
+                    ContentMarginTop = padding.Top,
+                    ContentMarginRight = padding.Right + ResolveSwitchContentWidth(t),
+                    ContentMarginBottom = padding.Bottom,
+                };
+            });
+        }
+
+        private static SwitchDrawBundle GetSwitchDrawBundle(RitsuShellTheme theme)
+        {
+            return DrawBundles.GetValue(theme, static t =>
+            {
+                var switchSize = RitsuShellThemeLayoutResolver.ResolveMinSize(t,
+                    "components.toggle.switch.layout.size", new(52f, 26f));
+                switchSize = new(Mathf.Max(switchSize.X, 2f), Mathf.Max(switchSize.Y, 2f));
+                var inset = Mathf.Clamp(
+                    RitsuShellThemeLayoutResolver.ResolveFloat(t, "components.toggle.switch.layout.inset", 3f),
+                    0f,
+                    (Mathf.Min(switchSize.X, switchSize.Y) - 1f) * 0.5f);
+                var padding = RitsuShellThemeLayoutResolver.ResolveEdges(t, "components.toggle.layout.padding", 14, 8);
+                return new()
+                {
+                    SwitchSize = switchSize,
+                    Inset = inset,
+                    RightPadding = padding.Right,
+                    TrackOn = GetSwitchTrackStyle(t, false, true, false),
+                    TrackOnEmph = GetSwitchTrackStyle(t, false, true, true),
+                    TrackOff = GetSwitchTrackStyle(t, false, false, false),
+                    TrackOffEmph = GetSwitchTrackStyle(t, false, false, true),
+                    TrackDisabled = GetSwitchTrackStyle(t, true, false, false),
+                    ThumbOn = GetSwitchThumbStyle(t, false, true),
+                    ThumbOff = GetSwitchThumbStyle(t, false, false),
+                    ThumbDisabled = GetSwitchThumbStyle(t, true, false),
+                    FocusRing = RitsuShellChromeStyles.CreateFocusRingOverlayStyle(t.State.PillRadius),
+                };
+            });
+        }
+
+        private sealed class SwitchDrawBundle
+        {
+            public required Vector2 SwitchSize { get; init; }
+            public required float Inset { get; init; }
+            public required float RightPadding { get; init; }
+            public required StyleBoxFlat TrackOn { get; init; }
+            public required StyleBoxFlat TrackOnEmph { get; init; }
+            public required StyleBoxFlat TrackOff { get; init; }
+            public required StyleBoxFlat TrackOffEmph { get; init; }
+            public required StyleBoxFlat TrackDisabled { get; init; }
+            public required StyleBoxFlat ThumbOn { get; init; }
+            public required StyleBoxFlat ThumbOff { get; init; }
+            public required StyleBoxFlat ThumbDisabled { get; init; }
+            public required StyleBoxFlat FocusRing { get; init; }
         }
     }
 }

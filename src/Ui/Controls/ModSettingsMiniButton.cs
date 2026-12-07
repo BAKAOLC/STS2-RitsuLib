@@ -23,29 +23,19 @@ namespace STS2RitsuLib.Settings
         ///     <para xml:lang="zh-CN">按钮按下时调用的动作。</para>
         /// </param>
         public ModSettingsMiniButton(string text, Action action)
+            : this(text, action, true)
+        {
+        }
+
+        internal ModSettingsMiniButton(string text, Action action, bool autoTheme)
         {
             Text = text;
             FocusMode = FocusModeEnum.All;
             MouseFilter = MouseFilterEnum.Stop;
             Flat = false;
             ClipText = true;
-            AddThemeFontOverride("font", RitsuShellTheme.Current.Font.BodyBold);
-            AddThemeFontSizeOverride("font_size", RitsuShellTheme.Current.Metric.FontSize.MiniButton);
-            AddThemeColorOverride("font_color", RitsuShellTheme.Current.Text.LabelPrimary);
-            AddThemeColorOverride("font_hover_color", RitsuShellTheme.Current.Text.HoverHighlight);
-            AddThemeColorOverride("font_pressed_color", RitsuShellTheme.Current.Text.HoverHighlight);
-            AddThemeColorOverride("font_focus_color", RitsuShellTheme.Current.Text.HoverHighlight);
-            AddThemeColorOverride("font_disabled_color",
-                ModSettingsUiControlTheming.ResolveDisabledForeground(RitsuShellTheme.Current.Text.LabelSecondary));
-            AddThemeStyleboxOverride("normal", CreateStyle(false));
-            AddThemeStyleboxOverride("hover", CreateStyle(true));
-            AddThemeStyleboxOverride("pressed", CreateStyle(true));
-            AddThemeStyleboxOverride("focus", CreateFocusStyle());
-            AddThemeStyleboxOverride("disabled", CreateStyle(false, true));
-            ModSettingsUiControlTheming.EnableAdaptiveButtonText(
-                this,
-                10,
-                RitsuShellTheme.Current.Metric.FontSize.MiniButton);
+            if (autoTheme)
+                RitsuShellThemeBinding.Attach(this, ApplyTheme, applyImmediately: true);
             Pressed += action;
         }
 
@@ -55,6 +45,31 @@ namespace STS2RitsuLib.Settings
         /// </summary>
         public ModSettingsMiniButton()
         {
+        }
+
+        private void ApplyTheme(RitsuShellTheme theme)
+        {
+            BeginBulkThemeOverride();
+            try
+            {
+                AddThemeFontOverride("font", theme.Font.BodyBold);
+                AddThemeFontSizeOverride("font_size", theme.Metric.FontSize.MiniButton);
+                AddThemeColorOverride("font_color", theme.Text.LabelPrimary);
+                AddThemeColorOverride("font_hover_color", theme.Text.HoverHighlight);
+                AddThemeColorOverride("font_pressed_color", theme.Text.HoverHighlight);
+                AddThemeColorOverride("font_focus_color", theme.Text.HoverHighlight);
+                AddThemeColorOverride("font_disabled_color", theme.State.DisabledText);
+                AddThemeStyleboxOverride("normal", CreateStyle(theme, false));
+                AddThemeStyleboxOverride("hover", CreateStyle(theme, true));
+                AddThemeStyleboxOverride("pressed", CreatePressedStyle(theme));
+                AddThemeStyleboxOverride("focus", CreateFocusStyle(theme));
+                AddThemeStyleboxOverride("disabled", CreateStyle(theme, false, true));
+                ModSettingsUiControlTheming.EnableAdaptiveButtonText(this, 10, theme.Metric.FontSize.MiniButton);
+            }
+            finally
+            {
+                EndBulkThemeOverride();
+            }
         }
 
         /// <summary>
@@ -75,37 +90,38 @@ namespace STS2RitsuLib.Settings
         /// </returns>
         public static StyleBoxFlat CreateStyle(bool highlighted, bool disabled = false)
         {
+            return CreateStyle(RitsuShellTheme.Current, highlighted, disabled);
+        }
+
+        internal static StyleBoxFlat CreateStyle(RitsuShellTheme theme, bool highlighted, bool disabled = false)
+        {
             var key = disabled
                 ? "settings.miniButton.disabled"
                 : highlighted
                     ? "settings.miniButton.highlighted"
                     : "settings.miniButton";
-            return RitsuShellStyleCache.GetOrBuild(key, () => BuildStyle(highlighted, disabled));
+            return RitsuShellStyleCache.GetOrBuild(theme, key, t => BuildStyle(t, highlighted, disabled));
         }
 
-        private static StyleBoxFlat BuildStyle(bool highlighted, bool disabled)
+        private static StyleBoxFlat BuildStyle(RitsuShellTheme theme, bool highlighted, bool disabled)
         {
-            var border = RitsuShellThemeLayoutResolver.ResolveEdges("components.stepper.layout.borderWidth", 1);
-            var padding = RitsuShellThemeLayoutResolver.ResolveEdges("components.stepper.layout.padding", 10);
-            padding = new(
-                RitsuShellThemeLayoutResolver.ResolveInt("components.stepper.layout.padding.left", padding.Left),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.stepper.layout.padding.top", 5),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.stepper.layout.padding.right", padding.Right),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.stepper.layout.padding.bottom", 5));
-            var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii("components.stepper.layout.cornerRadius",
-                RitsuShellTheme.Current.Metric.Radius.Default);
+            var border = RitsuShellThemeLayoutResolver.ResolveEdges(theme, "components.stepper.layout.borderWidth", 1);
+            var padding = RitsuShellThemeLayoutResolver.ResolveEdges(theme, "components.stepper.layout.padding", 10, 5);
+            var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(theme,
+                "components.stepper.layout.cornerRadius",
+                theme.State.ControlRadius);
             return new()
             {
                 BgColor = disabled
-                    ? RitsuShellTheme.Current.Component.Stepper.Neutral.Bg
+                    ? theme.State.DisabledBg
                     : highlighted
-                        ? RitsuShellTheme.Current.Component.Stepper.Hover.Bg
-                        : RitsuShellTheme.Current.Component.Stepper.Default.Bg,
+                        ? theme.Component.Stepper.Hover.Bg
+                        : theme.Component.Stepper.Default.Bg,
                 BorderColor = disabled
-                    ? RitsuShellTheme.Current.Component.Stepper.Neutral.Border
+                    ? theme.State.DisabledBorder
                     : highlighted
-                        ? RitsuShellTheme.Current.Component.Stepper.Hover.Border
-                        : RitsuShellTheme.Current.Component.Stepper.Default.Border,
+                        ? theme.Component.Stepper.Hover.Border
+                        : theme.Component.Stepper.Default.Border,
                 BorderWidthLeft = border.Left,
                 BorderWidthTop = border.Top,
                 BorderWidthRight = border.Right,
@@ -131,7 +147,18 @@ namespace STS2RitsuLib.Settings
         /// </returns>
         public static StyleBoxFlat CreatePressedStyle()
         {
-            return CreateStyle(true);
+            return CreatePressedStyle(RitsuShellTheme.Current);
+        }
+
+        internal static StyleBoxFlat CreatePressedStyle(RitsuShellTheme theme)
+        {
+            return RitsuShellStyleCache.GetOrBuild(theme, "settings.miniButton.pressed", static t =>
+            {
+                var style = BuildStyle(t, true, false);
+                style.BgColor = t.Component.Dropdown.Pressed.Bg;
+                style.BorderColor = t.Component.Dropdown.Pressed.Border;
+                return style;
+            });
         }
 
         /// <summary>
@@ -144,23 +171,12 @@ namespace STS2RitsuLib.Settings
         /// </returns>
         public static StyleBoxFlat CreateFocusStyle()
         {
-            return RitsuShellStyleCache.GetOrBuild("settings.miniButton.focus", BuildFocusStyle);
+            return CreateFocusStyle(RitsuShellTheme.Current);
         }
 
-        private static StyleBoxFlat BuildFocusStyle()
+        internal static StyleBoxFlat CreateFocusStyle(RitsuShellTheme theme)
         {
-            var style = (StyleBoxFlat)CreateStyle(true).Duplicate();
-            var border = RitsuShellThemeLayoutResolver.ResolveEdges(
-                "components.stepper.layout.borderWidthFocus", 3);
-            style.BorderWidthLeft = border.Left;
-            style.BorderWidthTop = border.Top;
-            style.BorderWidthRight = border.Right;
-            style.BorderWidthBottom = border.Bottom;
-            style.BorderColor = RitsuShellTheme.Current.Text.HoverHighlight;
-            style.ShadowColor = new(style.BorderColor.R, style.BorderColor.G, style.BorderColor.B, 0.45f);
-            style.ShadowSize = RitsuShellThemeLayoutResolver.ResolveInt(
-                "components.stepper.layout.focusShadowSize", 6);
-            return style;
+            return RitsuShellChromeStyles.CreateFocusRingOverlayStyle(theme.State.ControlRadius);
         }
     }
 }

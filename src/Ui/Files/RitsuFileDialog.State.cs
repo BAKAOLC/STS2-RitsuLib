@@ -1,10 +1,13 @@
-﻿namespace STS2RitsuLib.Ui.Files
+﻿using STS2RitsuLib.Ui.Shell.Theme;
+
+namespace STS2RitsuLib.Ui.Files
 {
     public sealed partial class RitsuFileDialog
     {
         private void RefreshSidebar()
         {
             var preferences = RitsuFileDialogPreferences.Current;
+            var iconTint = RitsuShellTheme.Current.Text.LabelSecondary;
             PopulateSidebar(_favorites, preferences.Favorites);
             PopulateSidebar(_recent, preferences.Recent);
             RefreshToggleButtons();
@@ -18,6 +21,7 @@
                 {
                     var name = Path.GetFileName(Path.TrimEndingDirectorySeparator(path));
                     var index = list.AddItem(string.IsNullOrEmpty(name) ? path : name, _folderIcon);
+                    list.SetItemIconModulate(index, iconTint);
                     list.SetItemTooltip(index, path);
                     if (RitsuFileDialogPreferences.PathComparer.Equals(path, _directory))
                         list.Select(index);
@@ -56,7 +60,7 @@
                 return;
             }
 
-            preferences.Save();
+            SchedulePreferencesSave();
             RefreshSidebar();
         }
 
@@ -72,7 +76,7 @@
                 return;
             (preferences.Favorites[index], preferences.Favorites[next]) =
                 (preferences.Favorites[next], preferences.Favorites[index]);
-            preferences.Save();
+            SchedulePreferencesSave();
             RefreshSidebar();
             _favorites.Select(next);
         }
@@ -81,7 +85,7 @@
         {
             var preferences = RitsuFileDialogPreferences.Current;
             preferences.ShowHidden = !preferences.ShowHidden;
-            preferences.Save();
+            SchedulePreferencesSave();
             RefreshToggleButtons();
             PopulateFiles();
         }
@@ -90,7 +94,7 @@
         {
             var preferences = RitsuFileDialogPreferences.Current;
             preferences.Thumbnails = thumbnails;
-            preferences.Save();
+            SchedulePreferencesSave();
             _files.SetGrid(thumbnails);
             RefreshToggleButtons();
             PopulateFiles();
@@ -100,7 +104,7 @@
         {
             var preferences = RitsuFileDialogPreferences.Current;
             preferences.ShowNameFilter = !preferences.ShowNameFilter;
-            preferences.Save();
+            SchedulePreferencesSave();
             _nameFilterRow.Visible = preferences.ShowNameFilter;
             RefreshToggleButtons();
             PopulateFiles();

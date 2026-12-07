@@ -1,8 +1,7 @@
-using System.Collections;
-using System.Collections.Concurrent;
 using System.Reflection;
 using Godot;
 using MegaCrit.Sts2.Core.Entities.Creatures;
+using STS2RitsuLib.Combat.HealthBars.Patches;
 using STS2RitsuLib.Compat;
 using STS2RitsuLib.Utils;
 
@@ -10,97 +9,43 @@ namespace STS2RitsuLib.Combat.HealthBars
 {
     /// <summary>
     ///     <para xml:lang="en">
-    ///         Bridges <see cref="HealthBarForecastRegistry.GetSegments" /> to BaseLib's
-    ///         <c>HealthBarForecastRegistry.RegisterForeign</c> API so a single renderer can consume both libraries'
-    ///         forecast segments.
+    ///         Imports BaseLib forecast segments into the RitsuLib renderer, which positions vanilla poison and
+    ///         timed damage together. The BaseLib renderer yields once its segment format can be read.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         将 <see cref="HealthBarForecastRegistry.GetSegments" /> 桥接到 BaseLib 的
-    ///         <c>HealthBarForecastRegistry.RegisterForeign</c> API，使同一个渲染器能够处理两个库的预测片段。
+    ///         将 BaseLib 的预测片段导入 RitsuLib，由同一个渲染器排列原版中毒和标注时机的伤害。
+    ///         确认可读取 BaseLib 的片段格式后，接管其预测绘制。
     ///     </para>
     /// </summary>
-    /// <remarks>
-    ///     <para xml:lang="en">
-    ///         After registration succeeds with BaseLib's current render protocol,
-    ///         <see cref="ShouldRitsuRendererStandDown" /> prevents RitsuLib from drawing duplicate overlays.
-    ///         Older BaseLib protocols are imported into RitsuLib's renderer instead.
-    ///     </para>
-    ///     <para xml:lang="zh-CN">
-    ///         使用 BaseLib 当前渲染协议注册成功后，<see cref="ShouldRitsuRendererStandDown" /> 会阻止
-    ///         RitsuLib 重复绘制覆盖层。较旧的 BaseLib 协议则会由 RitsuLib 渲染器导入。
-    ///     </para>
-    /// </remarks>
     internal static class BaseLibHealthBarForecastBridge
     {
-        private const string SourceId = "ritsulib.registry";
         private static readonly Lock Gate = new();
-        private static bool _registered;
-        private static bool _legacyImportMode;
-        private static bool _baselibSupportsForecastInterop;
-        private static bool _baselibSupportsRitsuRenderProtocol;
-        private static bool _loggedMissingInterop;
-        private static bool _loggedMissingRegisterForeign;
-        private static bool _loggedLegacyImportMode;
-        private static bool _loggedMissingLegacyImport;
-        private static bool _loggedLegacyImportFailure;
-        private static Action<string, string, Func<Creature, IEnumerable<object>>>? _registerForeign;
-        private static MethodInfo? _getSegmentsMethod;
-        private static object[]? _exportDirections;
-
-        private static readonly ConcurrentDictionary<Type, LegacyImportReader> LegacyImportReaders = new();
-
-        /// <summary>
-        ///     <para xml:lang="en">
-        ///         Gets whether BaseLib has accepted RitsuLib's segments and RitsuLib's <c>NHealthBar</c> patches
-        ///         should stop drawing them.
-        ///     </para>
-        ///     <para xml:lang="zh-CN">
-        ///         获取 BaseLib 是否已接收 RitsuLib 的片段，以及 RitsuLib 的 <c>NHealthBar</c> 补丁是否应停止绘制。
-        ///     </para>
-        /// </summary>
-        public static bool ShouldRitsuRendererStandDown()
-        {
-            lock (Gate)
-            {
-                return _registered && _baselibSupportsForecastInterop && _baselibSupportsRitsuRenderProtocol;
-            }
-        }
+        private static Func<Creature, IReadOnlyList<BaseLibImportedHealthBarForecastSegment>>? _import;
+        private static int _lastProbeAssemblyVersion = -1;
+        private static bool _loggedImportFailure;
 
         public static bool ShouldSuppressBaseLibRenderer()
         {
-            lock (Gate)
-            {
-                return !(_registered && _baselibSupportsForecastInterop && _baselibSupportsRitsuRenderProtocol)
-                       && (_legacyImportMode || TryResolveLegacyImportApi(out _));
-            }
+            return Volatile.Read(ref _import) != null;
         }
 
         internal static IReadOnlyList<BaseLibImportedHealthBarForecastSegment> GetImportedSegments(Creature creature)
         {
-            MethodInfo getSegments;
-            lock (Gate)
-            {
-                if ((_registered && _baselibSupportsForecastInterop && _baselibSupportsRitsuRenderProtocol)
-                    || !TryResolveLegacyImportApi(out getSegments))
-                    return [];
-            }
+            var import = ResolveImport();
+            if (import == null)
+                return [];
 
             try
             {
-                var rawEntries = FastMethodInvoker.InvokeStatic1(getSegments, creature);
-                if (rawEntries == null)
-                    return [];
-
-                var reader = LegacyImportReaders.GetOrAdd(rawEntries.GetType(), CreateLegacyImportReader);
-                return reader.Read(rawEntries);
+                return import(creature);
             }
             catch (Exception ex)
             {
                 lock (Gate)
                 {
-                    if (_loggedLegacyImportFailure)
+                    if (_loggedImportFailure)
                         return [];
-                    _loggedLegacyImportFailure = true;
+                    _loggedImportFailure = true;
                 }
 
                 RitsuLibFramework.Logger.Warn($"[HealthBarForecast] Failed to import BaseLib forecast segments: {ex}");
@@ -108,247 +53,92 @@ namespace STS2RitsuLib.Combat.HealthBars
             }
         }
 
-        /// <summary>
-        ///     <para xml:lang="en">
-        ///         Attempts cross-library registration from the early <c>NHealthBar._Ready</c> path.
-        ///     </para>
-        ///     <para xml:lang="zh-CN">
-        ///         从较早执行的 <c>NHealthBar._Ready</c> 路径尝试跨库注册。
-        ///     </para>
-        /// </summary>
-        public static void TryRegisterPrimary()
-        {
-            TryRegisterCore();
-        }
-
-        /// <summary>
-        ///     <para xml:lang="en">
-        ///         Retries cross-library registration from the forecast render path when the primary attempt has not
-        ///         succeeded.
-        ///     </para>
-        ///     <para xml:lang="zh-CN">
-        ///         主要注册尝试尚未成功时，从预测渲染路径重试跨库注册。
-        ///     </para>
-        /// </summary>
-        public static void TryRegisterSecondary()
-        {
-            TryRegisterCore();
-        }
-
-        /// <summary>
-        ///     <para xml:lang="en">Calls <see cref="TryRegisterPrimary" />.</para>
-        ///     <para xml:lang="zh-CN">调用 <see cref="TryRegisterPrimary" />。</para>
-        /// </summary>
         public static void TryRegister()
         {
-            TryRegisterPrimary();
+            ResolveImport();
         }
 
-        private static void TryRegisterCore()
+        private static Func<Creature, IReadOnlyList<BaseLibImportedHealthBarForecastSegment>>? ResolveImport()
         {
+            var import = Volatile.Read(ref _import);
+            if (import != null)
+                return import;
+            if (Volatile.Read(ref _lastProbeAssemblyVersion) == ExternalFrameworkRegistry.AssemblyVersion)
+                return Volatile.Read(ref _import);
+
             lock (Gate)
             {
-                if (_registered || _legacyImportMode)
-                    return;
-                if (!ExternalFrameworkRegistry.IsFrameworkPresent(ExternalFrameworkIds.BaseLib))
-                    return;
+                var assemblyVersion = ExternalFrameworkRegistry.AssemblyVersion;
+                if (_import != null || _lastProbeAssemblyVersion == assemblyVersion)
+                    return _import;
 
                 try
                 {
-                    var registryType = ResolveBaseLibRegistryType();
-                    if (registryType == null)
-                        return;
-
-                    var registerForeign = registryType.GetMethod(
-                        "RegisterForeign",
-                        BindingFlags.Public | BindingFlags.Static,
-                        null,
-                        [typeof(string), typeof(string), typeof(Func<Creature, IEnumerable<object>>)],
-                        null);
-
-                    if (registerForeign == null)
+                    var registryType = ExternalFrameworkRegistry.ResolveType("BaseLib.Hooks.HealthBarForecastRegistry");
+                    if (registryType != null)
                     {
-                        _baselibSupportsForecastInterop = false;
-                        _legacyImportMode = TryResolveLegacyImportApi(registryType, out _);
-                        if (_loggedMissingRegisterForeign) return;
-                        _loggedMissingRegisterForeign = true;
-                        RitsuLibFramework.Logger.Warn(
-                            $"[HealthBarForecast] BaseLib registry type '{registryType.FullName}' does not expose " +
-                            "RegisterForeign(string, string, Func<Creature, IEnumerable<object>>); forecast interop unavailable.");
-
-                        return;
+                        var getSegments = registryType.GetMethod(
+                            "GetSegments",
+                            BindingFlags.Static | BindingFlags.NonPublic,
+                            null,
+                            [typeof(Creature)],
+                            null);
+                        var candidate = getSegments == null ? null : CreateImporter(getSegments);
+                        if (candidate != null && BaseLibForecastRendererOwnershipPatch.TryInstall(registryType.Assembly))
+                        {
+                            import = candidate;
+                            RitsuLibFramework.Logger.Info(
+                                "[HealthBarForecast] Importing BaseLib segments for timed layout.");
+                        }
+                        else
+                        {
+                            RitsuLibFramework.Logger.Warn(
+                                "[HealthBarForecast] Unsupported BaseLib forecast registry or renderer.");
+                        }
                     }
-
-                    if (!BaseLibSupportsRitsuRenderProtocol(registryType))
-                    {
-                        _baselibSupportsForecastInterop = true;
-                        _baselibSupportsRitsuRenderProtocol = false;
-                        _legacyImportMode = TryResolveLegacyImportApi(registryType, out _);
-                        if (_loggedLegacyImportMode) return;
-                        _loggedLegacyImportMode = true;
-                        RitsuLibFramework.Logger.Info(
-                            "[HealthBarForecast] BaseLib forecast registry uses the legacy render protocol; " +
-                            "RitsuLib will import BaseLib segments and keep its own renderer active.");
-
-                        return;
-                    }
-
-                    var provider = GetSegmentsForCreature;
-                    _registerForeign ??=
-                        registerForeign.CreateDelegate<Action<string, string, Func<Creature, IEnumerable<object>>>>();
-                    _registerForeign(Const.ModId, SourceId, provider);
-                    _registered = true;
-                    _baselibSupportsForecastInterop = true;
-                    _baselibSupportsRitsuRenderProtocol = true;
-                    RitsuLibFramework.Logger.Info("[HealthBarForecast] Registered BaseLib bridge provider.");
                 }
                 catch (Exception ex)
                 {
                     RitsuLibFramework.Logger.Warn(
-                        $"[HealthBarForecast] Failed to register BaseLib bridge provider: {ex}");
+                        $"[HealthBarForecast] Failed to resolve the BaseLib forecast registry: {ex}");
                 }
+
+                Volatile.Write(ref _import, import);
+                Volatile.Write(ref _lastProbeAssemblyVersion, assemblyVersion);
+                return import;
             }
         }
 
-        private static IEnumerable<object> GetSegmentsForCreature(Creature creature)
+        private static Func<Creature, IReadOnlyList<BaseLibImportedHealthBarForecastSegment>>? CreateImporter(
+            MethodInfo getSegments)
         {
-            return
-            [
-                .. HealthBarForecastRegistry.GetSegments(creature)
-                    .Where(registered => Enum.IsDefined(registered.Segment.Direction))
-                    .Select(registered => (object)new ExportedSegment(registered.Segment,
-                        _exportDirections![(int)registered.Segment.Direction])),
-            ];
-        }
-
-        private static Type? ResolveBaseLibRegistryType()
-        {
-            var registryType = ResolveRegistryType();
-            _baselibSupportsForecastInterop = registryType != null;
-
-            if (!_baselibSupportsForecastInterop)
-            {
-                if (_loggedMissingInterop)
-                    return null;
-                _loggedMissingInterop = true;
-                RitsuLibFramework.Logger.Info(
-                    "[HealthBarForecast] BaseLib detected but forecast interop API is unavailable.");
+            var entryType = ResolveEnumerableElementType(getSegments.ReturnType);
+            var segment = entryType?.GetProperty("Segment", BindingFlags.Instance | BindingFlags.Public);
+            var sequenceOrder = entryType?.GetProperty("SequenceOrder", BindingFlags.Instance | BindingFlags.Public);
+            if (entryType == null || segment == null || sequenceOrder?.PropertyType != typeof(long))
                 return null;
-            }
-
-            _loggedMissingInterop = false;
-
-            return registryType;
-        }
-
-        private static bool TryResolveLegacyImportApi(out MethodInfo getSegments)
-        {
-            getSegments = null!;
-            if (_getSegmentsMethod != null)
-            {
-                getSegments = _getSegmentsMethod;
-                return true;
-            }
-
-            var registryType = ResolveRegistryType();
-            return registryType != null && TryResolveLegacyImportApi(registryType, out getSegments);
-        }
-
-        private static bool TryResolveLegacyImportApi(Type registryType, out MethodInfo getSegments)
-        {
-            getSegments = null!;
-            if (_getSegmentsMethod != null)
-            {
-                getSegments = _getSegmentsMethod;
-                return true;
-            }
-
-            var method = registryType.GetMethod(
-                "GetSegments",
-                BindingFlags.Static | BindingFlags.NonPublic,
-                null,
-                [typeof(Creature)],
-                null);
-            if (method == null || !typeof(IEnumerable).IsAssignableFrom(method.ReturnType))
-            {
-                if (_loggedMissingLegacyImport) return false;
-                _loggedMissingLegacyImport = true;
-                RitsuLibFramework.Logger.Warn(
-                    "[HealthBarForecast] BaseLib legacy forecast registry does not expose importable GetSegments.");
-
-                return false;
-            }
-
-            _getSegmentsMethod = method;
-            getSegments = method;
-            return true;
-        }
-
-        private static bool BaseLibSupportsRitsuRenderProtocol(Type registryType)
-        {
-            var segmentType = registryType.Assembly.GetType("BaseLib.Hooks.HealthBarForecastSegment") ??
-                              ExternalFrameworkRegistry.ResolveType("BaseLib.Hooks.HealthBarForecastSegment");
-
-            _baselibSupportsRitsuRenderProtocol =
-                segmentType != null &&
-                HasPublicInstanceProperty(segmentType, "LeftOriginLayout") &&
-                HasPublicInstanceProperty(segmentType, "LeftExclusiveZGroup") &&
-                HasPublicInstanceProperty(segmentType, "AffectsHpLabel");
-
-            if (!_baselibSupportsRitsuRenderProtocol ||
-                segmentType?.GetProperty("Direction")?.PropertyType is not { IsEnum: true } directionType)
-                return false;
-
-            var directions = Enum.GetValues<HealthBarForecastGrowthDirection>();
-            var converted = new object[directions.Length];
-            foreach (var direction in directions)
-            {
-                if (!Enum.TryParse(directionType, direction.ToString(), out var value) ||
-                    value == null || !Enum.IsDefined(directionType, value))
-                    return false;
-                converted[(int)direction] = value;
-            }
-
-            _exportDirections = converted;
-
-            return _baselibSupportsRitsuRenderProtocol;
-        }
-
-        private static bool HasPublicInstanceProperty(Type type, string name)
-        {
-            return type.GetProperty(name, BindingFlags.Instance | BindingFlags.Public) != null;
-        }
-
-        private static LegacyImportReader CreateLegacyImportReader(Type collectionType)
-        {
-            var entryType = ResolveEnumerableElementType(collectionType);
-            if (entryType == null)
-                return LegacyImportReader.Unavailable;
-
-            var segment = entryType.GetProperty("Segment", BindingFlags.Instance | BindingFlags.Public);
-            var sequenceOrder = entryType.GetProperty("SequenceOrder", BindingFlags.Instance | BindingFlags.Public);
-            if (segment == null || sequenceOrder?.PropertyType != typeof(long))
-                return LegacyImportReader.Unavailable;
 
             var method = typeof(BaseLibHealthBarForecastBridge)
-                .GetMethod(nameof(CreateTypedLegacyImportReader), BindingFlags.Static | BindingFlags.NonPublic)!
+                .GetMethod(nameof(CreateTypedImporter), BindingFlags.Static | BindingFlags.NonPublic)!
                 .MakeGenericMethod(entryType, segment.PropertyType);
-            return (LegacyImportReader)method.Invoke(null, [segment, sequenceOrder])!;
+            return (Func<Creature, IReadOnlyList<BaseLibImportedHealthBarForecastSegment>>?)
+                method.Invoke(null, [getSegments, segment, sequenceOrder]);
         }
 
-        private static LegacyImportReader CreateTypedLegacyImportReader<TEntry, TSegment>(
+        private static Func<Creature, IReadOnlyList<BaseLibImportedHealthBarForecastSegment>>? CreateTypedImporter<
+            TEntry, TSegment>(
+            MethodInfo getSegments,
             PropertyInfo segmentProperty,
             PropertyInfo sequenceOrderProperty)
         {
             var segmentReader = CreateTypedSegmentReader<TSegment>();
             if (segmentReader == null)
-                return LegacyImportReader.Unavailable;
+                return null;
 
+            var getEntries = getSegments.CreateDelegate<Func<Creature, IEnumerable<TEntry>>>();
             var readSegment = FastMethodInvoker.CreateInstanceGetter<TEntry, TSegment>(segmentProperty);
             var readSequenceOrder = FastMethodInvoker.CreateInstanceGetter<TEntry, long>(sequenceOrderProperty);
-
-            return new(entries => ImportTypedSegments((IEnumerable<TEntry>)entries, readSegment, readSequenceOrder,
-                segmentReader));
+            return creature => ImportTypedSegments(getEntries(creature), readSegment, readSequenceOrder, segmentReader);
         }
 
         private static IReadOnlyList<BaseLibImportedHealthBarForecastSegment> ImportTypedSegments<TEntry, TSegment>(
@@ -470,11 +260,6 @@ namespace STS2RitsuLib.Combat.HealthBars
                 : HealthBarForecastLeftOriginLayout.Chained;
         }
 
-        private static Type? ResolveRegistryType()
-        {
-            return ExternalFrameworkRegistry.ResolveType("BaseLib.Hooks.HealthBarForecastRegistry");
-        }
-
         internal readonly record struct BaseLibImportedHealthBarForecastSegment(
             int Amount,
             Color Color,
@@ -486,29 +271,6 @@ namespace STS2RitsuLib.Combat.HealthBars
             HealthBarForecastLeftOriginLayout LeftOriginLayout,
             int LeftExclusiveZGroup,
             bool AffectsHpLabel);
-
-        private readonly record struct ExportedSegment(HealthBarForecastSegment Segment, object Direction)
-        {
-            public int Amount => Segment.Amount;
-            public Color Color => Segment.Color;
-            public int Order => Segment.Order;
-            public Material? OverlayMaterial => Segment.OverlayMaterial;
-            public Color? OverlaySelfModulate => Segment.OverlaySelfModulate;
-            public HealthBarForecastLeftOriginLayout LeftOriginLayout => Segment.LeftOriginLayout;
-            public int LeftExclusiveZGroup => Segment.LeftExclusiveZGroup;
-            public bool AffectsHpLabel => Segment.AffectsHpLabel;
-        }
-
-        private sealed class LegacyImportReader(
-            Func<object, IReadOnlyList<BaseLibImportedHealthBarForecastSegment>>? read)
-        {
-            public static LegacyImportReader Unavailable { get; } = new(null);
-
-            public IReadOnlyList<BaseLibImportedHealthBarForecastSegment> Read(object entries)
-            {
-                return read?.Invoke(entries) ?? [];
-            }
-        }
 
         private sealed record TypedSegmentReader<TSegment>(
             Func<TSegment, int> ReadAmount,

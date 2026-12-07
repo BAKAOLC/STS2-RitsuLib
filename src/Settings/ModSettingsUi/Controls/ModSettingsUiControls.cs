@@ -3,6 +3,7 @@ using Godot.Collections;
 using MegaCrit.Sts2.addons.mega_text;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using STS2RitsuLib.Compat;
+using STS2RitsuLib.Ui.Shell;
 using STS2RitsuLib.Ui.Shell.Theme;
 
 namespace STS2RitsuLib.Settings
@@ -14,12 +15,24 @@ namespace STS2RitsuLib.Settings
         private readonly ListModSettingsEntryDefinition<TItem> _entry;
         private readonly System.Collections.Generic.Dictionary<int, Control> _rowCards = [];
         private ModSettingsListDropSlot<TItem>? _activeDropSlot;
+        private ModSettingsTextButton? _addButton;
+        private PanelContainer? _body;
+        private VBoxContainer? _bodyContent;
         private Label? _countLabel;
         private int _currentDragIndex = -1;
         private bool _dropCommitted;
+        private Label? _emptyLabel;
         private PanelContainer? _emptyState;
+        private bool _hasAddButtonThemeMinSize;
+        private HBoxContainer? _header;
+        private Vector2 _lastAddButtonThemeMinSize;
         private List<TItem>? _listStructuralBaseline;
+        private int _pendingFocusRowIndex = -1;
+        private VBoxContainer? _root;
         private VBoxContainer? _rows;
+        private PanelContainer? _shell;
+        private PanelContainer? _summary;
+        private VBoxContainer? _textColumn;
 
         public ModSettingsListControl(ModSettingsUiContext context, ListModSettingsEntryDefinition<TItem> entry)
         {
@@ -28,6 +41,7 @@ namespace STS2RitsuLib.Settings
 
             MouseFilter = MouseFilterEnum.Ignore;
             SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            SetProcess(false);
             AddThemeConstantOverride("separation",
                 RitsuShellThemeLayoutResolver.ResolveInt("components.list.layout.rootSeparation", 10));
         }
@@ -50,7 +64,17 @@ namespace STS2RitsuLib.Settings
 
             _currentDragIndex = -1;
             _dropCommitted = false;
+            SetProcess(false);
             ClearActiveDropSlot();
+        }
+
+        public override void _ExitTree()
+        {
+            _currentDragIndex = -1;
+            _dropCommitted = false;
+            SetProcess(false);
+            ClearActiveDropSlot();
+            base._ExitTree();
         }
 
         public override void _Process(double delta)
@@ -84,12 +108,13 @@ namespace STS2RitsuLib.Settings
 
         public override void _Ready()
         {
+            SetProcess(false);
             var shell = new PanelContainer
             {
                 SizeFlagsHorizontal = SizeFlags.ExpandFill,
                 MouseFilter = MouseFilterEnum.Ignore,
             };
-            shell.AddThemeStyleboxOverride("panel", ModSettingsUiFactory.CreateListShellStyle());
+            _shell = shell;
             AddChild(shell);
 
             var root = new VBoxContainer
@@ -97,8 +122,7 @@ namespace STS2RitsuLib.Settings
                 SizeFlagsHorizontal = SizeFlags.ExpandFill,
                 MouseFilter = MouseFilterEnum.Ignore,
             };
-            root.AddThemeConstantOverride("separation",
-                RitsuShellThemeLayoutResolver.ResolveInt("components.list.layout.shellSeparation", 10));
+            _root = root;
             shell.AddChild(root);
 
             var header = new HBoxContainer
@@ -107,8 +131,7 @@ namespace STS2RitsuLib.Settings
                 MouseFilter = MouseFilterEnum.Ignore,
                 Alignment = AlignmentMode.Center,
             };
-            header.AddThemeConstantOverride("separation",
-                RitsuShellThemeLayoutResolver.ResolveInt("components.list.layout.headerSeparation", 10));
+            _header = header;
             root.AddChild(header);
 
             var textColumn = new VBoxContainer
@@ -116,8 +139,7 @@ namespace STS2RitsuLib.Settings
                 SizeFlagsHorizontal = SizeFlags.ExpandFill,
                 MouseFilter = MouseFilterEnum.Ignore,
             };
-            textColumn.AddThemeConstantOverride("separation",
-                RitsuShellThemeLayoutResolver.ResolveInt("components.list.layout.textColumnSeparation", 3));
+            _textColumn = textColumn;
             header.AddChild(textColumn);
 
             textColumn.AddChild(ModSettingsUiFactory.CreateRefreshableSectionTitle(UiContext, _entry.Label,
@@ -129,13 +151,10 @@ namespace STS2RitsuLib.Settings
 
             var summary = new PanelContainer
             {
-                CustomMinimumSize = RitsuShellThemeLayoutResolver.ResolveMinSize(
-                    "components.list.layout.summaryPill.minSize",
-                    new(96f, 32f)),
                 MouseFilter = MouseFilterEnum.Ignore,
                 SizeFlagsVertical = SizeFlags.ShrinkCenter,
             };
-            summary.AddThemeStyleboxOverride("panel", ModSettingsUiFactory.CreatePillStyle());
+            _summary = summary;
             header.AddChild(summary);
 
             var countLabel = new Label
@@ -144,9 +163,6 @@ namespace STS2RitsuLib.Settings
                 VerticalAlignment = VerticalAlignment.Center,
                 MouseFilter = MouseFilterEnum.Ignore,
             };
-            countLabel.AddThemeFontOverride("font", RitsuShellTheme.Current.Font.BodyBold);
-            countLabel.AddThemeFontSizeOverride("font_size", RitsuShellTheme.Current.Metric.FontSize.PillCount);
-            countLabel.AddThemeColorOverride("font_color", RitsuShellTheme.Current.Text.LabelPrimary);
             summary.AddChild(countLabel);
             _countLabel = countLabel;
 
@@ -154,12 +170,10 @@ namespace STS2RitsuLib.Settings
                 ModSettingsButtonTone.Accent,
                 () => Mutate(items => items.Add(_entry.CreateItem())))
             {
-                CustomMinimumSize = RitsuShellThemeLayoutResolver.ResolveMinSize(
-                    "components.list.layout.addButton.minSize",
-                    new(152f, RitsuShellTheme.Current.Metric.Entry.ValueMinHeight)),
                 SizeFlagsHorizontal = SizeFlags.ShrinkEnd,
                 SizeFlagsVertical = SizeFlags.ShrinkCenter,
             };
+            _addButton = addButton;
             header.AddChild(addButton);
 
             if (ModSettingsUiFactory.CreateEntryActionsButton(UiContext, _entry.Binding, _entry.MenuCapabilities) is
@@ -174,7 +188,7 @@ namespace STS2RitsuLib.Settings
                 SizeFlagsHorizontal = SizeFlags.ExpandFill,
                 MouseFilter = MouseFilterEnum.Ignore,
             };
-            body.AddThemeStyleboxOverride("panel", ModSettingsUiFactory.CreateInsetSurfaceStyle());
+            _body = body;
             root.AddChild(body);
 
             var bodyContent = new VBoxContainer
@@ -182,8 +196,7 @@ namespace STS2RitsuLib.Settings
                 SizeFlagsHorizontal = SizeFlags.ExpandFill,
                 MouseFilter = MouseFilterEnum.Ignore,
             };
-            bodyContent.AddThemeConstantOverride("separation",
-                RitsuShellThemeLayoutResolver.ResolveInt("components.list.layout.bodySeparation", 6));
+            _bodyContent = bodyContent;
             body.AddChild(bodyContent);
 
             _rows = new()
@@ -191,8 +204,6 @@ namespace STS2RitsuLib.Settings
                 SizeFlagsHorizontal = SizeFlags.ExpandFill,
                 MouseFilter = MouseFilterEnum.Ignore,
             };
-            _rows.AddThemeConstantOverride("separation",
-                RitsuShellThemeLayoutResolver.ResolveInt("components.list.layout.rowsSeparation", 6));
             bodyContent.AddChild(_rows);
 
             var emptyState = new PanelContainer
@@ -201,7 +212,6 @@ namespace STS2RitsuLib.Settings
                 SizeFlagsHorizontal = SizeFlags.ExpandFill,
                 MouseFilter = MouseFilterEnum.Ignore,
             };
-            emptyState.AddThemeStyleboxOverride("panel", ModSettingsUiFactory.CreatePillStyle());
             bodyContent.AddChild(emptyState);
 
             var emptyLabel = new Label
@@ -212,15 +222,62 @@ namespace STS2RitsuLib.Settings
                 AutowrapMode = TextServer.AutowrapMode.WordSmart,
                 MouseFilter = MouseFilterEnum.Ignore,
             };
-            emptyLabel.AddThemeFontOverride("font", RitsuShellTheme.Current.Font.Body);
-            emptyLabel.AddThemeFontSizeOverride("font_size", RitsuShellTheme.Current.Metric.FontSize.Secondary);
-            emptyLabel.AddThemeColorOverride("font_color", RitsuShellTheme.Current.Text.LabelSecondary);
             emptyState.AddChild(emptyLabel);
+            _emptyLabel = emptyLabel;
             _emptyState = emptyState;
 
+            RitsuShellThemeBinding.Attach(this, ApplyTheme, applyImmediately: true);
             ModSettingsUiFactory.RegisterRefreshWhenAlive(UiContext, this, SyncRows,
                 ModSettingsUiRefreshSpec.ForBinding(_entry.Binding));
             SyncRows();
+        }
+
+        private void ApplyTheme(RitsuShellTheme theme)
+        {
+            AddThemeConstantOverride("separation",
+                RitsuShellThemeLayoutResolver.ResolveInt(theme, "components.list.layout.rootSeparation", 10));
+            _shell?.AddThemeStyleboxOverride("panel", ModSettingsUiFactory.CreateListShellStyle());
+            _root?.AddThemeConstantOverride("separation",
+                RitsuShellThemeLayoutResolver.ResolveInt(theme, "components.list.layout.shellSeparation", 10));
+            _header?.AddThemeConstantOverride("separation",
+                RitsuShellThemeLayoutResolver.ResolveInt(theme, "components.list.layout.headerSeparation", 10));
+            _textColumn?.AddThemeConstantOverride("separation",
+                RitsuShellThemeLayoutResolver.ResolveInt(theme, "components.list.layout.textColumnSeparation", 3));
+            if (_summary != null)
+            {
+                _summary.CustomMinimumSize = RitsuShellThemeLayoutResolver.ResolveMinSize(theme,
+                    "components.list.layout.summaryPill.minSize", new(96f, 32f));
+                _summary.AddThemeStyleboxOverride("panel", ModSettingsUiFactory.CreatePillStyle());
+            }
+
+            if (_countLabel != null)
+            {
+                _countLabel.AddThemeFontOverride("font", theme.Font.BodyBold);
+                _countLabel.AddThemeFontSizeOverride("font_size", theme.Metric.FontSize.PillCount);
+                _countLabel.AddThemeColorOverride("font_color", theme.Text.LabelPrimary);
+            }
+
+            if (_addButton != null)
+                ModSettingsUiControlTheming.ApplyThemeDefaultMinSize(
+                    _addButton,
+                    ref _lastAddButtonThemeMinSize,
+                    ref _hasAddButtonThemeMinSize,
+                    RitsuShellThemeLayoutResolver.ResolveMinSize(theme,
+                        "components.list.layout.addButton.minSize",
+                        new(152f, theme.Metric.Entry.ValueMinHeight)));
+
+            _body?.AddThemeStyleboxOverride("panel", ModSettingsUiFactory.CreateInsetSurfaceStyle());
+            _bodyContent?.AddThemeConstantOverride("separation",
+                RitsuShellThemeLayoutResolver.ResolveInt(theme, "components.list.layout.bodySeparation", 6));
+            _rows?.AddThemeConstantOverride("separation",
+                RitsuShellThemeLayoutResolver.ResolveInt(theme, "components.list.layout.rowsSeparation", 6));
+            _emptyState?.AddThemeStyleboxOverride("panel", ModSettingsUiFactory.CreatePillStyle());
+            if (_emptyLabel == null)
+                return;
+
+            _emptyLabel.AddThemeFontOverride("font", theme.Font.Body);
+            _emptyLabel.AddThemeFontSizeOverride("font_size", theme.Metric.FontSize.Secondary);
+            _emptyLabel.AddThemeColorOverride("font_color", theme.Text.LabelSecondary);
         }
 
         private void SyncRows()
@@ -242,6 +299,23 @@ namespace STS2RitsuLib.Settings
             _rows?.QueueSort();
             UpdateMinimumSize();
             FastVerticalStack.RequestAncestorLayouts(this);
+            RestorePendingReorderFocus();
+        }
+
+        private void RestorePendingReorderFocus()
+        {
+            var targetRowIndex = _pendingFocusRowIndex;
+            _pendingFocusRowIndex = -1;
+            if (targetRowIndex < 0 || !_rowCards.TryGetValue(targetRowIndex, out var rowControl) ||
+                !IsInstanceValid(rowControl))
+                return;
+
+            var card = rowControl as ModSettingsListItemCard<TItem>;
+            Callable.From(() =>
+            {
+                if (card != null && IsInstanceValid(card) && card.IsVisibleInTree())
+                    card.FocusPrimaryAction();
+            }).CallDeferred();
         }
 
         private void UpdateListHeaderChrome(List<TItem> items)
@@ -388,7 +462,7 @@ namespace STS2RitsuLib.Settings
             var subtitle = SafeResolveItemDescription(item) is { } d
                 ? ModSettingsUiContext.Resolve(d)
                 : null;
-            card.SyncRowChrome(i, title, subtitle, i == 0);
+            card.SyncRowChrome(i, title, subtitle);
             card.QueueSort();
         }
 
@@ -472,12 +546,14 @@ namespace STS2RitsuLib.Settings
                 {
                     if (liveIndex.Value <= 0)
                         return;
+                    _pendingFocusRowIndex = liveIndex.Value - 1;
                     MoveItem(items, liveIndex.Value, liveIndex.Value - 1);
                 }),
                 () => Mutate(items =>
                 {
                     if (liveIndex.Value >= items.Count - 1)
                         return;
+                    _pendingFocusRowIndex = liveIndex.Value + 1;
                     MoveItem(items, liveIndex.Value, liveIndex.Value + 1);
                 }),
                 () => Mutate(items => DuplicateItem(items, liveIndex.Value)),
@@ -587,6 +663,7 @@ namespace STS2RitsuLib.Settings
         {
             _currentDragIndex = index;
             _dropCommitted = false;
+            SetProcess(true);
             return new()
             {
                 ["token"] = _dragToken,
@@ -608,8 +685,15 @@ namespace STS2RitsuLib.Settings
 
             var dragIndex = data.AsGodotDictionary()["index"].AsInt32();
             _dropCommitted = true;
+            SetProcess(false);
             ClearActiveDropSlot();
-            Mutate(items => MoveItemToSlot(items, dragIndex, targetIndex));
+            Mutate(items =>
+            {
+                var destination = ComputeDropDestinationIndex(items.Count, dragIndex, targetIndex);
+                if (destination >= 0)
+                    _pendingFocusRowIndex = destination;
+                MoveItemToSlot(items, dragIndex, targetIndex);
+            });
         }
 
         internal void SetActiveDropSlot(ModSettingsListDropSlot<TItem>? slot, bool active)
@@ -654,7 +738,13 @@ namespace STS2RitsuLib.Settings
                 return;
 
             _dropCommitted = true;
-            Mutate(items => MoveItemToSlot(items, dragIndex, targetIndex));
+            Mutate(items =>
+            {
+                var destination = ComputeDropDestinationIndex(items.Count, dragIndex, targetIndex);
+                if (destination >= 0)
+                    _pendingFocusRowIndex = destination;
+                MoveItemToSlot(items, dragIndex, targetIndex);
+            });
         }
 
         private ModSettingsListDropSlot<TItem> EnsureDropSlot(int index)
@@ -704,26 +794,32 @@ namespace STS2RitsuLib.Settings
 
         private static void MoveItemToSlot(List<TItem> items, int from, int slotIndex)
         {
-            if (from < 0 || from >= items.Count)
-                return;
-
-            slotIndex = Mathf.Clamp(slotIndex, 0, items.Count);
-            var normalizedIndex = slotIndex;
-            if (from < normalizedIndex)
-                normalizedIndex--;
-
-            if (normalizedIndex == from)
+            var normalizedIndex = ComputeDropDestinationIndex(items.Count, from, slotIndex);
+            if (normalizedIndex < 0 || normalizedIndex == from)
                 return;
 
             var item = items[from];
             items.RemoveAt(from);
             items.Insert(normalizedIndex, item);
         }
+
+        private static int ComputeDropDestinationIndex(int count, int from, int slotIndex)
+        {
+            if (from < 0 || from >= count)
+                return -1;
+
+            slotIndex = Mathf.Clamp(slotIndex, 0, count);
+            var normalizedIndex = slotIndex;
+            if (from < normalizedIndex)
+                normalizedIndex--;
+            return normalizedIndex;
+        }
     }
 
     internal sealed partial class ModSettingsListDropSlot<TItem> : PanelContainer
     {
         private readonly ModSettingsListControl<TItem> _owner;
+        private bool _highlighted;
         private NControllerManager? _hookedDropSlotController;
 
         public ModSettingsListDropSlot(ModSettingsListControl<TItem> owner, int targetIndex)
@@ -734,10 +830,7 @@ namespace STS2RitsuLib.Settings
             FocusMode = FocusModeEnum.None;
             SizeFlagsHorizontal = SizeFlags.ExpandFill;
             MouseFilter = MouseFilterEnum.Stop;
-            CustomMinimumSize = RitsuShellThemeLayoutResolver.ResolveMinSize(
-                "components.list.layout.dropSlot.minSize",
-                new(0f, 8f));
-            AddThemeStyleboxOverride("panel", CreateStyle(false));
+            RitsuShellThemeBinding.Attach(this, ApplyTheme, applyImmediately: true);
         }
 
         public ModSettingsListDropSlot()
@@ -798,49 +891,48 @@ namespace STS2RitsuLib.Settings
 
         internal void SetHighlighted(bool highlighted)
         {
-            AddThemeStyleboxOverride("panel", CreateStyle(highlighted));
+            if (_highlighted == highlighted)
+                return;
+            _highlighted = highlighted;
+            AddThemeStyleboxOverride("panel", GetStyle(RitsuShellTheme.Current, _highlighted));
         }
 
-        private static StyleBoxFlat CreateStyle(bool highlighted)
+        private void ApplyTheme(RitsuShellTheme theme)
         {
-            var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(
-                "components.choiceCenter.layout.cornerRadius",
-                RitsuShellTheme.Current.Metric.Radius.Default);
-            BoxEdges border = new(
-                RitsuShellThemeLayoutResolver.ResolveInt("components.choiceCenter.layout.borderWidth.left", 0),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.choiceCenter.layout.borderWidth.top",
-                    highlighted ? 1 : 0),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.choiceCenter.layout.borderWidth.right", 0),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.choiceCenter.layout.borderWidth.bottom",
-                    highlighted ? 1 : 0));
-            BoxEdges padding = new(
-                RitsuShellThemeLayoutResolver.ResolveInt("components.choiceCenter.layout.padding.left", 0),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.choiceCenter.layout.padding.top",
-                    highlighted ? 1 : 0),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.choiceCenter.layout.padding.right", 0),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.choiceCenter.layout.padding.bottom",
-                    highlighted ? 1 : 0));
-            return new()
+            CustomMinimumSize = RitsuShellThemeLayoutResolver.ResolveMinSize(theme,
+                "components.list.layout.dropSlot.minSize", new(0f, 8f));
+            AddThemeStyleboxOverride("panel", GetStyle(theme, _highlighted));
+        }
+
+        private static StyleBoxFlat GetStyle(RitsuShellTheme theme, bool highlighted)
+        {
+            var key = highlighted ? "list.dropSlot.highlighted" : "list.dropSlot.normal";
+            return RitsuShellStyleCache.GetOrBuild(theme, key, t =>
             {
-                BgColor = highlighted
-                    ? RitsuShellTheme.Current.Component.ChoiceCenter.HighlightTop
-                    : RitsuShellTheme.Current.Color.Transparent,
-                BorderColor = highlighted
-                    ? RitsuShellTheme.Current.Component.ChoiceCenter.HighlightBottom
-                    : RitsuShellTheme.Current.Color.Transparent,
-                BorderWidthLeft = border.Left,
-                BorderWidthTop = border.Top,
-                BorderWidthRight = border.Right,
-                BorderWidthBottom = border.Bottom,
-                CornerRadiusTopLeft = cornerRadii.TopLeft,
-                CornerRadiusTopRight = cornerRadii.TopRight,
-                CornerRadiusBottomRight = cornerRadii.BottomRight,
-                CornerRadiusBottomLeft = cornerRadii.BottomLeft,
-                ContentMarginLeft = padding.Left,
-                ContentMarginTop = padding.Top,
-                ContentMarginRight = padding.Right,
-                ContentMarginBottom = padding.Bottom,
-            };
+                var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(t,
+                    "components.list.dropSlot.layout.cornerRadius", t.State.ControlRadius);
+                var borderWidth = highlighted ? 1 : 0;
+                var accent = t.State.FocusRing;
+                return new()
+                {
+                    BgColor = highlighted
+                        ? new(accent.R, accent.G, accent.B, t.State.IsLightTheme ? 0.24f : 0.30f)
+                        : t.Color.Transparent,
+                    BorderColor = highlighted ? accent : t.Color.Transparent,
+                    BorderWidthLeft = 0,
+                    BorderWidthTop = borderWidth,
+                    BorderWidthRight = 0,
+                    BorderWidthBottom = borderWidth,
+                    CornerRadiusTopLeft = cornerRadii.TopLeft,
+                    CornerRadiusTopRight = cornerRadii.TopRight,
+                    CornerRadiusBottomRight = cornerRadii.BottomRight,
+                    CornerRadiusBottomLeft = cornerRadii.BottomLeft,
+                    ContentMarginLeft = 0,
+                    ContentMarginTop = borderWidth,
+                    ContentMarginRight = 0,
+                    ContentMarginBottom = borderWidth,
+                };
+            });
         }
     }
 
@@ -848,11 +940,16 @@ namespace STS2RitsuLib.Settings
     {
         private readonly bool _isCollapsible;
         private readonly ModSettingsListControl<TItem> _owner;
+        private ModSettingsActionsButton? _actionsButton;
+        private HBoxContainer? _actionsRow;
         private bool _collapsed;
         private ModSettingsDragHandle? _dragHandle;
         private PanelContainer? _editorSurface;
+        private HBoxContainer? _headerRow;
+        private HBoxContainer? _outer;
         private MegaRichTextLabel? _plainSubtitleLabel;
         private MegaRichTextLabel? _plainTitleLabel;
+        private VBoxContainer? _root;
         private ModSettingsCollapsibleHeaderButton? _toggleButton;
 
         public ModSettingsListItemCard(
@@ -872,7 +969,7 @@ namespace STS2RitsuLib.Settings
             _collapsed = _isCollapsible && itemContext.GetRowState("collapsed", startCollapsed);
             SizeFlagsHorizontal = SizeFlags.ExpandFill;
             MouseFilter = MouseFilterEnum.Stop;
-            AddThemeStyleboxOverride("panel", ModSettingsUiFactory.CreateListItemCardStyle(index == 0));
+            _ = index;
 
             var outer = new HBoxContainer
             {
@@ -880,8 +977,7 @@ namespace STS2RitsuLib.Settings
                 MouseFilter = MouseFilterEnum.Ignore,
                 Alignment = BoxContainer.AlignmentMode.Begin,
             };
-            outer.AddThemeConstantOverride("separation",
-                RitsuShellThemeLayoutResolver.ResolveInt("components.listItem.layout.outerSeparation", 8));
+            _outer = outer;
             AddChild(outer);
 
             var drag = new ModSettingsDragHandle(() => itemContext.Index,
@@ -894,8 +990,7 @@ namespace STS2RitsuLib.Settings
                 SizeFlagsHorizontal = SizeFlags.ExpandFill,
                 MouseFilter = MouseFilterEnum.Ignore,
             };
-            root.AddThemeConstantOverride("separation",
-                RitsuShellThemeLayoutResolver.ResolveInt("components.listItem.layout.rootSeparation", 8));
+            _root = root;
             outer.AddChild(root);
 
             var headerRow = new HBoxContainer
@@ -904,8 +999,7 @@ namespace STS2RitsuLib.Settings
                 MouseFilter = MouseFilterEnum.Ignore,
                 Alignment = BoxContainer.AlignmentMode.Center,
             };
-            headerRow.AddThemeConstantOverride("separation",
-                RitsuShellThemeLayoutResolver.ResolveInt("components.listItem.layout.headerSeparation", 8));
+            _headerRow = headerRow;
             root.AddChild(headerRow);
 
             if (_isCollapsible)
@@ -952,8 +1046,7 @@ namespace STS2RitsuLib.Settings
                 MouseFilter = MouseFilterEnum.Ignore,
                 Alignment = BoxContainer.AlignmentMode.Center,
             };
-            actions.AddThemeConstantOverride("separation",
-                RitsuShellThemeLayoutResolver.ResolveInt("components.listItem.layout.actionsSeparation", 8));
+            _actionsRow = actions;
             headerRow.AddChild(actions);
 
             if (headerAccessory != null)
@@ -966,20 +1059,24 @@ namespace STS2RitsuLib.Settings
             {
                 SizeFlagsVertical = SizeFlags.ShrinkCenter,
             };
+            _actionsButton = actionsButton;
             actions.AddChild(actionsButton);
             ModSettingsUiFactory.AttachContextMenuTargets(this, outer, actionsButton);
 
-            if (editorContent == null) return;
-            _editorSurface = new()
+            if (editorContent != null)
             {
-                SizeFlagsHorizontal = SizeFlags.ExpandFill,
-                MouseFilter = MouseFilterEnum.Ignore,
-                Visible = !_collapsed,
-            };
-            _editorSurface.AddThemeStyleboxOverride("panel", ModSettingsUiFactory.CreateListEditorSurfaceStyle());
-            root.AddChild(_editorSurface);
-            _editorSurface.AddChild(editorContent);
-            ApplyCollapsedState();
+                _editorSurface = new()
+                {
+                    SizeFlagsHorizontal = SizeFlags.ExpandFill,
+                    MouseFilter = MouseFilterEnum.Ignore,
+                    Visible = !_collapsed,
+                };
+                root.AddChild(_editorSurface);
+                _editorSurface.AddChild(editorContent);
+                ApplyCollapsedState();
+            }
+
+            RitsuShellThemeBinding.Attach(this, ApplyTheme, applyImmediately: true);
         }
 
         public ModSettingsListItemCard()
@@ -990,9 +1087,37 @@ namespace STS2RitsuLib.Settings
 
         internal ModSettingsListItemContext<TItem> ItemContext { get; }
 
-        internal void SyncRowChrome(int logicalIndex, string title, string? subtitle, bool isFirstRow)
+        internal void FocusPrimaryAction()
         {
-            AddThemeStyleboxOverride("panel", ModSettingsUiFactory.CreateListItemCardStyle(isFirstRow));
+            if (_actionsButton != null && IsInstanceValid(_actionsButton) && _actionsButton.IsVisibleInTree() &&
+                !_actionsButton.Disabled)
+            {
+                _actionsButton.GrabFocus();
+                return;
+            }
+
+            if (_toggleButton != null && IsInstanceValid(_toggleButton) && _toggleButton.IsVisibleInTree())
+                _toggleButton.GrabFocus();
+        }
+
+        private void ApplyTheme(RitsuShellTheme theme)
+        {
+            AddThemeStyleboxOverride("panel", ModSettingsUiFactory.CreateListItemCardStyle());
+            _outer?.AddThemeConstantOverride("separation",
+                RitsuShellThemeLayoutResolver.ResolveInt(theme, "components.listItem.layout.outerSeparation", 8));
+            _root?.AddThemeConstantOverride("separation",
+                RitsuShellThemeLayoutResolver.ResolveInt(theme, "components.listItem.layout.rootSeparation", 8));
+            _headerRow?.AddThemeConstantOverride("separation",
+                RitsuShellThemeLayoutResolver.ResolveInt(theme, "components.listItem.layout.headerSeparation", 8));
+            _actionsRow?.AddThemeConstantOverride("separation",
+                RitsuShellThemeLayoutResolver.ResolveInt(theme, "components.listItem.layout.actionsSeparation", 8));
+            _editorSurface?.AddThemeStyleboxOverride("panel", ModSettingsUiFactory.CreateListEditorSurfaceStyle());
+        }
+
+        internal void SyncRowChrome(int logicalIndex, string title, string? subtitle)
+        {
+            _ = logicalIndex;
+            AddThemeStyleboxOverride("panel", ModSettingsUiFactory.CreateListItemCardStyle());
             _dragHandle?.RefreshIndexDisplay();
 
             if (_isCollapsible)

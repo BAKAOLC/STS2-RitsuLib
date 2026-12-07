@@ -37,31 +37,7 @@ namespace STS2RitsuLib.Ui.Shell
         /// </returns>
         public static StyleBoxFlat CreateFramedSurface(Color background, int cornerRadius)
         {
-            var t = RitsuShellTheme.Current;
-            var border = RitsuShellThemeLayoutResolver.ResolveEdges("components.framedSurface.layout.borderWidth", 1);
-            var padding = RitsuShellThemeLayoutResolver.ResolveEdges("components.framedSurface.layout.padding", 0);
-            var cornerRadii =
-                RitsuShellThemeLayoutResolver.ResolveCornerRadii("components.framedSurface.layout.cornerRadius",
-                    cornerRadius);
-            return new()
-            {
-                BgColor = background,
-                BorderColor = t.Surface.Framed.Border,
-                BorderWidthLeft = border.Left,
-                BorderWidthTop = border.Top,
-                BorderWidthRight = border.Right,
-                BorderWidthBottom = border.Bottom,
-                CornerRadiusTopLeft = cornerRadii.TopLeft,
-                CornerRadiusTopRight = cornerRadii.TopRight,
-                CornerRadiusBottomRight = cornerRadii.BottomRight,
-                CornerRadiusBottomLeft = cornerRadii.BottomLeft,
-                ShadowColor = t.Surface.Framed.Shadow,
-                ShadowSize = RitsuShellThemeLayoutResolver.ResolveInt("components.framedSurface.layout.shadowSize", 12),
-                ContentMarginLeft = padding.Left,
-                ContentMarginTop = padding.Top,
-                ContentMarginRight = padding.Right,
-                ContentMarginBottom = padding.Bottom,
-            };
+            return BuildFramedSurface(RitsuShellTheme.Current, background, cornerRadius);
         }
 
         /// <summary>
@@ -86,32 +62,7 @@ namespace STS2RitsuLib.Ui.Shell
         /// </returns>
         public static StyleBoxFlat CreateSidebarModCard(int cornerRadius, bool selected)
         {
-            var t = RitsuShellTheme.Current;
-            var state = selected ? t.Component.SidebarCard.Selected : t.Component.SidebarCard.Default;
-            var border = RitsuShellThemeLayoutResolver.ResolveEdges("components.sidebarCard.layout.borderWidth", 1);
-            var padding = RitsuShellThemeLayoutResolver.ResolveEdges("components.sidebarCard.layout.padding", 10);
-            var cornerRadii =
-                RitsuShellThemeLayoutResolver.ResolveCornerRadii("components.sidebarCard.layout.cornerRadius",
-                    cornerRadius);
-            return new()
-            {
-                BgColor = state.Bg,
-                BorderColor = state.Border,
-                BorderWidthLeft = border.Left,
-                BorderWidthTop = border.Top,
-                BorderWidthRight = border.Right,
-                BorderWidthBottom = border.Bottom,
-                CornerRadiusTopLeft = cornerRadii.TopLeft,
-                CornerRadiusTopRight = cornerRadii.TopRight,
-                CornerRadiusBottomRight = cornerRadii.BottomRight,
-                CornerRadiusBottomLeft = cornerRadii.BottomLeft,
-                ShadowColor = t.Component.SidebarCard.Shadow,
-                ShadowSize = RitsuShellThemeLayoutResolver.ResolveInt("components.sidebarCard.layout.shadowSize", 4),
-                ContentMarginLeft = padding.Left,
-                ContentMarginTop = padding.Top,
-                ContentMarginRight = padding.Right,
-                ContentMarginBottom = padding.Bottom,
-            };
+            return BuildSidebarModCard(RitsuShellTheme.Current, cornerRadius, selected);
         }
 
         /// <summary>
@@ -140,12 +91,110 @@ namespace STS2RitsuLib.Ui.Shell
         /// </returns>
         public static StyleBoxFlat CreateSidebarModCardCompact(int cornerRadius, bool selected, int innerMargin = 6)
         {
-            var b = CreateSidebarModCard(cornerRadius, selected);
+            var b = BuildSidebarModCard(RitsuShellTheme.Current, cornerRadius, selected);
             b.ContentMarginLeft = innerMargin;
             b.ContentMarginTop = innerMargin;
             b.ContentMarginRight = innerMargin;
             b.ContentMarginBottom = innerMargin;
             return b;
+        }
+
+        internal static StyleBoxFlat GetFramedContentSurfaceCached(RitsuShellTheme theme)
+        {
+            return RitsuShellStyleCache.GetOrBuild(theme, "panel.framed.content",
+                static t => BuildFramedSurface(t, t.Surface.Content, t.Metric.Radius.Default));
+        }
+
+        internal static StyleBoxFlat GetFramedSidebarSurfaceCached(RitsuShellTheme theme)
+        {
+            return RitsuShellStyleCache.GetOrBuild(theme, "panel.framed.sidebar",
+                static t => BuildFramedSurface(t, t.Surface.Sidebar, t.Metric.Radius.Default));
+        }
+
+        internal static StyleBoxFlat GetSidebarModCardCached(RitsuShellTheme theme, int cornerRadius, bool selected)
+        {
+            var key = selected ? $"panel.sidebarCard.sel.{cornerRadius}" : $"panel.sidebarCard.def.{cornerRadius}";
+            return RitsuShellStyleCache.GetOrBuild(theme, key, t => BuildSidebarModCard(t, cornerRadius, selected));
+        }
+
+        internal static StyleBoxFlat GetSidebarModCardCompactCached(
+            RitsuShellTheme theme,
+            int cornerRadius,
+            bool selected,
+            int innerMargin = 6)
+        {
+            var key = selected
+                ? $"panel.sidebarCardCompact.sel.{cornerRadius}.{innerMargin}"
+                : $"panel.sidebarCardCompact.def.{cornerRadius}.{innerMargin}";
+            return RitsuShellStyleCache.GetOrBuild(theme, key, t =>
+            {
+                var b = BuildSidebarModCard(t, cornerRadius, selected);
+                b.ContentMarginLeft = innerMargin;
+                b.ContentMarginTop = innerMargin;
+                b.ContentMarginRight = innerMargin;
+                b.ContentMarginBottom = innerMargin;
+                return b;
+            });
+        }
+
+        private static StyleBoxFlat BuildFramedSurface(RitsuShellTheme t, Color background, int cornerRadius)
+        {
+            var border =
+                RitsuShellThemeLayoutResolver.ResolveEdges(t, "components.framedSurface.layout.borderWidth", 1);
+            var padding = RitsuShellThemeLayoutResolver.ResolveEdges(t, "components.framedSurface.layout.padding", 0);
+            var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(t,
+                "components.framedSurface.layout.cornerRadius",
+                cornerRadius);
+            return new()
+            {
+                BgColor = background,
+                BorderColor = t.Surface.Framed.Border,
+                BorderWidthLeft = border.Left,
+                BorderWidthTop = border.Top,
+                BorderWidthRight = border.Right,
+                BorderWidthBottom = border.Bottom,
+                CornerRadiusTopLeft = cornerRadii.TopLeft,
+                CornerRadiusTopRight = cornerRadii.TopRight,
+                CornerRadiusBottomRight = cornerRadii.BottomRight,
+                CornerRadiusBottomLeft = cornerRadii.BottomLeft,
+                ShadowColor = t.Surface.Framed.Shadow,
+                ShadowSize = RitsuShellThemeLayoutResolver.ResolveInt(t,
+                    "components.framedSurface.layout.shadowSize", t.State.OverlayShadowSize),
+                ContentMarginLeft = padding.Left,
+                ContentMarginTop = padding.Top,
+                ContentMarginRight = padding.Right,
+                ContentMarginBottom = padding.Bottom,
+            };
+        }
+
+        private static StyleBoxFlat BuildSidebarModCard(RitsuShellTheme t, int cornerRadius, bool selected)
+        {
+            var state = selected ? t.Component.SidebarCard.Selected : t.Component.SidebarCard.Default;
+            var border = RitsuShellThemeLayoutResolver.ResolveEdges(t, "components.sidebarCard.layout.borderWidth", 1);
+            var padding = RitsuShellThemeLayoutResolver.ResolveEdges(t, "components.sidebarCard.layout.padding", 10);
+            var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(t,
+                "components.sidebarCard.layout.cornerRadius",
+                cornerRadius);
+            return new()
+            {
+                BgColor = state.Bg,
+                BorderColor = state.Border,
+                BorderWidthLeft = border.Left,
+                BorderWidthTop = border.Top,
+                BorderWidthRight = border.Right,
+                BorderWidthBottom = border.Bottom,
+                CornerRadiusTopLeft = cornerRadii.TopLeft,
+                CornerRadiusTopRight = cornerRadii.TopRight,
+                CornerRadiusBottomRight = cornerRadii.BottomRight,
+                CornerRadiusBottomLeft = cornerRadii.BottomLeft,
+                ShadowColor = t.Component.SidebarCard.Shadow,
+                ShadowSize = RitsuShellThemeLayoutResolver.ResolveInt(t,
+                    "components.sidebarCard.layout.shadowSize", 0),
+                ContentMarginLeft = padding.Left,
+                ContentMarginTop = padding.Top,
+                ContentMarginRight = padding.Right,
+                ContentMarginBottom = padding.Bottom,
+            };
         }
     }
 }

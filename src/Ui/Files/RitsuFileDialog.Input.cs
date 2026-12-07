@@ -15,6 +15,7 @@ namespace STS2RitsuLib.Ui.Files
             Touch,
         }
 
+        private bool _focusGraphRefreshQueued;
         private PickerInputMode _inputMode;
         private Label _inputHint = null!;
         private Vector2 _touchPosition;
@@ -74,7 +75,7 @@ namespace STS2RitsuLib.Ui.Files
             UpdateInputMode(@event);
             if (_prompt == null)
             {
-                foreach (var list in new[] { _files, _favorites, _recent })
+                foreach (var list in _touchLists)
                 {
                     if (!list.HandleTouchInput(@event) && !(@event is InputEventMouse { Device: < 0 } mouse &&
                                                             list.GetGlobalRect().HasPoint(mouse.Position)))
@@ -94,6 +95,11 @@ namespace STS2RitsuLib.Ui.Files
                 {
                     if (_prompt != null)
                         ClosePrompt();
+                    else if (_path.Visible)
+                    {
+                        HidePathEditor();
+                        _files.GrabFocus();
+                    }
                     else
                         Cancel();
                 }
@@ -148,8 +154,7 @@ namespace STS2RitsuLib.Ui.Files
             switch (key)
             {
                 case { CtrlPressed: true, Keycode: Key.L }:
-                    _path.GrabFocus();
-                    _path.SelectAll();
+                    ShowPathEditor(true);
                     break;
                 case { CtrlPressed: true, Keycode: Key.H }:
                     ToggleHidden();
@@ -245,6 +250,18 @@ namespace STS2RitsuLib.Ui.Files
                 return;
             var index = Array.IndexOf(controls, GetViewport().GuiGetFocusOwner());
             controls[(index + direction + controls.Length) % controls.Length].GrabFocus();
+        }
+
+        private void ScheduleRebuildFocusGraph()
+        {
+            if (_closing || !IsInsideTree() || _focusGraphRefreshQueued)
+                return;
+            _focusGraphRefreshQueued = true;
+            Callable.From(() =>
+            {
+                _focusGraphRefreshQueued = false;
+                RebuildFocusGraph();
+            }).CallDeferred();
         }
 
         private void RebuildFocusGraph()

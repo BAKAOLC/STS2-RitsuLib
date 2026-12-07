@@ -12,10 +12,10 @@ namespace STS2RitsuLib.Models.Capabilities
         private static readonly AttachedState<CardModel, DeferredModelSavedDataImport>
             DeferredModelSavedDataImports = new();
 
-        public static IDisposable BeginCardDeserializeReplay()
+        public static ReplayScope BeginCardDeserializeReplay()
         {
             CardDeserializeReplayDepth.Value++;
-            return new ReplayScope();
+            return new(true);
         }
 
         public static bool TryDeferCardCapabilityImport(AbstractModel model, ModelCapabilitySaveDocument? document)
@@ -72,16 +72,16 @@ namespace STS2RitsuLib.Models.Capabilities
             }
         }
 
-        private sealed class ReplayScope : IDisposable
+        internal struct ReplayScope(bool active)
         {
-            private bool _disposed;
+            private bool _active = active;
 
             public void Dispose()
             {
-                if (_disposed)
+                if (!_active)
                     return;
 
-                _disposed = true;
+                _active = false;
                 CardDeserializeReplayDepth.Value = Math.Max(0, CardDeserializeReplayDepth.Value - 1);
             }
         }

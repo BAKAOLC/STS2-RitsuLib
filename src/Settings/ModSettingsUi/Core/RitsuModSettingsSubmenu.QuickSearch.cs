@@ -1,10 +1,14 @@
+using System.Diagnostics;
 using Godot;
 using MegaCrit.Sts2.Core.ControllerInput;
 using MegaCrit.Sts2.Core.Nodes.Screens.ScreenContext;
 using STS2RitsuLib.Compat;
 using STS2RitsuLib.Ui.Overlay;
+using STS2RitsuLib.Ui.Shell;
 using STS2RitsuLib.Ui.Shell.Theme;
+using STS2RitsuLib.Ui.Toast;
 using STS2RitsuLib.Ui.Windows;
+using STS2RitsuLib.Utils;
 
 namespace STS2RitsuLib.Settings
 {
@@ -12,10 +16,12 @@ namespace STS2RitsuLib.Settings
     {
         private const ulong QuickSearchDoubleShiftIntervalMsec = 420;
         private const int QuickSearchResultLimit = 40;
-        private readonly List<ModSettingsSidebarButton> _quickSearchResultButtons = [];
+        private readonly List<QuickSearchResultRow> _quickSearchRowPool = [];
+        private ColorRect? _quickSearchBackdrop;
         private ModSettingsMiniButton? _quickSearchButton;
         private CancellationTokenSource? _quickSearchCancellation;
         private LineEdit? _quickSearchEdit;
+        private Label? _quickSearchHintLabel;
         private IReadOnlyList<ModSettingsSearchResult> _quickSearchIndex = [];
         private ulong _quickSearchLastShiftTapMsec;
         private bool _quickSearchOpen;
@@ -27,6 +33,8 @@ namespace STS2RitsuLib.Settings
         private VBoxContainer? _quickSearchResultsHost;
         private ScrollContainer? _quickSearchScroll;
         private int _quickSearchSelectedIndex = -1;
+        private ModSettingsLocation? _quickSearchSelectedLocation;
+        private Label? _quickSearchStatusLabel;
         private RitsuFloatingWindow? _quickSearchWindow;
 
         private bool TryHandleQuickSearchInput(InputEvent inputEvent)
@@ -44,6 +52,15 @@ namespace STS2RitsuLib.Settings
 
             if (inputEvent is not InputEventKey { Pressed: true } keyEvent || keyEvent.IsEcho())
                 return false;
+
+            if (IsQuickSearchFindShortcut(keyEvent) && !IsFocusNavigationBlocked() &&
+                !IsQuickSearchShortcutClaimedByFocusedControl())
+            {
+                _quickSearchLastShiftTapMsec = 0;
+                OpenQuickSearch();
+                return true;
+            }
+
             if (!IsBareShiftPress(keyEvent) || IsFocusNavigationBlocked() ||
                 IsQuickSearchShortcutClaimedByFocusedControl())
             {
@@ -66,22 +83,27 @@ namespace STS2RitsuLib.Settings
 
         private bool TryHandleOpenQuickSearchInput(InputEvent inputEvent)
         {
-            if (inputEvent.IsEcho())
+            if (_quickSearchEdit != null && IsInstanceValid(_quickSearchEdit) && _quickSearchEdit.HasImeText())
                 return false;
-            if (IsQuickSearchCancelInput(inputEvent))
-            {
-                CloseQuickSearch(true);
-                return true;
-            }
 
-            var selectionDelta = inputEvent.IsActionPressed("ui_up")
+            var selectionDelta = inputEvent.IsActionPressed("ui_up", true) ||
+                                 inputEvent.IsActionPressed(MegaInput.up, true)
                 ? -1
-                : inputEvent.IsActionPressed("ui_down")
+                : inputEvent.IsActionPressed("ui_down", true) ||
+                  inputEvent.IsActionPressed(MegaInput.down, true)
                     ? 1
                     : 0;
             if (selectionDelta != 0)
             {
                 MoveQuickSearchSelection(selectionDelta);
+                return true;
+            }
+
+            if (inputEvent.IsEcho())
+                return false;
+            if (IsQuickSearchCancelInput(inputEvent))
+            {
+                CloseQuickSearch(true);
                 return true;
             }
 
@@ -103,7 +125,9 @@ namespace STS2RitsuLib.Settings
             _quickSearchPreviousFocus = GetViewport()?.GuiGetFocusOwner();
             _quickSearchIndex = ModSettingsSearchIndex.BuildVisible();
             _quickSearchOpen = true;
+            _quickSearchSelectedLocation = null;
             _quickSearchEdit.Text = string.Empty;
+            ApplyQuickSearchThemeIfOpen();
             RefreshQuickSearchResults();
             _quickSearchWindow.Show();
             _quickSearchOverlay.Show();
@@ -138,13 +162,51 @@ namespace STS2RitsuLib.Settings
             if (IsInstanceValid(_quickSearchOverlay))
                 _quickSearchOverlay.QueueFree();
             _quickSearchOverlay = null;
+            _quickSearchBackdrop = null;
             _quickSearchWindow = null;
             _quickSearchEdit = null;
+            _quickSearchHintLabel = null;
             _quickSearchResultsHost = null;
             _quickSearchScroll = null;
+            _quickSearchStatusLabel = null;
             _quickSearchIndex = [];
             _quickSearchResults = [];
-            _quickSearchResultButtons.Clear();
+            _quickSearchRowPool.Clear();
+            _quickSearchSelectedIndex = -1;
+            _quickSearchSelectedLocation = null;
+        }
+
+        private void ApplyQuickSearchThemeIfOpen()
+        {
+            if (!IsInstanceValid(_quickSearchOverlay))
+                return;
+
+            var theme = RitsuShellTheme.Current;
+            if (_quickSearchBackdrop != null && IsInstanceValid(_quickSearchBackdrop))
+                _quickSearchBackdrop.Color = theme.Color.ModalBackdrop;
+            if (_quickSearchEdit != null && IsInstanceValid(_quickSearchEdit))
+                ModSettingsUiControlTheming.ApplyEntryLineEditValueFieldTheme(_quickSearchEdit, theme.Font.Body, 18);
+            if (_quickSearchHintLabel != null && IsInstanceValid(_quickSearchHintLabel))
+            {
+                _quickSearchHintLabel.Text = ModSettingsLocalization.Get("search.hint",
+                    "Ctrl+F or double-tap Shift to open · ↑/↓ to select · Enter to navigate · Esc to close");
+                _quickSearchHintLabel.AddThemeFontOverride("font", theme.Font.Body);
+                _quickSearchHintLabel.AddThemeFontSizeOverride("font_size", 14);
+                _quickSearchHintLabel.AddThemeColorOverride("font_color", theme.Text.RichMuted);
+            }
+
+            if (_quickSearchScroll != null && IsInstanceValid(_quickSearchScroll))
+                ModSettingsUiControlTheming.ApplySettingsScrollContainerTheme(_quickSearchScroll);
+            if (_quickSearchStatusLabel != null && IsInstanceValid(_quickSearchStatusLabel))
+            {
+                _quickSearchStatusLabel.AddThemeFontOverride("font", theme.Font.Body);
+                _quickSearchStatusLabel.AddThemeFontSizeOverride("font_size", 16);
+                _quickSearchStatusLabel.AddThemeColorOverride("font_color", theme.Text.RichMuted);
+            }
+
+            foreach (var row in _quickSearchRowPool)
+                if (IsInstanceValid(row))
+                    row.ApplyTheme(theme);
         }
 
         private void EnsureQuickSearchOverlay()
@@ -175,6 +237,7 @@ namespace STS2RitsuLib.Settings
                     CloseQuickSearch(true);
             };
             overlay.AddChild(backdrop);
+            _quickSearchBackdrop = backdrop;
 
             var window = new RitsuFloatingWindow(new()
             {
@@ -200,6 +263,7 @@ namespace STS2RitsuLib.Settings
 
         private Control CreateQuickSearchContent()
         {
+            var theme = RitsuShellTheme.Current;
             var content = new VBoxContainer
             {
                 SizeFlagsHorizontal = SizeFlags.ExpandFill,
@@ -222,15 +286,16 @@ namespace STS2RitsuLib.Settings
             var hint = new Label
             {
                 Text = ModSettingsLocalization.Get("search.hint",
-                    "Double-tap Shift to open · ↑/↓ to select · Enter to navigate · Esc to close"),
+                    "Ctrl+F or double-tap Shift to open · ↑/↓ to select · Enter to navigate · Esc to close"),
                 MouseFilter = MouseFilterEnum.Ignore,
                 SizeFlagsHorizontal = SizeFlags.ExpandFill,
                 AutowrapMode = TextServer.AutowrapMode.WordSmart,
             };
-            hint.AddThemeFontOverride("font", RitsuShellTheme.Current.Font.Body);
+            hint.AddThemeFontOverride("font", theme.Font.Body);
             hint.AddThemeFontSizeOverride("font_size", 14);
-            hint.AddThemeColorOverride("font_color", RitsuShellTheme.Current.Text.RichMuted);
+            hint.AddThemeColorOverride("font_color", theme.Text.RichMuted);
             content.AddChild(hint);
+            _quickSearchHintLabel = hint;
 
             var scroll = new ScrollContainer
             {
@@ -262,6 +327,21 @@ namespace STS2RitsuLib.Settings
             resultsHost.AddThemeConstantOverride("separation", 5);
             scrollFrame.AddChild(resultsHost);
             _quickSearchResultsHost = resultsHost;
+
+            var statusLabel = new Label
+            {
+                CustomMinimumSize = new(0f, 56f),
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                AutowrapMode = TextServer.AutowrapMode.WordSmart,
+                MouseFilter = MouseFilterEnum.Ignore,
+                Visible = false,
+            };
+            statusLabel.AddThemeFontOverride("font", theme.Font.Body);
+            statusLabel.AddThemeFontSizeOverride("font_size", 16);
+            statusLabel.AddThemeColorOverride("font_color", theme.Text.RichMuted);
+            resultsHost.AddChild(statusLabel);
+            _quickSearchStatusLabel = statusLabel;
             return content;
         }
 
@@ -282,20 +362,21 @@ namespace STS2RitsuLib.Settings
                 return;
 
             CancelQuickSearch();
-            ClearQuickSearchResults();
+            HideAllQuickSearchRows();
+            _quickSearchResults = [];
+            _quickSearchSelectedIndex = -1;
             var query = _quickSearchEdit.Text.Trim();
             if (query.Length == 0)
             {
-                _quickSearchResults = [];
-                _quickSearchSelectedIndex = -1;
-                AddQuickSearchStatus(ModSettingsLocalization.Get("search.start",
+                _quickSearchSelectedLocation = null;
+                SetQuickSearchStatus(ModSettingsLocalization.Get("search.start",
                     "Type a setting name or description to find its destination."));
                 return;
             }
 
             var epoch = _quickSearchRefreshEpoch;
             _quickSearchCancellation = new();
-            AddQuickSearchStatus(FormatQuickSearchProgress(0, _quickSearchIndex.Count));
+            SetQuickSearchStatus(FormatQuickSearchProgress(0, _quickSearchIndex.Count));
             ObserveBackgroundUiTask(
                 RefreshQuickSearchResultsAsync(query, epoch, _quickSearchCancellation.Token),
                 $"quick_search:{query}");
@@ -306,6 +387,8 @@ namespace STS2RitsuLib.Settings
             int epoch,
             CancellationToken cancellationToken)
         {
+            const double minPublishIntervalMs = 16d;
+            var lastPublish = 0L;
             await foreach (var batch in ModSettingsSearchIndex.SearchStreamAsync(
                                _quickSearchIndex,
                                query,
@@ -314,7 +397,21 @@ namespace STS2RitsuLib.Settings
             {
                 if (!_quickSearchOpen || epoch != _quickSearchRefreshEpoch || cancellationToken.IsCancellationRequested)
                     break;
+                if (!batch.IsComplete)
+                {
+                    if (lastPublish == 0L ||
+                        Stopwatch.GetElapsedTime(lastPublish).TotalMilliseconds >= minPublishIntervalMs)
+                    {
+                        RenderQuickSearchBatch(batch);
+                        lastPublish = Stopwatch.GetTimestamp();
+                    }
+
+                    await RitsuGodotAwaitSafety.AwaitProcessFrameAsync(GetTree(), this, cancellationToken);
+                    continue;
+                }
+
                 RenderQuickSearchBatch(batch);
+                lastPublish = Stopwatch.GetTimestamp();
             }
         }
 
@@ -322,54 +419,109 @@ namespace STS2RitsuLib.Settings
         {
             if (_quickSearchResultsHost == null)
                 return;
-            ClearQuickSearchResults();
+
             _quickSearchResults = batch.Results;
             if (_quickSearchResults.Count == 0)
             {
+                HideAllQuickSearchRows();
                 _quickSearchSelectedIndex = -1;
-                AddQuickSearchStatus(batch.IsComplete
+                SetQuickSearchStatus(batch.IsComplete
                     ? ModSettingsLocalization.Get("search.empty", "No matching settings found.")
                     : FormatQuickSearchProgress(batch.ProcessedCount, batch.TotalCount));
                 return;
             }
 
-            for (var index = 0; index < _quickSearchResults.Count; index++)
+            var theme = RitsuShellTheme.Current;
+            EnsureQuickSearchRowPool(_quickSearchResults.Count, theme);
+            for (var index = 0; index < _quickSearchRowPool.Count; index++)
             {
-                var capturedIndex = index;
-                var result = _quickSearchResults[index];
-                var button = new ModSettingsSidebarButton(
-                    $"{result.Title}\n{result.Path}",
-                    () => OpenQuickSearchResult(capturedIndex),
-                    ModSettingsSidebarItemKind.Utility)
+                var row = _quickSearchRowPool[index];
+                if (index < _quickSearchResults.Count)
                 {
-                    CustomMinimumSize = new(0f, 62f),
-                    TooltipText = $"{result.Title}\n{result.Path}",
-                };
-                button.MouseEntered += () => SetQuickSearchSelection(capturedIndex, false);
-                _quickSearchResultsHost.AddChild(button);
-                _quickSearchResultButtons.Add(button);
+                    var result = _quickSearchResults[index];
+                    row.Bind(index, result, ResolveKindBadgeText(result.Kind));
+                    row.Visible = true;
+                }
+                else
+                {
+                    row.Visible = false;
+                }
             }
 
-            SetQuickSearchSelection(0, false);
+            if (_quickSearchStatusLabel != null && IsInstanceValid(_quickSearchStatusLabel))
+                _quickSearchResultsHost.MoveChild(_quickSearchStatusLabel, _quickSearchResultsHost.GetChildCount() - 1);
+
+            var preservedIndex = FindPreservedQuickSearchSelectionIndex(_quickSearchResults);
+            SetQuickSearchSelection(preservedIndex >= 0 ? preservedIndex : 0, false);
+
             if (!batch.IsComplete)
-                AddQuickSearchStatus(FormatQuickSearchProgress(batch.ProcessedCount, batch.TotalCount));
+                SetQuickSearchStatus(FormatQuickSearchProgress(batch.ProcessedCount, batch.TotalCount));
             else if (batch.HasMore)
-                AddQuickSearchStatus(string.Format(
-                    ModSettingsLocalization.Get("search.more", "Showing the first {0} matches. More are available."),
+                SetQuickSearchStatus(ModSettingsLocalizedFormatting.Format(
+                    ModSettingsLocalization.Get("search.more", "Showing the top {0} matches. More are available."),
                     QuickSearchResultLimit));
+            else
+                SetQuickSearchStatus(null);
         }
 
-        private void ClearQuickSearchResults()
+        private int FindPreservedQuickSearchSelectionIndex(IReadOnlyList<ModSettingsSearchResult> results)
+        {
+            if (_quickSearchSelectedLocation == null)
+                return -1;
+
+            for (var i = 0; i < results.Count; i++)
+                if (results[i].Location == _quickSearchSelectedLocation)
+                    return i;
+
+            return -1;
+        }
+
+        private void EnsureQuickSearchRowPool(int requiredCount, RitsuShellTheme theme)
         {
             if (_quickSearchResultsHost == null)
                 return;
-            foreach (var child in _quickSearchResultsHost.GetChildren())
+
+            while (_quickSearchRowPool.Count < requiredCount)
             {
-                _quickSearchResultsHost.RemoveChild(child);
-                child.QueueFree();
+                var row = new QuickSearchResultRow(
+                    OpenQuickSearchResult,
+                    index => SetQuickSearchSelection(index, false));
+                row.ApplyTheme(theme);
+                _quickSearchResultsHost.AddChild(row);
+                _quickSearchRowPool.Add(row);
+            }
+        }
+
+        private void HideAllQuickSearchRows()
+        {
+            foreach (var row in _quickSearchRowPool)
+                if (IsInstanceValid(row))
+                    row.Visible = false;
+        }
+
+        private void SetQuickSearchStatus(string? text)
+        {
+            if (_quickSearchStatusLabel == null || !IsInstanceValid(_quickSearchStatusLabel))
+                return;
+
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                _quickSearchStatusLabel.Visible = false;
+                return;
             }
 
-            _quickSearchResultButtons.Clear();
+            _quickSearchStatusLabel.Text = text;
+            _quickSearchStatusLabel.Visible = true;
+        }
+
+        private static string ResolveKindBadgeText(ModSettingsSearchResultKind kind)
+        {
+            return kind switch
+            {
+                ModSettingsSearchResultKind.Page => ModSettingsLocalization.Get("search.badge.page", "Page"),
+                ModSettingsSearchResultKind.Section => ModSettingsLocalization.Get("search.badge.section", "Section"),
+                _ => ModSettingsLocalization.Get("search.badge.entry", "Setting"),
+            };
         }
 
         private void CancelQuickSearch()
@@ -381,50 +533,34 @@ namespace STS2RitsuLib.Settings
 
         private static string FormatQuickSearchProgress(int processedCount, int totalCount)
         {
-            return string.Format(
+            return ModSettingsLocalizedFormatting.Format(
                 ModSettingsLocalization.Get("search.searching", "Searching… {0}/{1}"),
                 processedCount,
                 totalCount);
         }
 
-        private void AddQuickSearchStatus(string text)
-        {
-            if (_quickSearchResultsHost == null)
-                return;
-            var label = new Label
-            {
-                Text = text,
-                CustomMinimumSize = new(0f, 96f),
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center,
-                AutowrapMode = TextServer.AutowrapMode.WordSmart,
-                MouseFilter = MouseFilterEnum.Ignore,
-            };
-            label.AddThemeFontOverride("font", RitsuShellTheme.Current.Font.Body);
-            label.AddThemeFontSizeOverride("font_size", 17);
-            label.AddThemeColorOverride("font_color", RitsuShellTheme.Current.Text.RichMuted);
-            _quickSearchResultsHost.AddChild(label);
-        }
-
         private void MoveQuickSearchSelection(int delta)
         {
-            if (_quickSearchResultButtons.Count == 0)
+            if (_quickSearchResults.Count == 0)
                 return;
             var next = _quickSearchSelectedIndex < 0
-                ? delta > 0 ? 0 : _quickSearchResultButtons.Count - 1
-                : Math.Clamp(_quickSearchSelectedIndex + delta, 0, _quickSearchResultButtons.Count - 1);
+                ? delta > 0 ? 0 : _quickSearchResults.Count - 1
+                : Math.Clamp(_quickSearchSelectedIndex + delta, 0, _quickSearchResults.Count - 1);
             SetQuickSearchSelection(next, true);
         }
 
         private void SetQuickSearchSelection(int index, bool ensureVisible)
         {
-            if (index < 0 || index >= _quickSearchResultButtons.Count)
+            if (index < 0 || index >= _quickSearchResults.Count || index >= _quickSearchRowPool.Count)
                 return;
+
             _quickSearchSelectedIndex = index;
-            for (var i = 0; i < _quickSearchResultButtons.Count; i++)
-                _quickSearchResultButtons[i].SetSelected(i == index);
+            _quickSearchSelectedLocation = _quickSearchResults[index].Location;
+            for (var i = 0; i < _quickSearchResults.Count && i < _quickSearchRowPool.Count; i++)
+                _quickSearchRowPool[i].SetSelected(i == index);
+
             if (ensureVisible && IsInstanceValid(_quickSearchScroll))
-                _quickSearchScroll.EnsureControlVisible(_quickSearchResultButtons[index]);
+                _quickSearchScroll.EnsureControlVisible(_quickSearchRowPool[index]);
         }
 
         private void OpenSelectedQuickSearchResult()
@@ -450,9 +586,21 @@ namespace STS2RitsuLib.Settings
                 Focus = true,
                 Highlight = true,
             });
-            if (!openResult.Success)
-                RitsuLibFramework.Logger.Warn(
-                    $"[Settings] Quick search could not open '{result.Title}': {openResult.Message}");
+            if (openResult.Success)
+                return;
+
+            RitsuLibFramework.Logger.Warn(
+                $"[Settings] Quick search could not open '{result.Title}': {openResult.Message}");
+            var notice = string.Equals(openResult.Code, "entry-hidden", StringComparison.OrdinalIgnoreCase)
+                ? ModSettingsLocalizedFormatting.Format(
+                    ModSettingsLocalization.Get("search.targetHidden",
+                        "'{0}' is currently hidden by another setting or screen condition."),
+                    result.Title)
+                : ModSettingsLocalizedFormatting.Format(
+                    ModSettingsLocalization.Get("search.targetUnavailable",
+                        "Could not navigate to '{0}' right now."),
+                    result.Title);
+            RitsuToastService.ShowWarning(notice);
         }
 
         private void RestoreQuickSearchFocus()
@@ -485,16 +633,26 @@ namespace STS2RitsuLib.Settings
             _quickSearchButton.TooltipText =
                 $"{ModSettingsLocalization.Get("search.buttonTooltip", "Search all settings")}\n" +
                 ModSettingsLocalization.Get("search.buttonShortcut",
-                    "Shortcut: double-tap Shift");
+                    "Shortcut: Ctrl+F or double-tap Shift");
         }
 
         private bool IsQuickSearchShortcutClaimedByFocusedControl()
         {
             var owner = GetViewport()?.GuiGetFocusOwner();
+            if (owner is LineEdit or TextEdit)
+                return true;
+
             for (Node? node = owner; node != null && !ReferenceEquals(node, this); node = node.GetParent())
                 if (node is IModSettingsDirectionalInputClaimant { ClaimsDirectionalInput: true })
                     return true;
             return false;
+        }
+
+        private static bool IsQuickSearchFindShortcut(InputEventKey keyEvent)
+        {
+            var keycode = keyEvent.Keycode != Key.None ? keyEvent.Keycode : keyEvent.PhysicalKeycode;
+            return keycode == Key.F &&
+                   keyEvent is { CtrlPressed: true, AltPressed: false, ShiftPressed: false, MetaPressed: false };
         }
 
         private static bool IsBareShiftPress(InputEventKey keyEvent)
@@ -518,6 +676,186 @@ namespace STS2RitsuLib.Settings
                    inputEvent.IsActionPressed("ui_accept") ||
                    inputEvent.IsActionPressed(MegaInput.select) ||
                    inputEvent.IsActionPressed(Sts2InputCompat.ConfirmAction);
+        }
+
+        private sealed partial class QuickSearchResultRow : Button
+        {
+            private readonly Label _badgeLabel;
+            private readonly PanelContainer _badgePill;
+            private readonly Label _pathLabel;
+            private readonly Label _titleLabel;
+            private int _boundIndex = -1;
+            private bool _selected;
+
+            public QuickSearchResultRow(Action<int> onActivated, Action<int> onHovered)
+            {
+                SizeFlagsHorizontal = SizeFlags.ExpandFill;
+                CustomMinimumSize = new(0f, 60f);
+                FocusMode = FocusModeEnum.None;
+                MouseDefaultCursorShape = CursorShape.PointingHand;
+
+                var margin = new MarginContainer
+                {
+                    MouseFilter = MouseFilterEnum.Ignore,
+                };
+                margin.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+                margin.AddThemeConstantOverride("margin_left", 12);
+                margin.AddThemeConstantOverride("margin_right", 12);
+                margin.AddThemeConstantOverride("margin_top", 6);
+                margin.AddThemeConstantOverride("margin_bottom", 6);
+                AddChild(margin);
+
+                var stack = new VBoxContainer
+                {
+                    SizeFlagsHorizontal = SizeFlags.ExpandFill,
+                    SizeFlagsVertical = SizeFlags.ExpandFill,
+                    MouseFilter = MouseFilterEnum.Ignore,
+                    Alignment = BoxContainer.AlignmentMode.Center,
+                };
+                stack.AddThemeConstantOverride("separation", 2);
+                margin.AddChild(stack);
+
+                var topRow = new HBoxContainer
+                {
+                    SizeFlagsHorizontal = SizeFlags.ExpandFill,
+                    MouseFilter = MouseFilterEnum.Ignore,
+                    Alignment = BoxContainer.AlignmentMode.Center,
+                };
+                topRow.AddThemeConstantOverride("separation", 8);
+                stack.AddChild(topRow);
+
+                _badgePill = new()
+                {
+                    MouseFilter = MouseFilterEnum.Ignore,
+                    SizeFlagsVertical = SizeFlags.ShrinkCenter,
+                };
+                _badgeLabel = new()
+                {
+                    MouseFilter = MouseFilterEnum.Ignore,
+                    VerticalAlignment = VerticalAlignment.Center,
+                };
+                _badgePill.AddChild(_badgeLabel);
+                topRow.AddChild(_badgePill);
+
+                _titleLabel = new()
+                {
+                    SizeFlagsHorizontal = SizeFlags.ExpandFill,
+                    MouseFilter = MouseFilterEnum.Ignore,
+                    AutowrapMode = TextServer.AutowrapMode.Off,
+                    TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
+                    VerticalAlignment = VerticalAlignment.Center,
+                };
+                topRow.AddChild(_titleLabel);
+
+                _pathLabel = new()
+                {
+                    SizeFlagsHorizontal = SizeFlags.ExpandFill,
+                    MouseFilter = MouseFilterEnum.Ignore,
+                    AutowrapMode = TextServer.AutowrapMode.Off,
+                    TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
+                    VerticalAlignment = VerticalAlignment.Center,
+                };
+                stack.AddChild(_pathLabel);
+
+                Pressed += () =>
+                {
+                    if (_boundIndex >= 0)
+                        onActivated(_boundIndex);
+                };
+                MouseEntered += () =>
+                {
+                    if (_boundIndex >= 0)
+                        onHovered(_boundIndex);
+                };
+            }
+
+            public QuickSearchResultRow()
+            {
+                _badgeLabel = null!;
+                _badgePill = null!;
+                _pathLabel = null!;
+                _titleLabel = null!;
+            }
+
+            internal void Bind(int index, ModSettingsSearchResult result, string badgeText)
+            {
+                _boundIndex = index;
+                _badgeLabel.Text = badgeText;
+                _titleLabel.Text = result.Title;
+                _pathLabel.Text = result.Path;
+                _pathLabel.Visible = !string.IsNullOrWhiteSpace(result.Path);
+                TooltipText = string.IsNullOrWhiteSpace(result.Path)
+                    ? result.Title
+                    : $"{result.Title}\n{result.Path}";
+            }
+
+            internal void SetSelected(bool selected)
+            {
+                if (_selected == selected)
+                    return;
+                _selected = selected;
+                ApplySelectionChrome(RitsuShellTheme.Current);
+            }
+
+            internal void ApplyTheme(RitsuShellTheme theme)
+            {
+                _badgePill.AddThemeStyleboxOverride("panel", RitsuShellStyleCache.GetOrBuild(
+                    theme,
+                    "quickSearch.badgePill",
+                    static t => new()
+                    {
+                        BgColor = t.Surface.Inset.Bg,
+                        BorderColor = t.Surface.Inset.Border,
+                        BorderWidthLeft = 1,
+                        BorderWidthTop = 1,
+                        BorderWidthRight = 1,
+                        BorderWidthBottom = 1,
+                        CornerRadiusTopLeft = t.State.PillRadius,
+                        CornerRadiusTopRight = t.State.PillRadius,
+                        CornerRadiusBottomRight = t.State.PillRadius,
+                        CornerRadiusBottomLeft = t.State.PillRadius,
+                        ContentMarginLeft = 7,
+                        ContentMarginTop = 1,
+                        ContentMarginRight = 7,
+                        ContentMarginBottom = 1,
+                    }));
+
+                _badgeLabel.AddThemeFontOverride("font", theme.Font.BodyBold);
+                _badgeLabel.AddThemeFontSizeOverride("font_size", 12);
+                _badgeLabel.AddThemeColorOverride("font_color", theme.Text.RichSecondary);
+
+                _titleLabel.AddThemeFontOverride("font", theme.Font.BodyBold);
+                _titleLabel.AddThemeFontSizeOverride("font_size", 17);
+
+                _pathLabel.AddThemeFontOverride("font", theme.Font.Body);
+                _pathLabel.AddThemeFontSizeOverride("font_size", 13);
+                _pathLabel.AddThemeColorOverride("font_color", theme.Text.RichMuted);
+
+                ApplySelectionChrome(theme);
+            }
+
+            private void ApplySelectionChrome(RitsuShellTheme theme)
+            {
+                BeginBulkThemeOverride();
+                try
+                {
+                    AddThemeStyleboxOverride("normal",
+                        ModSettingsSidebarButton.CreateStyle(_selected, false, ModSettingsSidebarItemKind.Utility));
+                    AddThemeStyleboxOverride("hover",
+                        ModSettingsSidebarButton.CreateStyle(_selected, true, ModSettingsSidebarItemKind.Utility));
+                    AddThemeStyleboxOverride("pressed",
+                        ModSettingsSidebarButton.CreateStyle(true, true, ModSettingsSidebarItemKind.Utility));
+                    AddThemeStyleboxOverride("focus",
+                        RitsuShellChromeStyles.CreateFocusRingOverlayStyle(theme.State.ControlRadius));
+                }
+                finally
+                {
+                    EndBulkThemeOverride();
+                }
+
+                _titleLabel.AddThemeColorOverride("font_color",
+                    _selected ? theme.Text.HoverHighlight : theme.Text.LabelPrimary);
+            }
         }
     }
 }

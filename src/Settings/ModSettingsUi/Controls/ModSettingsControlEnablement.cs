@@ -24,7 +24,8 @@ namespace STS2RitsuLib.Settings
                     return;
                 if (!GodotObject.IsInstanceValid(host))
                     return;
-                ApplyEnabledRecursive(host, gate, ModSettingsPredicate.Evaluate(predicate));
+                var enabled = ModSettingsPredicate.Evaluate(predicate);
+                ApplyEnabledRecursive(host, gate, enabled);
             }
         }
 
@@ -47,18 +48,67 @@ namespace STS2RitsuLib.Settings
                     return;
 
                 var enabled = !ModSettingsHostSurfaceResolver.IsReadOnlyOnCurrentHost(readOnlyMask);
-                ApplyEnabledRecursive(host, gate, enabled);
+                ApplyEnabledRecursive(host, gate, enabled,
+                    enabled ? null : ResolveHostReadOnlyReason(readOnlyMask));
             }
         }
 
-        internal static void ApplyEnabledRecursive(Node node, object gate, bool enabled)
+        private static string ResolveHostReadOnlyReason(ModSettingsHostSurface readOnlyMask)
+        {
+            const ModSettingsHostSurface runSurfaces =
+                ModSettingsHostSurface.RunPause | ModSettingsHostSurface.CombatPause;
+            var blocksMainMenu = readOnlyMask.HasFlag(ModSettingsHostSurface.MainMenu);
+            var blocksRunPause = readOnlyMask.HasFlag(ModSettingsHostSurface.RunPause);
+            var blocksCombatPause = readOnlyMask.HasFlag(ModSettingsHostSurface.CombatPause);
+
+            if (blocksCombatPause && !blocksRunPause && !blocksMainMenu)
+                return ModSettingsLocalization.Get("entry.readOnlyInCombat",
+                    "Read-only during combat. Change this setting outside combat.");
+
+            if ((readOnlyMask & runSurfaces) != ModSettingsHostSurface.None && !blocksMainMenu)
+                return ModSettingsLocalization.Get("entry.readOnlyInRun",
+                    "Read-only during an active run. Change this setting from the main menu.");
+
+            if (blocksMainMenu && (readOnlyMask & runSurfaces) == ModSettingsHostSurface.None)
+                return ModSettingsLocalization.Get("entry.readOnlyMainMenu",
+                    "Read-only on the main menu. Change this setting during a run.");
+
+            return ModSettingsLocalization.Get("entry.readOnlyCurrentScreen",
+                "Read-only on this screen.");
+        }
+
+        internal static void ApplyEnabledRecursive(
+            Node node,
+            object gate,
+            bool enabled,
+            string? disabledReason = null,
+            bool isFallbackReason = false)
+        {
+            if (!enabled && string.IsNullOrWhiteSpace(disabledReason))
+            {
+                disabledReason = ModSettingsLocalization.Get("entry.disabledReason",
+                    "This setting is currently disabled.");
+                isFallbackReason = true;
+            }
+
+            ApplyEnabledRecursiveCore(node, gate, enabled, disabledReason, isFallbackReason);
+        }
+
+        private static void ApplyEnabledRecursiveCore(
+            Node node,
+            object gate,
+            bool enabled,
+            string? disabledReason,
+            bool isFallbackReason)
         {
             if (node is Control control)
-                ApplyEnabledToControl(control, gate, enabled);
+                ApplyEnabledToControl(control, gate, enabled,
+                    control is FastSettingLine ? disabledReason : null,
+                    isFallbackReason);
 
             foreach (var child in node.GetChildren())
                 if (child != null)
-                    ApplyEnabledRecursive(child, gate, enabled);
+                    ApplyEnabledRecursiveCore(child, gate, enabled, disabledReason, isFallbackReason);
         }
 
         internal static void ClearEnabledStateRecursive(Node node)
@@ -67,6 +117,8 @@ namespace STS2RitsuLib.Settings
             {
                 if (!state.IsEnabledApplied)
                     state.Restore(control);
+                if (control is FastSettingLine line)
+                    line.SetReadOnlyReason(null);
                 ControlEnablementStates.Remove(control);
             }
 
@@ -75,13 +127,20 @@ namespace STS2RitsuLib.Settings
                     ClearEnabledStateRecursive(child);
         }
 
-        private static void ApplyEnabledToControl(Control control, object gate, bool enabled)
+        private static void ApplyEnabledToControl(
+            Control control,
+            object gate,
+            bool enabled,
+            string? disabledReason,
+            bool isFallbackReason)
         {
             if (!GodotObject.IsInstanceValid(control))
                 return;
 
             var state = ControlEnablementStates.GetOrAdd(control, static current => new(current));
-            var isEnabled = state.SetGate(gate, enabled);
+            var isEnabled = state.SetGate(gate, enabled, disabledReason, isFallbackReason);
+            if (control is FastSettingLine line)
+                line.SetReadOnlyReason(state.ResolveDisabledReason());
             if (isEnabled == state.IsEnabledApplied)
                 return;
             if (isEnabled)
@@ -99,8 +158,17 @@ namespace STS2RitsuLib.Settings
             if (control.HasFocus())
                 control.ReleaseFocus();
 
-            control.ProcessMode = Node.ProcessModeEnum.Disabled;
-            control.MouseFilter = Control.MouseFilterEnum.Ignore;
+            if (control is FastSettingLine)
+            {
+                control.ProcessMode = Node.ProcessModeEnum.Inherit;
+                control.MouseFilter = Control.MouseFilterEnum.Pass;
+            }
+            else
+            {
+                control.ProcessMode = Node.ProcessModeEnum.Disabled;
+                control.MouseFilter = Control.MouseFilterEnum.Ignore;
+            }
+
             control.FocusMode = Control.FocusModeEnum.None;
             control.Modulate = ResolveDisabledModulate(control, state.Modulate);
             switch (control)
@@ -121,6 +189,9 @@ namespace STS2RitsuLib.Settings
 
         private sealed class ControlEnablementState
         {
+            private readonly Dictionary<object, (string Reason, bool IsFallback)> _gateReasons =
+                new(ReferenceEqualityComparer.Instance);
+
             private int _disabledGateCount;
 
             public ControlEnablementState(Control control)
@@ -149,13 +220,12 @@ namespace STS2RitsuLib.Settings
                 TextEditEditable = current is not TextEdit { Editable: false };
             }
 
-            public bool SetGate(object gate, bool enabled)
+            public bool SetGate(object gate, bool enabled, string? disabledReason = null, bool isFallbackReason = false)
             {
                 if (Gates.TryGetValue(gate, out var previous))
                 {
-                    if (previous == enabled)
-                        return _disabledGateCount == 0;
-                    _disabledGateCount += enabled ? -1 : 1;
+                    if (previous != enabled)
+                        _disabledGateCount += enabled ? -1 : 1;
                 }
                 else if (!enabled)
                 {
@@ -163,7 +233,27 @@ namespace STS2RitsuLib.Settings
                 }
 
                 Gates[gate] = enabled;
+                if (enabled || string.IsNullOrWhiteSpace(disabledReason))
+                    _gateReasons.Remove(gate);
+                else
+                    _gateReasons[gate] = (disabledReason, isFallbackReason);
                 return _disabledGateCount == 0;
+            }
+
+            public string? ResolveDisabledReason()
+            {
+                if (_disabledGateCount == 0 || _gateReasons.Count == 0)
+                    return null;
+
+                string? fallback = null;
+                foreach (var (reason, isFallback) in _gateReasons.Values)
+                {
+                    if (!isFallback)
+                        return reason;
+                    fallback ??= reason;
+                }
+
+                return fallback;
             }
 
             public void Restore(Control control)

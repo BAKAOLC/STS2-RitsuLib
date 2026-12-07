@@ -132,6 +132,7 @@ namespace STS2RitsuLib.Settings
         public IModSettingsValueBinding<ModSettingsDebugShowcaseMode> PreviewMode { get; private init; } = null!;
         public IModSettingsValueBinding<string> PreviewString { get; private init; } = null!;
         public IModSettingsValueBinding<string> PreviewStringMulti { get; private init; } = null!;
+        public IModSettingsValueBinding<string> PreviewValidatedString { get; private init; } = null!;
         public IModSettingsValueBinding<int> PreviewActionCount { get; private init; } = null!;
         public IModSettingsValueBinding<string> PreviewHotkey { get; private init; } = null!;
         public IModSettingsValueBinding<List<string>> PreviewHotkeyMulti { get; private init; } = null!;
@@ -735,6 +736,9 @@ namespace STS2RitsuLib.Settings
                     ModSettingsBindings.InMemory(Const.ModId, "preview_string", debugShowcase.StringValue),
                 PreviewStringMulti =
                     ModSettingsBindings.InMemory(Const.ModId, "preview_string_multi", debugShowcase.StringMultiValue),
+                PreviewValidatedString =
+                    ModSettingsBindings.InMemory(Const.ModId, "preview_validated_string",
+                        debugShowcase.ValidatedStringValue),
                 PreviewActionCount =
                     ModSettingsBindings.InMemory(Const.ModId, "preview_action_count", debugShowcase.ActionCount),
                 PreviewHotkey = ModSettingsBindings.InMemory(Const.ModId, "preview_hotkey", "Ctrl+K"),

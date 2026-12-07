@@ -211,9 +211,15 @@ namespace STS2RitsuLib.Content.Patches
             return LocalOnlyModelSortIds.TryGetValue(id, out sortIds);
         }
 
+        internal static IReadOnlyDictionary<ModelId, ModelSortIds> GetLocalOnlyModelSortIdsSnapshot()
+        {
+            return LocalOnlyModelSortIds;
+        }
+
         internal static bool IsLocalOnlyModelId(ModelId id)
         {
-            return LocalOnlyModelSortIds.ContainsKey(id);
+            var snapshot = LocalOnlyModelSortIds;
+            return snapshot.Count > 0 && snapshot.ContainsKey(id);
         }
 
         private static bool HasRegisteredSerializationContent(IDictionary contentById)
