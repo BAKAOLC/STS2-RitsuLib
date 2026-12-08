@@ -17,6 +17,10 @@ namespace STS2RitsuLib
                 ? "images/mod_image_ex.png"
                 : "images/mod_image.png");
 
+        internal static readonly RitsuLibEmbeddedPngAsset ModImageLoadFailed = Add(
+            "res://STS2-RitsuLib/mod_image_load_failed.png",
+            static () => "images/mod_image_load_failed.png");
+
         internal static bool Contains(string resourcePath)
         {
             return AssetsByPath.ContainsKey(resourcePath);

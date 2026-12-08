@@ -1739,5 +1739,6 @@
   "ritsulib.telemetry.shared.requiresRequest": "Aktiviere zuerst eine passende Datenanfrage oben.",
   "ritsulib.telemetry.status.compact": "Endpunkt: {0} · Wartend: {1}",
   "ritsulib.telemetry.request.lineStatus": "{0} {1}: {2}",
-  "ritsulib.telemetry.shared.lineStatus": "{0} {1}/{2} ({3})"
+  "ritsulib.telemetry.shared.lineStatus": "{0} {1}/{2} ({3})",
+  "ritsulib.mainMenu.loadFailed": "Laden fehlgeschlagen"
 }

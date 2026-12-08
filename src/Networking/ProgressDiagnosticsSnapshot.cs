@@ -1,4 +1,5 @@
 using MegaCrit.Sts2.Core.Saves;
+using STS2RitsuLib.Compat;
 
 namespace STS2RitsuLib.Networking
 {
@@ -9,10 +10,11 @@ namespace STS2RitsuLib.Networking
     {
         public static ProgressDiagnosticsSnapshot CreateLocal()
         {
-            var progress = SaveManager.Instance.Progress.ToSerializable();
+            var progressState = SaveManager.Instance.Progress;
+            var progress = progressState.ToSerializable();
             return new(
                 progress.SchemaVersion,
-                progress.NumberOfRuns,
+                Sts2ProgressStatsCompat.GetTotalNumberOfRuns(progressState),
                 [
                     .. progress.Epochs
                         .OrderBy(epoch => epoch.Id, StringComparer.Ordinal)

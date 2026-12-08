@@ -1739,5 +1739,6 @@
   "ritsulib.telemetry.shared.requiresRequest": "فعّل طلب بيانات مطابق أعلاه أولًا.",
   "ritsulib.telemetry.status.compact": "نقطة النهاية: {0} · بالانتظار: {1}",
   "ritsulib.telemetry.request.lineStatus": "{0} {1}: {2}",
-  "ritsulib.telemetry.shared.lineStatus": "{0} {1}/{2} ({3})"
+  "ritsulib.telemetry.shared.lineStatus": "{0} {1}/{2} ({3})",
+  "ritsulib.mainMenu.loadFailed": "فشل التحميل"
 }

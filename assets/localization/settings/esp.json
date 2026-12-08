@@ -1739,5 +1739,6 @@
   "ritsulib.telemetry.shared.requiresRequest": "Habilita primero una solicitud de datos correspondiente arriba.",
   "ritsulib.telemetry.status.compact": "Endpoint: {0} · En cola: {1}",
   "ritsulib.telemetry.request.lineStatus": "{0} {1}: {2}",
-  "ritsulib.telemetry.shared.lineStatus": "{0} {1}/{2} ({3})"
+  "ritsulib.telemetry.shared.lineStatus": "{0} {1}/{2} ({3})",
+  "ritsulib.mainMenu.loadFailed": "Error al cargar"
 }

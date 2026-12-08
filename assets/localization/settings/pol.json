@@ -1739,5 +1739,6 @@
   "ritsulib.telemetry.shared.requiresRequest": "Najpierw włącz pasujące żądanie danych powyżej.",
   "ritsulib.telemetry.status.compact": "Punkt końcowy: {0} · W kolejce: {1}",
   "ritsulib.telemetry.request.lineStatus": "{0} {1}: {2}",
-  "ritsulib.telemetry.shared.lineStatus": "{0} {1}/{2} ({3})"
+  "ritsulib.telemetry.shared.lineStatus": "{0} {1}/{2} ({3})",
+  "ritsulib.mainMenu.loadFailed": "Błąd ładowania"
 }

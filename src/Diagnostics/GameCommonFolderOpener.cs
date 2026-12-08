@@ -13,6 +13,11 @@ namespace STS2RitsuLib.Diagnostics
             OpenFolder(ResolveLogsFolder, toastTitle, logPrefix, "log folder");
         }
 
+        internal static void OpenLogsWithoutToast(string logPrefix)
+        {
+            OpenFolder(ResolveLogsFolder, null, logPrefix, "log folder");
+        }
+
         internal static void OpenSavesFromUi(string toastTitle, string logPrefix)
         {
             OpenFolder(ResolveSavesFolder, toastTitle, logPrefix, "save folder");
@@ -38,7 +43,7 @@ namespace STS2RitsuLib.Diagnostics
             OpenFolder(ResolveShellThemesFolder, toastTitle, logPrefix, "shell themes folder");
         }
 
-        private static void OpenFolder(Func<string?> resolvePath, string toastTitle, string logPrefix, string label)
+        private static void OpenFolder(Func<string?> resolvePath, string? toastTitle, string logPrefix, string label)
         {
             string? path = null;
             try
@@ -47,7 +52,8 @@ namespace STS2RitsuLib.Diagnostics
                 if (string.IsNullOrWhiteSpace(path))
                 {
                     RitsuLibFramework.Logger.Warn($"{logPrefix} Unable to resolve {label}.");
-                    RitsuToastService.ShowWarning($"Could not open {label}: path unavailable", toastTitle);
+                    if (toastTitle != null)
+                        RitsuToastService.ShowWarning($"Could not open {label}: path unavailable", toastTitle);
                     return;
                 }
 
@@ -62,13 +68,15 @@ namespace STS2RitsuLib.Diagnostics
                 }
 
                 RitsuLibFramework.Logger.Warn($"{logPrefix} Failed to open {label} '{path}'. Error={error}.");
-                RitsuToastService.ShowWarning($"Could not open {label}: {error}", toastTitle);
+                if (toastTitle != null)
+                    RitsuToastService.ShowWarning($"Could not open {label}: {error}", toastTitle);
             }
             catch (Exception ex)
             {
                 RitsuLibFramework.Logger.Warn(
                     $"{logPrefix} Failed to open {label} '{path ?? "<unresolved>"}': {ex.Message}");
-                RitsuToastService.ShowWarning($"Could not open {label}: {ex.Message}", toastTitle);
+                if (toastTitle != null)
+                    RitsuToastService.ShowWarning($"Could not open {label}: {ex.Message}", toastTitle);
             }
         }
 

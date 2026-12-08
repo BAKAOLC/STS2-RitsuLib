@@ -1739,5 +1739,6 @@
   "ritsulib.telemetry.shared.requiresRequest": "Activez d'abord une demande correspondante ci-dessus.",
   "ritsulib.telemetry.status.compact": "Point de terminaison : {0} · En file : {1}",
   "ritsulib.telemetry.request.lineStatus": "{0} {1} : {2}",
-  "ritsulib.telemetry.shared.lineStatus": "{0} {1}/{2} ({3})"
+  "ritsulib.telemetry.shared.lineStatus": "{0} {1}/{2} ({3})",
+  "ritsulib.mainMenu.loadFailed": "Échec du chargement"
 }

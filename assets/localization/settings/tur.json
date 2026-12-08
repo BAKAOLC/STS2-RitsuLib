@@ -1739,5 +1739,6 @@
   "ritsulib.telemetry.shared.requiresRequest": "Önce yukarıda eşleşen bir veri isteğini etkinleştirin.",
   "ritsulib.telemetry.status.compact": "Uç nokta: {0} · Kuyrukta: {1}",
   "ritsulib.telemetry.request.lineStatus": "{0} {1}: {2}",
-  "ritsulib.telemetry.shared.lineStatus": "{0} {1}/{2} ({3})"
+  "ritsulib.telemetry.shared.lineStatus": "{0} {1}/{2} ({3})",
+  "ritsulib.mainMenu.loadFailed": "Yükleme başarısız"
 }

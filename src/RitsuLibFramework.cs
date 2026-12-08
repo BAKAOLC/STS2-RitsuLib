@@ -5,6 +5,7 @@ using Godot;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Modding;
 using MegaCrit.Sts2.Core.Models;
@@ -44,6 +45,7 @@ using STS2RitsuLib.Scaffolding.Godot;
 using STS2RitsuLib.Scaffolding.Godot.NodeAttachments;
 using STS2RitsuLib.Search;
 using STS2RitsuLib.Settings;
+using STS2RitsuLib.Settings.Patches;
 using STS2RitsuLib.Telemetry;
 using STS2RitsuLib.Telemetry.Diagnostics;
 using STS2RitsuLib.Timeline;
@@ -73,6 +75,8 @@ namespace STS2RitsuLib
         private static readonly Dictionary<FrameworkPatcherArea, ModPatcher> FrameworkPatchersByArea = [];
         private static bool _frameworkPatchesApplied;
         private static bool _frameworkInteropBootstrapRegistered;
+        private static bool _initializationFailed;
+        private static int _modFailureReporterRegistered;
 
         private static bool _profileServicesInitialized;
         private static ILifecycleObserver[] _lifecycleObservers = [];
@@ -123,6 +127,8 @@ namespace STS2RitsuLib
         ///     </para>
         /// </summary>
         public static bool IsActive { get; private set; }
+
+        internal static Exception? InitializationFailure { get; private set; }
 
         /// <summary>
         ///     <para xml:lang="en">
@@ -418,59 +424,68 @@ namespace STS2RitsuLib
                     return;
                 }
 
-                LinuxHarmonyNativePreloader.EnsureLoaded(
-                    message => Logger.Info(message),
-                    message => Logger.Warn(message)
-                );
-
-                StartupModListLogger.Initialize();
-
-                Logger.Info($"Framework ID: {Const.ModId}");
-                Logger.Info($"Framework Name: {Const.Name}");
-                Logger.Info(BuildVersionLogText());
-                Logger.Info("Initializing shared framework...");
-                RitsuLibStartupAudit.Measure("modelAssetInliningProtection",
-                    ModelAssetInliningProtection.PrepareSharedAccessors);
-
-#if STS2_AT_LEAST_0_107_0 && !STS2_AT_LEAST_0_108_0
-                RitsuLibStartupAudit.Measure("legacyInputMapCompat", LegacyInputMapCompat.EnsureRegistered);
-#endif
-                RitsuLibStartupAudit.Measure("harmonyPatchAllTypeLoadGuard",
-                    () => HarmonyPatchAllTypeLoadGuard.Install(message => Logger.Warn(message)));
-                RitsuLibStartupAudit.Measure("harmonyInitSetterCompat", HarmonyInitSetterCompat.Install);
-                RitsuLibStartupAudit.Measure("harmonyRuntimeCompat",
-                    () => HarmonyRuntimeCompat.Install(message => Logger.Warn(message)));
-                RitsuLibStartupAudit.Measure("settingsStore", RitsuLibSettingsStore.Initialize);
-                RitsuLibStartupAudit.Measure("legacyGeneratedDataCleanup",
-                    RitsuLibLegacyGeneratedDataCleanup.RunOnce);
-                RitsuLibStartupAudit.Measure("searchExpansion", RitsuSearchService.Initialize);
-                RitsuLibStartupAudit.Measure("debugLogViewer",
-                    () => RitsuDebugLogPipeline.Initialize(RitsuLibSettingsStore.GetDebugLogViewerOptions()));
-                RitsuLibStartupAudit.Measure("modSettingsBootstrap", RitsuLibModSettingsBootstrap.Initialize);
-                RitsuLibStartupAudit.Measure("telemetryBootstrap", RitsuLibTelemetryBootstrap.Initialize);
-                RitsuLibStartupAudit.Measure("frameworkBuiltIns", () =>
+                if (_initializationFailed)
                 {
-                    RitsuLibStartupAudit.Measure("mobileSteamRuntime",
-                        RitsuLibMobileSteamRuntime.LogSuppressedSteamFeaturesAtStartup);
-                    RitsuLibStartupAudit.Measure("imageResourceLoader",
-                        RitsuLibEmbeddedPngResourceLoader.EnsureRegistered);
-                    RitsuLibStartupAudit.Measure("godotNodeFactories", RitsuGodotNodeFactoryBootstrap.EnsureRegistered);
-                    RitsuLibStartupAudit.Measure("modTypeDiscoveryBuiltIns",
-                        ModTypeDiscoveryHub.EnsureBuiltInContributorsRegistered);
-                    RitsuLibStartupAudit.Measure("secondaryResourceLocalization",
-                        SecondaryResourceLocalizationBootstrap.Initialize);
-                    RitsuLibStartupAudit.Measure("secondaryResourceCloneBridge",
-                        SecondaryResourceCloneBridge.Initialize);
-                    RitsuLibStartupAudit.Measure("freePlayBindings", FreePlayBindingRegistry.Initialize);
-                });
-
-                PublishLifecycleEvent(
-                    new FrameworkInitializingEvent(Const.ModId, Const.Version, DateTimeOffset.UtcNow),
-                    nameof(FrameworkInitializingEvent)
-                );
+                    Logger.Warn("Framework initialization previously failed; skipping re-entry.");
+                    throw new InvalidOperationException(
+                        "RitsuLib framework initialization previously failed.",
+                        InitializationFailure);
+                }
 
                 try
                 {
+                    LinuxHarmonyNativePreloader.EnsureLoaded(
+                        message => Logger.Info(message),
+                        message => Logger.Warn(message)
+                    );
+
+                    StartupModListLogger.Initialize();
+
+                    Logger.Info($"Framework ID: {Const.ModId}");
+                    Logger.Info($"Framework Name: {Const.Name}");
+                    Logger.Info(BuildVersionLogText());
+                    Logger.Info("Initializing shared framework...");
+                    RitsuLibStartupAudit.Measure("modelAssetInliningProtection",
+                        ModelAssetInliningProtection.PrepareSharedAccessors);
+
+#if STS2_AT_LEAST_0_107_0 && !STS2_AT_LEAST_0_108_0
+                    RitsuLibStartupAudit.Measure("legacyInputMapCompat", LegacyInputMapCompat.EnsureRegistered);
+#endif
+                    RitsuLibStartupAudit.Measure("harmonyPatchAllTypeLoadGuard",
+                        () => HarmonyPatchAllTypeLoadGuard.Install(message => Logger.Warn(message)));
+                    RitsuLibStartupAudit.Measure("harmonyInitSetterCompat", HarmonyInitSetterCompat.Install);
+                    RitsuLibStartupAudit.Measure("harmonyRuntimeCompat",
+                        () => HarmonyRuntimeCompat.Install(message => Logger.Warn(message)));
+                    RitsuLibStartupAudit.Measure("settingsStore", RitsuLibSettingsStore.Initialize);
+                    RitsuLibStartupAudit.Measure("legacyGeneratedDataCleanup",
+                        RitsuLibLegacyGeneratedDataCleanup.RunOnce);
+                    RitsuLibStartupAudit.Measure("searchExpansion", RitsuSearchService.Initialize);
+                    RitsuLibStartupAudit.Measure("debugLogViewer",
+                        () => RitsuDebugLogPipeline.Initialize(RitsuLibSettingsStore.GetDebugLogViewerOptions()));
+                    RitsuLibStartupAudit.Measure("modSettingsBootstrap", RitsuLibModSettingsBootstrap.Initialize);
+                    RitsuLibStartupAudit.Measure("telemetryBootstrap", RitsuLibTelemetryBootstrap.Initialize);
+                    RitsuLibStartupAudit.Measure("frameworkBuiltIns", () =>
+                    {
+                        RitsuLibStartupAudit.Measure("mobileSteamRuntime",
+                            RitsuLibMobileSteamRuntime.LogSuppressedSteamFeaturesAtStartup);
+                        RitsuLibStartupAudit.Measure("imageResourceLoader",
+                            RitsuLibEmbeddedPngResourceLoader.EnsureRegistered);
+                        RitsuLibStartupAudit.Measure("godotNodeFactories",
+                            RitsuGodotNodeFactoryBootstrap.EnsureRegistered);
+                        RitsuLibStartupAudit.Measure("modTypeDiscoveryBuiltIns",
+                            ModTypeDiscoveryHub.EnsureBuiltInContributorsRegistered);
+                        RitsuLibStartupAudit.Measure("secondaryResourceLocalization",
+                            SecondaryResourceLocalizationBootstrap.Initialize);
+                        RitsuLibStartupAudit.Measure("secondaryResourceCloneBridge",
+                            SecondaryResourceCloneBridge.Initialize);
+                        RitsuLibStartupAudit.Measure("freePlayBindings", FreePlayBindingRegistry.Initialize);
+                    });
+
+                    PublishLifecycleEvent(
+                        new FrameworkInitializingEvent(Const.ModId, Const.Version, DateTimeOffset.UtcNow),
+                        nameof(FrameworkInitializingEvent)
+                    );
+
                     if (!_frameworkPatchesApplied)
                     {
                         FrameworkPatchersByArea.Clear();
@@ -486,12 +501,8 @@ namespace STS2RitsuLib
                         });
 
                         if (!RitsuLibStartupAudit.Measure("patchAll", PatchAllRequired))
-                        {
-                            Logger.ErrorNoTrace("Framework initialization failed: critical framework patches failed.");
-                            IsActive = false;
-                            RitsuLibStartupAudit.LogReport("initialization (failed)");
-                            return;
-                        }
+                            throw new InvalidOperationException(
+                                "Framework initialization failed: critical framework patches failed.");
 
                         _frameworkPatchesApplied = true;
                     }
@@ -530,16 +541,105 @@ namespace STS2RitsuLib
 
                     Logger.Info("Shared framework initialization complete.");
                 }
-                catch (Exception ex)
+                catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
                 {
                     Logger.ErrorNoTrace($"Framework initialization failed: {ex.Message}");
                     Logger.ErrorNoTrace($"Stack trace: {ex.StackTrace}");
-                    DiagnosticsTelemetryCollector.CaptureExceptionForAuthorizedApplicants(
-                        ex,
-                        "ritsulib_framework_initialize");
-                    IsActive = false;
+                    TryCaptureInitializationFailureTelemetry(ex);
+                    RollbackFailedInitialization(ex);
+                    throw;
                 }
             }
+        }
+
+        private static void TryCaptureInitializationFailureTelemetry(Exception ex)
+        {
+            try
+            {
+                DiagnosticsTelemetryCollector.CaptureExceptionForAuthorizedApplicants(
+                    ex,
+                    "ritsulib_framework_initialize");
+            }
+            catch (Exception telemetryEx) when (RitsuLibExceptionPolicy.IsRecoverable(telemetryEx))
+            {
+                Logger.Debug($"Skipped initialization failure telemetry capture: {telemetryEx.Message}");
+            }
+        }
+
+        private static void RollbackFailedInitialization(Exception ex)
+        {
+            RollbackFrameworkPatchers();
+            ReplayableLifecycleEvents.Remove(typeof(FrameworkInitializingEvent));
+            IsInitialized = false;
+            IsActive = false;
+            _initializationFailed = true;
+            InitializationFailure = ex;
+            ReportModLoadFailureToGame();
+            MainMenuModSettingsButtonPatch.TryInstallFailureIndicator();
+            try
+            {
+                RitsuLibStartupAudit.LogReport("initialization (failed)");
+            }
+            catch (Exception auditEx) when (RitsuLibExceptionPolicy.IsRecoverable(auditEx))
+            {
+                Logger.Debug($"Skipped failed initialization audit log: {auditEx.Message}");
+            }
+        }
+
+        private static void ReportModLoadFailureToGame()
+        {
+            if (Interlocked.Exchange(ref _modFailureReporterRegistered, 1) != 0)
+                return;
+
+            try
+            {
+                var existing = ModManager.Mods.FirstOrDefault(static mod =>
+                    string.Equals(mod.manifest?.id, "STS2-RitsuLib", StringComparison.Ordinal));
+                if (existing is { state: ModLoadState.Loaded })
+                {
+                    ApplyModLoadFailureState(existing);
+                    return;
+                }
+
+                PrependModDetectedHandler(MarkRitsuLibModFailedOnDetected);
+            }
+            catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+            {
+                Logger.Warn($"Could not register mod load failure reporter: {ex.Message}");
+            }
+        }
+
+        private static void PrependModDetectedHandler(Action<Mod> handler)
+        {
+            var field = typeof(ModManager).GetField("OnModDetected", BindingFlags.Static | BindingFlags.NonPublic);
+            if (field != null && field.FieldType == typeof(Action<Mod>))
+            {
+                var current = (Action<Mod>?)field.GetValue(null);
+                field.SetValue(null, (Action<Mod>?)Delegate.Combine(handler, current));
+                return;
+            }
+
+            ModManager.OnModDetected += handler;
+        }
+
+        private static void MarkRitsuLibModFailedOnDetected(Mod mod)
+        {
+            if (!string.Equals(mod.manifest?.id, "STS2-RitsuLib", StringComparison.Ordinal))
+                return;
+
+            ModManager.OnModDetected -= MarkRitsuLibModFailedOnDetected;
+            ApplyModLoadFailureState(mod);
+        }
+
+        private static void ApplyModLoadFailureState(Mod mod)
+        {
+            mod.state = ModLoadState.Failed;
+            if (mod.errors is { Count: > 0 })
+                return;
+
+            var error = new LocString("main_menu_ui", "MOD_ERROR.ASSEMBLY_LOAD");
+            error.Add("id", mod.manifest?.id ?? "STS2-RitsuLib");
+            mod.errors = [error];
         }
 
         internal static string BuildVersionLogText()

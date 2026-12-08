@@ -89,10 +89,82 @@ namespace STS2RitsuLib.Compat
             if (string.IsNullOrWhiteSpace(dataDir))
                 return false;
 
+            if (TryResolveLauncherSelectedInstanceReleaseInfo(dataDir, ref fallbackLabel, out snapshot))
+                return true;
+
             return TryReadJsonVersion(Path.Combine(dataDir, "game", "release_info.json"),
                 "version",
                 ref fallbackLabel,
                 out snapshot);
+        }
+
+        private static bool TryResolveLauncherSelectedInstanceReleaseInfo(
+            string dataDir,
+            ref string? fallbackLabel,
+            out HostVersionSnapshot snapshot)
+        {
+            snapshot = default;
+            var launcherDir = Path.Combine(dataDir, "launcher");
+            if (TryReadLauncherContextReleaseInfo(
+                    Path.Combine(launcherDir, "selected_instance.json"),
+                    ref fallbackLabel,
+                    out snapshot))
+                return true;
+
+            return TryReadLauncherContextReleaseInfo(
+                Path.Combine(launcherDir, "selected_game_version.json"),
+                ref fallbackLabel,
+                out snapshot);
+        }
+
+        private static bool TryReadLauncherContextReleaseInfo(
+            string contextPath,
+            ref string? fallbackLabel,
+            out HostVersionSnapshot snapshot)
+        {
+            snapshot = default;
+            try
+            {
+                if (!File.Exists(contextPath))
+                    return false;
+
+                using var doc = JsonDocument.Parse(File.ReadAllText(contextPath));
+                var root = doc.RootElement;
+                if (root.ValueKind != JsonValueKind.Object)
+                    return false;
+
+                if (TryGetNonEmptyString(root, "selected_release_info", out var releaseInfoPath) &&
+                    Path.IsPathFullyQualified(releaseInfoPath) &&
+                    TryReadJsonVersion(releaseInfoPath, "version", ref fallbackLabel, out snapshot))
+                    return true;
+
+                if (TryGetNonEmptyString(root, "selected_game_dir", out var gameDir) &&
+                    Path.IsPathFullyQualified(gameDir) &&
+                    TryReadJsonVersion(Path.Combine(gameDir, "release_info.json"), "version", ref fallbackLabel,
+                        out snapshot))
+                    return true;
+
+                return TryGetNonEmptyString(root, "payload_version", out var payloadVersion) &&
+                       TryCaptureVersionLabel(payloadVersion, ref fallbackLabel, out snapshot);
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static bool TryGetNonEmptyString(JsonElement root, string propertyName, out string value)
+        {
+            value = string.Empty;
+            if (!root.TryGetProperty(propertyName, out var element) || element.ValueKind != JsonValueKind.String)
+                return false;
+
+            var text = element.GetString();
+            if (string.IsNullOrWhiteSpace(text))
+                return false;
+
+            value = text.Trim();
+            return true;
         }
 
         private static bool TryResolvePublishedReleaseInfo(

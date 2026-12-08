@@ -2,6 +2,7 @@ using System.Reflection;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Saves;
 using MegaCrit.Sts2.Core.Timeline;
+using STS2RitsuLib.Compat;
 using STS2RitsuLib.Patching.Models;
 using STS2RitsuLib.Scaffolding.Characters;
 using STS2RitsuLib.Timeline.Scaffolding;
@@ -136,31 +137,7 @@ namespace STS2RitsuLib.Unlocks.Patches
 
         private static bool HasAnyPrerequisiteCharacterProgress(CharacterStats? stats)
         {
-            return stats is
-                {
-                    TotalWins: > 0,
-                } or
-                {
-                    TotalLosses: > 0,
-                } or
-                {
-                    MaxAscension: > 0,
-                } or
-                {
-                    PreferredAscension: > 0,
-                } or
-                {
-                    Playtime: > 0,
-                } or
-                {
-                    FastestWinTime: >= 0,
-                } or
-                {
-                    BestWinStreak: > 0,
-                } or
-                {
-                    CurrentWinStreak: > 0,
-                };
+            return Sts2ProgressStatsCompat.HasAnyCharacterProgress(stats);
         }
 
         private static bool TryGetCharacterUnlockType(Type epochType, out Type characterType)
