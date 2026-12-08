@@ -1,4 +1,5 @@
-﻿using System.Reflection;
+﻿using System.Diagnostics.CodeAnalysis;
+using System.Reflection;
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
 using System.Reflection.Emit;
@@ -42,29 +43,179 @@ namespace STS2RitsuLib.Patching.Core
         private static IEnumerable<Type> GetSharedModelTypes()
         {
             var assembly = typeof(AbstractModel).Assembly;
-            if (string.IsNullOrEmpty(assembly.Location))
+            foreach (var assemblyPath in EnumerateCandidateAssemblyPaths(assembly))
+                if (TryReadSharedModelTypesFromMetadata(assembly, assemblyPath, out var types))
+                    return types;
+
+            return GetSharedModelTypesFromReflection(assembly);
+        }
+
+        private static bool TryReadSharedModelTypesFromMetadata(
+            Assembly assembly,
+            string assemblyPath,
+            out List<Type> types)
+        {
+            types = [];
+            if (!File.Exists(assemblyPath))
+                return false;
+
+            try
             {
-                foreach (var type in assembly.GetTypes())
-                    if (type.Namespace == typeof(AbstractModel).Namespace ||
-                        type.FullName == "MegaCrit.Sts2.Core.Timeline.EpochModel")
-                        yield return type;
-                yield break;
+                using var stream = File.OpenRead(assemblyPath);
+                using var image = new PEReader(stream);
+                if (!image.HasMetadata)
+                    return false;
+
+                var metadata = image.GetMetadataReader();
+                if (metadata.GetGuid(metadata.GetModuleDefinition().Mvid) != assembly.ManifestModule.ModuleVersionId)
+                    return false;
+
+                var modelNamespace = typeof(AbstractModel).Namespace;
+                foreach (var handle in metadata.TypeDefinitions)
+                {
+                    var definition = metadata.GetTypeDefinition(handle);
+                    if (!definition.GetDeclaringType().IsNil)
+                        continue;
+                    var scope = metadata.GetString(definition.Namespace);
+                    var name = metadata.GetString(definition.Name);
+                    if (scope != modelNamespace &&
+                        (scope != "MegaCrit.Sts2.Core.Timeline" || name != "EpochModel"))
+                        continue;
+
+                    if (assembly.GetType($"{scope}.{name}", false) is { } type)
+                        types.Add(type);
+                }
+
+                return types.Count > 0;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or BadImageFormatException
+                                           or NotSupportedException)
+            {
+                types.Clear();
+                return false;
+            }
+        }
+
+        private static IEnumerable<string> EnumerateCandidateAssemblyPaths(Assembly assembly)
+        {
+            var seen = new HashSet<string>(
+                OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
+            var location = TryGetAssemblyLocation(assembly);
+            if (IsFullyQualifiedPath(location) && seen.Add(location))
+                yield return location;
+
+            var manifestPath = TryGetManifestModulePath(assembly);
+            if (IsFullyQualifiedPath(manifestPath) && seen.Add(manifestPath))
+                yield return manifestPath;
+
+            var fileName = !string.IsNullOrWhiteSpace(location)
+                ? Path.GetFileName(location)
+                : assembly.GetName().Name is { Length: > 0 } assemblyName
+                    ? $"{assemblyName}.dll"
+                    : null;
+
+            if (!string.IsNullOrWhiteSpace(AppContext.BaseDirectory))
+            {
+                if (!string.IsNullOrWhiteSpace(location) && !IsFullyQualifiedPath(location))
+                {
+                    var relativeToBase = Path.Combine(AppContext.BaseDirectory, location);
+                    if (seen.Add(relativeToBase))
+                        yield return relativeToBase;
+                }
+
+                if (!string.IsNullOrWhiteSpace(fileName))
+                {
+                    var fileInBase = Path.Combine(AppContext.BaseDirectory, fileName);
+                    if (seen.Add(fileInBase))
+                        yield return fileInBase;
+                }
             }
 
-            using var stream = File.OpenRead(assembly.Location);
-            using var image = new PEReader(stream);
-            var metadata = image.GetMetadataReader();
-            foreach (var handle in metadata.TypeDefinitions)
+            if (!string.IsNullOrWhiteSpace(fileName) &&
+                AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") is string trustedAssemblies &&
+                !string.IsNullOrWhiteSpace(trustedAssemblies))
             {
-                var definition = metadata.GetTypeDefinition(handle);
-                if (!definition.GetDeclaringType().IsNil)
-                    continue;
-                var scope = metadata.GetString(definition.Namespace);
-                var name = metadata.GetString(definition.Name);
-                if (scope == typeof(AbstractModel).Namespace ||
-                    (scope == "MegaCrit.Sts2.Core.Timeline" && name == "EpochModel"))
-                    yield return assembly.GetType($"{scope}.{name}", true)!;
+                foreach (var entry in trustedAssemblies.Split(Path.PathSeparator,
+                             StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                    if (IsFullyQualifiedPath(entry) &&
+                        string.Equals(Path.GetFileName(entry), fileName, StringComparison.OrdinalIgnoreCase) &&
+                        seen.Add(entry))
+                        yield return entry;
             }
+
+            if (!string.IsNullOrWhiteSpace(fileName))
+            {
+                Assembly?[] anchorAssemblies = [typeof(GodotObject).Assembly, Assembly.GetEntryAssembly()];
+                foreach (var anchorAssembly in anchorAssemblies)
+                {
+                    var anchorLocation = anchorAssembly == null ? null : TryGetAssemblyLocation(anchorAssembly);
+                    if (!IsFullyQualifiedPath(anchorLocation))
+                        continue;
+
+                    var anchorDir = Path.GetDirectoryName(anchorLocation);
+                    if (string.IsNullOrWhiteSpace(anchorDir))
+                        continue;
+
+                    var siblingPath = Path.Combine(anchorDir, fileName);
+                    if (seen.Add(siblingPath))
+                        yield return siblingPath;
+                }
+            }
+
+            if (!string.IsNullOrWhiteSpace(location) && !IsFullyQualifiedPath(location) && seen.Add(location))
+                yield return location;
+        }
+
+        private static IEnumerable<Type> GetSharedModelTypesFromReflection(Assembly assembly)
+        {
+            Type[] allTypes;
+            try
+            {
+                allTypes = assembly.GetTypes();
+            }
+            catch (ReflectionTypeLoadException ex)
+            {
+                allTypes = [.. ex.Types.OfType<Type>()];
+            }
+
+            var modelNamespace = typeof(AbstractModel).Namespace;
+            foreach (var type in allTypes)
+                if (!type.IsNested &&
+                    (type.Namespace == modelNamespace ||
+                     type.FullName == "MegaCrit.Sts2.Core.Timeline.EpochModel"))
+                    yield return type;
+        }
+
+        private static string? TryGetAssemblyLocation(Assembly assembly)
+        {
+            if (assembly.IsDynamic)
+                return null;
+
+            try
+            {
+                return assembly.Location;
+            }
+            catch (NotSupportedException)
+            {
+                return null;
+            }
+        }
+
+        private static string? TryGetManifestModulePath(Assembly assembly)
+        {
+            try
+            {
+                return assembly.ManifestModule.FullyQualifiedName;
+            }
+            catch (NotSupportedException)
+            {
+                return null;
+            }
+        }
+
+        private static bool IsFullyQualifiedPath([NotNullWhen(true)] string? path)
+        {
+            return !string.IsNullOrWhiteSpace(path) && Path.IsPathFullyQualified(path);
         }
 
         internal static void RegisterCallSiteRepairs(ModPatcher patcher)
