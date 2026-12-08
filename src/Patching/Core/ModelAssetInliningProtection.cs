@@ -160,10 +160,47 @@ namespace STS2RitsuLib.Patching.Core
                     if (seen.Add(siblingPath))
                         yield return siblingPath;
                 }
+
+                foreach (var publishedPath in EnumerateGodotPublishedAssemblyPaths(fileName))
+                    if (seen.Add(publishedPath))
+                        yield return publishedPath;
             }
 
             if (!string.IsNullOrWhiteSpace(location) && !IsFullyQualifiedPath(location) && seen.Add(location))
                 yield return location;
+        }
+
+        private static IEnumerable<string> EnumerateGodotPublishedAssemblyPaths(string fileName)
+        {
+            string? dataDir;
+            try
+            {
+                dataDir = OS.GetDataDir();
+            }
+            catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+            {
+                yield break;
+            }
+
+            if (!IsFullyQualifiedPath(dataDir))
+                yield break;
+
+            var publishRoot = Path.Combine(dataDir, ".godot", "mono", "publish");
+            if (!Directory.Exists(publishRoot))
+                yield break;
+
+            string[] archDirs;
+            try
+            {
+                archDirs = Directory.GetDirectories(publishRoot);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                yield break;
+            }
+
+            foreach (var archDir in archDirs)
+                yield return Path.Combine(archDir, fileName);
         }
 
         private static IEnumerable<Type> GetSharedModelTypesFromReflection(Assembly assembly)
