@@ -5,6 +5,7 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Saves;
 using MegaCrit.Sts2.Core.Saves.Validation;
 using MegaCrit.Sts2.Core.Timeline;
+using STS2RitsuLib.Compat;
 using STS2RitsuLib.Utils;
 
 namespace STS2RitsuLib.Saves
@@ -515,31 +516,7 @@ namespace STS2RitsuLib.Saves
 
         private static CharacterStats Clone(CharacterStats stats)
         {
-            return new()
-            {
-                Id = stats.Id,
-                MaxAscension = stats.MaxAscension,
-                PreferredAscension = stats.PreferredAscension,
-                TotalWins = stats.TotalWins,
-                TotalLosses = stats.TotalLosses,
-                FastestWinTime = stats.FastestWinTime,
-                BestWinStreak = stats.BestWinStreak,
-                CurrentWinStreak = stats.CurrentWinStreak,
-#if STS2_AT_LEAST_0_113_0
-                BestSingleplayerDreadWinStreakThisVersion = stats.BestSingleplayerDreadWinStreakThisVersion,
-                BestSingleplayerDreadWinStreakThisVersionTag = stats.BestSingleplayerDreadWinStreakThisVersionTag,
-                BestSingleplayerDreadWinStreakOldVersion = stats.BestSingleplayerDreadWinStreakOldVersion,
-                BestSingleplayerDreadWinStreakOldVersionTag = stats.BestSingleplayerDreadWinStreakOldVersionTag,
-                CurrentSingleplayerDreadWinStreak = stats.CurrentSingleplayerDreadWinStreak,
-                BestMultiplayerDreadWinStreakThisVersion = stats.BestMultiplayerDreadWinStreakThisVersion,
-                BestMultiplayerDreadWinStreakThisVersionTag = stats.BestMultiplayerDreadWinStreakThisVersionTag,
-                BestMultiplayerDreadWinStreakOldVersion = stats.BestMultiplayerDreadWinStreakOldVersion,
-                BestMultiplayerDreadWinStreakOldVersionTag = stats.BestMultiplayerDreadWinStreakOldVersionTag,
-                CurrentMultiplayerDreadWinStreak = stats.CurrentMultiplayerDreadWinStreak,
-#endif
-                Playtime = stats.Playtime,
-                Badges = [.. stats.Badges.Select(Clone)],
-            };
+            return Sts2ProgressStatsCompat.CloneCharacterStats(stats);
         }
 
         private static CardStats Clone(CardStats stats)
@@ -598,16 +575,6 @@ namespace STS2RitsuLib.Saves
                 Character = stats.Character,
                 Wins = stats.Wins,
                 Losses = stats.Losses,
-            };
-        }
-
-        private static BadgeStats Clone(BadgeStats stats)
-        {
-            return new()
-            {
-                Id = stats.Id,
-                Count = stats.Count,
-                Rarity = stats.Rarity,
             };
         }
 

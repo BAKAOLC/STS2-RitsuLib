@@ -827,13 +827,14 @@ namespace STS2RitsuLib.Unlocks
 
             if (localPlayer.CharacterId == null)
                 return;
+            var progress = SaveManager.Instance.Progress;
             var context = new PostRunUnlockContext(
                 serializableRun,
                 localPlayer,
                 isVictory,
                 isAbandoned,
-                SaveManager.Instance.Progress.NumberOfRuns,
-                SaveManager.Instance.Progress.Wins,
+                Sts2ProgressStatsCompat.GetTotalNumberOfRuns(progress),
+                Sts2ProgressStatsCompat.GetTotalNumberOfWins(progress),
                 localPlayer.CharacterId,
                 serializableRun.Ascension);
 
