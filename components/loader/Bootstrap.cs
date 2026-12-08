@@ -1,7 +1,9 @@
 using System.Collections;
 using System.Reflection;
+using System.Runtime.ExceptionServices;
 using System.Runtime.Loader;
 using HarmonyLib;
+using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Modding;
 using STS2RitsuLib.Compat;
@@ -18,7 +20,9 @@ namespace STS2RitsuLib.Loader
     public static class Bootstrap
     {
         private const string ModId = "STS2-RitsuLib";
+        private const string ReflectionBridgeHarmonyId = "OLC.STS2-RitsuLib.Loader.ReflectionBridge";
         private static int _initializationState;
+        private static int _modFailureReporterRegistered;
         private static readonly Lock VariantAssembliesLock = new();
         private static readonly List<Assembly> VariantAssemblies = [];
         private static Type[]? _variantModTypes;
@@ -79,8 +83,26 @@ namespace STS2RitsuLib.Loader
                 initialize.Invoke(null, null);
                 if (framework.GetProperty("IsInitialized", BindingFlags.Public | BindingFlags.Static)
                         ?.GetValue(null) is not true)
-                    throw new InvalidOperationException("RitsuLib runtime initialization did not complete.");
+                {
+                    var runtimeFailure = framework.GetProperty(
+                            "InitializationFailure",
+                            BindingFlags.NonPublic | BindingFlags.Static)
+                        ?.GetValue(null) as Exception;
+                    throw new InvalidOperationException(
+                        "RitsuLib runtime initialization did not complete.",
+                        runtimeFailure);
+                }
+
                 Volatile.Write(ref _initializationState, 2);
+            }
+            catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(UnwrapInvocationException(ex)))
+            {
+                var failure = UnwrapInvocationException(ex);
+                Log.Warn(
+                    $"[RitsuLib.Loader] Aborting RitsuLib initialization after {failure.GetType().Name}: {failure.Message}");
+                RollbackLoaderSideEffects();
+                ReportModLoadFailureToGame();
+                ExceptionDispatchInfo.Capture(failure).Throw();
             }
             finally
             {
@@ -230,9 +252,94 @@ namespace STS2RitsuLib.Loader
 
             HarmonyPatchAllTypeLoadGuard.Install(message => Log.Warn("[RitsuLib.Loader] " + message));
 
-            var harmony = new Harmony("OLC.STS2-RitsuLib.Loader.ReflectionBridge");
+            var harmony = new Harmony(ReflectionBridgeHarmonyId);
             harmony.PatchAll(typeof(Bootstrap).Assembly);
             _reflectionBridgePatched = true;
+        }
+
+        private static Exception UnwrapInvocationException(Exception exception)
+        {
+            while (exception is TargetInvocationException { InnerException: { } inner })
+                exception = inner;
+
+            return exception;
+        }
+
+        private static void RollbackLoaderSideEffects()
+        {
+            if (_reflectionBridgePatched)
+            {
+                try
+                {
+                    new Harmony(ReflectionBridgeHarmonyId).UnpatchAll(ReflectionBridgeHarmonyId);
+                }
+                catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+                {
+                    Log.Warn($"[RitsuLib.Loader] Failed to roll back reflection bridge patch: {ex.Message}");
+                }
+
+                _reflectionBridgePatched = false;
+            }
+
+            lock (VariantAssembliesLock)
+            {
+                VariantAssemblies.Clear();
+                _variantModTypes = null;
+            }
+        }
+
+        private static void ReportModLoadFailureToGame()
+        {
+            if (Interlocked.Exchange(ref _modFailureReporterRegistered, 1) != 0)
+                return;
+
+            try
+            {
+                if (TryFindMod(ModId, out var existing) && existing.state == ModLoadState.Loaded)
+                {
+                    ApplyModLoadFailureState(existing);
+                    return;
+                }
+
+                PrependModDetectedHandler(MarkRitsuLibModFailedOnDetected);
+            }
+            catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+            {
+                Log.Warn($"[RitsuLib.Loader] Could not register mod load failure reporter: {ex.Message}");
+            }
+        }
+
+        private static void PrependModDetectedHandler(Action<Mod> handler)
+        {
+            var field = typeof(ModManager).GetField("OnModDetected", BindingFlags.Static | BindingFlags.NonPublic);
+            if (field != null && field.FieldType == typeof(Action<Mod>))
+            {
+                var current = (Action<Mod>?)field.GetValue(null);
+                field.SetValue(null, (Action<Mod>?)Delegate.Combine(handler, current));
+                return;
+            }
+
+            ModManager.OnModDetected += handler;
+        }
+
+        private static void MarkRitsuLibModFailedOnDetected(Mod mod)
+        {
+            if (!string.Equals(ReadManifestId(mod), ModId, StringComparison.Ordinal))
+                return;
+
+            ModManager.OnModDetected -= MarkRitsuLibModFailedOnDetected;
+            ApplyModLoadFailureState(mod);
+        }
+
+        private static void ApplyModLoadFailureState(Mod mod)
+        {
+            mod.state = ModLoadState.Failed;
+            if (mod.errors is { Count: > 0 })
+                return;
+
+            var error = new LocString("main_menu_ui", "MOD_ERROR.ASSEMBLY_LOAD");
+            error.Add("id", ReadManifestId(mod) ?? ModId);
+            mod.errors = [error];
         }
 
         private static IEnumerable<Type> GetLoadableTypes(Assembly assembly, out bool complete)

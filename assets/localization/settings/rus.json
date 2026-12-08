@@ -1739,5 +1739,6 @@
   "ritsulib.telemetry.shared.requiresRequest": "Сначала включите соответствующий запрос данных выше.",
   "ritsulib.telemetry.status.compact": "Адрес: {0} · В очереди: {1}",
   "ritsulib.telemetry.request.lineStatus": "{0} {1}: {2}",
-  "ritsulib.telemetry.shared.lineStatus": "{0} {1}/{2} ({3})"
+  "ritsulib.telemetry.shared.lineStatus": "{0} {1}/{2} ({3})",
+  "ritsulib.mainMenu.loadFailed": "Ошибка загрузки"
 }

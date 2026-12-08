@@ -101,6 +101,8 @@ namespace STS2RitsuLib.Diagnostics
                     .AppendLine("=== RitsuLib Mod Debug Information ===")
                     .AppendLine($"Host Version: {hostVersion}")
                     .AppendLine($"RitsuLib {RitsuLibFramework.BuildVersionLogText()}");
+                if (!RitsuLibFramework.IsInitialized)
+                    text.AppendLine("RitsuLib Status: initialization failed");
 
                 if (RuntimeFrameworkVersionSummary.TryBuildBaseLibDisplayLine(out var baseLibLine))
                     text.AppendLine(baseLibLine);

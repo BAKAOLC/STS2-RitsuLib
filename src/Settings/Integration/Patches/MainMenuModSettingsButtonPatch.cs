@@ -3,6 +3,7 @@ using HarmonyLib;
 using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
 using MegaCrit.Sts2.Core.Nodes.Screens.MainMenu;
 using STS2RitsuLib.Data;
+using STS2RitsuLib.Diagnostics;
 using STS2RitsuLib.Patching.Models;
 using STS2RitsuLib.Scaffolding.Godot;
 using STS2RitsuLib.Ui.Shell.Theme;
@@ -21,6 +22,9 @@ namespace STS2RitsuLib.Settings.Patches
     [HarmonyPriority(Priority.Last)]
     internal class MainMenuModSettingsButtonPatch : IPatchMethod
     {
+        private const string FailureIndicatorHarmonyId = "OLC.STS2-RitsuLib.MainMenuLoadFailureIndicator";
+        private const string LoadFailedLabelKey = "ritsulib.mainMenu.loadFailed";
+        private const string FallbackLoadFailedText = "Load Failed";
         private const string GroupNodeName = "RitsuLibMainMenuModSettings";
         private const string ButtonNodeName = "RitsuLibMainMenuModSettingsButton";
         private const string VersionLabelNodeName = "RitsuLibMainMenuModSettingsVersion";
@@ -33,7 +37,13 @@ namespace STS2RitsuLib.Settings.Patches
         private const float VersionLabelTop = 2f;
         private const float VersionLabelHeight = 45f;
         private const float VersionLabelLeft = -218f;
+        private const float FailureVersionLabelTop = 0f;
+        private const float FailureVersionLabelHeight = 68f;
+        private const float FailureVersionLabelLeft = -280f;
         private const float VersionLabelRight = -6f;
+        private static readonly Lock FailureIndicatorSync = new();
+        private static bool _failureIndicatorMode;
+        private static bool _failureIndicatorInstalled;
         public static string PatchId => "ritsulib_main_menu_mod_settings_button";
 
         public static string Description =>
@@ -64,6 +74,48 @@ namespace STS2RitsuLib.Settings.Patches
             }
         }
 
+        internal static void TryInstallFailureIndicator()
+        {
+            lock (FailureIndicatorSync)
+            {
+                _failureIndicatorMode = true;
+                if (_failureIndicatorInstalled)
+                    return;
+
+                try
+                {
+                    var readyMethod = AccessTools.Method(typeof(NMainMenu), nameof(NMainMenu._Ready));
+                    if (readyMethod == null)
+                    {
+                        RitsuLibFramework.Logger.Warn(
+                            "[Settings] Could not locate NMainMenu._Ready for load-failure indicator.");
+                        return;
+                    }
+
+                    var postfix = new HarmonyMethod(typeof(MainMenuModSettingsButtonPatch), nameof(Postfix))
+                    {
+                        priority = Priority.Last,
+                    };
+
+                    var harmony = new Harmony(FailureIndicatorHarmonyId);
+                    harmony.Patch(readyMethod, postfix: postfix);
+
+                    var submenuChangedMethod = AccessTools.Method(typeof(NMainMenu), "OnSubmenuStackChanged");
+                    if (submenuChangedMethod != null)
+                        harmony.Patch(submenuChangedMethod, postfix: postfix);
+
+                    _failureIndicatorInstalled = true;
+                    RitsuLibFramework.Logger.Info(
+                        "[Settings] Installed minimal main-menu load-failure indicator patch.");
+                }
+                catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+                {
+                    RitsuLibFramework.Logger.Warn(
+                        $"[Settings] Could not install main-menu load-failure indicator: {ex.Message}");
+                }
+            }
+        }
+
         private static Control? EnsureEntry(NMainMenu mainMenu)
         {
             if (!GodotObject.IsInstanceValid(mainMenu))
@@ -90,11 +142,17 @@ namespace STS2RitsuLib.Settings.Patches
                 CustomMinimumSize = new(ButtonSize, ButtonSize),
             };
 
-            var button = RitsuLibMainMenuModSettingsButton.Create();
+            var button = RitsuLibMainMenuModSettingsButton.Create(_failureIndicatorMode);
             button.Name = ButtonNodeName;
             button.Connect(
                 NClickableControl.SignalName.Released,
-                Callable.From<NClickableControl>(_ => OpenModSettings(mainMenu)));
+                Callable.From<NClickableControl>(_ =>
+                {
+                    if (_failureIndicatorMode)
+                        OpenFailureLogsFolder();
+                    else
+                        OpenModSettings(mainMenu);
+                }));
             group.AddChild(button);
 
             group.AddChild(CreateVersionLabel());
@@ -143,10 +201,12 @@ namespace STS2RitsuLib.Settings.Patches
             }
 
             if (group.GetNodeOrNull<Label>(VersionLabelNodeName) is not { } label) return;
-            label.OffsetLeft = VersionLabelLeft;
-            label.OffsetTop = VersionLabelTop;
+            var labelTop = _failureIndicatorMode ? FailureVersionLabelTop : VersionLabelTop;
+            var labelHeight = _failureIndicatorMode ? FailureVersionLabelHeight : VersionLabelHeight;
+            label.OffsetLeft = _failureIndicatorMode ? FailureVersionLabelLeft : VersionLabelLeft;
+            label.OffsetTop = labelTop;
             label.OffsetRight = VersionLabelRight;
-            label.OffsetBottom = VersionLabelTop + VersionLabelHeight;
+            label.OffsetBottom = labelTop + labelHeight;
         }
 
         private static Label CreateVersionLabel()
@@ -159,14 +219,29 @@ namespace STS2RitsuLib.Settings.Patches
                 VerticalAlignment = VerticalAlignment.Top,
                 AutowrapMode = TextServer.AutowrapMode.Off,
             };
-            label.AddThemeColorOverride("font_color", new(0.91f, 0.86359f, 0.7462f));
+            label.AddThemeColorOverride(
+                "font_color",
+                _failureIndicatorMode ? new(1f, 0.56f, 0.52f) : new(0.91f, 0.86359f, 0.7462f));
             label.AddThemeColorOverride("font_shadow_color", new(0f, 0f, 0f, 0.72f));
             label.AddThemeConstantOverride("shadow_offset_x", 2);
             label.AddThemeConstantOverride("shadow_offset_y", 2);
-            label.AddThemeFontOverride("font", RitsuShellTheme.Current.Font.Body);
+            if (TryGetFallbackBodyFont() is { } bodyFont)
+                label.AddThemeFontOverride("font", bodyFont);
             label.AddThemeFontSizeOverride("font_size", 16);
             RefreshVersionLabel(label);
             return label;
+        }
+
+        private static Font? TryGetFallbackBodyFont()
+        {
+            try
+            {
+                return RitsuShellTheme.Current.Font.Body;
+            }
+            catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+            {
+                return null;
+            }
         }
 
         private static void ApplyReleaseInfoTypography(Control group, NMainMenu mainMenu)
@@ -187,7 +262,22 @@ namespace STS2RitsuLib.Settings.Patches
 
         private static void RefreshVersionLabel(Label label)
         {
-            label.Text = $"v{Const.Version}\ncompat {RitsuLibFramework.GetCompatBranchLabel()}";
+            var baseText = $"v{Const.Version}\ncompat {RitsuLibFramework.GetCompatBranchLabel()}";
+            label.Text = _failureIndicatorMode
+                ? $"{baseText}\n{ResolveLoadFailedText()}"
+                : baseText;
+        }
+
+        private static string ResolveLoadFailedText()
+        {
+            try
+            {
+                return ModSettingsLocalization.Get(LoadFailedLabelKey, FallbackLoadFailedText);
+            }
+            catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+            {
+                return FallbackLoadFailedText;
+            }
         }
 
         internal static void SyncState(NMainMenu mainMenu, Control? group)
@@ -195,7 +285,7 @@ namespace STS2RitsuLib.Settings.Patches
             if (group == null || !GodotObject.IsInstanceValid(group))
                 return;
 
-            var shouldShow = RitsuLibSettingsStore.IsMainMenuModSettingsButtonEnabled() &&
+            var shouldShow = (_failureIndicatorMode || RitsuLibSettingsStore.IsMainMenuModSettingsButtonEnabled()) &&
                              IsMainMenuShortcutSurfaceVisible(mainMenu);
             group.Visible = shouldShow;
             if (group.GetNodeOrNull<RitsuLibMainMenuModSettingsButton>(ButtonNodeName) is { } button)
@@ -230,6 +320,11 @@ namespace STS2RitsuLib.Settings.Patches
             if (!result.Success)
                 RitsuLibFramework.Logger.Warn($"[Settings] Main-menu shortcut failed: {result.Message}");
         }
+
+        private static void OpenFailureLogsFolder()
+        {
+            GameCommonFolderOpener.OpenLogsWithoutToast("[Settings][LoadFailure][OpenLogs]");
+        }
     }
 
     internal sealed partial class RitsuLibMainMenuModSettingsVisibilitySync : Node
@@ -262,6 +357,7 @@ namespace STS2RitsuLib.Settings.Patches
     {
         private const string HsvShaderPath = "res://shaders/hsv.gdshader";
         private const string GearTexturePath = "res://images/atlases/ui_atlas.sprites/top_bar/top_bar_settings.tres";
+        private const string FailureCrossSvgAssetPath = "images/load_failure_cross.svg";
         private static readonly StringName ShaderParamV = new("v");
         private Control? _gear;
         private ShaderMaterial? _gearHsv;
@@ -269,7 +365,7 @@ namespace STS2RitsuLib.Settings.Patches
         private ShaderMaterial? _hsv;
         private Control? _icon;
 
-        public static RitsuLibMainMenuModSettingsButton Create()
+        public static RitsuLibMainMenuModSettingsButton Create(bool isFailureIndicator = false)
         {
             var button = new RitsuLibMainMenuModSettingsButton
             {
@@ -282,6 +378,9 @@ namespace STS2RitsuLib.Settings.Patches
             };
 
             var material = CreateHsvMaterial();
+            var iconAssetPath = isFailureIndicator
+                ? RitsuLibEmbeddedPngAssets.ModImageLoadFailed.ResourcePath
+                : RitsuLibEmbeddedPngAssets.ModImage.ResourcePath;
             var icon = new TextureRect
             {
                 Name = "Icon",
@@ -292,12 +391,12 @@ namespace STS2RitsuLib.Settings.Patches
                 GrowVertical = GrowDirection.Both,
                 PivotOffset = button.PivotOffset,
                 MouseFilter = MouseFilterEnum.Ignore,
-                Texture = ResourceLoader.Load<Texture2D>(RitsuLibEmbeddedPngAssets.ModImage.ResourcePath),
+                Texture = ResourceLoader.Load<Texture2D>(iconAssetPath),
                 ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                 StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
             };
             button.AddChild(icon);
-            button.AddChild(CreateGearBadge());
+            button.AddChild(isFailureIndicator ? CreateFailureCrossBadge() : CreateGearBadge());
             return button;
         }
 
@@ -357,6 +456,51 @@ namespace STS2RitsuLib.Settings.Patches
                 ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                 StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
             };
+        }
+
+        private static TextureRect CreateFailureCrossBadge()
+        {
+            const float size = MainMenuModSettingsButtonPatch.GearBadgeSize;
+            const float right = MainMenuModSettingsButtonPatch.ButtonSize -
+                                MainMenuModSettingsButtonPatch.GearBadgeInset;
+            const float bottom = MainMenuModSettingsButtonPatch.ButtonSize -
+                                 MainMenuModSettingsButtonPatch.GearBadgeInset;
+            return new()
+            {
+                Name = "GearBadge",
+                Material = CreateHsvMaterial(),
+                AnchorLeft = 0f,
+                AnchorTop = 0f,
+                AnchorRight = 0f,
+                AnchorBottom = 0f,
+                OffsetLeft = right - size,
+                OffsetTop = bottom - size,
+                OffsetRight = right,
+                OffsetBottom = bottom,
+                PivotOffset = new(size / 2f, size / 2f),
+                MouseFilter = MouseFilterEnum.Ignore,
+                Texture = LoadFailureCrossTexture(),
+                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+            };
+        }
+
+        private static Texture2D? LoadFailureCrossTexture()
+        {
+            try
+            {
+                var svg = RitsuAssetStore.Pack.ReadAllText(FailureCrossSvgAssetPath);
+                var image = new Image();
+                return image.LoadSvgFromString(svg, 2f) == Error.Ok
+                    ? ImageTexture.CreateFromImage(image)
+                    : null;
+            }
+            catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+            {
+                RitsuLibFramework.Logger.Warn(
+                    $"[Settings] Failed to load load-failure cross icon: {ex.Message}");
+                return null;
+            }
         }
 
         private static ShaderMaterial CreateHsvMaterial()

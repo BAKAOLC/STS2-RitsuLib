@@ -1739,5 +1739,6 @@
   "ritsulib.telemetry.shared.requiresRequest": "先に上の対応するデータ要求を有効にしてください。",
   "ritsulib.telemetry.status.compact": "送信先: {0} · 待機中: {1}",
   "ritsulib.telemetry.request.lineStatus": "{0} {1}: {2}",
-  "ritsulib.telemetry.shared.lineStatus": "{0} {1}/{2} ({3})"
+  "ritsulib.telemetry.shared.lineStatus": "{0} {1}/{2} ({3})",
+  "ritsulib.mainMenu.loadFailed": "読み込み失敗"
 }

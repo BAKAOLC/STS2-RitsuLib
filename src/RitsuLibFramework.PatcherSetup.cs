@@ -90,6 +90,27 @@ namespace STS2RitsuLib
                     GetFrameworkPatcher(FrameworkPatcherArea.Core)));
         }
 
+        private static void RollbackFrameworkPatchers()
+        {
+            foreach (var area in Enum.GetValues<FrameworkPatcherArea>().Reverse())
+            {
+                if (!FrameworkPatchersByArea.TryGetValue(area, out var patcher))
+                    continue;
+
+                try
+                {
+                    patcher.UnpatchAll();
+                }
+                catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+                {
+                    Logger.Warn($"Failed to roll back framework patcher '{area}': {ex.Message}");
+                }
+            }
+
+            FrameworkPatchersByArea.Clear();
+            _frameworkPatchesApplied = false;
+        }
+
         private static void RegisterFrameworkPatcher(FrameworkPatcherArea area, ModPatcher patcher)
         {
             if (!FrameworkPatchersByArea.TryAdd(area, patcher))
