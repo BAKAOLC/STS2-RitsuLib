@@ -30,6 +30,7 @@ namespace STS2RitsuLib.Diagnostics.DevConsole
                 "enchant",
                 "event",
                 "fight",
+                "play",
                 "potion",
                 "remove_card");
 

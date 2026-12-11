@@ -119,6 +119,7 @@ namespace STS2RitsuLib.Diagnostics.DebugTools
         private const int MaxClientRequestsPerWindow = 16;
         private const string ProtocolModuleId = "STS2RitsuLib.DebugTools";
         private const string ManagedActionKey = "developer-action-v1";
+        private const string CombatManagedActionKey = "developer-action-combat-v1";
         private const string RequestMessageKey = "developer-action-request-v1";
         private const string DecisionMessageKey = "developer-action-decision-v1";
         private static readonly TimeSpan PendingLocalActionTimeout = TimeSpan.FromSeconds(30);
@@ -143,6 +144,15 @@ namespace STS2RitsuLib.Diagnostics.DebugTools
             ExecuteManagedActionAsync,
             GameActionType.Any);
 
+        private static readonly RitsuLibManagedNetActionDescriptor<RitsuDebugActionEnvelope> CombatActionDescriptor =
+            new(
+                ProtocolModuleId,
+                CombatManagedActionKey,
+                static message => JsonSerializer.SerializeToUtf8Bytes(message),
+                Deserialize<RitsuDebugActionEnvelope>,
+                ExecuteManagedActionAsync,
+                GameActionType.Combat);
+
         private static readonly RitsuLibSidecarMessageDescriptor<RitsuDebugActionRequestMessage> RequestDescriptor =
             new(
                 ProtocolModuleId,
@@ -157,14 +167,25 @@ namespace STS2RitsuLib.Diagnostics.DebugTools
                 static message => JsonSerializer.SerializeToUtf8Bytes(message),
                 Deserialize<RitsuDebugActionDecisionMessage>);
 
+        private static readonly RitsuLibSidecarEndpointDescriptor CombatActionEndpointDescriptor = new(
+            ProtocolModuleId,
+            CombatManagedActionKey,
+            1,
+            1,
+            RitsuLibSidecarDeliveryProfile.Control,
+            RitsuLibSidecarEndpointTopology.HostAuthority);
+
         private static IDisposable? _requestSubscription;
         private static IDisposable? _decisionSubscription;
+        private static RitsuLibSidecarEndpointHandle? _combatActionEndpoint;
 
         internal static event Action<RitsuDebugActionExecutionResult>? ActionExecuted;
 
         internal static void EnsureHandlersRegistered()
         {
-            if (_requestSubscription != null && _decisionSubscription != null)
+            if (_requestSubscription != null &&
+                _decisionSubscription != null &&
+                _combatActionEndpoint != null)
                 return;
 
             RitsuDebugCardActions.RegisterBuiltInActions();
@@ -178,22 +199,31 @@ namespace STS2RitsuLib.Diagnostics.DebugTools
             RitsuDebugStatePresetActions.RegisterBuiltInActions();
             lock (Gate)
             {
-                if (_requestSubscription != null && _decisionSubscription != null)
+                if (_requestSubscription != null &&
+                    _decisionSubscription != null &&
+                    _combatActionEndpoint != null)
                     return;
 
                 RitsuLibManagedNetActions.Register(ActionDescriptor);
+                RitsuLibManagedNetActions.Register(CombatActionDescriptor);
 
                 IDisposable? request = null;
                 IDisposable? decision = null;
+                RitsuLibSidecarEndpointHandle? combatActionEndpoint = null;
                 try
                 {
                     request = RitsuLibSidecarTypedMessageRegistry.Subscribe(RequestDescriptor, OnClientRequest);
                     decision = RitsuLibSidecarTypedMessageRegistry.Subscribe(DecisionDescriptor, OnHostDecision);
+                    combatActionEndpoint = RitsuLibSidecarEndpoints.Register(
+                        CombatActionEndpointDescriptor,
+                        static _ => { });
                     _requestSubscription = request;
                     _decisionSubscription = decision;
+                    _combatActionEndpoint = combatActionEndpoint;
                 }
                 catch
                 {
+                    combatActionEndpoint?.Dispose();
                     decision?.Dispose();
                     request?.Dispose();
                     throw;
@@ -472,11 +502,43 @@ namespace STS2RitsuLib.Diagnostics.DebugTools
             RunManager runManager,
             RitsuDebugActionEnvelope envelope)
         {
-            return RitsuLibManagedNetActions.Request(runManager, ActionDescriptor, envelope)
+            var descriptor = SelectActionDescriptor(runManager);
+            return RitsuLibManagedNetActions.Request(runManager, descriptor, envelope)
                 ? RitsuDebugActionSubmission.Success
                 : RitsuDebugActionSubmission.Reject(
                     "protocol.requestRejected",
                     "The requested change could not be accepted; no state was changed.");
+        }
+
+        private static RitsuLibManagedNetActionDescriptor<RitsuDebugActionEnvelope> SelectActionDescriptor(
+            RunManager runManager)
+        {
+            return runManager.ActionQueueSynchronizer.CombatState != ActionSynchronizerCombatState.NotInCombat &&
+                   CanUseCombatActionDescriptor(runManager.NetService)
+                ? CombatActionDescriptor
+                : ActionDescriptor;
+        }
+
+        private static bool CanUseCombatActionDescriptor(INetGameService netService)
+        {
+            switch (netService)
+            {
+                case { Type: NetGameType.Singleplayer }:
+                    return true;
+                case NetHostGameService host:
+                {
+                    var participants = _combatActionEndpoint?.GetParticipantsSnapshot();
+                    if (participants is not { Count: > 0 })
+                        return false;
+
+                    var participantSet = participants.ToHashSet();
+                    return host.ConnectedPeers
+                        .Where(static peer => peer.readyForBroadcasting)
+                        .All(peer => participantSet.Contains(peer.peerId));
+                }
+                default:
+                    return false;
+            }
         }
 
         private static async Task ExecuteManagedActionAsync(
