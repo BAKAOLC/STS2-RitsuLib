@@ -71,12 +71,24 @@ namespace STS2RitsuLib
 
         private static bool PatchAllRequired()
         {
-            foreach (var patcher in FrameworkPatchersByArea.Values)
+            KeyValuePair<FrameworkPatcherArea, ModPatcher>[] snapshot;
+            lock (SyncRoot)
+            {
+                snapshot = [.. FrameworkPatchersByArea];
+            }
+
+            foreach (var (_, patcher) in snapshot)
                 patcher.PrepareRegisteredPatchTargets();
 
             foreach (var area in Enum.GetValues<FrameworkPatcherArea>())
             {
-                if (!FrameworkPatchersByArea.TryGetValue(area, out var patcher))
+                ModPatcher? patcher;
+                lock (SyncRoot)
+                {
+                    FrameworkPatchersByArea.TryGetValue(area, out patcher);
+                }
+
+                if (patcher == null)
                     throw new InvalidOperationException($"Framework patcher for area '{area}' was not initialized.");
 
                 if (!RitsuLibStartupAudit.Measure(
@@ -92,11 +104,18 @@ namespace STS2RitsuLib
 
         private static void RollbackFrameworkPatchers()
         {
-            foreach (var area in Enum.GetValues<FrameworkPatcherArea>().Reverse())
+            List<(FrameworkPatcherArea Area, ModPatcher Patcher)> patchersToRollback = [];
+            lock (SyncRoot)
             {
-                if (!FrameworkPatchersByArea.TryGetValue(area, out var patcher))
-                    continue;
+                foreach (var area in Enum.GetValues<FrameworkPatcherArea>().Reverse())
+                    if (FrameworkPatchersByArea.TryGetValue(area, out var patcher))
+                        patchersToRollback.Add((area, patcher));
 
+                FrameworkPatchersByArea.Clear();
+                _frameworkPatchesApplied = false;
+            }
+
+            foreach (var (area, patcher) in patchersToRollback)
                 try
                 {
                     patcher.UnpatchAll();
@@ -105,16 +124,15 @@ namespace STS2RitsuLib
                 {
                     Logger.Warn($"Failed to roll back framework patcher '{area}': {ex.Message}");
                 }
-            }
-
-            FrameworkPatchersByArea.Clear();
-            _frameworkPatchesApplied = false;
         }
 
         private static void RegisterFrameworkPatcher(FrameworkPatcherArea area, ModPatcher patcher)
         {
-            if (!FrameworkPatchersByArea.TryAdd(area, patcher))
-                throw new InvalidOperationException($"Duplicate framework patcher registration for area '{area}'.");
+            lock (SyncRoot)
+            {
+                if (!FrameworkPatchersByArea.TryAdd(area, patcher))
+                    throw new InvalidOperationException($"Duplicate framework patcher registration for area '{area}'.");
+            }
         }
 
         private static void RegisterMessageTailPatches(ModPatcher patcher)
@@ -201,6 +219,7 @@ namespace STS2RitsuLib
             patcher.RegisterPatch<RawProgressProfileMutationPatch>();
             patcher.RegisterPatch<ModelCloneRegistryPatch>();
             patcher.RegisterPatch<CoreInitializationLifecyclePatch>();
+            patcher.RegisterPatch<ModsLoadedLifecyclePatch>();
             patcher.RegisterPatch<DevConsoleAutocompleteEnhancementPatch>();
             patcher.RegisterPatch<DevConsoleAutocompleteUnlockArgumentPatch>();
             patcher.RegisterPatch<RitsuSteamInputManifestInstallPatch>();
@@ -248,7 +267,9 @@ namespace STS2RitsuLib
             patcher.RegisterPatch<TheArchitectLoadDialogueMissingFallbackPatch>();
             patcher.RegisterPatch<ModelRegistryLifecyclePatch>();
             patcher.RegisterPatch<GameNodeLifecyclePatch>();
+            patcher.RegisterPatch<GameReadyLifecyclePatch>();
             patcher.RegisterPatch<RunLifecyclePatch>();
+            patcher.RegisterPatch<RunCleaningUpLifecyclePatch>();
             patcher.RegisterPatch<RitsuLibSidecarNetReceivePatch>();
             patcher.RegisterPatch<RitsuLibSidecarNativeTrailerSendPatch>();
             if (!RitsuLibMobileSteamRuntime.SuppressNativeSteamIntegration)
@@ -311,6 +332,7 @@ namespace STS2RitsuLib
             patcher.RegisterPatch<StateDivergenceDiagnosticsPopupCreatePatch>();
             patcher.RegisterPatch<StateDivergenceDiagnosticsPopupReadyPatch>();
             patcher.RegisterPatch<RunEndedLifecyclePatch>();
+            patcher.RegisterPatch<CombatSetUpLifecyclePatch>();
             patcher.RegisterPatch<BeforeCombatStartLifecyclePatch>();
             patcher.RegisterPatch<AfterCombatEndLifecyclePatch>();
             patcher.RegisterPatch<AfterCombatVictoryLifecyclePatch>();

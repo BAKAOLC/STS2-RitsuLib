@@ -1,4 +1,5 @@
 using Godot;
+using STS2RitsuLib.Ui.Shell.Theme;
 
 namespace STS2RitsuLib.Ui.Windows
 {
@@ -89,8 +90,23 @@ namespace STS2RitsuLib.Ui.Windows
         /// </summary>
         public bool ConstrainToViewport { get; init; } = true;
 
-        internal bool CompactChrome { get; init; }
-        internal int? TitleFontSize { get; init; }
+        /// <summary>
+        ///     <para xml:lang="en">Gets whether the window uses a compact header and tighter content padding.</para>
+        ///     <para xml:lang="zh-CN">获取窗口是否采用紧凑标题栏与更紧凑的内边距。</para>
+        /// </summary>
+        public bool CompactChrome { get; init; }
+
+        /// <summary>
+        ///     <para xml:lang="en">Gets an optional explicit font size override for the window title.</para>
+        ///     <para xml:lang="zh-CN">获取窗口标题的可选显式字号覆盖值。</para>
+        /// </summary>
+        public int? TitleFontSize { get; init; }
+
+        /// <summary>
+        ///     <para xml:lang="en">Gets an optional module theme scope used instead of the global shell theme.</para>
+        ///     <para xml:lang="zh-CN">获取可选的模块主题作用域，用于替代全局 Shell 主题。</para>
+        /// </summary>
+        public RitsuShellThemeScope? ThemeScope { get; init; }
 
         internal void Validate()
         {

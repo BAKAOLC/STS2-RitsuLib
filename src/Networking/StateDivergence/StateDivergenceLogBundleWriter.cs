@@ -2,7 +2,6 @@ using System.IO.Compression;
 using System.Text;
 using System.Text.Json;
 using Godot;
-using MegaCrit.Sts2.Core.Logging;
 using STS2RitsuLib.Utils.Persistence;
 
 namespace STS2RitsuLib.Networking.StateDivergence
@@ -11,6 +10,7 @@ namespace STS2RitsuLib.Networking.StateDivergence
     {
         private const int BundlesToKeep = 5;
         private const string BundlePrefix = "ritsulib_state_divergence_";
+        private const int DefaultMaxSubmissionBundleBytes = 2_500_000;
         private const string LocalLogsEntryName = "local-debug-log.records.json";
         private const string MetadataEntryName = "metadata.json";
         private const string RemoteLogsEntryName = "remote-debug-log.records.json";
@@ -25,6 +25,21 @@ namespace STS2RitsuLib.Networking.StateDivergence
             LocalLogsEntryName,
         ];
 
+        private static readonly HashSet<string> OptionalBundleEntries = new(StringComparer.Ordinal)
+        {
+            RemoteLogsEntryName,
+            StateDivergenceRunSaveCapture.LiveSaveEntryName,
+            StateDivergenceRunSaveCapture.RoomStartSaveEntryName,
+            StateDivergenceRunSaveCapture.DiskSaveEntryName,
+        };
+
+        private static readonly string[] SaveTrimOrder =
+        [
+            StateDivergenceRunSaveCapture.DiskSaveEntryName,
+            StateDivergenceRunSaveCapture.RoomStartSaveEntryName,
+            StateDivergenceRunSaveCapture.LiveSaveEntryName,
+        ];
+
         private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
         {
             WriteIndented = true,
@@ -37,7 +52,8 @@ namespace STS2RitsuLib.Networking.StateDivergence
             string trigger,
             out string? zipPath,
             out string? zipFileName,
-            out string? errorMessage)
+            out string? errorMessage,
+            StateDivergenceRunSaveCaptureResult? runSaves = null)
         {
             zipPath = null;
             zipFileName = null;
@@ -62,10 +78,13 @@ namespace STS2RitsuLib.Networking.StateDivergence
                         StateDivergenceDiagnosticsPanel.BuildExportReport(report),
                         Utf8NoBom);
                     WriteJson(Path.Combine(payloadDir, MetadataEntryName),
-                        BuildMetadata(report, localLogs, remoteLogs, trigger));
+                        BuildMetadata(report, localLogs, remoteLogs, runSaves, trigger));
                     WriteJson(Path.Combine(payloadDir, LocalLogsEntryName), localLogs?.Records ?? []);
                     if (remoteLogs != null)
                         WriteJson(Path.Combine(payloadDir, RemoteLogsEntryName), remoteLogs.Records);
+                    WriteRunSaveArtifact(payloadDir, runSaves?.LiveSave);
+                    WriteRunSaveArtifact(payloadDir, runSaves?.RoomStartSave);
+                    WriteRunSaveArtifact(payloadDir, runSaves?.DiskSave);
 
                     var stagedZipPath = Path.Combine(stagingDir, baseName + ".zip");
                     ZipFile.CreateFromDirectory(payloadDir, stagedZipPath, CompressionLevel.Optimal, false);
@@ -123,31 +142,79 @@ namespace STS2RitsuLib.Networking.StateDivergence
 
         internal static byte[] BuildSanitizedSubmissionBundle(string sourcePath)
         {
+            return BuildSanitizedSubmissionBundle(sourcePath, new());
+        }
+
+        internal static byte[] BuildSanitizedSubmissionBundle(
+            string sourcePath,
+            StateDivergenceAnonymizationSession session,
+            int maxBundleBytes = DefaultMaxSubmissionBundleBytes)
+        {
+            ArgumentNullException.ThrowIfNull(session);
             lock (BundleWriteLock)
             {
-                return BuildSanitizedSubmissionBundleCore(sourcePath);
+                return BuildSanitizedSubmissionBundleCore(sourcePath, session, maxBundleBytes);
             }
         }
 
-        private static byte[] BuildSanitizedSubmissionBundleCore(string sourcePath)
+        private static byte[] BuildSanitizedSubmissionBundleCore(
+            string sourcePath,
+            StateDivergenceAnonymizationSession session,
+            int maxBundleBytes)
         {
             using var sourceArchive = ZipFile.OpenRead(sourcePath);
             ValidateBundleEntries(sourceArchive, null);
 
+            var sanitizedEntries = new Dictionary<string, byte[]>(StringComparer.Ordinal);
+            var entryOrder = new List<string>(sourceArchive.Entries.Count);
+            foreach (var sourceEntry in sourceArchive.Entries)
+            {
+                using var source = sourceEntry.Open();
+                var isSaveFile = sourceEntry.FullName.EndsWith(".save", StringComparison.Ordinal);
+                var sanitizedBytes = isSaveFile || sourceEntry.FullName.EndsWith(".json", StringComparison.Ordinal)
+                    ? StateDivergenceSanitizer.SanitizeJsonBytes(source, session, isSaveFile)
+                    : StateDivergenceSanitizer.SanitizeTextBytes(source, session);
+                sanitizedEntries[sourceEntry.FullName] = sanitizedBytes;
+                entryOrder.Add(sourceEntry.FullName);
+            }
+
+            var zipBytes = PackageSubmissionEntries(entryOrder, sanitizedEntries);
+            if (zipBytes.Length <= maxBundleBytes)
+                return zipBytes;
+
+            foreach (var trimEntry in SaveTrimOrder)
+            {
+                if (!sanitizedEntries.Remove(trimEntry))
+                    continue;
+
+                RitsuLibFramework.Logger.Info(
+                    $"[State divergence diagnostics] Omitting '{trimEntry}' from telemetry submission to stay within the {maxBundleBytes}-byte bundle budget.");
+                zipBytes = PackageSubmissionEntries(entryOrder, sanitizedEntries);
+                if (zipBytes.Length <= maxBundleBytes)
+                    return zipBytes;
+            }
+
+            throw new InvalidOperationException(
+                $"Sanitized state divergence bundle ({zipBytes.Length} bytes) exceeds the {maxBundleBytes}-byte submission budget.");
+        }
+
+        private static byte[] PackageSubmissionEntries(
+            IReadOnlyList<string> entryOrder,
+            IReadOnlyDictionary<string, byte[]> entries)
+        {
             using var output = new MemoryStream();
             using (var submissionArchive = new ZipArchive(output, ZipArchiveMode.Create, true))
             {
-                foreach (var sourceEntry in sourceArchive.Entries)
+                foreach (var entryName in entryOrder)
                 {
+                    if (!entries.TryGetValue(entryName, out var bytes))
+                        continue;
+
                     var submissionEntry = submissionArchive.CreateEntry(
-                        sourceEntry.FullName,
+                        entryName,
                         CompressionLevel.Optimal);
-                    using var source = sourceEntry.Open();
                     using var destination = submissionEntry.Open();
-                    if (sourceEntry.FullName.EndsWith(".json", StringComparison.Ordinal))
-                        WriteSanitizedJson(source, destination);
-                    else
-                        WriteSanitizedText(source, destination);
+                    destination.Write(bytes, 0, bytes.Length);
                 }
             }
 
@@ -158,6 +225,7 @@ namespace STS2RitsuLib.Networking.StateDivergence
             StateDivergenceDiagnosticReport report,
             StateDivergenceRecentLogSnapshot? localLogs,
             StateDivergenceRecentLogSnapshot? remoteLogs,
+            StateDivergenceRunSaveCaptureResult? runSaves,
             string trigger)
         {
             return new
@@ -171,7 +239,44 @@ namespace STS2RitsuLib.Networking.StateDivergence
                 remoteChecksum = report.RemoteChecksum,
                 localLogs = Summarize(localLogs),
                 remoteLogs = Summarize(remoteLogs),
+                runSaves = SummarizeRunSaves(runSaves),
             };
+        }
+
+        private static object SummarizeRunSaves(StateDivergenceRunSaveCaptureResult? runSaves)
+        {
+            return new
+            {
+                live = SummarizeRunSaveArtifact(runSaves?.LiveSave, runSaves?.LiveSaveError),
+                roomStart = SummarizeRunSaveArtifact(runSaves?.RoomStartSave, runSaves?.RoomStartSaveError),
+                disk = SummarizeRunSaveArtifact(runSaves?.DiskSave, runSaves?.DiskSaveError),
+            };
+        }
+
+        private static object SummarizeRunSaveArtifact(StateDivergenceRunSaveArtifact? artifact, string? error)
+        {
+            if (artifact == null)
+                return new
+                {
+                    available = false,
+                    error,
+                };
+
+            return new
+            {
+                available = true,
+                entryName = artifact.EntryName,
+                byteCount = artifact.Utf8JsonBytes.Length,
+                startTime = artifact.StartTime,
+            };
+        }
+
+        private static void WriteRunSaveArtifact(string payloadDir, StateDivergenceRunSaveArtifact? artifact)
+        {
+            if (artifact == null)
+                return;
+
+            File.WriteAllBytes(Path.Combine(payloadDir, artifact.EntryName), artifact.Utf8JsonBytes);
         }
 
         private static object Summarize(StateDivergenceRecentLogSnapshot? logs)
@@ -223,56 +328,11 @@ namespace STS2RitsuLib.Networking.StateDivergence
                     ? "The state divergence bundle is missing the remote log entry."
                     : "The state divergence bundle contains an unexpected remote log entry.");
 
-            var expectedEntryCount = RequiredBundleEntries.Length + (hasRemoteLogs ? 1 : 0);
-            if (entries.Count != expectedEntryCount)
-                throw new InvalidDataException(
-                    $"The state divergence bundle contains {entries.Count} entries; expected {expectedEntryCount}.");
-        }
-
-        private static void WriteSanitizedJson(Stream source, Stream destination)
-        {
-            using var document = JsonDocument.Parse(source);
-            using var writer = new Utf8JsonWriter(destination, new()
-            {
-                Indented = true,
-            });
-            WriteSanitizedJsonElement(document.RootElement, writer);
-        }
-
-        private static void WriteSanitizedJsonElement(JsonElement element, Utf8JsonWriter writer)
-        {
-            switch (element.ValueKind)
-            {
-                case JsonValueKind.Object:
-                    writer.WriteStartObject();
-                    foreach (var property in element.EnumerateObject())
-                    {
-                        writer.WritePropertyName(property.Name);
-                        WriteSanitizedJsonElement(property.Value, writer);
-                    }
-
-                    writer.WriteEndObject();
-                    break;
-                case JsonValueKind.Array:
-                    writer.WriteStartArray();
-                    foreach (var item in element.EnumerateArray())
-                        WriteSanitizedJsonElement(item, writer);
-                    writer.WriteEndArray();
-                    break;
-                case JsonValueKind.String:
-                    writer.WriteStringValue(LogSanitizer.Sanitize(element.GetString() ?? ""));
-                    break;
-                default:
-                    element.WriteTo(writer);
-                    break;
-            }
-        }
-
-        private static void WriteSanitizedText(Stream source, Stream destination)
-        {
-            using var reader = new StreamReader(source, Encoding.UTF8, true, 1024, true);
-            using var writer = new StreamWriter(destination, Utf8NoBom, 1024, true);
-            writer.Write(LogSanitizer.Sanitize(reader.ReadToEnd()));
+            foreach (var entryName in entries.Keys)
+                if (!RequiredBundleEntries.Contains(entryName, StringComparer.Ordinal) &&
+                    !OptionalBundleEntries.Contains(entryName))
+                    throw new InvalidDataException(
+                        $"The state divergence bundle contains an unexpected entry '{entryName}'.");
         }
 
         private static void PruneOldBundles(string logsDir, string currentZipPath)

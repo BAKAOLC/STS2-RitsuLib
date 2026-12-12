@@ -717,9 +717,17 @@ namespace STS2RitsuLib.Settings
 
             private void OnBackdropGuiInput(InputEvent @event)
             {
-                if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } &&
+                if (@event is InputEventMouseButton
+                    {
+                        Pressed: true,
+                        ButtonIndex: MouseButton.Left or MouseButton.Right or MouseButton.Middle
+                        or MouseButton.WheelUp or MouseButton.WheelDown,
+                    } &&
                     _owner != null)
+                {
                     Close(_owner, true);
+                    _backdrop?.GetViewport()?.SetInputAsHandled();
+                }
             }
 
             private void RebuildRows(ModSettingsActionsButton owner, RitsuShellTheme theme)

@@ -30,13 +30,13 @@ namespace STS2RitsuLib.Ui.Windows
         private const float CornerHandleSize = 16f;
         private readonly List<Control> _resizeHandles = [];
         private ModSettingsTextButton? _closeButton;
-        private Control? _content;
         private MarginContainer? _contentHost;
         private ColorRect? _divider;
         private Vector2 _dragOffset;
         private bool _dragging;
         private Control? _focusOwnerObserver;
         private HBoxContainer? _header;
+        private HBoxContainer? _headerActions;
         private PanelContainer? _headerSurface;
         private bool _interactionLocked;
         private bool _layoutInitialized;
@@ -85,6 +85,40 @@ namespace STS2RitsuLib.Ui.Windows
         ///     <para xml:lang="zh-CN">获取窗口当前使用的已验证配置。</para>
         /// </summary>
         public RitsuFloatingWindowOptions Options { get; private set; } = new();
+
+        /// <summary>
+        ///     <para xml:lang="en">Gets the currently hosted content control, or <see langword="null" /> if empty.</para>
+        ///     <para xml:lang="zh-CN">获取当前承载的内容控件；窗口为空时返回 <see langword="null" />。</para>
+        /// </summary>
+        public Control? Content { get; private set; }
+
+        /// <summary>
+        ///     <para xml:lang="en">Updates the window header title text.</para>
+        ///     <para xml:lang="zh-CN">更新窗口标题栏显示的标题文本。</para>
+        /// </summary>
+        public void SetTitle(string title)
+        {
+            if (string.IsNullOrWhiteSpace(title))
+                throw new ArgumentException("Window title cannot be null, empty, or whitespace.", nameof(title));
+            if (title.Length > 256)
+                throw new ArgumentOutOfRangeException(nameof(title), "Window title cannot exceed 256 characters.");
+            if (_title != null && IsInstanceValid(_title))
+                _title.Text = title;
+        }
+
+        /// <summary>
+        ///     <para xml:lang="en">Adds an auxiliary control (such as a button or badge) to the right side of the header before the close button.</para>
+        ///     <para xml:lang="zh-CN">向标题栏右侧（关闭按钮之前）添加一个辅助控件（如按钮或徽标）。</para>
+        /// </summary>
+        public void AddHeaderAction(Control control)
+        {
+            ArgumentNullException.ThrowIfNull(control);
+            ObjectDisposedException.ThrowIf(!IsInstanceValid(control), control);
+            if (_headerActions == null || !IsInstanceValid(_headerActions))
+                throw new InvalidOperationException("Header actions can only be added after the window is ready.");
+
+            _headerActions.AddChild(control);
+        }
 
         /// <summary>
         ///     <para xml:lang="en">
@@ -200,7 +234,7 @@ namespace STS2RitsuLib.Ui.Windows
                 throw new InvalidOperationException("Floating window content must not already have a parent.");
 
             var previousContent = TakeContent();
-            _content = content;
+            Content = content;
             _contentHost?.AddChild(content);
             return previousContent;
         }
@@ -220,8 +254,8 @@ namespace STS2RitsuLib.Ui.Windows
         /// </returns>
         public Control? TakeContent()
         {
-            var content = _content;
-            _content = null;
+            var content = Content;
+            Content = null;
             if (content == null || !IsInstanceValid(content))
                 return null;
             if (_contentHost != null && content.GetParent() == _contentHost)
@@ -296,9 +330,12 @@ namespace STS2RitsuLib.Ui.Windows
             var firstReady = !_layoutInitialized;
             if (firstReady)
                 BuildLayout();
-            ApplyTheme(RitsuShellTheme.Current);
-            _themeBinding ??= RitsuShellThemeBinding.Attach(this, ApplyTheme);
-            _themeBinding.MarkApplied(RitsuShellTheme.Current);
+            var currentTheme = Options.ThemeScope?.Current ?? RitsuShellTheme.Current;
+            ApplyTheme(currentTheme);
+            _themeBinding ??= Options.ThemeScope != null
+                ? RitsuShellThemeBinding.Attach(this, Options.ThemeScope, ApplyTheme)
+                : RitsuShellThemeBinding.Attach(this, ApplyTheme);
+            _themeBinding.MarkApplied(currentTheme);
             Size = ClampSize(firstReady ? Options.InitialSize : Size);
             _trackedViewport = GetViewport();
             if (_trackedViewport != null)
@@ -332,6 +369,12 @@ namespace STS2RitsuLib.Ui.Windows
         public override void _Notification(int what)
         {
             base._Notification(what);
+            if (what == (int)NotificationVisibilityChanged && !Visible)
+            {
+                FinishPointerInteraction(false);
+                return;
+            }
+
             if (what != NotificationSortChildren && what != (int)NotificationResized)
                 return;
             SyncOverlayChromeGeometry();
@@ -359,12 +402,15 @@ namespace STS2RitsuLib.Ui.Windows
             {
                 case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false }:
                     FinishPointerInteraction();
+                    GetViewport()?.SetInputAsHandled();
                     break;
                 case InputEventMouseMotion motion when _dragging:
                     Position = ClampPosition(ToParentCoordinates(motion.GlobalPosition) - _dragOffset, Size);
+                    GetViewport()?.SetInputAsHandled();
                     break;
                 case InputEventMouseMotion motion when _resizeEdge != ResizeEdge.None:
                     ResizeTo(motion.GlobalPosition);
+                    GetViewport()?.SetInputAsHandled();
                     break;
             }
         }
@@ -425,6 +471,14 @@ namespace STS2RitsuLib.Ui.Windows
             titleMargin.AddChild(title);
             _title = title;
 
+            _headerActions = new()
+            {
+                SizeFlagsVertical = SizeFlags.ShrinkCenter,
+                MouseFilter = MouseFilterEnum.Ignore,
+            };
+            _headerActions.AddThemeConstantOverride("separation", compact ? 4 : 6);
+            _header.AddChild(_headerActions);
+
             if (Options.Closable)
             {
                 _closeButton = new("×", ModSettingsButtonTone.Normal, Close)
@@ -462,8 +516,8 @@ namespace STS2RitsuLib.Ui.Windows
             _contentHost.AddThemeConstantOverride("margin_right", compact ? 10 : 14);
             _contentHost.AddThemeConstantOverride("margin_bottom", compact ? 10 : 14);
             root.AddChild(_contentHost);
-            if (_content != null)
-                _contentHost.AddChild(_content);
+            if (Content != null)
+                _contentHost.AddChild(Content);
 
             _resizeLayer = new()
             {
@@ -559,7 +613,7 @@ namespace STS2RitsuLib.Ui.Windows
         {
             var handle = new Control
             {
-                LayoutMode = 0,
+                LayoutMode = 1,
                 AnchorLeft = left,
                 AnchorTop = top,
                 AnchorRight = right,
@@ -583,7 +637,7 @@ namespace STS2RitsuLib.Ui.Windows
             const ResizeEdge edge = ResizeEdge.Top | ResizeEdge.Right;
             var handle = new Control
             {
-                LayoutMode = 0,
+                LayoutMode = 1,
                 AnchorLeft = 1f,
                 AnchorTop = 0f,
                 AnchorRight = 1f,
@@ -709,6 +763,20 @@ namespace STS2RitsuLib.Ui.Windows
                     var anchorBottom = _resizeStartPosition.Y + _resizeStartSize.Y * effectiveScale.Y;
                     requestedPosition.Y = viewport.Position.Y;
                     requestedSize.Y = (anchorBottom - requestedPosition.Y) / effectiveScale.Y;
+                }
+
+                if (_resizeEdge.HasFlag(ResizeEdge.Right))
+                {
+                    var maxWidthToRightEdge = (viewport.End.X - requestedPosition.X) / effectiveScale.X;
+                    if (requestedSize.X > maxWidthToRightEdge)
+                        requestedSize.X = maxWidthToRightEdge;
+                }
+
+                if (_resizeEdge.HasFlag(ResizeEdge.Bottom))
+                {
+                    var maxHeightToBottomEdge = (viewport.End.Y - requestedPosition.Y) / effectiveScale.Y;
+                    if (requestedSize.Y > maxHeightToBottomEdge)
+                        requestedSize.Y = maxHeightToBottomEdge;
                 }
             }
 

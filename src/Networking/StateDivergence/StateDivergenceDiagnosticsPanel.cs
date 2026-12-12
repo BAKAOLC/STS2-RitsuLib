@@ -711,6 +711,8 @@ namespace STS2RitsuLib.Networking.StateDivergence
                 "If you are seeing this window, the game itself has reported state divergence. This window only provides additional analysis of that state."));
             builder.AppendLine(F("footer.context", "Role: {0}  Remote peer: {1}", report.Role,
                 report.RemotePeerId));
+            if (report.IncludedRunSaveEntries is { Count: > 0 } runSaveEntries)
+                builder.AppendLine($"Included run saves: {string.Join(", ", runSaveEntries)}");
             builder.AppendLine();
             AppendRuntimeFrameworkVersions(builder);
             builder.AppendLine();

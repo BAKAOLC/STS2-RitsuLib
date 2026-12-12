@@ -13,9 +13,12 @@ namespace STS2RitsuLib.Settings
     {
         private static readonly StyleBoxEmpty EmptyStyle = new();
         private static readonly ConditionalWeakTable<RitsuShellTheme, SwitchDrawBundle> DrawBundles = [];
+        private const float ThumbGlideDurationSeconds = 0.12f;
         private bool _initialValue;
         private bool _isOn;
         private bool _switchOnly;
+        private float _thumbProgress;
+        private float _thumbTarget;
         private bool _applyingVisualState;
         private bool _hasThemeMinSize;
         private Vector2 _lastThemeMinSize;
@@ -52,6 +55,7 @@ namespace STS2RitsuLib.Settings
             FocusEntered += QueueRedraw;
             FocusExited += QueueRedraw;
             _themeBinding = RitsuShellThemeBinding.Attach(this, ApplyTheme, applyImmediately: true);
+            SetProcess(false);
         }
 
         /// <summary>
@@ -88,7 +92,27 @@ namespace STS2RitsuLib.Settings
         public override void _Ready()
         {
             _isOn = _initialValue;
+            _thumbProgress = _isOn ? 1f : 0f;
+            _thumbTarget = _thumbProgress;
+            SetProcess(false);
             ApplyVisualState();
+        }
+
+        /// <inheritdoc />
+        public override void _Process(double delta)
+        {
+            var step = (float)Math.Max(0d, delta) / ThumbGlideDurationSeconds;
+            if (MathF.Abs(_thumbTarget - _thumbProgress) <= step)
+            {
+                _thumbProgress = _thumbTarget;
+                SetProcess(false);
+            }
+            else
+            {
+                _thumbProgress += _thumbTarget > _thumbProgress ? step : -step;
+            }
+
+            QueueRedraw();
         }
 
         /// <inheritdoc />
@@ -112,8 +136,11 @@ namespace STS2RitsuLib.Settings
             track.Draw(GetCanvasItem(), trackRect);
 
             var thumbSize = Mathf.Min(switchSize.X, switchSize.Y) - inset * 2f;
+            var thumbTravelLeft = trackRect.Position.X + inset;
+            var thumbTravelRight = trackRect.End.X - inset - thumbSize;
+            var easedProgress = _thumbProgress * _thumbProgress * (3f - 2f * _thumbProgress);
             var thumbRect = new Rect2(
-                _isOn ? trackRect.End.X - inset - thumbSize : trackRect.Position.X + inset,
+                Mathf.Lerp(thumbTravelLeft, thumbTravelRight, easedProgress),
                 trackRect.Position.Y + (switchSize.Y - thumbSize) * 0.5f, thumbSize, thumbSize);
             var thumb = Disabled
                 ? bundle.ThumbDisabled
@@ -182,12 +209,20 @@ namespace STS2RitsuLib.Settings
         public void SetValue(bool value)
         {
             _isOn = value;
+            _thumbTarget = _isOn ? 1f : 0f;
+            _thumbProgress = _thumbTarget;
+            SetProcess(false);
             ApplyVisualState();
         }
 
         private void ToggleValue()
         {
             _isOn = !_isOn;
+            _thumbTarget = _isOn ? 1f : 0f;
+            if (IsInsideTree())
+                SetProcess(true);
+            else
+                _thumbProgress = _thumbTarget;
             ApplyVisualState();
             InvokeOnChanged(_isOn);
         }

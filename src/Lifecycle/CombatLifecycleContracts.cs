@@ -14,6 +14,35 @@ using MegaCrit.Sts2.Core.Runs;
 namespace STS2RitsuLib
 {
     /// <summary>
+    ///     <para xml:lang="en">
+    ///         Raised after <c>CombatManager.SetUpCombat</c> binds a combat state (after <c>RunModel.OnCombatEntered</c>
+    ///         and player combat-state reset), and before room-entry relic hooks (<c>Hook.AfterRoomEntered</c>) and
+    ///         <c>CombatStartingEvent</c>.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         在 <c>CombatManager.SetUpCombat</c> 绑定战斗状态之后（晚于 <c>RunModel.OnCombatEntered</c> 与玩家战斗状态重置）、
+    ///         进房遗物钩子（<c>Hook.AfterRoomEntered</c>）与 <c>CombatStartingEvent</c> 之前引发。
+    ///     </para>
+    /// </summary>
+    /// <param name="RunState">
+    ///     <para xml:lang="en">Current run state.</para>
+    ///     <para xml:lang="zh-CN">当前局内状态。</para>
+    /// </param>
+    /// <param name="CombatState">
+    ///     <para xml:lang="en">Combat state that was just set up.</para>
+    ///     <para xml:lang="zh-CN">刚刚建立的战斗状态。</para>
+    /// </param>
+    /// <param name="OccurredAtUtc">
+    ///     <para xml:lang="en">When the event was raised.</para>
+    ///     <para xml:lang="zh-CN">事件触发的时间。</para>
+    /// </param>
+    public readonly record struct CombatSetUpEvent(
+        IRunState RunState,
+        CombatStateCompat CombatState,
+        DateTimeOffset OccurredAtUtc
+    ) : IFrameworkLifecycleEvent;
+
+    /// <summary>
     ///     <para xml:lang="en">A combat encounter is about to start or resume.</para>
     ///     <para xml:lang="zh-CN">一场战斗即将开始或恢复。</para>
     /// </summary>

@@ -603,7 +603,8 @@ namespace STS2RitsuLib.Ui.Toast
         {
             if (_host != null && GodotObject.IsInstanceValid(_host))
                 return;
-            if (gameNode == null || !GodotObject.IsInstanceValid(gameNode))
+            if (gameNode == null || !GodotObject.IsInstanceValid(gameNode) || !gameNode.IsInsideTree() ||
+                !gameNode.IsNodeReady())
                 return;
             _host = new();
             gameNode.AddChild(_host);

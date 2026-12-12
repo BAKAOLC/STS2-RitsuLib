@@ -249,11 +249,14 @@ namespace STS2RitsuLib.RuntimeInput
         {
             if (_router != null && GodotObject.IsInstanceValid(_router))
                 return;
-            if (gameNode == null)
+            if (gameNode == null || !GodotObject.IsInstanceValid(gameNode) || !gameNode.IsInsideTree())
                 return;
 
             _router = new() { Name = "RitsuRuntimeHotkeyRouter" };
-            gameNode.AddChild(_router);
+            if (gameNode.IsNodeReady())
+                gameNode.AddChild(_router);
+            else
+                gameNode.CallDeferred(Node.MethodName.AddChild, _router);
         }
 
         private static string FormatDebugName(RuntimeHotkeyOptions? options)

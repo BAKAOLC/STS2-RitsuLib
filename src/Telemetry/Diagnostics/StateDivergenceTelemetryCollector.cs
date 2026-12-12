@@ -52,7 +52,18 @@ namespace STS2RitsuLib.Telemetry.Diagnostics
             TelemetryCaptureContext context,
             IReadOnlyList<string> applicantIds)
         {
-            var capture = await Task.Run(() => BuildCapture(report, bundlePath, trigger)).ConfigureAwait(false);
+            StateDivergenceTelemetryCapture capture;
+            try
+            {
+                capture = await Task.Run(() => BuildCapture(report, bundlePath, trigger)).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+            {
+                RitsuLibFramework.Logger.Warn(
+                    $"[Telemetry] Skipped state divergence bundle upload because sanitization or packaging failed: {ex.Message}");
+                return;
+            }
+
             var capturedCount = 0;
             foreach (var applicantId in applicantIds)
             {
@@ -77,7 +88,10 @@ namespace STS2RitsuLib.Telemetry.Diagnostics
             string bundlePath,
             string trigger)
         {
-            var bundleBytes = StateDivergenceLogBundleWriter.BuildSanitizedSubmissionBundle(bundlePath);
+            var anonymizationSession = new StateDivergenceAnonymizationSession();
+            var bundleBytes = StateDivergenceLogBundleWriter.BuildSanitizedSubmissionBundle(
+                bundlePath,
+                anonymizationSession);
 
             var payload = new JsonObject
             {
@@ -96,7 +110,7 @@ namespace STS2RitsuLib.Telemetry.Diagnostics
                 ["capture_source"] = Source,
                 ["capture_trigger"] = trigger,
                 ["role"] = report.Role,
-                ["remote_peer_id"] = report.RemotePeerId,
+                ["remote_peer_id"] = anonymizationSession.AnonymizeId(report.RemotePeerId),
                 ["local_checksum_id"] = report.LocalChecksum.Id,
                 ["local_checksum"] = report.LocalChecksum.Checksum,
                 ["remote_checksum_id"] = report.RemoteChecksum.Id,

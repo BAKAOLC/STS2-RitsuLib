@@ -1,4 +1,5 @@
 using Godot;
+using HarmonyLib;
 using MegaCrit.Sts2.Core.Nodes.Screens.MainMenu;
 using STS2RitsuLib.Patching.Models;
 
@@ -20,6 +21,12 @@ namespace STS2RitsuLib.Lifecycle.Patches
         public static ModPatchTarget[] GetTargets()
         {
             return [new(typeof(NMainMenu), "_Ready")];
+        }
+
+        [HarmonyPriority(Priority.First)]
+        public static void Prefix()
+        {
+            GameReadyLifecyclePatch.EnsurePublishedIfReady();
         }
 
         public static void Postfix()

@@ -60,7 +60,11 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         /// </summary>
         public string Id { get; }
 
-        internal string? DisplayName { get; }
+        /// <summary>
+        ///     <para xml:lang="en">Gets the optional human-readable display name of the resolved theme.</para>
+        ///     <para xml:lang="zh-CN">获取已解析主题的可选易读显示名称。</para>
+        /// </summary>
+        public string? DisplayName { get; }
 
         internal long SnapshotVersion { get; set; }
 
@@ -351,7 +355,14 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         /// </returns>
         public bool TryGetExtension(string modId, out JsonElement json)
         {
-            return Extensions.TryGetValue(modId, out json);
+            if (Extensions.TryGetValue(modId, out var stored))
+            {
+                json = stored.Clone();
+                return true;
+            }
+
+            json = default;
+            return false;
         }
 
         /// <summary>

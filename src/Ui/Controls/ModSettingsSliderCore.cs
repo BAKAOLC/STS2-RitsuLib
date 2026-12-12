@@ -50,6 +50,8 @@ namespace STS2RitsuLib.Settings
                     slider.AddThemeStyleboxOverride("slider", CreateTrackStyle(theme));
                     slider.AddThemeStyleboxOverride("grabber_area", CreateFillStyle(theme, false));
                     slider.AddThemeStyleboxOverride("grabber_area_highlight", CreateFillStyle(theme, true));
+                    slider.AddThemeStyleboxOverride("focus",
+                        RitsuShellChromeStyles.CreateFocusRingOverlayStyle(theme.State.ControlRadius));
                     slider.AddThemeIconOverride("grabber", grabbers.Normal);
                     slider.AddThemeIconOverride("grabber_highlight", grabbers.Highlight);
                     slider.AddThemeIconOverride("grabber_disabled", grabbers.Disabled);
@@ -215,20 +217,24 @@ namespace STS2RitsuLib.Settings
         private static SliderGrabberTextures GetGrabberTextures(RitsuShellTheme theme)
         {
             return GrabberTextures.GetValue(theme, static t => new(
-                CreateCircularGrabberTexture(t.State.SliderFillBg, t.Surface.Content, 16),
-                CreateCircularGrabberTexture(t.State.SliderFillHoverBg, t.State.FocusRing, 18),
-                CreateCircularGrabberTexture(t.State.DisabledBorder, t.State.DisabledBg, 16)));
+                CreateCircularGrabberTexture(t.State.SliderFillBg, t.Surface.Content, 20, 15f),
+                CreateCircularGrabberTexture(t.State.SliderFillHoverBg, t.State.FocusRing, 20, 18f),
+                CreateCircularGrabberTexture(t.State.DisabledBorder, t.State.DisabledBg, 20, 15f)));
         }
 
-        private static ImageTexture CreateCircularGrabberTexture(Color fill, Color ring, int diameter)
+        private static ImageTexture CreateCircularGrabberTexture(
+            Color fill,
+            Color ring,
+            int canvasSize,
+            float visualDiameter)
         {
-            var image = Image.CreateEmpty(diameter, diameter, false, Image.Format.Rgba8);
-            var center = (diameter - 1) * 0.5f;
-            var outerR = diameter * 0.5f - 0.5f;
+            var image = Image.CreateEmpty(canvasSize, canvasSize, false, Image.Format.Rgba8);
+            var center = (canvasSize - 1) * 0.5f;
+            var outerR = visualDiameter * 0.5f - 0.5f;
             var innerR = outerR - 2.0f;
 
-            for (var y = 0; y < diameter; y++)
-            for (var x = 0; x < diameter; x++)
+            for (var y = 0; y < canvasSize; y++)
+            for (var x = 0; x < canvasSize; x++)
             {
                 var dx = x - center;
                 var dy = y - center;

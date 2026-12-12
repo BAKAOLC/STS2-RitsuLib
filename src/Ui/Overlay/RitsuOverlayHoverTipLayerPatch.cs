@@ -23,6 +23,7 @@ namespace STS2RitsuLib.Ui.Overlay
         public static void Postfix(Control owner, NHoverTipSet? __result)
         {
             RitsuOverlayHostService.TryAttachHoverTips(owner, __result);
+            RitsuUiLayerService.TryAttachHoverTips(owner, __result);
         }
     }
 }

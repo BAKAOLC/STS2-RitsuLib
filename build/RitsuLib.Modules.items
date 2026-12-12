@@ -23,7 +23,7 @@
                              Exclude="$(RitsuLibSourceRoot)Utils\Persistence\Patches\**;$(RitsuLibSourceRoot)Utils\Persistence\Interop\**;$(RitsuLibSourceRoot)Utils\Persistence\ModDataCloudHost.cs;$(RitsuLibSourceRoot)Utils\Persistence\ModDataCloudMirror.cs;$(RitsuLibSourceRoot)Utils\Persistence\RitsuLibLegacyGeneratedDataCleanup.cs"/>
         <RitsuLibUiSource Include="$(RitsuLibSourceRoot)Ui\Shell\**\*.cs"
                          Exclude="$(RitsuLibSourceRoot)Ui\Shell\Theme\Patches\**"/>
-        <RitsuLibUiSource Include="$(RitsuLibSourceRoot)Ui\Controls\**\*.cs;$(RitsuLibSourceRoot)Ui\Layout\**\*.cs;$(RitsuLibSourceRoot)Ui\Windows\**\*.cs;$(RitsuLibSourceRoot)Ui\RitsuUiLayer.cs"/>
+        <RitsuLibUiSource Include="$(RitsuLibSourceRoot)Ui\Controls\**\*.cs;$(RitsuLibSourceRoot)Ui\Layout\**\*.cs;$(RitsuLibSourceRoot)Ui\Virtualization\**\*.cs;$(RitsuLibSourceRoot)Ui\Windows\**\*.cs;$(RitsuLibSourceRoot)Ui\RitsuUiLayer.cs"/>
         <RitsuLibSettingsSource Include="$(RitsuLibSourceRoot)Settings\ModSettings\**\*.cs;$(RitsuLibSourceRoot)Settings\ModSettingsUi\**\*.cs;$(RitsuLibSourceRoot)Settings\Localization\ModSettingsLocalization.cs"
                                 Exclude="$(RitsuLibSourceRoot)Settings\ModSettings\Mirrors\RuntimeReflection\RuntimeReflectionSpinePreviewExample.cs"/>
     </ItemGroup>

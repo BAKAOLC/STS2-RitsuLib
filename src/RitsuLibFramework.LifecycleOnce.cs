@@ -53,42 +53,48 @@ namespace STS2RitsuLib
 
             var topic = GetLifecycleTopic<TEvent>();
             FrameworkLifecycleSubscription? subscription = null;
-
-            object? replayEvent = null;
+            IFrameworkLifecycleEvent? replayEvent = null;
+            var invoked = 0;
 
             lock (SyncRoot)
             {
-                subscription = new(() =>
+                if (replayCurrentState &&
+                    ReplayableLifecycleEvents.TryGetValue(LifecycleEventTypeCache<TEvent>.EventType,
+                        out var replayEntry))
+                    replayEvent = replayEntry.Event;
+
+                if (replayEvent is not TEvent)
                 {
-                    lock (SyncRoot)
+                    subscription = new(() =>
                     {
-                        topic.Remove(Wrapped);
-                    }
-                });
+                        Interlocked.Exchange(ref invoked, 1);
+                        lock (SyncRoot)
+                        {
+                            topic.Remove(Wrapped);
+                        }
+                    });
 
-                topic.Add(Wrapped);
-
-                if (replayCurrentState)
-                    ReplayableLifecycleEvents.TryGetValue(LifecycleEventTypeCache<TEvent>.EventType, out replayEvent);
+                    topic.Add(Wrapped);
+                }
             }
 
-            if (replayCurrentState && replayEvent is TEvent typedReplayEvent)
-                SafeNotify(Wrapped, typedReplayEvent, LifecycleEventTypeCache<TEvent>.EventName);
+            if (replayEvent is TEvent typedReplayEvent)
+            {
+                SafeNotify(handler, typedReplayEvent, LifecycleEventTypeCache<TEvent>.EventName);
+                return NoOpLifecycleSubscription.Instance;
+            }
 
-            return subscription;
+            return subscription!;
 
             void Wrapped(TEvent evt)
             {
-                try
-                {
-                    handler(evt);
-                }
-                finally
-                {
-                    // The subscription is assigned before Wrapped can be published or invoked.
-                    // ReSharper disable once AccessToModifiedClosure
-                    subscription?.Dispose();
-                }
+                if (Interlocked.Exchange(ref invoked, 1) != 0)
+                    return;
+
+                // The subscription is assigned before Wrapped can be published or invoked.
+                // ReSharper disable once AccessToModifiedClosure
+                subscription?.Dispose();
+                handler(evt);
             }
         }
     }

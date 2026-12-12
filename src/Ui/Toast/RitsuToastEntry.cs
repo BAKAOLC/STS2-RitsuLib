@@ -12,6 +12,7 @@ namespace STS2RitsuLib.Ui.Toast
         private bool _hoverPaused;
         private TextureRect? _image;
         private bool _isHovered;
+        private bool _pressedInside;
         private StyleBoxFlat? _panelHover;
         private StyleBoxFlat? _panelNormal;
         private ColorRect? _progressFill;
@@ -234,6 +235,7 @@ namespace STS2RitsuLib.Ui.Toast
             _panelNormal = null;
             _panelHover = null;
             _isHovered = false;
+            _pressedInside = false;
             _hoverPaused = false;
             if (_titleLabel != null)
                 _titleLabel.Text = string.Empty;
@@ -332,6 +334,7 @@ namespace STS2RitsuLib.Ui.Toast
             MouseExited += () =>
             {
                 _isHovered = false;
+                _pressedInside = false;
                 ApplyHoverVisual(false);
                 QueueRedraw();
                 HoverStateChanged?.Invoke(this, false);
@@ -341,10 +344,23 @@ namespace STS2RitsuLib.Ui.Toast
 
         private void OnGuiInput(InputEvent inputEvent)
         {
-            if (inputEvent is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
+            if (inputEvent is not InputEventMouseButton { ButtonIndex: MouseButton.Left } mouseButton)
                 return;
-            Clicked?.Invoke(this);
-            GetViewport()?.SetInputAsHandled();
+
+            if (mouseButton.Pressed)
+            {
+                _pressedInside = true;
+                GetViewport()?.SetInputAsHandled();
+                return;
+            }
+
+            var wasPressedInside = _pressedInside;
+            _pressedInside = false;
+            if (wasPressedInside && new Rect2(Vector2.Zero, Size).HasPoint(mouseButton.Position))
+            {
+                Clicked?.Invoke(this);
+                GetViewport()?.SetInputAsHandled();
+            }
         }
 
         private void ApplyContent()

@@ -5,6 +5,34 @@ using MegaCrit.Sts2.Core.Saves;
 namespace STS2RitsuLib
 {
     /// <summary>
+    ///     <para xml:lang="en">
+    ///         Raised once after <c>ModManager</c> finishes loading all startup mods, before essential game
+    ///         initialization (<c>LocManager</c> and <c>ModelDb</c>) begins, and replayed to late subscribers.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         在 <c>ModManager</c> 完成全部启动模组加载后、游戏必要初始化（<c>LocManager</c> 与 <c>ModelDb</c>）
+    ///         开始前触发一次，并向后订阅者重放。
+    ///     </para>
+    /// </summary>
+    /// <param name="LoadedModCount">
+    ///     <para xml:lang="en">Number of mods currently in the loaded state.</para>
+    ///     <para xml:lang="zh-CN">当前处于已加载状态的模组数量。</para>
+    /// </param>
+    /// <param name="TotalModCount">
+    ///     <para xml:lang="en">Total number of discovered mods tracked by <c>ModManager</c>.</para>
+    ///     <para xml:lang="zh-CN"><c>ModManager</c> 跟踪到的已发现模组总数。</para>
+    /// </param>
+    /// <param name="OccurredAtUtc">
+    ///     <para xml:lang="en">Time when the event was raised.</para>
+    ///     <para xml:lang="zh-CN">引发事件的时间。</para>
+    /// </param>
+    public readonly record struct ModsLoadedEvent(
+        int LoadedModCount,
+        int TotalModCount,
+        DateTimeOffset OccurredAtUtc
+    ) : IReplayableFrameworkLifecycleEvent;
+
+    /// <summary>
     ///     <para xml:lang="en">Raised before essential blocking initialization begins.</para>
     ///     <para xml:lang="zh-CN">在必要的阻塞初始化开始前引发。</para>
     /// </summary>
@@ -164,8 +192,16 @@ namespace STS2RitsuLib
     ) : IReplayableFrameworkLifecycleEvent;
 
     /// <summary>
-    ///     <para xml:lang="en">Raised when the game is ready for gameplay logic and replayed to new subscribers.</para>
-    ///     <para xml:lang="zh-CN">在游戏准备好运行玩法逻辑时引发，并向新订阅者重放。</para>
+    ///     <para xml:lang="en">
+    ///         Raised once per <see cref="NGame" /> startup after all startup mods, essential initialization
+    ///         (<c>LocManager</c> / <c>ModelDb</c>), node readiness, and initial profile/progress/preferences loading
+    ///         have completed, immediately before entering the main menu or command-line startup target. Replayed to
+    ///         late subscribers.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         在每次 <see cref="NGame" /> 启动完成全部启动模组加载、必要初始化（<c>LocManager</c> / <c>ModelDb</c>）、
+    ///         节点就绪及初始档案/进度/偏好加载后、即将进入主菜单或命令行启动目标之前统一触发一次，并向后订阅者重放。
+    ///     </para>
     /// </summary>
     /// <param name="Game">
     ///     <para xml:lang="en">Root game node instance.</para>
@@ -181,8 +217,15 @@ namespace STS2RitsuLib
     ) : IReplayableFrameworkLifecycleEvent;
 
     /// <summary>
-    ///     <para xml:lang="en">Raised after the main-menu node finishes its ready callback and replayed to new subscribers.</para>
-    ///     <para xml:lang="zh-CN">在主菜单节点完成其就绪回调后引发，并向新订阅者重放。</para>
+    ///     <para xml:lang="en">
+    ///         Raised after the main-menu node finishes its ready callback and replayed with the most recent occurrence
+    ///         to new subscribers. Subscribers that reset active run state on returning to the main menu should pass
+    ///         <c>replayCurrentState: false</c>.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         在主菜单节点完成其就绪回调后引发，并向新订阅者重放最近一次发生记录。用于在返回主菜单时重置活动局内状态的
+    ///         订阅者应传入 <c>replayCurrentState: false</c>。
+    ///     </para>
     /// </summary>
     /// <param name="OccurredAtUtc">
     ///     <para xml:lang="en">Time when the event was raised.</para>
@@ -287,6 +330,40 @@ namespace STS2RitsuLib
         SerializableRun Run,
         bool IsVictory,
         bool IsAbandoned,
+        DateTimeOffset OccurredAtUtc
+    ) : IFrameworkLifecycleEvent;
+
+    /// <summary>
+    ///     <para xml:lang="en">
+    ///         Raised immediately before <see cref="RunManager.CleanUp" /> tears down an active run (including
+    ///         save-and-quit, disconnect, and post-game-over return to menu). <paramref name="RunState" /> is still
+    ///         readable during the callback; subscribers must not re-enter <see cref="RunManager.CleanUp" />.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         在 <see cref="RunManager.CleanUp" /> 清理活动跑局之前立即引发（包含保存并退出、断线退出及结算后返回主菜单）。
+    ///         回调期间 <paramref name="RunState" /> 仍可读；订阅者不得重入调用 <see cref="RunManager.CleanUp" />。
+    ///     </para>
+    /// </summary>
+    /// <param name="RunManager">
+    ///     <para xml:lang="en">Active run manager performing cleanup.</para>
+    ///     <para xml:lang="zh-CN">正在执行清理的活动跑局管理器。</para>
+    /// </param>
+    /// <param name="RunState">
+    ///     <para xml:lang="en">Active run state about to be torn down.</para>
+    ///     <para xml:lang="zh-CN">即将被清理的活动跑局状态。</para>
+    /// </param>
+    /// <param name="Graceful">
+    ///     <para xml:lang="en">Whether cleanup allows graceful multiplayer teardown messages.</para>
+    ///     <para xml:lang="zh-CN">此次清理是否允许发送优雅的联机断开消息。</para>
+    /// </param>
+    /// <param name="OccurredAtUtc">
+    ///     <para xml:lang="en">Time when the event was raised.</para>
+    ///     <para xml:lang="zh-CN">引发事件的时间。</para>
+    /// </param>
+    public readonly record struct RunCleaningUpEvent(
+        RunManager RunManager,
+        RunState RunState,
+        bool Graceful,
         DateTimeOffset OccurredAtUtc
     ) : IFrameworkLifecycleEvent;
 }

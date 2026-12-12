@@ -103,6 +103,10 @@ namespace STS2RitsuLib.Networking.StateDivergence.Patches
                 using var english = StateDivergenceDiagnosticsLocalization.UseEnglish();
                 var logReport = StateDivergenceDiagnosticReportBuilder.Build(local, message, remoteId, role,
                     localSupplement, activeRemoteSupplement);
+                var runSaves = StateDivergenceRunSaveCapture.CaptureCurrentRun();
+                var includedRunSaveEntries = runSaves.IncludedEntryNames;
+                report = report with { IncludedRunSaveEntries = includedRunSaveEntries };
+                logReport = logReport with { IncludedRunSaveEntries = includedRunSaveEntries };
                 StateDivergenceLogBundleWriter.TryWrite(
                     logReport,
                     localSupplement.RecentLogs,
@@ -110,7 +114,8 @@ namespace STS2RitsuLib.Networking.StateDivergence.Patches
                     "LogStateDivergence",
                     out var bundlePath,
                     out var bundleFileName,
-                    out var bundleError);
+                    out var bundleError,
+                    runSaves);
                 report = report with
                 {
                     BundleFileName = bundleFileName,

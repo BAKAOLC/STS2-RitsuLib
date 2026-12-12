@@ -35,6 +35,7 @@ namespace STS2RitsuLib.Ui.Files
             _backdrop = new() { MouseFilter = MouseFilterEnum.Stop };
             _backdrop.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
             AddChild(_backdrop);
+            var scaledViewportSize = GetViewportRect().Size * 0.78f;
             _window = new(new()
             {
                 Title = _options.Title ?? Text(_options.Mode switch
@@ -45,8 +46,10 @@ namespace STS2RitsuLib.Ui.Files
                     FileDialog.FileModeEnum.OpenAny => "title.any",
                     _ => "title.file",
                 }),
-                InitialSize = GetViewportRect().Size * 0.74f,
-                MinimumSize = new(820, 560),
+                InitialSize = new(
+                    Math.Clamp(scaledViewportSize.X, 720f, 1180f),
+                    Math.Clamp(scaledViewportSize.Y, 480f, 760f)),
+                MinimumSize = new(720, 480),
                 TitleFontSize = 20,
                 FitInitialSizeToContent = false,
                 Movable = true,
@@ -255,7 +258,8 @@ namespace STS2RitsuLib.Ui.Files
                 PopulateFiles();
             })
             {
-                CustomMinimumSize = new(190, ToolbarControlHeight), SizeFlagsHorizontal = SizeFlags.ExpandFill,
+                CustomMinimumSize = new(210, ToolbarControlHeight),
+                SizeFlagsHorizontal = SizeFlags.ShrinkEnd,
                 TooltipText = Text("fileTypeHint"),
             };
             nameRow.AddChild(filters);
@@ -363,7 +367,7 @@ namespace STS2RitsuLib.Ui.Files
             foreach (var button in _buttons.Where(IsInstanceValid))
             {
                 button.Notification((int)NotificationThemeChanged);
-                button.AddThemeFontSizeOverride("font_size", 14);
+                ModSettingsUiControlTheming.RefreshAdaptiveButtonText(button);
             }
 
             foreach (var panel in _panels.Where(IsInstanceValid))

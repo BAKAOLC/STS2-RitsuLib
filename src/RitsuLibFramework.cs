@@ -9,6 +9,7 @@ using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Modding;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Nodes;
 using STS2RitsuLib.CardPiles;
 using STS2RitsuLib.Cards;
 using STS2RitsuLib.Cards.FreePlay;
@@ -29,6 +30,7 @@ using STS2RitsuLib.Diagnostics.Logging;
 using STS2RitsuLib.Graphics;
 using STS2RitsuLib.Interop;
 using STS2RitsuLib.Keywords;
+using STS2RitsuLib.Lifecycle.Patches;
 using STS2RitsuLib.Localization;
 using STS2RitsuLib.Localization.SmartFormat;
 using STS2RitsuLib.Models;
@@ -73,15 +75,18 @@ namespace STS2RitsuLib
     {
         private static readonly Lock SyncRoot = new();
         private static readonly Dictionary<FrameworkPatcherArea, ModPatcher> FrameworkPatchersByArea = [];
+        private static bool _initializing;
         private static bool _frameworkPatchesApplied;
         private static bool _frameworkInteropBootstrapRegistered;
         private static bool _initializationFailed;
         private static int _modFailureReporterRegistered;
 
         private static bool _profileServicesInitialized;
+        private static bool _profileServicesInitializing;
         private static ILifecycleObserver[] _lifecycleObservers = [];
         private static readonly ConcurrentDictionary<Type, object> LifecycleTopics = new();
-        private static readonly Dictionary<Type, object> ReplayableLifecycleEvents = [];
+        private static readonly Dictionary<Type, ReplayableLifecycleEntry> ReplayableLifecycleEvents = [];
+        private static long _nextReplaySequence;
         private static readonly HashSet<string> RegisteredScriptAssemblies = [];
         private static readonly HashSet<string> RegisteringScriptAssemblies = [];
 
@@ -177,30 +182,41 @@ namespace STS2RitsuLib
             ArgumentNullException.ThrowIfNull(observer);
 
             IFrameworkLifecycleEvent[] lifecycleSnapshot;
+            FrameworkLifecycleSubscription subscription;
+            ReplayBufferedObserver? bufferedObserver = null;
+            var registeredObserver = observer;
 
             lock (SyncRoot)
             {
-                _lifecycleObservers = AppendItem(_lifecycleObservers, observer);
                 lifecycleSnapshot = replayCurrentState
                     ?
                     [
                         .. ReplayableLifecycleEvents.Values
-                            .Cast<IFrameworkLifecycleEvent>()
-                            .OrderBy(evt => evt.OccurredAtUtc),
+                            .OrderBy(static entry => entry.Sequence)
+                            .Select(static entry => entry.Event),
                     ]
                     : [];
+
+                if (lifecycleSnapshot.Length > 0)
+                {
+                    bufferedObserver = new(observer);
+                    registeredObserver = bufferedObserver;
+                }
+
+                _lifecycleObservers = AppendItem(_lifecycleObservers, registeredObserver);
+                subscription = new(() =>
+                {
+                    lock (SyncRoot)
+                    {
+                        _lifecycleObservers = RemoveItem(_lifecycleObservers, registeredObserver);
+                    }
+                });
+                bufferedObserver?.BindSubscription(subscription);
             }
 
-            foreach (var evt in lifecycleSnapshot)
-                SafeNotify(observer, evt, evt.GetType().Name);
+            bufferedObserver?.ReplayAndDrain(lifecycleSnapshot);
 
-            return new FrameworkLifecycleSubscription(() =>
-            {
-                lock (SyncRoot)
-                {
-                    _lifecycleObservers = RemoveItem(_lifecycleObservers, observer);
-                }
-            });
+            return subscription;
         }
 
         /// <summary>
@@ -253,27 +269,40 @@ namespace STS2RitsuLib
             if (!LifecycleEventTypeCache<TEvent>.SupportsTypedDispatch)
                 return SubscribeLifecycle(new DelegateLifecycleObserver<TEvent>(handler), replayCurrentState);
 
-            object? replayEvent = null;
+            IFrameworkLifecycleEvent? replayEvent = null;
             var topic = GetLifecycleTopic<TEvent>();
+            FrameworkLifecycleSubscription subscription;
+            ReplayBufferedHandler<TEvent>? bufferedHandler = null;
+            var registeredHandler = handler;
 
             lock (SyncRoot)
             {
-                topic.Add(handler);
+                if (replayCurrentState &&
+                    ReplayableLifecycleEvents.TryGetValue(LifecycleEventTypeCache<TEvent>.EventType,
+                        out var replayEntry))
+                    replayEvent = replayEntry.Event;
 
-                if (replayCurrentState)
-                    ReplayableLifecycleEvents.TryGetValue(LifecycleEventTypeCache<TEvent>.EventType, out replayEvent);
+                if (replayEvent is TEvent)
+                {
+                    bufferedHandler = new(handler);
+                    registeredHandler = bufferedHandler.OnLiveEvent;
+                }
+
+                topic.Add(registeredHandler);
+                subscription = new(() =>
+                {
+                    lock (SyncRoot)
+                    {
+                        topic.Remove(registeredHandler);
+                    }
+                });
+                bufferedHandler?.BindSubscription(subscription);
             }
 
-            if (replayEvent is TEvent typedReplayEvent)
-                SafeNotify(handler, typedReplayEvent, LifecycleEventTypeCache<TEvent>.EventName);
+            if (bufferedHandler != null && replayEvent is TEvent typedReplayEvent)
+                bufferedHandler.ReplayAndDrain(typedReplayEvent);
 
-            return new FrameworkLifecycleSubscription(() =>
-            {
-                lock (SyncRoot)
-                {
-                    topic.Remove(handler);
-                }
-            });
+            return subscription;
         }
 
         /// <summary>
@@ -333,56 +362,76 @@ namespace STS2RitsuLib
                 var holder = new LifecycleSubscriptionHolder();
                 var observer = new DelegateLifecycleObserverWithSubscription<TEvent>(handler, holder);
                 IFrameworkLifecycleEvent[] lifecycleSnapshot;
+                ReplayBufferedObserver? bufferedObserver = null;
+                ILifecycleObserver registeredObserver = observer;
 
                 lock (SyncRoot)
                 {
-                    _lifecycleObservers = AppendItem(_lifecycleObservers, observer);
-                    holder.Subscription = new FrameworkLifecycleSubscription(() =>
-                    {
-                        lock (SyncRoot)
-                        {
-                            _lifecycleObservers = RemoveItem(_lifecycleObservers, observer);
-                        }
-                    });
-
                     lifecycleSnapshot = replayCurrentState
                         ?
                         [
                             .. ReplayableLifecycleEvents.Values
-                                .Cast<IFrameworkLifecycleEvent>()
-                                .OrderBy(evt => evt.OccurredAtUtc),
+                                .OrderBy(static entry => entry.Sequence)
+                                .Select(static entry => entry.Event),
                         ]
                         : [];
+
+                    if (lifecycleSnapshot.Length > 0)
+                    {
+                        bufferedObserver = new(observer);
+                        registeredObserver = bufferedObserver;
+                    }
+
+                    _lifecycleObservers = AppendItem(_lifecycleObservers, registeredObserver);
+                    var observerSubscription = new FrameworkLifecycleSubscription(() =>
+                    {
+                        lock (SyncRoot)
+                        {
+                            _lifecycleObservers = RemoveItem(_lifecycleObservers, registeredObserver);
+                        }
+                    });
+                    holder.Subscription = observerSubscription;
+                    bufferedObserver?.BindSubscription(observerSubscription);
                 }
 
-                foreach (var evt in lifecycleSnapshot)
-                    SafeNotify(observer, evt, evt.GetType().Name);
+                bufferedObserver?.ReplayAndDrain(lifecycleSnapshot);
 
                 return holder.Subscription;
             }
 
-            object? replayEvent = null;
+            IFrameworkLifecycleEvent? replayEvent = null;
             var topic = GetLifecycleTopic<TEvent>();
             FrameworkLifecycleSubscription? subscription = null;
+            ReplayBufferedHandler<TEvent>? bufferedHandler = null;
+            var registeredHandler = Wrapped;
 
             lock (SyncRoot)
             {
+                if (replayCurrentState &&
+                    ReplayableLifecycleEvents.TryGetValue(LifecycleEventTypeCache<TEvent>.EventType,
+                        out var replayEntry))
+                    replayEvent = replayEntry.Event;
+
+                if (replayEvent is TEvent)
+                {
+                    bufferedHandler = new(Wrapped);
+                    registeredHandler = bufferedHandler.OnLiveEvent;
+                }
+
                 subscription = new(() =>
                 {
                     lock (SyncRoot)
                     {
-                        topic.Remove(Wrapped);
+                        topic.Remove(registeredHandler);
                     }
                 });
 
-                topic.Add(Wrapped);
-
-                if (replayCurrentState)
-                    ReplayableLifecycleEvents.TryGetValue(LifecycleEventTypeCache<TEvent>.EventType, out replayEvent);
+                topic.Add(registeredHandler);
+                bufferedHandler?.BindSubscription(subscription);
             }
 
-            if (replayCurrentState && replayEvent is TEvent typedReplayEvent)
-                SafeNotify(Wrapped, typedReplayEvent, LifecycleEventTypeCache<TEvent>.EventName);
+            if (bufferedHandler != null && replayEvent is TEvent typedReplayEvent)
+                bufferedHandler.ReplayAndDrain(typedReplayEvent);
 
             return subscription;
 
@@ -424,6 +473,12 @@ namespace STS2RitsuLib
                     return;
                 }
 
+                if (_initializing)
+                {
+                    Logger.Debug("Framework initialization already in progress, skipping re-entrant call.");
+                    return;
+                }
+
                 if (_initializationFailed)
                 {
                     Logger.Warn("Framework initialization previously failed; skipping re-entry.");
@@ -432,123 +487,143 @@ namespace STS2RitsuLib
                         InitializationFailure);
                 }
 
-                try
-                {
-                    LinuxHarmonyNativePreloader.EnsureLoaded(
-                        message => Logger.Info(message),
-                        message => Logger.Warn(message)
-                    );
+                _initializing = true;
+            }
 
-                    StartupModListLogger.Initialize();
+            try
+            {
+                LinuxHarmonyNativePreloader.EnsureLoaded(
+                    message => Logger.Info(message),
+                    message => Logger.Warn(message)
+                );
 
-                    Logger.Info($"Framework ID: {Const.ModId}");
-                    Logger.Info($"Framework Name: {Const.Name}");
-                    Logger.Info(BuildVersionLogText());
-                    Logger.Info("Initializing shared framework...");
-                    RitsuLibStartupAudit.Measure("modelAssetInliningProtection",
-                        ModelAssetInliningProtection.PrepareSharedAccessors);
+                StartupModListLogger.Initialize();
+
+                Logger.Info($"Framework ID: {Const.ModId}");
+                Logger.Info($"Framework Name: {Const.Name}");
+                Logger.Info(BuildVersionLogText());
+                Logger.Info("Initializing shared framework...");
+                RitsuLibStartupAudit.Measure("modelAssetInliningProtection",
+                    ModelAssetInliningProtection.PrepareSharedAccessors);
 
 #if STS2_AT_LEAST_0_107_0 && !STS2_AT_LEAST_0_108_0
-                    RitsuLibStartupAudit.Measure("legacyInputMapCompat", LegacyInputMapCompat.EnsureRegistered);
+                RitsuLibStartupAudit.Measure("legacyInputMapCompat", LegacyInputMapCompat.EnsureRegistered);
 #endif
-                    RitsuLibStartupAudit.Measure("harmonyPatchAllTypeLoadGuard",
-                        () => HarmonyPatchAllTypeLoadGuard.Install(message => Logger.Warn(message)));
-                    RitsuLibStartupAudit.Measure("harmonyInitSetterCompat", HarmonyInitSetterCompat.Install);
-                    RitsuLibStartupAudit.Measure("harmonyRuntimeCompat",
-                        () => HarmonyRuntimeCompat.Install(message => Logger.Warn(message)));
-                    RitsuLibStartupAudit.Measure("settingsStore", RitsuLibSettingsStore.Initialize);
-                    RitsuLibStartupAudit.Measure("legacyGeneratedDataCleanup",
-                        RitsuLibLegacyGeneratedDataCleanup.RunOnce);
-                    RitsuLibStartupAudit.Measure("searchExpansion", RitsuSearchService.Initialize);
-                    RitsuLibStartupAudit.Measure("debugLogViewer",
-                        () => RitsuDebugLogPipeline.Initialize(RitsuLibSettingsStore.GetDebugLogViewerOptions()));
-                    RitsuLibStartupAudit.Measure("modSettingsBootstrap", RitsuLibModSettingsBootstrap.Initialize);
-                    RitsuLibStartupAudit.Measure("telemetryBootstrap", RitsuLibTelemetryBootstrap.Initialize);
-                    RitsuLibStartupAudit.Measure("frameworkBuiltIns", () =>
-                    {
-                        RitsuLibStartupAudit.Measure("mobileSteamRuntime",
-                            RitsuLibMobileSteamRuntime.LogSuppressedSteamFeaturesAtStartup);
-                        RitsuLibStartupAudit.Measure("imageResourceLoader",
-                            RitsuLibEmbeddedPngResourceLoader.EnsureRegistered);
-                        RitsuLibStartupAudit.Measure("godotNodeFactories",
-                            RitsuGodotNodeFactoryBootstrap.EnsureRegistered);
-                        RitsuLibStartupAudit.Measure("modTypeDiscoveryBuiltIns",
-                            ModTypeDiscoveryHub.EnsureBuiltInContributorsRegistered);
-                        RitsuLibStartupAudit.Measure("secondaryResourceLocalization",
-                            SecondaryResourceLocalizationBootstrap.Initialize);
-                        RitsuLibStartupAudit.Measure("secondaryResourceCloneBridge",
-                            SecondaryResourceCloneBridge.Initialize);
-                        RitsuLibStartupAudit.Measure("freePlayBindings", FreePlayBindingRegistry.Initialize);
-                    });
+                RitsuLibStartupAudit.Measure("harmonyPatchAllTypeLoadGuard",
+                    () => HarmonyPatchAllTypeLoadGuard.Install(message => Logger.Warn(message)));
+                RitsuLibStartupAudit.Measure("harmonyInitSetterCompat", HarmonyInitSetterCompat.Install);
+                RitsuLibStartupAudit.Measure("harmonyRuntimeCompat",
+                    () => HarmonyRuntimeCompat.Install(message => Logger.Warn(message)));
+                RitsuLibStartupAudit.Measure("settingsStore", RitsuLibSettingsStore.Initialize);
+                RitsuLibStartupAudit.Measure("legacyGeneratedDataCleanup",
+                    RitsuLibLegacyGeneratedDataCleanup.RunOnce);
+                RitsuLibStartupAudit.Measure("searchExpansion", RitsuSearchService.Initialize);
+                RitsuLibStartupAudit.Measure("debugLogViewer",
+                    () => RitsuDebugLogPipeline.Initialize(RitsuLibSettingsStore.GetDebugLogViewerOptions()));
+                RitsuLibStartupAudit.Measure("modSettingsBootstrap", RitsuLibModSettingsBootstrap.Initialize);
+                RitsuLibStartupAudit.Measure("telemetryBootstrap", RitsuLibTelemetryBootstrap.Initialize);
+                RitsuLibStartupAudit.Measure("frameworkBuiltIns", () =>
+                {
+                    RitsuLibStartupAudit.Measure("mobileSteamRuntime",
+                        RitsuLibMobileSteamRuntime.LogSuppressedSteamFeaturesAtStartup);
+                    RitsuLibStartupAudit.Measure("imageResourceLoader",
+                        RitsuLibEmbeddedPngResourceLoader.EnsureRegistered);
+                    RitsuLibStartupAudit.Measure("godotNodeFactories",
+                        RitsuGodotNodeFactoryBootstrap.EnsureRegistered);
+                    RitsuLibStartupAudit.Measure("modTypeDiscoveryBuiltIns",
+                        ModTypeDiscoveryHub.EnsureBuiltInContributorsRegistered);
+                    RitsuLibStartupAudit.Measure("secondaryResourceLocalization",
+                        SecondaryResourceLocalizationBootstrap.Initialize);
+                    RitsuLibStartupAudit.Measure("secondaryResourceCloneBridge",
+                        SecondaryResourceCloneBridge.Initialize);
+                    RitsuLibStartupAudit.Measure("freePlayBindings", FreePlayBindingRegistry.Initialize);
+                });
 
-                    PublishLifecycleEvent(
-                        new FrameworkInitializingEvent(Const.ModId, Const.Version, DateTimeOffset.UtcNow),
-                        nameof(FrameworkInitializingEvent)
-                    );
+                PublishLifecycleEvent(
+                    new FrameworkInitializingEvent(Const.ModId, Const.Version, DateTimeOffset.UtcNow),
+                    nameof(FrameworkInitializingEvent)
+                );
 
-                    if (!_frameworkPatchesApplied)
+                if (!_frameworkPatchesApplied)
+                {
+                    lock (SyncRoot)
                     {
                         FrameworkPatchersByArea.Clear();
-                        RitsuLibStartupAudit.Measure("registerPatches", () =>
-                        {
-                            RegisterLifecyclePatches();
-                            RegisterSettingsUiPatches();
-                            RegisterContentAssetPatches();
-                            RegisterCharacterAssetPatches();
-                            RegisterContentRegistryPatches();
-                            RegisterPersistencePatches();
-                            RegisterUnlockPatches();
-                        });
-
-                        if (!RitsuLibStartupAudit.Measure("patchAll", PatchAllRequired))
-                            throw new InvalidOperationException(
-                                "Framework initialization failed: critical framework patches failed.");
-
-                        _frameworkPatchesApplied = true;
                     }
 
-                    RitsuLibStartupAudit.Measure("runtimeServices", () =>
+                    RitsuLibStartupAudit.Measure("registerPatches", () =>
                     {
-                        EnsureFrameworkInteropBootstrapRegistered();
-                        ModCardPilePersistence.Initialize();
-                        SecondaryResourcePersistence.Initialize();
-                        RuntimeHotkeyService.Initialize();
-                        RitsuOverlayHostService.Initialize();
-                        RitsuToastService.Initialize();
-                        RitsuCanvasTextureFilterService.Initialize();
-                        RuntimeDetourCompatibilityScanner.Initialize();
-                        SteamWorkshopUpdateCoordinator.Initialize();
-                        RitsuLibUpdateCheckService.Initialize();
-                    });
-                    SubscribeLifecycleOnce<MainMenuReadyEvent>(_ =>
-                    {
-                        RitsuLibStartupAudit.LogReport("launch to main menu");
-                        Callable.From(PrewarmModSettingsMirrorsForMainMenu).CallDeferred();
-                        HarmonyPatchDumpCoordinator.TryAutoDumpOnFirstMainMenu();
-                        SelfCheckBundleCoordinator.TryAutoRunOnFirstMainMenu();
+                        RegisterLifecyclePatches();
+                        RegisterSettingsUiPatches();
+                        RegisterContentAssetPatches();
+                        RegisterCharacterAssetPatches();
+                        RegisterContentRegistryPatches();
+                        RegisterPersistencePatches();
+                        RegisterUnlockPatches();
                     });
 
+                    if (!RitsuLibStartupAudit.Measure("patchAll", PatchAllRequired))
+                        throw new InvalidOperationException(
+                            "Framework initialization failed: critical framework patches failed.");
+
+                    _frameworkPatchesApplied = true;
+                }
+
+                RitsuLibStartupAudit.Measure("runtimeServices", () =>
+                {
+                    EnsureFrameworkInteropBootstrapRegistered();
+                    ModCardPilePersistence.Initialize();
+                    SecondaryResourcePersistence.Initialize();
+                    RuntimeHotkeyService.Initialize();
+                    RitsuOverlayHostService.Initialize();
+                    RitsuToastService.Initialize();
+                    RitsuCanvasTextureFilterService.Initialize();
+                    RuntimeDetourCompatibilityScanner.Initialize();
+                    SteamWorkshopUpdateCoordinator.Initialize();
+                    RitsuLibUpdateCheckService.Initialize();
+                });
+                GameNodeLifecyclePatch.ReconcileTreeEntered(NGame.Instance);
+                SubscribeLifecycleOnce<MainMenuReadyEvent>(_ =>
+                {
+                    RitsuLibStartupAudit.LogReport("launch to main menu");
+                    Callable.From(PrewarmModSettingsMirrorsForMainMenu).CallDeferred();
+                    HarmonyPatchDumpCoordinator.TryAutoDumpOnFirstMainMenu();
+                    SelfCheckBundleCoordinator.TryAutoRunOnFirstMainMenu();
+                });
+
+                lock (SyncRoot)
+                {
                     IsInitialized = true;
                     IsActive = true;
-
-                    var frameworkInitializedEvent = new FrameworkInitializedEvent(
-                        Const.ModId,
-                        IsActive,
-                        DateTimeOffset.UtcNow
-                    );
-
-                    PublishLifecycleEvent(frameworkInitializedEvent, nameof(FrameworkInitializedEvent));
-
-                    Logger.Info("Shared framework initialization complete.");
+                    _initializing = false;
                 }
-                catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+
+                var frameworkInitializedEvent = new FrameworkInitializedEvent(
+                    Const.ModId,
+                    IsActive,
+                    DateTimeOffset.UtcNow
+                );
+
+                PublishLifecycleEvent(frameworkInitializedEvent, nameof(FrameworkInitializedEvent));
+
+                Logger.Info("Shared framework initialization complete.");
+            }
+            catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+            {
+                Logger.ErrorNoTrace($"Framework initialization failed: {ex.Message}");
+                Logger.ErrorNoTrace($"Stack trace: {ex.StackTrace}");
+                TryCaptureInitializationFailureTelemetry(ex);
+                RollbackFailedInitialization(ex);
+                throw;
+            }
+            catch
+            {
+                lock (SyncRoot)
                 {
-                    Logger.ErrorNoTrace($"Framework initialization failed: {ex.Message}");
-                    Logger.ErrorNoTrace($"Stack trace: {ex.StackTrace}");
-                    TryCaptureInitializationFailureTelemetry(ex);
-                    RollbackFailedInitialization(ex);
-                    throw;
+                    _initializing = false;
                 }
+
+                throw;
             }
         }
 
@@ -569,11 +644,15 @@ namespace STS2RitsuLib
         private static void RollbackFailedInitialization(Exception ex)
         {
             RollbackFrameworkPatchers();
-            ReplayableLifecycleEvents.Remove(typeof(FrameworkInitializingEvent));
-            IsInitialized = false;
-            IsActive = false;
-            _initializationFailed = true;
-            InitializationFailure = ex;
+            lock (SyncRoot)
+            {
+                IsInitialized = false;
+                IsActive = false;
+                _initializing = false;
+                _initializationFailed = true;
+                InitializationFailure = ex;
+            }
+
             ReportModLoadFailureToGame();
             MainMenuModSettingsButtonPatch.TryInstallFailureIndicator();
             try
@@ -702,9 +781,15 @@ namespace STS2RitsuLib
         {
             lock (SyncRoot)
             {
-                if (_profileServicesInitialized)
+                if (_profileServicesInitialized || _profileServicesInitializing)
                     return;
 
+                _profileServicesInitializing = true;
+            }
+
+            var completed = false;
+            try
+            {
                 PublishLifecycleEvent(
                     new ProfileServicesInitializingEvent(DateTimeOffset.UtcNow),
                     nameof(ProfileServicesInitializingEvent)
@@ -714,7 +799,14 @@ namespace STS2RitsuLib
                 ProfileManager.Instance.Initialize();
                 ModDataStore.InitializeAllProfileScoped();
                 ModDataRuntimeInterop.PushLoadedDataToAllProviders();
-                _profileServicesInitialized = true;
+
+                lock (SyncRoot)
+                {
+                    _profileServicesInitialized = true;
+                    _profileServicesInitializing = false;
+                }
+
+                completed = true;
 
                 var profileInitializedEvent = new ProfileServicesInitializedEvent(
                     ProfileManager.Instance.CurrentProfileId,
@@ -724,6 +816,14 @@ namespace STS2RitsuLib
                 PublishLifecycleEvent(profileInitializedEvent, nameof(ProfileServicesInitializedEvent));
 
                 Logger.Debug("Profile-scoped framework services initialized.");
+            }
+            finally
+            {
+                if (!completed)
+                    lock (SyncRoot)
+                    {
+                        _profileServicesInitializing = false;
+                    }
             }
         }
 
@@ -2209,16 +2309,21 @@ namespace STS2RitsuLib
             lock (SyncRoot)
             {
                 if (LifecycleEventTypeCache<TEvent>.InvalidatesProfileDataReady)
+                {
                     ReplayableLifecycleEvents.Remove(typeof(ProfileDataReadyEvent));
+                    ReplayableLifecycleEvents.Remove(typeof(ProfileIdInitializedEvent));
+                    ReplayableLifecycleEvents.Remove(typeof(ProfileSwitchedEvent));
+                }
 
                 if (LifecycleEventTypeCache<TEvent>.IsReplayable)
-                    ReplayableLifecycleEvents[LifecycleEventTypeCache<TEvent>.EventType] = evt;
+                    ReplayableLifecycleEvents[LifecycleEventTypeCache<TEvent>.EventType] =
+                        new(++_nextReplaySequence, evt);
 
                 observers = _lifecycleObservers;
-            }
 
-            if (LifecycleEventTypeCache<TEvent>.SupportsTypedDispatch)
-                typedHandlers = GetLifecycleTopic<TEvent>().ReadSnapshot();
+                if (LifecycleEventTypeCache<TEvent>.SupportsTypedDispatch)
+                    typedHandlers = GetLifecycleTopic<TEvent>().ReadSnapshot();
+            }
 
             foreach (var handler in typedHandlers)
                 SafeNotify(handler, evt, phase);
@@ -2299,6 +2404,154 @@ namespace STS2RitsuLib
             string ModId,
             Action<ModContentPackContext> Apply,
             string? Description);
+
+        private readonly record struct ReplayableLifecycleEntry(long Sequence, IFrameworkLifecycleEvent Event);
+
+        private sealed class ReplayBufferedHandler<TEvent>(Action<TEvent> inner)
+            where TEvent : IFrameworkLifecycleEvent
+        {
+            private readonly Lock _gate = new();
+            private List<TEvent>? _buffered;
+            private bool _buffering = true;
+            private FrameworkLifecycleSubscription? _subscription;
+
+            public void BindSubscription(FrameworkLifecycleSubscription subscription)
+            {
+                _subscription = subscription;
+            }
+
+            public void OnLiveEvent(TEvent evt)
+            {
+                if (Volatile.Read(ref _buffering))
+                    lock (_gate)
+                    {
+                        if (_buffering)
+                        {
+                            (_buffered ??= []).Add(evt);
+                            return;
+                        }
+                    }
+
+                if (_subscription?.IsDisposed == true)
+                    return;
+
+                inner(evt);
+            }
+
+            public void ReplayAndDrain(TEvent replayEvent)
+            {
+                if (_subscription?.IsDisposed != true)
+                    SafeNotify(inner, replayEvent, LifecycleEventTypeCache<TEvent>.EventName);
+
+                while (true)
+                {
+                    List<TEvent>? batch;
+                    lock (_gate)
+                    {
+                        if (_subscription?.IsDisposed == true || _buffered is not { Count: > 0 })
+                        {
+                            _buffered = null;
+                            Volatile.Write(ref _buffering, false);
+                            return;
+                        }
+
+                        batch = _buffered;
+                        _buffered = null;
+                    }
+
+                    foreach (var evt in batch)
+                    {
+                        if (_subscription?.IsDisposed == true)
+                        {
+                            lock (_gate)
+                            {
+                                _buffered = null;
+                                Volatile.Write(ref _buffering, false);
+                            }
+
+                            return;
+                        }
+
+                        SafeNotify(inner, evt, LifecycleEventTypeCache<TEvent>.EventName);
+                    }
+                }
+            }
+        }
+
+        private sealed class ReplayBufferedObserver(ILifecycleObserver inner) : ILifecycleObserver
+        {
+            private readonly Lock _gate = new();
+            private List<IFrameworkLifecycleEvent>? _buffered;
+            private bool _buffering = true;
+            private FrameworkLifecycleSubscription? _subscription;
+
+            public void BindSubscription(FrameworkLifecycleSubscription subscription)
+            {
+                _subscription = subscription;
+            }
+
+            public void OnEvent(IFrameworkLifecycleEvent evt)
+            {
+                if (Volatile.Read(ref _buffering))
+                    lock (_gate)
+                    {
+                        if (_buffering)
+                        {
+                            (_buffered ??= []).Add(evt);
+                            return;
+                        }
+                    }
+
+                if (_subscription?.IsDisposed == true)
+                    return;
+
+                inner.OnEvent(evt);
+            }
+
+            public void ReplayAndDrain(IFrameworkLifecycleEvent[] replayEvents)
+            {
+                foreach (var evt in replayEvents)
+                {
+                    if (_subscription?.IsDisposed == true)
+                        break;
+
+                    SafeNotify(inner, evt, evt.GetType().Name);
+                }
+
+                while (true)
+                {
+                    List<IFrameworkLifecycleEvent>? batch;
+                    lock (_gate)
+                    {
+                        if (_subscription?.IsDisposed == true || _buffered is not { Count: > 0 })
+                        {
+                            _buffered = null;
+                            Volatile.Write(ref _buffering, false);
+                            return;
+                        }
+
+                        batch = _buffered;
+                        _buffered = null;
+                    }
+
+                    foreach (var evt in batch)
+                    {
+                        if (_subscription?.IsDisposed == true)
+                        {
+                            lock (_gate)
+                            {
+                                _buffered = null;
+                                Volatile.Write(ref _buffering, false);
+                            }
+
+                            return;
+                        }
+
+                        SafeNotify(inner, evt, evt.GetType().Name);
+                    }
+                }
+            }
+        }
 
         private static class LifecycleEventTypeCache<TEvent>
             where TEvent : IFrameworkLifecycleEvent
