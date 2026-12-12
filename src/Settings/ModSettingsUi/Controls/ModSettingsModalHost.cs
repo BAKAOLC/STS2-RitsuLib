@@ -53,10 +53,13 @@ namespace STS2RitsuLib.Settings
                 throw new InvalidOperationException("Cannot open a settings modal without an active viewport.");
 
             var viewportId = viewport.GetInstanceId();
+            var existingDepth = StacksByViewport.TryGetValue(viewportId, out var existingStack)
+                ? existingStack.Count(static item => !item.Closed && GodotObject.IsInstanceValid(item.Layer))
+                : 0;
             var previousFocus = viewport.GuiGetFocusOwner();
             var canvasLayer = new ModalCanvasLayer
             {
-                Layer = RitsuUiLayer.Modal,
+                Layer = Math.Min(RitsuUiLayer.MaxModal, RitsuUiLayer.Modal + existingDepth),
                 Name = layerName,
             };
             attachParent.AddChild(canvasLayer);
@@ -209,8 +212,8 @@ namespace STS2RitsuLib.Settings
                 bodyStack.AddThemeConstantOverride("separation", separation);
                 scrollContent.AddThemeConstantOverride("separation", Math.Max(8, separation - 2));
 
-                titleLabel.Modulate = theme.Text.RichTitle;
-                bodyLabel.Modulate = theme.Text.RichBody;
+                titleLabel.AddThemeColorOverride("default_color", theme.Text.RichTitle);
+                bodyLabel.AddThemeColorOverride("default_color", theme.Text.RichBody);
                 RequestScrollLayoutUpdate();
             }
 

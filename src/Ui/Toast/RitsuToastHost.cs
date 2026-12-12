@@ -393,6 +393,7 @@ namespace STS2RitsuLib.Ui.Toast
             item.Entry.HoverStateChanged -= OnEntryHoverStateChanged;
             _prewarming.Remove(item);
             _pendingEnter.Remove(item);
+            var removedFromVisible = _visible.Remove(item);
             if (!_closing.Contains(item))
                 _closing.Add(item);
             if (item.IsHovering)
@@ -421,6 +422,12 @@ namespace STS2RitsuLib.Ui.Toast
             item.ExitFromPosition = item.Entry.Position;
             item.ExitFromScale = item.Entry.Scale;
             item.ExitFromAlpha = item.Entry.Modulate.A;
+            if (removedFromVisible)
+            {
+                TryDequeue();
+                Reflow(false);
+            }
+
             SyncProcessState();
         }
 
@@ -977,7 +984,7 @@ namespace STS2RitsuLib.Ui.Toast
                 }
                 case RitsuToastAnimationPreset.FadeSlide:
                 {
-                    item.Entry.Position = item.ExitFromPosition - item.ExitAxis * item.ExitSlideDistance * p;
+                    item.Entry.Position = item.ExitFromPosition + item.ExitAxis * item.ExitSlideDistance * p;
                     break;
                 }
             }

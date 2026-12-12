@@ -536,6 +536,15 @@ namespace STS2RitsuLib.Settings
         /// </returns>
         public static Button CreateCompactSettingsToggleButton(string text, bool pressed)
         {
+            return CreateCompactSettingsToggleButton(text, pressed, themeScope: null);
+        }
+
+        internal static Button CreateCompactSettingsToggleButton(
+            string text,
+            bool pressed,
+            RitsuShellThemeScope? themeScope)
+        {
+            var initialTheme = themeScope?.Current ?? RitsuShellTheme.Current;
             var button = new ModSettingsGamepadCompatibleButton
             {
                 Text = text,
@@ -544,22 +553,27 @@ namespace STS2RitsuLib.Settings
                 SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin,
                 SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
                 CustomMinimumSize = RitsuShellThemeLayoutResolver.ResolveMinSize(
+                    initialTheme,
                     "components.toggle.layout.compact.minSize",
-                    new(110f, RitsuShellTheme.Current.Metric.Entry.ValueMinHeight)),
+                    new(110f, initialTheme.Metric.Entry.ValueMinHeight)),
             };
-            WireSettingsToggleButtonBehavior(button, false);
+            WireSettingsToggleButtonBehavior(button, false, themeScope);
             return button;
         }
 
-        private static void WireSettingsToggleButtonBehavior(Button button, bool adaptiveText)
+        private static void WireSettingsToggleButtonBehavior(
+            Button button,
+            bool adaptiveText,
+            RitsuShellThemeScope? themeScope = null)
         {
             var hovered = false;
             var focused = false;
+            var initialTheme = themeScope?.Current ?? RitsuShellTheme.Current;
 
             if (adaptiveText)
-                EnableAdaptiveButtonText(button, 11, RitsuShellTheme.Current.Metric.FontSize.Button);
+                EnableAdaptiveButtonText(button, 11, initialTheme.Metric.FontSize.Button);
 
-            ApplySettingsToggleButtonStyle(button, button.ButtonPressed, false);
+            ApplySettingsToggleButtonStyle(button, button.ButtonPressed, false, initialTheme);
             button.Toggled += _ => Refresh();
             button.MouseEntered += () =>
             {
@@ -581,19 +595,29 @@ namespace STS2RitsuLib.Settings
                 focused = false;
                 Refresh();
             };
-            RitsuShellThemeBinding.Attach(button, theme =>
+
+            if (themeScope != null)
+                RitsuShellThemeBinding.Attach(button, themeScope, Apply);
+            else
+                RitsuShellThemeBinding.Attach(button, Apply);
+            return;
+
+            void Apply(RitsuShellTheme theme)
             {
                 if (adaptiveText)
                     EnableAdaptiveButtonText(button, 11, theme.Metric.FontSize.Button);
-                ApplySettingsToggleButtonStyle(button, button.ButtonPressed, hovered || focused);
-            });
-            return;
+                ApplySettingsToggleButtonStyle(button, button.ButtonPressed, hovered || focused, theme);
+            }
 
             void Refresh()
             {
                 if (!GodotObject.IsInstanceValid(button))
                     return;
-                ApplySettingsToggleButtonStyle(button, button.ButtonPressed, hovered || focused);
+                ApplySettingsToggleButtonStyle(
+                    button,
+                    button.ButtonPressed,
+                    hovered || focused,
+                    themeScope?.Current ?? RitsuShellTheme.Current);
             }
         }
 
@@ -778,7 +802,15 @@ namespace STS2RitsuLib.Settings
         /// </param>
         public static void ApplySettingsToggleButtonStyle(Button button, bool on, bool hovered)
         {
-            var theme = RitsuShellTheme.Current;
+            ApplySettingsToggleButtonStyle(button, on, hovered, RitsuShellTheme.Current);
+        }
+
+        internal static void ApplySettingsToggleButtonStyle(
+            Button button,
+            bool on,
+            bool hovered,
+            RitsuShellTheme theme)
+        {
             button.BeginBulkThemeOverride();
             try
             {
@@ -789,9 +821,9 @@ namespace STS2RitsuLib.Settings
                 button.AddThemeColorOverride("font_pressed_color", theme.Text.HoverHighlight);
                 button.AddThemeColorOverride("font_focus_color", theme.Text.HoverHighlight);
                 button.AddThemeColorOverride("font_disabled_color", theme.State.DisabledText);
-                button.AddThemeStyleboxOverride("normal", CreateSettingsToggleButtonStyle(on, hovered));
-                button.AddThemeStyleboxOverride("hover", CreateSettingsToggleButtonStyle(on, true));
-                button.AddThemeStyleboxOverride("pressed", CreateSettingsToggleButtonStyle(true, true));
+                button.AddThemeStyleboxOverride("normal", CreateSettingsToggleButtonStyle(theme, on, hovered));
+                button.AddThemeStyleboxOverride("hover", CreateSettingsToggleButtonStyle(theme, on, true));
+                button.AddThemeStyleboxOverride("pressed", CreateSettingsToggleButtonStyle(theme, true, true));
                 button.AddThemeStyleboxOverride("focus",
                     RitsuShellChromeStyles.CreateFocusRingOverlayStyle(theme.State.ControlRadius));
                 button.AddThemeStyleboxOverride("disabled", CreateSettingsToggleButtonDisabledStyle(theme));
@@ -821,6 +853,11 @@ namespace STS2RitsuLib.Settings
         /// </returns>
         public static StyleBoxFlat CreateSettingsToggleButtonStyle(bool on, bool hovered)
         {
+            return CreateSettingsToggleButtonStyle(RitsuShellTheme.Current, on, hovered);
+        }
+
+        private static StyleBoxFlat CreateSettingsToggleButtonStyle(RitsuShellTheme theme, bool on, bool hovered)
+        {
             var key = (on, hovered) switch
             {
                 (true, true) => "toggle.on.hover",
@@ -828,12 +865,11 @@ namespace STS2RitsuLib.Settings
                 (false, true) => "toggle.off.hover",
                 _ => "toggle.off",
             };
-            return RitsuShellStyleCache.GetOrBuild(key, () => BuildSettingsToggleButtonStyle(on, hovered));
+            return RitsuShellStyleCache.GetOrBuild(theme, key, t => BuildSettingsToggleButtonStyle(t, on, hovered));
         }
 
-        private static StyleBoxFlat BuildSettingsToggleButtonStyle(bool on, bool hovered)
+        private static StyleBoxFlat BuildSettingsToggleButtonStyle(RitsuShellTheme theme, bool on, bool hovered)
         {
-            var theme = RitsuShellTheme.Current;
             var borderColor =
                 on
                     ? theme.Component.Toggle.On.Border
@@ -959,8 +995,14 @@ namespace STS2RitsuLib.Settings
         /// </param>
         public static void ApplySettingsScrollContainerTheme(ScrollContainer container)
         {
+            ApplySettingsScrollContainerTheme(container, RitsuShellTheme.Current);
+        }
+
+        internal static void ApplySettingsScrollContainerTheme(ScrollContainer container, RitsuShellTheme theme)
+        {
             ApplySettingsScrollContainerThemeCore(
                 container,
+                theme,
                 "components.scrollbar.layout.size",
                 8,
                 "components.scrollbar.layout.scrollbarVSeparation",
@@ -984,13 +1026,18 @@ namespace STS2RitsuLib.Settings
         /// </returns>
         public static int ResolveSettingsScrollContentRightGutter(ScrollContainer? container)
         {
+            return ResolveSettingsScrollContentRightGutter(container, RitsuShellTheme.Current);
+        }
+
+        internal static int ResolveSettingsScrollContentRightGutter(ScrollContainer? container, RitsuShellTheme theme)
+        {
             const string gutterToken = "components.scrollbar.layout.contentRightGutter";
             const string sizeToken = "components.scrollbar.layout.size";
             const string separationToken = "components.scrollbar.layout.scrollbarVSeparation";
 
-            var themedSize = RitsuShellThemeLayoutResolver.ResolveInt(sizeToken, 8);
-            var themedSeparation = RitsuShellThemeLayoutResolver.ResolveInt(separationToken, 0);
-            var themedGutter = RitsuShellThemeLayoutResolver.ResolveInt(gutterToken,
+            var themedSize = RitsuShellThemeLayoutResolver.ResolveInt(theme, sizeToken, 8);
+            var themedSeparation = RitsuShellThemeLayoutResolver.ResolveInt(theme, separationToken, 0);
+            var themedGutter = RitsuShellThemeLayoutResolver.ResolveInt(theme, gutterToken,
                 themedSize + themedSeparation);
             var nonBarGutter = Mathf.Max(0, themedGutter - themedSize - themedSeparation);
 
@@ -1019,11 +1066,19 @@ namespace STS2RitsuLib.Settings
         /// </param>
         public static void ApplySettingsScrollContainerThemeForDropdownList(ScrollContainer container)
         {
-            var globalBar = RitsuShellThemeLayoutResolver.ResolveInt("components.scrollbar.layout.size", 8);
+            ApplySettingsScrollContainerThemeForDropdownList(container, RitsuShellTheme.Current);
+        }
+
+        internal static void ApplySettingsScrollContainerThemeForDropdownList(
+            ScrollContainer container,
+            RitsuShellTheme theme)
+        {
+            var globalBar = RitsuShellThemeLayoutResolver.ResolveInt(theme, "components.scrollbar.layout.size", 8);
             var globalSep =
-                RitsuShellThemeLayoutResolver.ResolveInt("components.scrollbar.layout.scrollbarVSeparation", 0);
+                RitsuShellThemeLayoutResolver.ResolveInt(theme, "components.scrollbar.layout.scrollbarVSeparation", 0);
             ApplySettingsScrollContainerThemeCore(
                 container,
+                theme,
                 "components.dropdown.layout.scroll.barWidth",
                 globalBar,
                 "components.dropdown.layout.scroll.scrollbarVSeparation",
@@ -1031,6 +1086,7 @@ namespace STS2RitsuLib.Settings
         }
 
         private static void ApplySettingsScrollContainerThemeCore(ScrollContainer container,
+            RitsuShellTheme theme,
             string scrollBarWidthToken, int scrollBarWidthIfMissing, string scrollbarVSeparationToken,
             int scrollbarVSeparationIfMissing)
         {
@@ -1038,40 +1094,51 @@ namespace STS2RitsuLib.Settings
                 return;
 
             var vScrollBar = container.GetVScrollBar();
-            var scrollSize = RitsuShellThemeLayoutResolver.ResolveInt(scrollBarWidthToken, scrollBarWidthIfMissing);
-            ApplySettingsVerticalScrollBarTheme(vScrollBar, scrollSize);
+            var scrollSize =
+                RitsuShellThemeLayoutResolver.ResolveInt(theme, scrollBarWidthToken, scrollBarWidthIfMissing);
+            ApplySettingsVerticalScrollBarTheme(vScrollBar, theme, scrollSize);
 
-            var sep = RitsuShellThemeLayoutResolver.ResolveInt(scrollbarVSeparationToken,
+            var sep = RitsuShellThemeLayoutResolver.ResolveInt(theme, scrollbarVSeparationToken,
                 scrollbarVSeparationIfMissing);
             container.AddThemeConstantOverride("scrollbar_v_separation", sep);
         }
 
         internal static void ApplySettingsVerticalScrollBarTheme(VScrollBar vScrollBar, int? width = null)
         {
+            ApplySettingsVerticalScrollBarTheme(vScrollBar, RitsuShellTheme.Current, width);
+        }
+
+        internal static void ApplySettingsVerticalScrollBarTheme(
+            VScrollBar vScrollBar,
+            RitsuShellTheme theme,
+            int? width = null)
+        {
             if (!GodotObject.IsInstanceValid(vScrollBar))
                 return;
 
-            vScrollBar.AddThemeStyleboxOverride("scroll", CreateSettingsScrollTrackStyle());
+            vScrollBar.AddThemeStyleboxOverride("scroll", CreateSettingsScrollTrackStyle(theme));
             vScrollBar.AddThemeStyleboxOverride("grabber",
-                CreateSettingsScrollGrabberStyle("components.scrollbar.grabber"));
+                CreateSettingsScrollGrabberStyle(theme, "components.scrollbar.grabber"));
             vScrollBar.AddThemeStyleboxOverride("grabber_highlight",
-                CreateSettingsScrollGrabberStyle("components.scrollbar.grabberHover"));
+                CreateSettingsScrollGrabberStyle(theme, "components.scrollbar.grabberHover"));
             vScrollBar.AddThemeStyleboxOverride("grabber_pressed",
-                CreateSettingsScrollGrabberStyle("components.scrollbar.grabberPressed"));
+                CreateSettingsScrollGrabberStyle(theme, "components.scrollbar.grabberPressed"));
 
-            var scrollSize = width ?? RitsuShellThemeLayoutResolver.ResolveInt("components.scrollbar.layout.size", 8);
+            var scrollSize = width ??
+                             RitsuShellThemeLayoutResolver.ResolveInt(theme, "components.scrollbar.layout.size", 8);
             vScrollBar.CustomMinimumSize = new(scrollSize, vScrollBar.CustomMinimumSize.Y);
 
-            if (!TryResolveThemeConstantInt("components.scrollbar.layout.grabber.minLength", out var minGrabberLen) ||
+            if (!TryResolveThemeConstantInt(theme, "components.scrollbar.layout.grabber.minLength",
+                    out var minGrabberLen) ||
                 minGrabberLen <= 0) return;
             // Some Godot versions use different constant names; set both when present.
             vScrollBar.AddThemeConstantOverride("grabber_min_size", minGrabberLen);
             vScrollBar.AddThemeConstantOverride("minimum_grabber_size", minGrabberLen);
         }
 
-        private static bool TryResolveThemeConstantInt(string path, out int value)
+        private static bool TryResolveThemeConstantInt(RitsuShellTheme theme, string path, out int value)
         {
-            if (!RitsuShellTheme.Current.TryGetNumber(path, out var n))
+            if (!theme.TryGetNumber(path, out var n))
             {
                 value = 0;
                 return false;
@@ -1081,32 +1148,38 @@ namespace STS2RitsuLib.Settings
             return true;
         }
 
-        private static Color ResolveSettingsScrollThemeColor(string path, string fallbackPath, Color fallback)
+        private static Color ResolveSettingsScrollThemeColor(
+            RitsuShellTheme theme,
+            string path,
+            string fallbackPath,
+            Color fallback)
         {
-            return RitsuShellTheme.Current.TryGetColor(path, out var color)
+            return theme.TryGetColor(path, out var color)
                 ? color
-                : RitsuShellTheme.Current.TryGetColor(fallbackPath, out color)
+                : theme.TryGetColor(fallbackPath, out color)
                     ? color
                     : fallback;
         }
 
-        private static StyleBoxFlat CreateSettingsScrollTrackStyle()
+        private static StyleBoxFlat CreateSettingsScrollTrackStyle(RitsuShellTheme theme)
         {
-            return RitsuShellStyleCache.GetOrBuild("settings.scrollbar.track", BuildSettingsScrollTrackStyle);
+            return RitsuShellStyleCache.GetOrBuild(theme, "settings.scrollbar.track", BuildSettingsScrollTrackStyle);
         }
 
-        private static StyleBoxFlat BuildSettingsScrollTrackStyle()
+        private static StyleBoxFlat BuildSettingsScrollTrackStyle(RitsuShellTheme theme)
         {
-            var bg = ResolveSettingsScrollThemeColor("components.scrollbar.track.bg",
-                "semantic.color.surface.inset.bg", RitsuShellTheme.Current.Surface.Inset.Bg);
-            var border = ResolveSettingsScrollThemeColor("components.scrollbar.track.border",
-                "semantic.color.surface.inset.border", RitsuShellTheme.Current.Surface.Inset.Border);
+            var bg = ResolveSettingsScrollThemeColor(theme, "components.scrollbar.track.bg",
+                "semantic.color.surface.inset.bg", theme.Surface.Inset.Bg);
+            var border = ResolveSettingsScrollThemeColor(theme, "components.scrollbar.track.border",
+                "semantic.color.surface.inset.border", theme.Surface.Inset.Border);
             var borderWidth =
-                RitsuShellThemeLayoutResolver.ResolveEdges("components.scrollbar.layout.track.borderWidth", 1);
+                RitsuShellThemeLayoutResolver.ResolveEdges(theme, "components.scrollbar.layout.track.borderWidth", 1);
             var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(
+                theme,
                 "components.scrollbar.layout.track.cornerRadius",
-                RitsuShellTheme.Current.Metric.Radius.Default);
-            var padding = RitsuShellThemeLayoutResolver.ResolveEdges("components.scrollbar.layout.track.padding", 0);
+                theme.Metric.Radius.Default);
+            var padding =
+                RitsuShellThemeLayoutResolver.ResolveEdges(theme, "components.scrollbar.layout.track.padding", 0);
             return new()
             {
                 BgColor = bg,
@@ -1126,23 +1199,25 @@ namespace STS2RitsuLib.Settings
             };
         }
 
-        private static StyleBoxFlat CreateSettingsScrollGrabberStyle(string basePath)
+        private static StyleBoxFlat CreateSettingsScrollGrabberStyle(RitsuShellTheme theme, string basePath)
         {
-            return RitsuShellStyleCache.GetOrBuild("settings.scrollbar.grabber." + basePath,
-                () => BuildSettingsScrollGrabberStyle(basePath));
+            return RitsuShellStyleCache.GetOrBuild(theme, "settings.scrollbar.grabber." + basePath,
+                t => BuildSettingsScrollGrabberStyle(t, basePath));
         }
 
-        private static StyleBoxFlat BuildSettingsScrollGrabberStyle(string basePath)
+        private static StyleBoxFlat BuildSettingsScrollGrabberStyle(RitsuShellTheme theme, string basePath)
         {
-            var bg = ResolveSettingsScrollThemeColor(basePath + ".bg", "components.chromeMenu.default.bg",
-                RitsuShellTheme.Current.Component.ChromeMenu.Default.Bg);
-            var border = ResolveSettingsScrollThemeColor(basePath + ".border", "components.chromeMenu.default.border",
-                RitsuShellTheme.Current.Component.ChromeMenu.Default.Border);
+            var bg = ResolveSettingsScrollThemeColor(theme, basePath + ".bg", "components.chromeMenu.default.bg",
+                theme.Component.ChromeMenu.Default.Bg);
+            var border = ResolveSettingsScrollThemeColor(theme, basePath + ".border",
+                "components.chromeMenu.default.border",
+                theme.Component.ChromeMenu.Default.Border);
             var borderWidth =
-                RitsuShellThemeLayoutResolver.ResolveEdges("components.scrollbar.layout.grabber.borderWidth", 1);
+                RitsuShellThemeLayoutResolver.ResolveEdges(theme, "components.scrollbar.layout.grabber.borderWidth", 1);
             var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(
+                theme,
                 "components.scrollbar.layout.grabber.cornerRadius",
-                RitsuShellTheme.Current.Metric.Radius.Default);
+                theme.Metric.Radius.Default);
             return new()
             {
                 BgColor = bg,

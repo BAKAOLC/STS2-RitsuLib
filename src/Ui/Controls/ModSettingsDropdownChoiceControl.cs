@@ -419,8 +419,16 @@ namespace STS2RitsuLib.Settings
 
         private void OnBackdropGuiInput(InputEvent @event)
         {
-            if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
+            if (@event is InputEventMouseButton
+                {
+                    Pressed: true,
+                    ButtonIndex: MouseButton.Left or MouseButton.Right or MouseButton.Middle
+                    or MouseButton.WheelUp or MouseButton.WheelDown,
+                })
+            {
                 CloseDropdown();
+                GetViewport()?.SetInputAsHandled();
+            }
         }
 
         private void OpenDropdown()

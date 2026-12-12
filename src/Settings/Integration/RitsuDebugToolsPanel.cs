@@ -89,7 +89,7 @@ namespace STS2RitsuLib.Settings
             RitsuDebugToolsInterfaceStateStore.CardHistoryChanged += OnCardHistoryChanged;
             RitsuDebugToolsPageRegistry.Changed += OnPageRegistryChanged;
             _modelRegistryInitializedSubscription =
-                RitsuLibFramework.SubscribeLifecycle<ModelRegistryInitializedEvent>(_ => ScheduleRefresh());
+                RitsuLibFramework.SubscribeLifecycle<ModelRegistryInitializedEvent>(_ => ScheduleRefresh(), false);
             CombatManager.Instance.StateTracker.CombatStateChanged += OnCombatStateChanged;
             CombatManager.Instance.CombatEnded += OnCombatEnded;
             SizeFlagsHorizontal = SizeFlags.ExpandFill;

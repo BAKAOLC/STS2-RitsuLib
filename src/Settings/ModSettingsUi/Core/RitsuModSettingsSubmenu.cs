@@ -39,6 +39,8 @@ namespace STS2RitsuLib.Settings
         private FastVerticalStack _contentList = null!;
         private Control _contentPanelRoot = null!;
         private FixedWidthScrollContent _contentScrollContent = null!;
+        private MarginContainer? _outerFrame;
+        private Control? _outerChrome;
         private bool _contentStructureDirty = true;
         private Action? _diskThemesReloadedHandler;
         private string? _lastVisibleContentPageKey;
@@ -98,6 +100,7 @@ namespace STS2RitsuLib.Settings
                 GrowVertical = GrowDirection.Both,
                 MouseFilter = MouseFilterEnum.Ignore,
             };
+            _outerFrame = frame;
             frame.AddThemeConstantOverride("margin_left", 144);
             frame.AddThemeConstantOverride("margin_top", 64);
             frame.AddThemeConstantOverride("margin_right", 144);
@@ -130,6 +133,7 @@ namespace STS2RitsuLib.Settings
             root.AddChild(CreateBirthdayLabel());
 
             var outerChrome = CreateOuterTopChrome();
+            _outerChrome = outerChrome;
             outerChrome.AnchorLeft = 0f;
             outerChrome.AnchorRight = 1f;
             outerChrome.AnchorTop = 0f;
@@ -141,6 +145,7 @@ namespace STS2RitsuLib.Settings
             AddChild(outerChrome);
             _sidebarPanelRoot.Resized += UpdateOuterChromeSidebarSpacer;
             UpdateOuterChromeSidebarSpacer();
+            ApplyResponsiveOuterMargins();
         }
 
         internal string? GetSelectedModId() => _selectedModId;
@@ -183,7 +188,31 @@ namespace STS2RitsuLib.Settings
         {
             base._Notification(what);
             if (what == NotificationResized)
+            {
+                ApplyResponsiveOuterMargins();
                 QueueResizeLayoutRefresh();
+            }
+        }
+
+        private void ApplyResponsiveOuterMargins()
+        {
+            if (_outerFrame == null || !IsInstanceValid(_outerFrame) ||
+                _outerChrome == null || !IsInstanceValid(_outerChrome))
+                return;
+
+            var viewportWidth = GetViewport()?.GetVisibleRect().Size.X ?? Size.X;
+            if (viewportWidth <= 1f)
+                return;
+
+            var horizontalMargin = Mathf.Clamp((int)MathF.Round(viewportWidth * 0.075f), 32, 144);
+            if (_outerFrame.GetThemeConstant("margin_left") != horizontalMargin)
+            {
+                _outerFrame.AddThemeConstantOverride("margin_left", horizontalMargin);
+                _outerFrame.AddThemeConstantOverride("margin_right", horizontalMargin);
+            }
+
+            _outerChrome.OffsetLeft = horizontalMargin;
+            _outerChrome.OffsetRight = -horizontalMargin;
         }
 
         /// <inheritdoc />

@@ -25,6 +25,7 @@ namespace STS2RitsuLib.Ui.Overlay
         private Control _clipHost = null!;
         private double _collapseAfter;
         private RitsuDebugToolsIconButton _collapseButton = null!;
+        private Timer? _hoverPollTimer;
         private bool _layoutBuilt;
         private Label _pageTitle = null!;
         private Button _peekTab = null!;
@@ -183,6 +184,7 @@ namespace STS2RitsuLib.Ui.Overlay
 
             Expanding?.Invoke(this, EventArgs.Empty);
             Expanded = true;
+            UpdateHoverPollTimerState();
             _clickAway.Show();
             _workspaceMover.Show();
             SetRailJoined(true);
@@ -217,6 +219,8 @@ namespace STS2RitsuLib.Ui.Overlay
             if (!Expanded)
                 return;
             Expanded = false;
+            _clickAway.Hide();
+            UpdateHoverPollTimerState();
             RefreshPageButtonStyles();
             if (immediate || !_workspaceMover.IsInsideTree())
             {
@@ -250,13 +254,14 @@ namespace STS2RitsuLib.Ui.Overlay
             BuildWorkspace();
             BuildPeekTab();
 
-            var timer = new Timer
+            _hoverPollTimer = new()
             {
                 WaitTime = 0.1d,
                 Autostart = true,
+                Paused = true,
             };
-            timer.Timeout += PollRailHover;
-            AddChild(timer);
+            _hoverPollTimer.Timeout += PollRailHover;
+            AddChild(_hoverPollTimer);
         }
 
         private void BuildRail()
@@ -764,6 +769,7 @@ namespace STS2RitsuLib.Ui.Overlay
         {
             _peekTab.TooltipText = BuildPeekTabTooltip();
             Visible = _available && SessionVisible && !_suppressed;
+            UpdateHoverPollTimerState();
             if (!Visible)
             {
                 _railShown = false;
@@ -822,6 +828,12 @@ namespace STS2RitsuLib.Ui.Overlay
         private void OnViewportSizeChanged()
         {
             RecalculateWorkspaceWidth();
+        }
+
+        private void UpdateHoverPollTimerState()
+        {
+            if (_hoverPollTimer != null && IsInstanceValid(_hoverPollTimer))
+                _hoverPollTimer.Paused = !_available || _suppressed || Expanded || !Visible;
         }
     }
 }

@@ -16,6 +16,8 @@ namespace STS2RitsuLib.Ui.Shell
 
         internal static IDisposable Acquire(double delaySeconds)
         {
+            if (!double.IsFinite(delaySeconds))
+                throw new ArgumentOutOfRangeException(nameof(delaySeconds), "Tooltip delay must be a finite value.");
             ArgumentOutOfRangeException.ThrowIfLessThan(delaySeconds, 0d);
             ArgumentOutOfRangeException.ThrowIfGreaterThan(delaySeconds, DefaultDelaySeconds);
 
