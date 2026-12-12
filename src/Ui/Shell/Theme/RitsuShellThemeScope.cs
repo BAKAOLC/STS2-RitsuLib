@@ -28,6 +28,8 @@
         private PublishedScopeState? _published;
         private string _requestedThemeId;
 
+        [ThreadStatic] private static bool _recoveringFonts;
+
         internal RitsuShellThemeScope(string moduleId, string? defaultThemeId = null)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(moduleId);
@@ -102,9 +104,13 @@
             get
             {
                 var published = Volatile.Read(ref _published);
-                return published is { IsFollowingShell: false, Theme: { } theme }
-                    ? theme
-                    : RitsuShellThemeRuntime.Current;
+                if (published is not { IsFollowingShell: false, Theme: { } theme })
+                    return RitsuShellThemeRuntime.Current;
+
+                if (RitsuShellThemeValueCoerce.AreFontInstancesValid(theme.Font))
+                    return theme;
+
+                return RecoverDisposedFonts(published);
             }
         }
 
@@ -270,6 +276,49 @@
             }
 
             NotifyChanged();
+        }
+
+        internal void ValidateFontsIfNeeded()
+        {
+            var published = Volatile.Read(ref _published);
+            if (published is not { IsFollowingShell: false, Theme: { } theme })
+                return;
+
+            if (!RitsuShellThemeValueCoerce.AreFontInstancesValid(theme.Font))
+                RecoverDisposedFonts(published);
+        }
+
+        private RitsuShellTheme RecoverDisposedFonts(PublishedScopeState stale)
+        {
+            if (_recoveringFonts)
+                return stale.Theme!;
+
+            _recoveringFonts = true;
+            try
+            {
+                RitsuShellThemeValueCoerce.InvalidateFontCache();
+                RitsuShellTheme rebuilt;
+                lock (_gate)
+                {
+                    var current = _published;
+                    if (current is not { IsFollowingShell: false, Theme: { } theme })
+                        return RitsuShellThemeRuntime.Current;
+
+                    if (RitsuShellThemeValueCoerce.AreFontInstancesValid(theme.Font))
+                        return theme;
+
+                    rebuilt = RitsuShellThemeBuilder.RebuildFonts(theme);
+                    rebuilt.SnapshotVersion = RitsuShellThemeRuntime.AllocateSnapshotVersion();
+                    Volatile.Write(ref _published, new(current.ThemeId, rebuilt, false));
+                }
+
+                NotifyChanged();
+                return rebuilt;
+            }
+            finally
+            {
+                _recoveringFonts = false;
+            }
         }
 
         internal bool TryReloadFromCurrentCatalog(bool strictDisk, bool invalidateFonts)
