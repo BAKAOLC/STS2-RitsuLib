@@ -169,11 +169,39 @@ namespace STS2RitsuLib.Ui.Shell.Theme
                 TryGetActiveExternalSubstitute(language, FontType.Bold, out _));
         }
 
+        internal static bool IsFontValid(Font? font)
+        {
+            if (font == null || !GodotObject.IsInstanceValid(font))
+                return false;
+
+            var current = font;
+            for (var depth = 0; depth < 8; depth++)
+            {
+                if (current is not FontVariation variation)
+                    return true;
+
+                var baseFont = variation.BaseFont;
+                if (baseFont == null)
+                    return true;
+                if (!GodotObject.IsInstanceValid(baseFont))
+                    return false;
+
+                current = baseFont;
+            }
+
+            return true;
+        }
+
+        internal static bool AreFontInstancesValid(FontTokens fonts)
+        {
+            return IsFontValid(fonts.Body) &&
+                   IsFontValid(fonts.BodyBold) &&
+                   IsFontValid(fonts.Button);
+        }
+
         internal static bool AreFontTokensCurrent(FontTokens fonts, FontSubstitutionState substitutionState)
         {
-            if (!GodotObject.IsInstanceValid(fonts.Body) ||
-                !GodotObject.IsInstanceValid(fonts.BodyBold) ||
-                !GodotObject.IsInstanceValid(fonts.Button))
+            if (!AreFontInstancesValid(fonts))
                 return false;
 
             var language = LocManager.Instance?.Language;
@@ -245,13 +273,10 @@ namespace STS2RitsuLib.Ui.Shell.Theme
 
             lock (FontGate)
             {
-                if (FontCache.TryGetValue(s, out var cached) && GodotObject.IsInstanceValid(cached))
+                if (FontCache.TryGetValue(s, out var cached) && IsFontValid(cached))
                     return cached;
 
-                var loaded = ResourceLoader.Load<Font>(s);
-
-                if (loaded == null || !GodotObject.IsInstanceValid(loaded))
-                    loaded = fallback;
+                var loaded = LoadValidFontResource(s) ?? fallback;
                 ApplyGameFallbacks(loaded);
 
                 FontCache[s] = loaded;
@@ -284,9 +309,9 @@ namespace STS2RitsuLib.Ui.Shell.Theme
                 return false;
 
             var candidate = FontManager.GetSubstituteFont(language, fontType);
-            if (candidate == null || !GodotObject.IsInstanceValid(candidate))
+            if (!IsFontValid(candidate))
                 return false;
-            if (IsGameLocaleFontResource(candidate))
+            if (IsGameLocaleFontResource(candidate!))
                 return false;
 
             substitute = candidate;
@@ -328,6 +353,9 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         {
             while (true)
             {
+                if (!GodotObject.IsInstanceValid(font))
+                    return false;
+
                 var path = font.ResourcePath;
                 if (!string.IsNullOrWhiteSpace(path) && GameLocaleFontResourcePaths.Contains(path))
                     return true;
@@ -347,6 +375,9 @@ namespace STS2RitsuLib.Ui.Shell.Theme
 
         private static void ApplyGameFallbacks(Font font)
         {
+            if (!IsFontValid(font))
+                return;
+
             var baseFont = FindBaseFontFile(font);
             if (baseFont != null)
                 AddGameFallbacks(baseFont);
@@ -355,7 +386,7 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         private static FontFile? FindBaseFontFile(Font font)
         {
             var visited = new HashSet<Font>(ReferenceEqualityComparer.Instance);
-            while (visited.Add(font))
+            while (GodotObject.IsInstanceValid(font) && visited.Add(font))
             {
                 if (font is FontFile fontFile)
                     return fontFile;
@@ -378,7 +409,8 @@ namespace STS2RitsuLib.Ui.Shell.Theme
             var existing = baseFont.GetFallbacks();
             if (existing != null)
                 foreach (var f in existing)
-                    combined.Add(f);
+                    if (IsFontValid(f))
+                        combined.Add(f);
 
             foreach (var path in GameFallbackFontPaths)
                 AddFontFallbackIfAvailable(baseFont, combined, path);
@@ -412,14 +444,24 @@ namespace STS2RitsuLib.Ui.Shell.Theme
             font.Dispose();
         }
 
+        private static Font? LoadValidFontResource(string path)
+        {
+            var loaded = ResourceLoader.Load<Font>(path);
+            if (IsFontValid(loaded))
+                return loaded;
+
+            var reloaded = ResourceLoader.Load<Font>(path, cacheMode: ResourceLoader.CacheMode.Ignore);
+            return IsFontValid(reloaded) ? reloaded : null;
+        }
+
         private static bool TryLoadFontResource(string path, out Font font)
         {
             font = null!;
             if (!IsGodotPath(path) || !ResourceLoader.Exists(path))
                 return false;
 
-            var loaded = ResourceLoader.Load<Font>(path);
-            if (loaded == null || !GodotObject.IsInstanceValid(loaded))
+            var loaded = LoadValidFontResource(path);
+            if (loaded == null)
                 return false;
 
             font = loaded;
@@ -443,12 +485,15 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         {
             lock (FontGate)
             {
-                if (_fallbackFont != null && GodotObject.IsInstanceValid(_fallbackFont))
-                    return _fallbackFont;
+                if (IsFontValid(_fallbackFont))
+                    return _fallbackFont!;
 
-                var loaded = ResourceLoader.Load<Font>(DefaultFontFallbackPath);
-                if (loaded == null || !GodotObject.IsInstanceValid(loaded))
-                    loaded = new FontVariation();
+                var loaded = LoadValidFontResource(DefaultFontFallbackPath);
+                if (loaded == null)
+                {
+                    var engineFallback = ThemeDB.FallbackFont;
+                    loaded = IsFontValid(engineFallback) ? engineFallback : new FontVariation();
+                }
 
                 ApplyGameFallbacks(loaded);
 

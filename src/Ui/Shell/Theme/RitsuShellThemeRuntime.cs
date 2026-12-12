@@ -33,6 +33,8 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         private static int _fontRefreshQueued;
         private static int _catalogHooked;
 
+        [ThreadStatic] private static bool _recoveringFonts;
+
         private static void EnsureCatalogHooked()
         {
             if (Interlocked.Exchange(ref _catalogHooked, 1) != 0)
@@ -96,7 +98,12 @@ namespace STS2RitsuLib.Ui.Shell.Theme
             {
                 var published = Volatile.Read(ref _published);
                 if (published != null)
-                    return published.Theme;
+                {
+                    if (RitsuShellThemeValueCoerce.AreFontInstancesValid(published.Theme.Font))
+                        return published.Theme;
+
+                    return RecoverDisposedFonts(published);
+                }
 
                 EnsureBaseline();
                 return Volatile.Read(ref _published)!.Theme;
@@ -261,9 +268,30 @@ namespace STS2RitsuLib.Ui.Shell.Theme
             if (string.Equals(published.Language, currentLang, StringComparison.Ordinal) &&
                 RitsuShellThemeValueCoerce.AreFontTokensCurrent(published.Theme.Font,
                     published.FontSubstitution))
+            {
+                foreach (var scope in ModuleScopes.Values)
+                    scope.ValidateFontsIfNeeded();
                 return;
+            }
 
             RefreshActiveFontsPreservingTheme(forceRebuild: false);
+        }
+
+        private static RitsuShellTheme RecoverDisposedFonts(PublishedThemeState stale)
+        {
+            if (_recoveringFonts)
+                return stale.Theme;
+
+            _recoveringFonts = true;
+            try
+            {
+                RefreshActiveFontsPreservingTheme(forceRebuild: true);
+                return Volatile.Read(ref _published)?.Theme ?? stale.Theme;
+            }
+            finally
+            {
+                _recoveringFonts = false;
+            }
         }
 
         private static void RefreshActiveFontsPreservingTheme(bool forceRebuild)
