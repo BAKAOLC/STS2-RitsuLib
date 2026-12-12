@@ -24,7 +24,8 @@ namespace STS2RitsuLib.Networking.StateDivergence
         string RemoteStateDump,
         string? BundleFileName = null,
         string? BundlePath = null,
-        string? BundleError = null);
+        string? BundleError = null,
+        IReadOnlyList<string>? IncludedRunSaveEntries = null);
 
     internal sealed record StateDivergenceChecksumInfo(
         uint Id,
