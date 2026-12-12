@@ -193,5 +193,69 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         {
             return JsonSerializer.Deserialize<RitsuShellThemeDocument>(utf8Json, DefaultJsonOptions.Value);
         }
+
+        /// <summary>
+        ///     <para xml:lang="en">
+        ///         Deserializes a <see cref="RitsuShellThemeDocument" /> from a JSON string, matching property names
+        ///         case-insensitively.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         从 JSON 字符串反序列化 <see cref="RitsuShellThemeDocument" />，匹配属性名时不区分大小写。
+        ///     </para>
+        /// </summary>
+        /// <param name="json">
+        ///     <para xml:lang="en">The JSON text containing the theme document.</para>
+        ///     <para xml:lang="zh-CN">包含主题文档的 JSON 文本。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The deserialized document, or <see langword="null" /> if the JSON root is <c>null</c>.</para>
+        ///     <para xml:lang="zh-CN">反序列化后的文档；若 JSON 根值为 <c>null</c> 则为 <see langword="null" />。</para>
+        /// </returns>
+        public static RitsuShellThemeDocument? Deserialize(string json)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(json);
+            return JsonSerializer.Deserialize<RitsuShellThemeDocument>(json, DefaultJsonOptions.Value);
+        }
+
+        internal RitsuShellThemeDocument CloneDetached()
+        {
+            Dictionary<string, JsonElement>? clonedScopes = null;
+            if (Scopes != null)
+            {
+                clonedScopes = new(Scopes.Count, StringComparer.Ordinal);
+                foreach (var (key, value) in Scopes)
+                    clonedScopes[key] = value.Clone();
+            }
+
+            Dictionary<string, JsonElement>? clonedExtensions = null;
+            if (Extensions != null)
+            {
+                clonedExtensions = new(Extensions.Count, StringComparer.Ordinal);
+                foreach (var (key, value) in Extensions)
+                    clonedExtensions[key] = value.Clone();
+            }
+
+            return new()
+            {
+                SchemaReference = SchemaReference,
+                ThemeFormatVersion = ThemeFormatVersion,
+                ThemeVersion = ThemeVersion,
+                Id = Id,
+                DisplayName = DisplayName,
+                Inherits = Inherits,
+                Palette = Palette?.Clone(),
+                Text = Text?.Clone(),
+                Surface = Surface?.Clone(),
+                State = State?.Clone(),
+                Metrics = Metrics?.Clone(),
+                FontSize = FontSize?.Clone(),
+                FontFamily = FontFamily?.Clone(),
+                Core = Core?.Clone(),
+                Semantic = Semantic?.Clone(),
+                Components = Components?.Clone(),
+                Scopes = clonedScopes,
+                Extensions = clonedExtensions,
+            };
+        }
     }
 }

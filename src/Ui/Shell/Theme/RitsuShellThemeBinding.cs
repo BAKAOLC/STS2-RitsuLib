@@ -15,11 +15,12 @@ namespace STS2RitsuLib.Ui.Shell.Theme
     ///         并防护已释放、排队删除、已出树或已被对象池复用的节点。
     ///     </para>
     /// </summary>
-    internal sealed class RitsuShellThemeBinding
+    public sealed class RitsuShellThemeBinding
     {
         private readonly Action<RitsuShellTheme> _applyTheme;
         private readonly Control _control;
         private readonly Func<int>? _generationProvider;
+        private readonly RitsuShellThemeScope? _scope;
         private int _expectedGeneration;
         private long _lastAppliedVersion = -1;
         private int _refreshQueued;
@@ -28,15 +29,26 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         private RitsuShellThemeBinding(
             Control control,
             Action<RitsuShellTheme> applyTheme,
-            Func<int>? generationProvider)
+            Func<int>? generationProvider,
+            RitsuShellThemeScope? scope = null)
         {
             _control = control;
             _applyTheme = applyTheme;
             _generationProvider = generationProvider;
+            _scope = scope;
             _expectedGeneration = generationProvider?.Invoke() ?? 0;
         }
 
-        internal static RitsuShellThemeBinding Attach(
+        /// <summary>
+        ///     <para xml:lang="en">
+        ///         Attaches a live theme binding to <paramref name="control" /> tracking the global
+        ///         <see cref="RitsuShellThemeRuntime" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         将实时主题绑定附加到 <paramref name="control" />，跟踪全局 <see cref="RitsuShellThemeRuntime" />。
+        ///     </para>
+        /// </summary>
+        public static RitsuShellThemeBinding Attach(
             Control control,
             Action<RitsuShellTheme> applyTheme,
             Func<int>? generationProvider = null,
@@ -45,7 +57,40 @@ namespace STS2RitsuLib.Ui.Shell.Theme
             ArgumentNullException.ThrowIfNull(control);
             ArgumentNullException.ThrowIfNull(applyTheme);
 
-            var binding = new RitsuShellThemeBinding(control, applyTheme, generationProvider);
+            return AttachCore(control, applyTheme, generationProvider, scope: null, applyImmediately);
+        }
+
+        /// <summary>
+        ///     <para xml:lang="en">
+        ///         Attaches a live theme binding to <paramref name="control" /> tracking an independent
+        ///         <see cref="RitsuShellThemeScope" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         将实时主题绑定附加到 <paramref name="control" />，跟踪独立的 <see cref="RitsuShellThemeScope" />。
+        ///     </para>
+        /// </summary>
+        public static RitsuShellThemeBinding Attach(
+            Control control,
+            RitsuShellThemeScope scope,
+            Action<RitsuShellTheme> applyTheme,
+            Func<int>? generationProvider = null,
+            bool applyImmediately = false)
+        {
+            ArgumentNullException.ThrowIfNull(control);
+            ArgumentNullException.ThrowIfNull(scope);
+            ArgumentNullException.ThrowIfNull(applyTheme);
+
+            return AttachCore(control, applyTheme, generationProvider, scope, applyImmediately);
+        }
+
+        private static RitsuShellThemeBinding AttachCore(
+            Control control,
+            Action<RitsuShellTheme> applyTheme,
+            Func<int>? generationProvider,
+            RitsuShellThemeScope? scope,
+            bool applyImmediately)
+        {
+            var binding = new RitsuShellThemeBinding(control, applyTheme, generationProvider, scope);
             control.TreeEntered += binding.OnTreeEntered;
             control.TreeExited += binding.OnTreeExited;
 
@@ -58,14 +103,23 @@ namespace STS2RitsuLib.Ui.Shell.Theme
             return binding;
         }
 
-        internal void MarkApplied(RitsuShellTheme theme)
+        /// <summary>
+        ///     <para xml:lang="en">Records that <paramref name="theme" /> has already been applied to the control.</para>
+        ///     <para xml:lang="zh-CN">记录 <paramref name="theme" /> 已经应用到目标控件。</para>
+        /// </summary>
+        public void MarkApplied(RitsuShellTheme theme)
         {
+            ArgumentNullException.ThrowIfNull(theme);
             _lastAppliedVersion = theme.SnapshotVersion;
             if (_generationProvider != null)
                 _expectedGeneration = _generationProvider();
         }
 
-        internal void RebindForPool(RitsuShellTheme? alreadyAppliedTheme = null)
+        /// <summary>
+        ///     <para xml:lang="en">Updates generation tracking when a pooled control is recycled for new data.</para>
+        ///     <para xml:lang="zh-CN">当对象池中的控件被复用于新数据时，刷新代际跟踪信息。</para>
+        /// </summary>
+        public void RebindForPool(RitsuShellTheme? alreadyAppliedTheme = null)
         {
             if (_generationProvider != null)
                 _expectedGeneration = _generationProvider();
@@ -73,7 +127,11 @@ namespace STS2RitsuLib.Ui.Shell.Theme
             _lastAppliedVersion = alreadyAppliedTheme?.SnapshotVersion ?? -1;
         }
 
-        internal void ApplyLatestNow(bool force = false)
+        /// <summary>
+        ///     <para xml:lang="en">Applies the latest theme snapshot immediately if the control is alive and outdated.</para>
+        ///     <para xml:lang="zh-CN">若控件仍存活且主题版本已过期，则立即应用最新主题快照。</para>
+        /// </summary>
+        public void ApplyLatestNow(bool force = false)
         {
             if (!IsControlAlive())
                 return;
@@ -81,7 +139,7 @@ namespace STS2RitsuLib.Ui.Shell.Theme
             if (_generationProvider != null && _generationProvider() != _expectedGeneration)
                 return;
 
-            var current = RitsuShellTheme.Current;
+            var current = GetCurrentTheme();
             if (!force && _lastAppliedVersion == current.SnapshotVersion)
                 return;
 
@@ -89,7 +147,11 @@ namespace STS2RitsuLib.Ui.Shell.Theme
             _lastAppliedVersion = current.SnapshotVersion;
         }
 
-        internal void Detach()
+        /// <summary>
+        ///     <para xml:lang="en">Detaches all tree and theme-change subscriptions from the control.</para>
+        ///     <para xml:lang="zh-CN">从控件上解绑所有场景树及主题变更订阅。</para>
+        /// </summary>
+        public void Detach()
         {
             Unsubscribe();
             if (!GodotObject.IsInstanceValid(_control))
@@ -97,6 +159,11 @@ namespace STS2RitsuLib.Ui.Shell.Theme
 
             _control.TreeEntered -= OnTreeEntered;
             _control.TreeExited -= OnTreeExited;
+        }
+
+        private RitsuShellTheme GetCurrentTheme()
+        {
+            return _scope != null ? _scope.Current : RitsuShellTheme.Current;
         }
 
         private bool IsControlAlive()
@@ -110,7 +177,7 @@ namespace STS2RitsuLib.Ui.Shell.Theme
             if (!IsControlAlive() || !_control.IsInsideTree())
                 return;
 
-            var current = RitsuShellTheme.Current;
+            var current = GetCurrentTheme();
             if (_lastAppliedVersion != current.SnapshotVersion)
                 ApplyLatestNow();
         }
@@ -126,7 +193,10 @@ namespace STS2RitsuLib.Ui.Shell.Theme
             if (_subscribed)
                 return;
 
-            RitsuShellThemeRuntime.ThemeChanged += OnThemeChanged;
+            if (_scope != null)
+                _scope.ThemeChanged += OnThemeChanged;
+            else
+                RitsuShellThemeRuntime.ThemeChanged += OnThemeChanged;
             _subscribed = true;
         }
 
@@ -135,7 +205,10 @@ namespace STS2RitsuLib.Ui.Shell.Theme
             if (!_subscribed)
                 return;
 
-            RitsuShellThemeRuntime.ThemeChanged -= OnThemeChanged;
+            if (_scope != null)
+                _scope.ThemeChanged -= OnThemeChanged;
+            else
+                RitsuShellThemeRuntime.ThemeChanged -= OnThemeChanged;
             _subscribed = false;
         }
 

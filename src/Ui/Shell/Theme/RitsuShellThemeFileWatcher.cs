@@ -47,8 +47,9 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         internal static bool ReloadNowFromUserAction()
         {
             var reloaded = RitsuShellThemeRuntime.TryReloadActiveThemePreservingLastValid(true);
+            var scopesReloaded = RitsuShellThemeRuntime.TryReloadAllModuleScopesPreservingLastValid();
             NotifyDiskThemesReloaded();
-            return reloaded;
+            return reloaded && scopesReloaded;
         }
 
         private static void Release()
@@ -85,7 +86,7 @@ namespace STS2RitsuLib.Ui.Shell.Theme
 
                 watcher = new(themesAbs, "*.theme.json")
                 {
-                    IncludeSubdirectories = false,
+                    IncludeSubdirectories = true,
                     NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite | NotifyFilters.Size,
                 };
                 watcher.Changed += OnFileEvent;
@@ -222,6 +223,7 @@ namespace STS2RitsuLib.Ui.Shell.Theme
                 return;
 
             RitsuShellThemeRuntime.TryReloadActiveThemePreservingLastValid(true);
+            RitsuShellThemeRuntime.TryReloadAllModuleScopesPreservingLastValid();
             NotifyDiskThemesReloaded();
         }
 

@@ -117,12 +117,14 @@ namespace STS2RitsuLib.Settings
         {
             return
             [
-                .. RitsuShellThemeCatalog.RegisteredThemeIds.Select(id =>
+                .. RitsuShellThemeCatalog.GetGlobalThemes().Select(descriptor =>
                 {
-                    var fallback = RitsuShellThemeCatalog.TryGetDisplayName(id, out var displayName)
-                        ? displayName
-                        : id;
-                    return new ModSettingsChoiceOption<string>(id, T($"ritsulib.uiShellTheme.option.{id}", fallback));
+                    var fallback = string.IsNullOrWhiteSpace(descriptor.DisplayName)
+                        ? descriptor.Id
+                        : descriptor.DisplayName.Trim();
+                    return new ModSettingsChoiceOption<string>(
+                        descriptor.Id,
+                        T($"ritsulib.uiShellTheme.option.{descriptor.Id}", fallback));
                 }),
             ];
         }

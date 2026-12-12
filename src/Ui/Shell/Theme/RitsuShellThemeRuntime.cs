@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Text.Json;
 using Godot;
 using MegaCrit.Sts2.Core.Localization;
@@ -22,10 +23,53 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         private static readonly Dictionary<string, RitsuShellThemeModRegistration> ModRegistrations =
             new(StringComparer.OrdinalIgnoreCase);
 
+        private static readonly ConcurrentDictionary<string, RitsuShellThemeScope> ModuleScopes =
+            new(StringComparer.OrdinalIgnoreCase);
+
         private static PublishedThemeState? _published;
+        private static string? _requestedThemeId;
         private static long _nextSnapshotVersion;
         private static bool _localeHooked;
         private static int _fontRefreshQueued;
+        private static int _catalogHooked;
+
+        private static void EnsureCatalogHooked()
+        {
+            if (Interlocked.Exchange(ref _catalogHooked, 1) != 0)
+                return;
+
+            RitsuShellThemeCatalog.InternalCatalogChanged += OnCatalogChanged;
+        }
+
+        /// <summary>
+        ///     <para xml:lang="en">
+        ///         Gets or creates an independent <see cref="RitsuShellThemeScope" /> for <paramref name="moduleId" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         为 <paramref name="moduleId" /> 获取或创建一个独立的 <see cref="RitsuShellThemeScope" />。
+        ///     </para>
+        /// </summary>
+        /// <param name="moduleId">
+        ///     <para xml:lang="en">Case-insensitive module identifier.</para>
+        ///     <para xml:lang="zh-CN">不区分大小写的模块标识符。</para>
+        /// </param>
+        /// <param name="defaultThemeId">
+        ///     <para xml:lang="en">
+        ///         Optional initial theme identifier used when creating the scope for the first time.
+        ///         Defaults to <see cref="RitsuShellThemeScope.FollowShellThemeId" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         首次创建作用域时使用的可选初始主题标识符；默认值为 <see cref="RitsuShellThemeScope.FollowShellThemeId" />。
+        ///     </para>
+        /// </param>
+        public static RitsuShellThemeScope GetOrCreateModuleScope(string moduleId, string? defaultThemeId = null)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(moduleId);
+            EnsureCatalogHooked();
+            EnsureBaseline();
+            var normalized = moduleId.Trim();
+            return ModuleScopes.GetOrAdd(normalized, key => new(key, defaultThemeId));
+        }
 
         /// <summary>
         ///     <para xml:lang="en">
@@ -79,6 +123,7 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         /// </summary>
         public static void EnsureBaseline()
         {
+            EnsureCatalogHooked();
             if (Volatile.Read(ref _published) != null)
                 return;
 
@@ -113,10 +158,15 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         /// </param>
         public static void ApplyThemeId(string? themeId)
         {
+            EnsureCatalogHooked();
             RitsuShellTheme? snapshot;
+            var normalizedRequested = string.IsNullOrWhiteSpace(themeId)
+                ? DefaultThemeId
+                : themeId.Trim().ToLowerInvariant();
             lock (Gate)
             {
-                if (!TryBuildSnapshotLocked(themeId ?? DefaultThemeId, strictDisk: false, out var resolvedId,
+                _requestedThemeId = normalizedRequested;
+                if (!TryBuildSnapshotLocked(normalizedRequested, strictDisk: false, out var resolvedId,
                         out snapshot) || snapshot == null)
                     if (!TryBuildSnapshotLocked(DefaultThemeId, strictDisk: false, out resolvedId, out snapshot) ||
                         snapshot == null)
@@ -149,21 +199,22 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         public static void ReapplyActiveTheme(bool forceReloadCatalog)
         {
             if (forceReloadCatalog)
-                RitsuShellThemeCatalog.ReloadDiskCatalog();
+                RitsuShellThemeCatalog.ReloadDiskCatalog(notify: false);
             RitsuShellThemeValueCoerce.InvalidateFontCache();
             ApplyThemeId(ActiveThemeId);
         }
 
         internal static bool TryReloadActiveThemePreservingLastValid(bool forceReloadCatalog)
         {
+            EnsureCatalogHooked();
             if (forceReloadCatalog)
-                RitsuShellThemeCatalog.ReloadDiskCatalog();
+                RitsuShellThemeCatalog.ReloadDiskCatalog(notify: false);
             RitsuShellThemeValueCoerce.InvalidateFontCache();
 
             RitsuShellTheme? snapshot;
             lock (Gate)
             {
-                var targetId = _published?.ThemeId ?? DefaultThemeId;
+                var targetId = _requestedThemeId ?? _published?.ThemeId ?? DefaultThemeId;
                 if (!TryBuildSnapshotLocked(targetId, strictDisk: true, out var resolvedId, out snapshot) ||
                     snapshot == null)
                     return false;
@@ -174,6 +225,29 @@ namespace STS2RitsuLib.Ui.Shell.Theme
             TryHookLocaleChange();
             NotifyChanged(snapshot);
             return true;
+        }
+
+        internal static bool TryReloadAllModuleScopesPreservingLastValid()
+        {
+            var allSucceeded = true;
+            foreach (var scope in ModuleScopes.Values)
+                if (!scope.TryReloadFromCurrentCatalog(strictDisk: true, invalidateFonts: false))
+                    allSucceeded = false;
+
+            return allSucceeded;
+        }
+
+        internal static long AllocateSnapshotVersion()
+        {
+            return Interlocked.Increment(ref _nextSnapshotVersion);
+        }
+
+        internal static RitsuShellThemeModRegistration[] GetModRegistrationsSnapshot()
+        {
+            lock (Gate)
+            {
+                return [.. ModRegistrations.Values];
+            }
         }
 
         internal static void ValidateRuntimeFontsIfNeeded()
@@ -216,6 +290,8 @@ namespace STS2RitsuLib.Ui.Shell.Theme
             }
 
             NotifyChanged(rebuilt);
+            foreach (var scope in ModuleScopes.Values)
+                scope.OnFontsRefreshed();
         }
 
         internal static void NotifyExternalFontCacheCleared()
@@ -273,6 +349,8 @@ namespace STS2RitsuLib.Ui.Shell.Theme
             }
 
             ReapplyActiveTheme(false);
+            foreach (var scope in ModuleScopes.Values)
+                scope.OnCatalogOrModTokensChanged();
         }
 
         /// <summary>
@@ -304,11 +382,13 @@ namespace STS2RitsuLib.Ui.Shell.Theme
             }
 
             ReapplyActiveTheme(false);
+            foreach (var scope in ModuleScopes.Values)
+                scope.OnCatalogOrModTokensChanged();
         }
 
         private static void PublishLocked(string resolvedId, RitsuShellTheme snapshot)
         {
-            var version = ++_nextSnapshotVersion;
+            var version = AllocateSnapshotVersion();
             snapshot.SnapshotVersion = version;
             var published = new PublishedThemeState(
                 resolvedId,
@@ -317,6 +397,43 @@ namespace STS2RitsuLib.Ui.Shell.Theme
                 RitsuShellThemeValueCoerce.GetCurrentLanguage(),
                 RitsuShellThemeValueCoerce.CaptureFontSubstitutionState());
             Volatile.Write(ref _published, published);
+        }
+
+        private static void OnCatalogChanged(bool isDiskReload)
+        {
+            if (isDiskReload)
+                return;
+
+            RitsuShellTheme? updatedSnapshot = null;
+            lock (Gate)
+            {
+                var targetId = _requestedThemeId ?? _published?.ThemeId;
+                if (!string.IsNullOrWhiteSpace(targetId))
+                {
+                    var built = TryBuildSnapshotLocked(targetId, strictDisk: false, out var resolvedId,
+                                    out var snapshot) &&
+                                snapshot != null;
+                    if (!built && !string.Equals(targetId, DefaultThemeId, StringComparison.Ordinal))
+                        built = TryBuildSnapshotLocked(DefaultThemeId, strictDisk: false, out resolvedId,
+                                    out snapshot) &&
+                                snapshot != null;
+
+                    if (built && snapshot != null)
+                    {
+                        PublishLocked(resolvedId, snapshot);
+                        updatedSnapshot = snapshot;
+                    }
+                }
+            }
+
+            if (updatedSnapshot != null)
+            {
+                TryHookLocaleChange();
+                NotifyChanged(updatedSnapshot);
+            }
+
+            foreach (var scope in ModuleScopes.Values)
+                scope.OnCatalogOrModTokensChanged();
         }
 
         private static bool TryBuildSnapshotLocked(
@@ -418,6 +535,9 @@ namespace STS2RitsuLib.Ui.Shell.Theme
                     RitsuLibFramework.CreateLogger(reg.ModId)
                         .Warn($"[ShellTheme] Theme apply callback failed: {ex}");
                 }
+
+            foreach (var scope in ModuleScopes.Values)
+                scope.OnGlobalThemeChanged();
         }
 
         private sealed record PublishedThemeState(
