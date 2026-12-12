@@ -1,7 +1,10 @@
 using System.Reflection;
+using System.Runtime.CompilerServices;
+using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Localization;
+using MegaCrit.Sts2.Core.Modding;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Multiplayer.Game;
 using MegaCrit.Sts2.Core.Multiplayer.Serialization;
@@ -37,6 +40,10 @@ namespace STS2RitsuLib.Lifecycle.Patches
     /// </summary>
     internal class CoreInitializationLifecyclePatch : IPatchMethod
     {
+        private static volatile bool _essentialCompleted;
+
+        internal static bool IsEssentialCompleted => _essentialCompleted;
+
         public static string PatchId => "core_initialization_lifecycle";
 
         public static string Description =>
@@ -53,11 +60,13 @@ namespace STS2RitsuLib.Lifecycle.Patches
             ];
         }
 
+        [HarmonyPriority(Priority.First)]
         public static void Prefix(MethodBase __originalMethod)
         {
             switch (__originalMethod.Name)
             {
                 case nameof(OneTimeInitialization.ExecuteEssential):
+                    ModsLoadedLifecycleCoordinator.EnsurePublished();
                     RitsuLibFramework.PublishLifecycleEvent(
                         new EssentialInitializationStartingEvent(DateTimeOffset.UtcNow),
                         nameof(EssentialInitializationStartingEvent)
@@ -77,6 +86,7 @@ namespace STS2RitsuLib.Lifecycle.Patches
             switch (__originalMethod.Name)
             {
                 case nameof(OneTimeInitialization.ExecuteEssential):
+                    _essentialCompleted = true;
                     RitsuLibFramework.PublishLifecycleEvent(
                         new EssentialInitializationCompletedEvent(DateTimeOffset.UtcNow),
                         nameof(EssentialInitializationCompletedEvent)
@@ -89,6 +99,51 @@ namespace STS2RitsuLib.Lifecycle.Patches
                     );
                     break;
             }
+        }
+    }
+
+    internal static class ModsLoadedLifecycleCoordinator
+    {
+        private static int _published;
+
+        internal static void EnsurePublished()
+        {
+            if (ModManager.State != ModManagerState.Initialized)
+                return;
+
+            if (Interlocked.Exchange(ref _published, 1) != 0)
+                return;
+
+            var mods = ModManager.Mods;
+            var loadedCount = mods.Count(static mod => mod.state == ModLoadState.Loaded);
+            RitsuLibFramework.PublishLifecycleEvent(
+                new ModsLoadedEvent(loadedCount, mods.Count, DateTimeOffset.UtcNow),
+                nameof(ModsLoadedEvent));
+        }
+    }
+
+    /// <summary>
+    ///     <para xml:lang="en">
+    ///         Publishes <see cref="ModsLoadedEvent" /> once <see cref="ModManager" /> finishes initializing all mods.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         在 <see cref="ModManager" /> 完成所有模组加载后发布 <see cref="ModsLoadedEvent" />。
+    ///     </para>
+    /// </summary>
+    internal sealed class ModsLoadedLifecyclePatch : IPatchMethod
+    {
+        public static string PatchId => "mods_loaded_lifecycle";
+        public static string Description => "Publish lifecycle event once all mods finish loading";
+        public static bool IsCritical => false;
+
+        public static ModPatchTarget[] GetTargets()
+        {
+            return [new(typeof(ModManager), nameof(ModManager.IsRunningModded))];
+        }
+
+        public static void Postfix()
+        {
+            ModsLoadedLifecycleCoordinator.EnsurePublished();
         }
     }
 
@@ -268,18 +323,18 @@ namespace STS2RitsuLib.Lifecycle.Patches
 
     /// <summary>
     ///     <para xml:lang="en">
-    ///         Publishes <see cref="GameTreeEnteredEvent" /> and <see cref="GameReadyEvent" /> for
-    ///         <see cref="NGame" />.
+    ///         Publishes <see cref="GameTreeEnteredEvent" /> for the active <see cref="NGame" /> instance.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         为 <see cref="NGame" /> 发布 <see cref="GameTreeEnteredEvent" /> 和
-    ///         <see cref="GameReadyEvent" />。
+    ///         为当前活动的 <see cref="NGame" /> 实例发布 <see cref="GameTreeEnteredEvent" />。
     ///     </para>
     /// </summary>
     internal class GameNodeLifecyclePatch : IPatchMethod
     {
+        private static readonly ConditionalWeakTable<NGame, StrongBox<int>> PublishedTreeEntered = [];
+
         public static string PatchId => "game_node_lifecycle";
-        public static string Description => "Publish lifecycle events when NGame enters the tree and becomes ready";
+        public static string Description => "Publish lifecycle event when NGame enters the tree";
         public static bool IsCritical => false;
 
         public static ModPatchTarget[] GetTargets()
@@ -287,27 +342,97 @@ namespace STS2RitsuLib.Lifecycle.Patches
             return
             [
                 new(typeof(NGame), nameof(NGame._EnterTree)),
-                new(typeof(NGame), nameof(NGame._Ready)),
             ];
         }
 
-        public static void Postfix(MethodBase __originalMethod, NGame __instance)
+        public static void Postfix(NGame __instance)
         {
-            switch (__originalMethod.Name)
-            {
-                case nameof(NGame._EnterTree):
-                    RitsuLibFramework.PublishLifecycleEvent(
-                        new GameTreeEnteredEvent(__instance, DateTimeOffset.UtcNow),
-                        nameof(GameTreeEnteredEvent)
-                    );
-                    break;
-                case nameof(NGame._Ready):
-                    RitsuLibFramework.PublishLifecycleEvent(
-                        new GameReadyEvent(__instance, DateTimeOffset.UtcNow),
-                        nameof(GameReadyEvent)
-                    );
-                    break;
-            }
+            if (!ReferenceEquals(__instance, NGame.Instance))
+                return;
+
+            PublishTreeEnteredOnce(__instance);
+        }
+
+        internal static void ReconcileTreeEntered(NGame? game)
+        {
+            if (game == null || !GodotObject.IsInstanceValid(game) || !ReferenceEquals(game, NGame.Instance) ||
+                !game.IsInsideTree())
+                return;
+
+            PublishTreeEnteredOnce(game);
+        }
+
+        private static void PublishTreeEnteredOnce(NGame game)
+        {
+            var gate = PublishedTreeEntered.GetOrCreateValue(game);
+            if (Interlocked.Exchange(ref gate.Value, 1) != 0)
+                return;
+
+            RitsuLibFramework.PublishLifecycleEvent(
+                new GameTreeEnteredEvent(game, DateTimeOffset.UtcNow),
+                nameof(GameTreeEnteredEvent)
+            );
+        }
+    }
+
+    /// <summary>
+    ///     <para xml:lang="en">
+    ///         Publishes <see cref="GameReadyEvent" /> at a consistent pre-main-menu readiness point after essential
+    ///         initialization, <see cref="NGame" /> node readiness, and profile preferences initialization have completed.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         在核心初始化、<see cref="NGame" /> 节点就绪以及配置档偏好初始化完成后，于一致的主菜单前时机发布 <see cref="GameReadyEvent" />。
+    ///     </para>
+    /// </summary>
+    internal sealed class GameReadyLifecyclePatch : IPatchMethod
+    {
+        private static readonly ConditionalWeakTable<NGame, StrongBox<int>> PublishedGameReady = [];
+
+        public static string PatchId => "game_ready_lifecycle";
+
+        public static string Description =>
+            "Publish GameReadyEvent once game startup reaches the pre-main-menu ready point";
+
+        public static bool IsCritical => false;
+
+        public static ModPatchTarget[] GetTargets()
+        {
+            return
+            [
+                new(typeof(SaveManager), nameof(SaveManager.InitPrefsData)),
+                new(typeof(NGame), "LaunchMainMenu", [typeof(bool)]),
+            ];
+        }
+
+        [HarmonyPriority(Priority.First)]
+        public static void Prefix(MethodBase __originalMethod)
+        {
+            if (__originalMethod.Name == "LaunchMainMenu")
+                EnsurePublishedIfReady();
+        }
+
+        public static void Postfix(MethodBase __originalMethod)
+        {
+            if (__originalMethod.Name == nameof(SaveManager.InitPrefsData))
+                EnsurePublishedIfReady();
+        }
+
+        internal static void EnsurePublishedIfReady()
+        {
+            if (!CoreInitializationLifecyclePatch.IsEssentialCompleted)
+                return;
+
+            var game = NGame.Instance;
+            if (game == null || !GodotObject.IsInstanceValid(game) || !game.IsInsideTree() || !game.IsNodeReady())
+                return;
+
+            var gate = PublishedGameReady.GetOrCreateValue(game);
+            if (Interlocked.Exchange(ref gate.Value, 1) != 0)
+                return;
+
+            RitsuLibFramework.PublishLifecycleEvent(
+                new GameReadyEvent(game, DateTimeOffset.UtcNow),
+                nameof(GameReadyEvent));
         }
     }
 
@@ -341,7 +466,7 @@ namespace STS2RitsuLib.Lifecycle.Patches
             RunManager __instance)
         {
             var state = __instance.State;
-            var isMultiplayer = __instance.NetService != null && __instance.NetService.Type != NetGameType.Singleplayer;
+            var isMultiplayer = __instance.NetService?.Type.IsMultiplayer() == true;
             var isDaily = __instance.DailyTime.HasValue;
 
             switch (__originalMethod.Name)
@@ -359,6 +484,41 @@ namespace STS2RitsuLib.Lifecycle.Patches
                     );
                     break;
             }
+        }
+    }
+
+    /// <summary>
+    ///     <para xml:lang="en">
+    ///         Publishes <see cref="RunCleaningUpEvent" /> when <see cref="RunManager.CleanUp" /> begins tearing down an
+    ///         active run.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         当 <see cref="RunManager.CleanUp" /> 开始清理活动对局时发布 <see cref="RunCleaningUpEvent" />。
+    ///     </para>
+    /// </summary>
+    internal sealed class RunCleaningUpLifecyclePatch : IPatchMethod
+    {
+        public static string PatchId => "run_cleaning_up_lifecycle";
+        public static string Description => "Publish lifecycle event when RunManager begins cleaning up a run";
+        public static bool IsCritical => false;
+
+        public static ModPatchTarget[] GetTargets()
+        {
+            return
+            [
+                new(typeof(RunManager), nameof(RunManager.CleanUp), [typeof(bool)]),
+            ];
+        }
+
+        [HarmonyPriority(Priority.First)]
+        public static void Prefix(RunManager __instance, bool graceful)
+        {
+            if (__instance.State is not { } state || __instance.IsCleaningUp)
+                return;
+
+            RitsuLibFramework.PublishLifecycleEvent(
+                new RunCleaningUpEvent(__instance, state, graceful, DateTimeOffset.UtcNow),
+                nameof(RunCleaningUpEvent));
         }
     }
 

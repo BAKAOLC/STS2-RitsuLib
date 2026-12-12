@@ -3,6 +3,7 @@ using CombatStateCompat = MegaCrit.Sts2.Core.Combat.CombatState;
 #else
 using CombatStateCompat = MegaCrit.Sts2.Core.Combat.ICombatState;
 #endif
+using System.Runtime.CompilerServices;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Cards;
@@ -57,6 +58,72 @@ namespace STS2RitsuLib.Lifecycle.Patches
         }
     }
 
+    internal static class CombatEndedLifecycleCoordinator
+    {
+        private static readonly ConditionalWeakTable<CombatRoom, StrongBox<int>> PublishedCombatEndedRooms = [];
+        private static int _combatEndedEventHooked;
+
+        internal static void EnsureCombatEndedEventHooked()
+        {
+            if (Interlocked.Exchange(ref _combatEndedEventHooked, 1) != 0)
+                return;
+
+            CombatManager.Instance.CombatEnded += OnCombatManagerCombatEnded;
+        }
+
+        internal static void PublishOnce(IRunState runState, CombatStateCompat combatState, CombatRoom room)
+        {
+            var gate = PublishedCombatEndedRooms.GetOrCreateValue(room);
+            if (Interlocked.Exchange(ref gate.Value, 1) != 0)
+                return;
+
+            if (!RitsuLibFramework.HasLifecycleListeners<CombatEndedEvent>())
+                return;
+
+            RitsuLibFramework.PublishLifecycleEvent(
+                new CombatEndedEvent(runState, combatState, room, DateTimeOffset.UtcNow),
+                nameof(CombatEndedEvent));
+        }
+
+        private static void OnCombatManagerCombatEnded(CombatRoom room)
+        {
+            var combatState = room.CombatState;
+            var runState = combatState.RunState ?? RunManager.Instance?.State;
+            if (runState == null)
+                return;
+
+            PublishOnce(runState, combatState, room);
+        }
+    }
+
+    internal sealed class CombatSetUpLifecyclePatch : IPatchMethod
+    {
+        public static string PatchId => "combat_hook_lifecycle_set_up_combat";
+        public static string Description => "Publish combat set up lifecycle events";
+        public static bool IsCritical => false;
+
+        public static ModPatchTarget[] GetTargets()
+        {
+            return [new(typeof(CombatManager), nameof(CombatManager.SetUpCombat), [typeof(CombatState)])];
+        }
+
+        public static void Postfix(CombatState state)
+        {
+            CombatEndedLifecycleCoordinator.EnsureCombatEndedEventHooked();
+
+            if (!RitsuLibFramework.HasLifecycleListeners<CombatSetUpEvent>())
+                return;
+
+            var runState = state.RunState ?? RunManager.Instance?.State;
+            if (runState == null)
+                return;
+
+            RitsuLibFramework.PublishLifecycleEvent(
+                new CombatSetUpEvent(runState, state, DateTimeOffset.UtcNow),
+                nameof(CombatSetUpEvent));
+        }
+    }
+
     internal sealed class AfterCombatEndLifecyclePatch : IPatchMethod
     {
         public static string PatchId => "combat_hook_lifecycle_after_combat_end";
@@ -79,9 +146,7 @@ namespace STS2RitsuLib.Lifecycle.Patches
                 return;
 
             __result = LifecyclePatchTaskBridge.After(__result, () =>
-                RitsuLibFramework.PublishLifecycleEvent(
-                    new CombatEndedEvent(__0, __1, __2, DateTimeOffset.UtcNow),
-                    nameof(CombatEndedEvent)));
+                CombatEndedLifecycleCoordinator.PublishOnce(__0, __1, __2));
         }
     }
 

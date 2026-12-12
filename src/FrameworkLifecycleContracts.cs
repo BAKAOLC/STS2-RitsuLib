@@ -158,15 +158,29 @@ namespace STS2RitsuLib
 
     internal sealed class FrameworkLifecycleSubscription(Action unsubscribe) : IDisposable
     {
-        private bool _disposed;
+        private int _disposed;
+
+        internal bool IsDisposed => Volatile.Read(ref _disposed) != 0;
 
         public void Dispose()
         {
-            if (_disposed)
+            if (Interlocked.Exchange(ref _disposed, 1) != 0)
                 return;
 
-            _disposed = true;
             unsubscribe();
+        }
+    }
+
+    internal sealed class NoOpLifecycleSubscription : IDisposable
+    {
+        public static NoOpLifecycleSubscription Instance { get; } = new();
+
+        private NoOpLifecycleSubscription()
+        {
+        }
+
+        public void Dispose()
+        {
         }
     }
 }

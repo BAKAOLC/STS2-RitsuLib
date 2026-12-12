@@ -43,6 +43,7 @@ namespace STS2RitsuLib.RunData.Patches
         private const int LegacyStringPayloadVersion = 1;
         private const int MaxPayloadBytes = (int)RitsuLibSidecarWire.MaxPayloadBytes;
         private static readonly AsyncLocal<Stack<RunSavedDataSaveRunCapture>?> ActiveSaveRunCaptures = new();
+        private static readonly AsyncLocal<int> SaveRunCaptureSuppressionDepth = new();
 
         public static string GetRunSavePath(RunSaveManager manager, bool isMultiplayer)
         {
@@ -89,8 +90,17 @@ namespace STS2RitsuLib.RunData.Patches
 
         public static void CaptureCurrentSave(SerializableRun save)
         {
+            if (SaveRunCaptureSuppressionDepth.Value > 0)
+                return;
+
             if (ActiveSaveRunCaptures.Value is { Count: > 0 } captures)
                 captures.Peek().Save = save;
+        }
+
+        public static IDisposable SuppressSaveRunCapture()
+        {
+            SaveRunCaptureSuppressionDepth.Value++;
+            return new SaveRunCaptureSuppressionScope();
         }
 
         public static Task EndSaveRunCaptureAfter(Task originalTask, RunSavedDataSaveRunCapture capture)
@@ -247,6 +257,20 @@ namespace STS2RitsuLib.RunData.Patches
 
             throw new InvalidDataException(
                 $"The synchronized payload is invalid or exceeds {MaxPayloadBytes} decompressed bytes.");
+        }
+
+        private sealed class SaveRunCaptureSuppressionScope : IDisposable
+        {
+            private int _disposed;
+
+            public void Dispose()
+            {
+                if (Interlocked.Exchange(ref _disposed, 1) != 0)
+                    return;
+
+                var nextDepth = SaveRunCaptureSuppressionDepth.Value - 1;
+                SaveRunCaptureSuppressionDepth.Value = Math.Max(0, nextDepth);
+            }
         }
     }
 

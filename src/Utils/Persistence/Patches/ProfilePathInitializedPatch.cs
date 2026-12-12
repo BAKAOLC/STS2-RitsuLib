@@ -1,3 +1,4 @@
+using HarmonyLib;
 using MegaCrit.Sts2.Core.Saves;
 using STS2RitsuLib.Patching.Models;
 
@@ -25,6 +26,7 @@ namespace STS2RitsuLib.Utils.Persistence.Patches
             ];
         }
 
+        [HarmonyPriority(Priority.First)]
         public static void Postfix()
         {
             try

@@ -133,12 +133,13 @@ namespace STS2RitsuLib.Lifecycle.Patches
             ];
         }
 
-        public static void Postfix(decimal amount, Player player, GoldLossType goldLossType)
+        public static void Postfix(decimal amount, Player player, GoldLossType goldLossType, ref Task __result)
         {
-            RitsuLibFramework.PublishLifecycleEvent(
-                new GoldLostEvent(player, amount, goldLossType, player.Gold, DateTimeOffset.UtcNow),
-                nameof(GoldLostEvent)
-            );
+            __result = LifecyclePatchTaskBridge.After(__result, () =>
+                RitsuLibFramework.PublishLifecycleEvent(
+                    new GoldLostEvent(player, amount, goldLossType, player.Gold, DateTimeOffset.UtcNow),
+                    nameof(GoldLostEvent)
+                ));
         }
     }
 
@@ -188,12 +189,16 @@ namespace STS2RitsuLib.Lifecycle.Patches
             ];
         }
 
-        public static void Postfix(RelicModel relic, ref Task __result)
+        public static void Prefix(RelicModel relic, out Player __state)
         {
-            var owner = relic.Owner;
+            __state = relic.Owner;
+        }
+
+        public static void Postfix(RelicModel relic, Player __state, ref Task __result)
+        {
             __result = LifecyclePatchTaskBridge.After(__result, () =>
                 RitsuLibFramework.PublishLifecycleEvent(
-                    new RelicRemovedEvent(owner, relic, DateTimeOffset.UtcNow),
+                    new RelicRemovedEvent(__state, relic, DateTimeOffset.UtcNow),
                     nameof(RelicRemovedEvent)
                 ));
         }
