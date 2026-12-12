@@ -1,0 +1,488 @@
+﻿using Godot;
+using STS2RitsuLib.Ui.Shell.Theme;
+using Timer = Godot.Timer;
+
+namespace STS2RitsuLib.Ui.Shell
+{
+    /// <summary>
+    ///     <para xml:lang="en">Represents one label/value detail row inside a <see cref="RitsuTooltipContent" /> card.</para>
+    ///     <para xml:lang="zh-CN">表示 <see cref="RitsuTooltipContent" /> 提示卡中的一行键值明细。</para>
+    /// </summary>
+    public sealed record RitsuTooltipRow(string Label, string Value, Color? ValueColor = null);
+
+    /// <summary>
+    ///     <para xml:lang="en">Describes structured rich content rendered by <see cref="RitsuTooltipService" />.</para>
+    ///     <para xml:lang="zh-CN">描述由 <see cref="RitsuTooltipService" /> 渲染的结构化提示内容。</para>
+    /// </summary>
+    public sealed record RitsuTooltipContent(
+        string Title,
+        string? Body = null,
+        string? Subtitle = null,
+        Color? AccentColor = null,
+        IReadOnlyList<RitsuTooltipRow>? Rows = null);
+
+    /// <summary>
+    ///     <para xml:lang="en">Implemented by controls that dynamically supply <see cref="RitsuTooltipContent" /> on hover.</para>
+    ///     <para xml:lang="zh-CN">由在悬停时动态提供 <see cref="RitsuTooltipContent" /> 的控件实现。</para>
+    /// </summary>
+    public interface IRitsuTooltipAnchorProvider
+    {
+        /// <summary>
+        ///     <para xml:lang="en">Returns the tooltip content to display, or <see langword="null" /> to suppress display.</para>
+        ///     <para xml:lang="zh-CN">返回要显示的提示内容；返回 <see langword="null" /> 表示不显示。</para>
+        /// </summary>
+        RitsuTooltipContent? GetTooltipContent();
+    }
+
+    /// <summary>
+    ///     <para xml:lang="en">
+    ///         Displays themed structured tooltips on <see cref="RitsuUiLayer.Tooltip" /> with automatic viewport clamping,
+    ///         cursor avoidance, and leak-free hover bindings.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         在 <see cref="RitsuUiLayer.Tooltip" /> 层级显示带主题的结构化提示卡，支持自动视口边界钳制、
+    ///         光标避让与无泄漏悬停绑定。
+    ///     </para>
+    /// </summary>
+    public static partial class RitsuTooltipService
+    {
+        private const float CursorOffsetX = 14f;
+        private const float CursorOffsetY = 18f;
+        private const float ViewportPadding = 12f;
+        private const float MinWidth = 170f;
+        private const float MaxWidth = 420f;
+
+        private static readonly Dictionary<ulong, TooltipOverlayHost> HostsByViewport = [];
+
+        /// <summary>
+        ///     <para xml:lang="en">Shows a structured tooltip anchored to <paramref name="anchor" />.</para>
+        ///     <para xml:lang="zh-CN">显示锚定到 <paramref name="anchor" /> 的结构化提示卡。</para>
+        /// </summary>
+        public static void Show(
+            Control anchor,
+            RitsuTooltipContent content,
+            RitsuShellThemeScope? themeScope = null)
+        {
+            ArgumentNullException.ThrowIfNull(anchor);
+            ArgumentNullException.ThrowIfNull(content);
+            if (!GodotObject.IsInstanceValid(anchor) || !anchor.IsInsideTree())
+                return;
+
+            var viewport = anchor.GetViewport();
+            if (viewport == null || !GodotObject.IsInstanceValid(viewport))
+                return;
+
+            var host = GetOrCreateHost(viewport);
+            host.ShowForAnchor(anchor, viewport.GetMousePosition(), content, themeScope);
+        }
+
+        /// <summary>
+        ///     <para xml:lang="en">Shows a structured tooltip at a specific viewport global position.</para>
+        ///     <para xml:lang="zh-CN">在指定视口全局坐标处显示结构化提示卡。</para>
+        /// </summary>
+        public static void ShowAt(
+            Viewport viewport,
+            Vector2 globalPosition,
+            RitsuTooltipContent content,
+            RitsuShellThemeScope? themeScope = null)
+        {
+            ArgumentNullException.ThrowIfNull(viewport);
+            ArgumentNullException.ThrowIfNull(content);
+            if (!GodotObject.IsInstanceValid(viewport))
+                return;
+
+            var host = GetOrCreateHost(viewport);
+            host.ShowForAnchor(null, globalPosition, content, themeScope);
+        }
+
+        /// <summary>
+        ///     <para xml:lang="en">Hides the active tooltip, optionally only when owned by <paramref name="anchor" />.</para>
+        ///     <para xml:lang="zh-CN">隐藏当前活动提示卡；若传入 <paramref name="anchor" /> 则仅在该控件为当前锚点时隐藏。</para>
+        /// </summary>
+        public static void Hide(Control? anchor = null)
+        {
+            foreach (var host in HostsByViewport.Values.ToArray())
+                if (GodotObject.IsInstanceValid(host))
+                    host.HideCard(anchor);
+        }
+
+        /// <summary>
+        ///     <para xml:lang="en">
+        ///         Attaches automatic delayed hover tooltip display to <paramref name="control" /> and returns a lease
+        ///         to detach the handlers.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         为 <paramref name="control" /> 附加自动延迟悬停提示，并返回用于解绑的租约句柄。
+        ///     </para>
+        /// </summary>
+        public static IDisposable Attach(
+            Control control,
+            Func<RitsuTooltipContent?> contentProvider,
+            RitsuShellThemeScope? themeScope = null,
+            double delaySeconds = 0.16d)
+        {
+            ArgumentNullException.ThrowIfNull(control);
+            ArgumentNullException.ThrowIfNull(contentProvider);
+            var safeDelay = double.IsFinite(delaySeconds) ? Math.Clamp(delaySeconds, 0d, 1.5d) : 0.16d;
+            return new TooltipHoverBinding(control, contentProvider, themeScope, safeDelay);
+        }
+
+        private static TooltipOverlayHost GetOrCreateHost(Viewport viewport)
+        {
+            var id = viewport.GetInstanceId();
+            if (HostsByViewport.TryGetValue(id, out var existing) && GodotObject.IsInstanceValid(existing))
+                return existing;
+
+            var host = new TooltipOverlayHost(id)
+            {
+                Name = "RitsuTooltipOverlayHost",
+                Layer = RitsuUiLayer.Tooltip,
+                ProcessMode = Node.ProcessModeEnum.Always,
+            };
+            viewport.AddChild(host);
+            HostsByViewport[id] = host;
+            return host;
+        }
+
+        private static void UnregisterHost(ulong viewportId, TooltipOverlayHost host)
+        {
+            if (HostsByViewport.TryGetValue(viewportId, out var current) && ReferenceEquals(current, host))
+                HostsByViewport.Remove(viewportId);
+        }
+
+        private sealed partial class TooltipOverlayHost : CanvasLayer
+        {
+            private readonly ulong _viewportId;
+            private Control? _activeAnchor;
+            private PanelContainer? _card;
+
+            public TooltipOverlayHost(ulong viewportId)
+            {
+                _viewportId = viewportId;
+            }
+
+            public TooltipOverlayHost()
+            {
+            }
+
+            public override void _ExitTree()
+            {
+                UnregisterHost(_viewportId, this);
+                base._ExitTree();
+            }
+
+            public void ShowForAnchor(
+                Control? anchor,
+                Vector2 pointerPosition,
+                RitsuTooltipContent content,
+                RitsuShellThemeScope? themeScope)
+            {
+                ClearCard();
+                _activeAnchor = anchor;
+                var theme = themeScope?.Current ?? RitsuShellTheme.Current;
+                _card = BuildCard(content, theme);
+                AddChild(_card);
+                PositionCard(_card, pointerPosition);
+                Callable.From(() =>
+                {
+                    if (IsInstanceValid(_card) && _card.IsInsideTree())
+                        PositionCard(_card, pointerPosition);
+                }).CallDeferred();
+            }
+
+            public void HideCard(Control? anchor)
+            {
+                if (anchor != null && !ReferenceEquals(_activeAnchor, anchor))
+                    return;
+                ClearCard();
+            }
+
+            private void ClearCard()
+            {
+                _activeAnchor = null;
+                if (_card == null)
+                    return;
+                if (IsInstanceValid(_card))
+                {
+                    RemoveChild(_card);
+                    _card.QueueFree();
+                }
+
+                _card = null;
+            }
+
+            private static PanelContainer BuildCard(RitsuTooltipContent content, RitsuShellTheme theme)
+            {
+                var card = new PanelContainer
+                {
+                    MouseFilter = Control.MouseFilterEnum.Ignore,
+                    CustomMinimumSize = new(MinWidth, 0f),
+                };
+                card.AddThemeStyleboxOverride("panel", RitsuShellStyleCache.GetOrBuild(
+                    theme, "ritsu.tooltip.card", static t =>
+                    {
+                        var style = RitsuShellPanelStyles.CreateFramedSurface(t.Surface.Content,
+                            t.Metric.Radius.Default);
+                        style.ContentMarginLeft = 12f;
+                        style.ContentMarginTop = 9f;
+                        style.ContentMarginRight = 12f;
+                        style.ContentMarginBottom = 9f;
+                        style.ShadowColor = t.State.TooltipShadowColor;
+                        style.ShadowSize = t.State.TooltipShadowSize;
+                        return style;
+                    }));
+
+                var column = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+                column.AddThemeConstantOverride("separation", 5);
+                card.AddChild(column);
+
+                var heading = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+                heading.AddThemeConstantOverride("separation", 8);
+                heading.AddChild(new ColorRect
+                {
+                    Color = content.AccentColor ?? theme.State.Accent,
+                    CustomMinimumSize = new(3f, 0f),
+                    MouseFilter = Control.MouseFilterEnum.Ignore,
+                });
+
+                var headerText = new VBoxContainer
+                {
+                    MouseFilter = Control.MouseFilterEnum.Ignore,
+                    SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+                };
+                headerText.AddThemeConstantOverride("separation", 2);
+                heading.AddChild(headerText);
+
+                var titleLabel = new Label
+                {
+                    Text = content.Title,
+                    AutowrapMode = TextServer.AutowrapMode.WordSmart,
+                    CustomMinimumSize = new(MinWidth - 24f, 0f),
+                    MouseFilter = Control.MouseFilterEnum.Ignore,
+                };
+                titleLabel.AddThemeFontOverride("font", theme.Font.BodyBold);
+                titleLabel.AddThemeFontSizeOverride("font_size", theme.Metric.FontSize.PopupRow);
+                titleLabel.AddThemeColorOverride("font_color", theme.Text.LabelPrimary);
+                headerText.AddChild(titleLabel);
+
+                if (!string.IsNullOrWhiteSpace(content.Subtitle))
+                {
+                    var subtitleLabel = new Label
+                    {
+                        Text = content.Subtitle,
+                        AutowrapMode = TextServer.AutowrapMode.WordSmart,
+                        MouseFilter = Control.MouseFilterEnum.Ignore,
+                    };
+                    subtitleLabel.AddThemeFontOverride("font", theme.Font.Body);
+                    subtitleLabel.AddThemeFontSizeOverride("font_size", Math.Max(11, theme.Metric.FontSize.HintSmall));
+                    subtitleLabel.AddThemeColorOverride("font_color", theme.Text.Hint);
+                    headerText.AddChild(subtitleLabel);
+                }
+
+                column.AddChild(heading);
+
+                var bodyFontSize = theme.Metric.FontSize.Tooltip > 0
+                    ? theme.Metric.FontSize.Tooltip
+                    : theme.Metric.FontSize.Secondary;
+                if (!string.IsNullOrWhiteSpace(content.Body))
+                {
+                    var bodyLabel = new Label
+                    {
+                        Text = content.Body,
+                        AutowrapMode = TextServer.AutowrapMode.WordSmart,
+                        CustomMinimumSize = new(MathF.Min(MaxWidth - 24f, 280f), 0f),
+                        MouseFilter = Control.MouseFilterEnum.Ignore,
+                    };
+                    bodyLabel.AddThemeFontOverride("font", theme.Font.Body);
+                    bodyLabel.AddThemeFontSizeOverride("font_size", bodyFontSize);
+                    bodyLabel.AddThemeColorOverride("font_color", theme.Text.LabelSecondary);
+                    column.AddChild(bodyLabel);
+                }
+
+                if (content.Rows is { Count: > 0 } rows)
+                {
+                    var divider = new ColorRect
+                    {
+                        Color = theme.Color.Divider,
+                        CustomMinimumSize = new(0f, 1f),
+                        MouseFilter = Control.MouseFilterEnum.Ignore,
+                    };
+                    column.AddChild(divider);
+
+                    foreach (var row in rows)
+                    {
+                        var rowBox = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+                        rowBox.AddThemeConstantOverride("separation", 12);
+
+                        var keyLabel = new Label
+                        {
+                            Text = row.Label,
+                            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+                            MouseFilter = Control.MouseFilterEnum.Ignore,
+                        };
+                        keyLabel.AddThemeFontOverride("font", theme.Font.Body);
+                        keyLabel.AddThemeFontSizeOverride("font_size", bodyFontSize);
+                        keyLabel.AddThemeColorOverride("font_color", theme.Text.LabelSecondary);
+                        rowBox.AddChild(keyLabel);
+
+                        var valLabel = new Label
+                        {
+                            Text = row.Value,
+                            HorizontalAlignment = HorizontalAlignment.Right,
+                            MouseFilter = Control.MouseFilterEnum.Ignore,
+                        };
+                        valLabel.AddThemeFontOverride("font", theme.Font.BodyBold);
+                        valLabel.AddThemeFontSizeOverride("font_size", bodyFontSize);
+                        valLabel.AddThemeColorOverride("font_color", row.ValueColor ?? theme.Text.LabelPrimary);
+                        rowBox.AddChild(valLabel);
+
+                        column.AddChild(rowBox);
+                    }
+                }
+
+                return card;
+            }
+
+            private void PositionCard(PanelContainer card, Vector2 pointer)
+            {
+                var viewport = GetViewport();
+                if (viewport == null || !IsInstanceValid(viewport))
+                    return;
+
+                var viewportSize = viewport.GetVisibleRect().Size;
+                var cardSize = card.GetCombinedMinimumSize();
+                var width = MathF.Min(MaxWidth, MathF.Max(MinWidth, cardSize.X));
+                var height = MathF.Max(24f, cardSize.Y);
+                card.Size = new(width, height);
+
+                var x = pointer.X + CursorOffsetX;
+                if (x + width + ViewportPadding > viewportSize.X)
+                    x = pointer.X - width - CursorOffsetX;
+                var y = pointer.Y + CursorOffsetY;
+                if (y + height + ViewportPadding > viewportSize.Y)
+                    y = pointer.Y - height - CursorOffsetY;
+
+                x = Mathf.Clamp(x, ViewportPadding,
+                    MathF.Max(ViewportPadding, viewportSize.X - width - ViewportPadding));
+                y = Mathf.Clamp(y, ViewportPadding,
+                    MathF.Max(ViewportPadding, viewportSize.Y - height - ViewportPadding));
+                card.Position = new(x, y);
+            }
+        }
+
+        private sealed class TooltipHoverBinding : IDisposable
+        {
+            private readonly Control _control;
+            private readonly Func<RitsuTooltipContent?> _provider;
+            private readonly RitsuShellThemeScope? _themeScope;
+            private readonly double _delaySeconds;
+            private Timer? _timer;
+            private int _disposed;
+            private bool _hovered;
+
+            public TooltipHoverBinding(
+                Control control,
+                Func<RitsuTooltipContent?> provider,
+                RitsuShellThemeScope? themeScope,
+                double delaySeconds)
+            {
+                _control = control;
+                _provider = provider;
+                _themeScope = themeScope;
+                _delaySeconds = delaySeconds;
+                _control.MouseEntered += OnMouseEntered;
+                _control.MouseExited += OnMouseExited;
+                _control.Hidden += OnHiddenOrExited;
+                _control.TreeExited += OnHiddenOrExited;
+            }
+
+            public void Dispose()
+            {
+                if (Interlocked.Exchange(ref _disposed, 1) != 0)
+                    return;
+
+                StopTimer();
+                if (GodotObject.IsInstanceValid(_control))
+                {
+                    _control.MouseEntered -= OnMouseEntered;
+                    _control.MouseExited -= OnMouseExited;
+                    _control.Hidden -= OnHiddenOrExited;
+                    _control.TreeExited -= OnHiddenOrExited;
+                    Hide(_control);
+                }
+            }
+
+            private void OnMouseEntered()
+            {
+                if (Volatile.Read(ref _disposed) != 0 || !GodotObject.IsInstanceValid(_control) ||
+                    !_control.IsInsideTree())
+                    return;
+
+                _hovered = true;
+                if (_delaySeconds <= 0.001d)
+                {
+                    ShowNow();
+                    return;
+                }
+
+                EnsureTimer();
+                _timer?.Start(_delaySeconds);
+            }
+
+            private void OnMouseExited()
+            {
+                _hovered = false;
+                StopTimer();
+                Hide(_control);
+            }
+
+            private void OnHiddenOrExited()
+            {
+                _hovered = false;
+                StopTimer();
+                Hide(_control);
+            }
+
+            private void EnsureTimer()
+            {
+                if (_timer != null && GodotObject.IsInstanceValid(_timer))
+                    return;
+
+                _timer = new()
+                {
+                    OneShot = true,
+                    WaitTime = _delaySeconds,
+                };
+                _timer.Timeout += ShowNow;
+                _control.AddChild(_timer);
+            }
+
+            private void StopTimer()
+            {
+                if (_timer == null)
+                    return;
+
+                if (GodotObject.IsInstanceValid(_timer))
+                {
+                    _timer.Stop();
+                    _timer.QueueFree();
+                }
+
+                _timer = null;
+            }
+
+            private void ShowNow()
+            {
+                if (!_hovered || Volatile.Read(ref _disposed) != 0 || !GodotObject.IsInstanceValid(_control) ||
+                    !_control.IsInsideTree() || !_control.IsVisibleInTree())
+                    return;
+
+                var content = _provider();
+                if (content == null)
+                    return;
+
+                Show(_control, content, _themeScope);
+            }
+        }
+    }
+}

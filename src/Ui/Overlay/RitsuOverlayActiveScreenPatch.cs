@@ -27,7 +27,13 @@ namespace STS2RitsuLib.Ui.Overlay
         public static void Postfix(ref IScreenContext? __result)
         {
             if (RitsuOverlayHostService.TryGetActiveScreen(out var overlayScreen))
+            {
                 __result = overlayScreen;
+                return;
+            }
+
+            if (RitsuUiLayerService.TryGetRegisteredActiveScreen(out var registeredScreen))
+                __result = registeredScreen;
         }
     }
 }

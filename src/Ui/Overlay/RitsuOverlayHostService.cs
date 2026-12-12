@@ -195,7 +195,7 @@ namespace STS2RitsuLib.Ui.Overlay
         {
             if (_host != null && GodotObject.IsInstanceValid(_host))
                 return;
-            if (game == null || !GodotObject.IsInstanceValid(game))
+            if (game == null || !GodotObject.IsInstanceValid(game) || !game.IsInsideTree() || !game.IsNodeReady())
                 return;
 
             _host = new() { Name = "RitsuOverlayHost" };
