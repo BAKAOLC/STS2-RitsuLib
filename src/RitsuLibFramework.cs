@@ -551,6 +551,8 @@ namespace STS2RitsuLib
                         ModTypeDiscoveryHub.EnsureBuiltInContributorsRegistered);
                     RitsuLibStartupAudit.Measure("secondaryResourceLocalization",
                         SecondaryResourceLocalizationBootstrap.Initialize);
+                    RitsuLibStartupAudit.Measure("standardLocStringTokens",
+                        StandardLocStringTokensBootstrap.Initialize);
                     RitsuLibStartupAudit.Measure("secondaryResourceCloneBridge",
                         SecondaryResourceCloneBridge.Initialize);
                     RitsuLibStartupAudit.Measure("freePlayBindings", FreePlayBindingRegistry.Initialize);
@@ -796,11 +798,11 @@ namespace STS2RitsuLib
 
         internal static string BuildVersionLogText()
         {
-            var compatBranchLabel = GetCompatBranchLabel();
+            var compatSummary = GetCompatBaselineExplanation();
             var devBuildText = RitsuLibBuildInfo.IsDevBuild
                 ? $" [dev build: {RitsuLibBuildInfo.InformationalVersion}]"
                 : "";
-            return $"Version: {Const.Version}{devBuildText} [compat branch: {compatBranchLabel}]";
+            return $"Version: {Const.Version}{devBuildText} [api-compat baseline: {compatSummary}]";
         }
 
         private static void EnsureFrameworkInteropBootstrapRegistered()
@@ -839,6 +841,29 @@ namespace STS2RitsuLib
         internal static string GetCompatBranchLabel()
         {
             return RitsuLibBuildInfo.Sts2ApiCompat;
+        }
+
+        internal static string GetCompatBaselineDisplay()
+        {
+            var baseline = GetCompatBranchLabel();
+            return string.Equals(baseline, "unknown", StringComparison.OrdinalIgnoreCase)
+                ? "unknown"
+                : $">={baseline}";
+        }
+
+        internal static string GetCompatBaselineExplanation()
+        {
+            var baseline = GetCompatBranchLabel();
+            var host = Sts2HostVersion.ReleaseLabel ?? Sts2HostVersion.Numeric?.ToString() ?? "unknown";
+            if (Sts2HostVersion.Numeric != null &&
+                Version.TryParse(baseline, out var baselineVersion) &&
+                Sts2HostVersion.Numeric > baselineVersion)
+                return
+                    $">={baseline} (host {host} uses highest compatible ABI baseline <= host; expected when no breaking game API change occurred since {baseline})";
+
+            return string.Equals(baseline, "unknown", StringComparison.OrdinalIgnoreCase)
+                ? $"unknown (host {host})"
+                : $">={baseline} (host {host})";
         }
 
         /// <summary>

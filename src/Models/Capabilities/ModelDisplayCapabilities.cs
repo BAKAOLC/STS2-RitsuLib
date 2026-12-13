@@ -1,8 +1,8 @@
-using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
+using STS2RitsuLib.Localization;
 
 namespace STS2RitsuLib.Models.Capabilities
 {
@@ -384,6 +384,8 @@ namespace STS2RitsuLib.Models.Capabilities
                 if (!locString.Variables.ContainsKey(normalizedShortName))
                     locString.Add(dynamicVar);
             }
+
+            StandardLocStringTokens.AddStandardIconTokens(model, locString);
         }
 
         private static Dictionary<string, object>? GetOrCreateScopedVariables(
@@ -415,17 +417,7 @@ namespace STS2RitsuLib.Models.Capabilities
 
         private static string? GetEnergyPrefix(AbstractModel model, LocString locString)
         {
-            if (locString.Variables.TryGetValue("energyPrefix", out var value) && value is string prefix)
-                return prefix;
-
-            return model switch
-            {
-                CardModel or EnchantmentModel or PotionModel or PowerModel or RelicModel =>
-                    EnergyIconHelper.GetPrefix(model),
-                AfflictionModel { HasCard: true } affliction => EnergyIconHelper.GetPrefix(affliction.Card),
-                OrbModel { IsMutable: true } orb => orb.Owner.Character.CardPool.Title,
-                _ => null,
-            };
+            return StandardLocStringTokens.ResolveEnergyPrefix(model, locString);
         }
 
         internal static void TryRun(

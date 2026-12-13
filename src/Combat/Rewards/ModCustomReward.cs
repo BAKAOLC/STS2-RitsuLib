@@ -6,6 +6,7 @@ using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Rewards;
 using MegaCrit.Sts2.Core.Saves.Runs;
 using MegaCrit.Sts2.Core.TestSupport;
+using STS2RitsuLib.Localization;
 
 namespace STS2RitsuLib.Combat.Rewards
 {
@@ -44,7 +45,17 @@ namespace STS2RitsuLib.Combat.Rewards
         public override bool IsPopulated => true;
 
         /// <inheritdoc />
-        public override LocString Description => new(DescriptionLocTable, DescriptionLocKey);
+        public override LocString Description
+        {
+            get
+            {
+                var description = new LocString(DescriptionLocTable, DescriptionLocKey);
+                var energyPrefix = Player?.Character?.CardPool is { } cardPool
+                    ? StandardLocStringTokens.ResolveEnergyPrefix(cardPool, description)
+                    : null;
+                return StandardLocStringTokens.AddStandardIconTokens(description, energyPrefix);
+            }
+        }
 
         /// <summary>
         ///     <para xml:lang="en">Gets the localization table used by <see cref="Description" />.</para>

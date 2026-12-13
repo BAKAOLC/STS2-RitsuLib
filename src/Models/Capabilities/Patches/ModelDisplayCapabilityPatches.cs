@@ -3,6 +3,7 @@ using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Runs;
+using STS2RitsuLib.Localization;
 using STS2RitsuLib.Patching.Models;
 
 namespace STS2RitsuLib.Models.Capabilities.Patches
@@ -63,8 +64,11 @@ namespace STS2RitsuLib.Models.Capabilities.Patches
         private static void AddDynamicVars<TModel>(TModel model, LocString? locString)
             where TModel : AbstractModel
         {
-            if (locString != null)
-                ModelCapabilityHost.AddDynamicVarsTo(model, locString);
+            if (locString == null)
+                return;
+
+            StandardLocStringTokens.AddStandardIconTokens(model, locString);
+            ModelCapabilityHost.AddDynamicVarsTo(model, locString);
         }
 
         internal sealed class RelicDynamicDescriptionPatch : IPatchMethod

@@ -8,6 +8,7 @@ using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Cards;
+using STS2RitsuLib.Localization;
 
 namespace STS2RitsuLib.Models.Capabilities
 {
@@ -1405,8 +1406,8 @@ namespace STS2RitsuLib.Models.Capabilities
             locString.Add("IsTargeting", context.Target != null);
             locString.Add("TargetType", card.TargetType.ToString());
             locString.Add("GainsBlock", card.GainsBlock);
-            locString.Add("energyPrefix", EnergyIconHelper.GetPrefix(card));
-            locString.Add("singleStarIcon", "[img]res://images/packed/sprite_fonts/star_icon.png[/img]");
+            locString.Add("IsOstyAlive", card.IsMutable && (card.Owner?.IsOstyAlive ?? false));
+            StandardLocStringTokens.AddStandardIconTokens(card, locString);
 
             var energyPrefix = EnergyIconHelper.GetPrefix(card);
             foreach (var value in locString.Variables.Values)
@@ -1437,6 +1438,7 @@ namespace STS2RitsuLib.Models.Capabilities
             locString.Add("BaseTitle", context.BaseTitle);
             locString.Add("UpgradeSuffix", context.UpgradeSuffix);
             locString.Add("VanillaTitle", context.VanillaTitle);
+            StandardLocStringTokens.AddStandardIconTokens(card, locString);
         }
 
         internal static IEnumerable<IHoverTip> GetHoverTips(CardModel card)

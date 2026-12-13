@@ -57,8 +57,13 @@ namespace STS2RitsuLib.Loader
                                 ?? throw new InvalidOperationException(
                                     "Could not resolve the RitsuLib loader directory.");
                 var layout = BundleLayout.Read(loaderDir, Sts2HostVersion.Numeric);
-                Log.Info(
-                    $"[RitsuLib.Loader] Host={Sts2HostVersion.ReleaseLabel ?? Sts2HostVersion.Numeric?.ToString() ?? "unknown"}; runtime={layout.CompatTarget}.");
+                var hostLabel = Sts2HostVersion.ReleaseLabel ?? Sts2HostVersion.Numeric?.ToString() ?? "unknown";
+                var isExactCompatMatch = Sts2HostVersion.Numeric != null &&
+                                         Version.TryParse(layout.CompatTarget, out var compatVersion) &&
+                                         compatVersion == Sts2HostVersion.Numeric;
+                Log.Info(isExactCompatMatch
+                    ? $"[RitsuLib.Loader] Host={hostLabel}; selected API compat baseline={layout.CompatTarget} (exact match)."
+                    : $"[RitsuLib.Loader] Host={hostLabel}; selected API compat baseline={layout.CompatTarget}+ (highest compatible ABI <= host; expected when newer game versions remain ABI-compatible).");
                 var context = AssemblyLoadContext.GetLoadContext(loaderAssembly) ?? AssemblyLoadContext.Default;
                 var resolver = new ModuleAssemblyResolver(context, layout);
                 resolver.Install();

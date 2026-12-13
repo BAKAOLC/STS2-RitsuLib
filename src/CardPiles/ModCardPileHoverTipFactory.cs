@@ -1,5 +1,6 @@
 using Godot;
 using MegaCrit.Sts2.Core.HoverTips;
+using STS2RitsuLib.Localization;
 
 namespace STS2RitsuLib.CardPiles
 {
@@ -46,7 +47,9 @@ namespace STS2RitsuLib.CardPiles
                 && ResourceLoader.Exists(definition.IconPath))
                 icon = ResourceLoader.Load<Texture2D>(definition.IconPath);
 
-            return new(definition.Title, definition.Description, icon);
+            var title = StandardLocStringTokens.AddStandardIconTokens(definition.Title);
+            var description = StandardLocStringTokens.AddStandardIconTokens(definition.Description);
+            return new(title, description, icon);
         }
     }
 }

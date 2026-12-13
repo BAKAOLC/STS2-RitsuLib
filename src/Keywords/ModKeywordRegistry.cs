@@ -3,6 +3,7 @@ using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization;
 using STS2RitsuLib.Content;
+using STS2RitsuLib.Localization;
 using STS2RitsuLib.Utils;
 using Logger = MegaCrit.Sts2.Core.Logging.Logger;
 
@@ -508,11 +509,11 @@ namespace STS2RitsuLib.Keywords
         ///     <para xml:lang="en">
         ///         Creates a native <see cref="IHoverTip" /> for <paramref name="id" /> using its registered title,
         ///         description, and icon. The description can use the standard current-character
-        ///         <c>{energyPrefix:energyIcons(1)}</c> localization expression.
+        ///         <c>{energyPrefix:energyIcons(1)}</c> and <c>{singleStarIcon}</c> localization expressions.
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         使用注册的标题、描述和图标，为 <paramref name="id" /> 创建原版 <see cref="IHoverTip" />。描述可使用跟随当前角色的
-        ///         标准 <c>{energyPrefix:energyIcons(1)}</c> 本地化表达式。
+        ///         标准 <c>{energyPrefix:energyIcons(1)}</c> 与 <c>{singleStarIcon}</c> 本地化表达式。
         ///     </para>
         /// </summary>
         public static IHoverTip CreateHoverTip(string id)
@@ -523,9 +524,11 @@ namespace STS2RitsuLib.Keywords
             if (!string.IsNullOrWhiteSpace(definition.IconPath) && ResourceLoader.Exists(definition.IconPath))
                 icon = ResourceLoader.Load<Texture2D>(definition.IconPath);
 
+            var title = GetTitle(id);
             var description = GetDescription(id);
-            description.Add("energyPrefix", "");
-            return new HoverTip(GetTitle(id), description, icon);
+            StandardLocStringTokens.AddStandardIconTokens(title);
+            StandardLocStringTokens.AddStandardIconTokens(description);
+            return new HoverTip(title, description, icon);
         }
 
         /// <summary>
@@ -553,7 +556,7 @@ namespace STS2RitsuLib.Keywords
         public static LocString GetTitle(string id)
         {
             var definition = Get(id);
-            return new(definition.TitleTable, definition.TitleKey);
+            return StandardLocStringTokens.AddStandardIconTokens(new(definition.TitleTable, definition.TitleKey));
         }
 
         /// <summary>
@@ -580,7 +583,8 @@ namespace STS2RitsuLib.Keywords
         public static LocString GetDescription(string id)
         {
             var definition = Get(id);
-            return new(definition.DescriptionTable, definition.DescriptionKey);
+            return StandardLocStringTokens.AddStandardIconTokens(
+                new(definition.DescriptionTable, definition.DescriptionKey));
         }
 
         /// <summary>

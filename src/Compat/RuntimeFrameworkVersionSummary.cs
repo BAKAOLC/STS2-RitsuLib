@@ -9,7 +9,7 @@ namespace STS2RitsuLib.Compat
             var devBuildText = RitsuLibBuildInfo.IsDevBuild
                 ? $" [dev build: {RitsuLibBuildInfo.InformationalVersion}]"
                 : "";
-            return $"RitsuLib: v{Const.Version}{devBuildText} (compat {RitsuLibFramework.GetCompatBranchLabel()})";
+            return $"RitsuLib: v{Const.Version}{devBuildText} (API {RitsuLibFramework.GetCompatBaselineDisplay()})";
         }
 
         internal static bool TryBuildBaseLibDisplayLine(out string line)

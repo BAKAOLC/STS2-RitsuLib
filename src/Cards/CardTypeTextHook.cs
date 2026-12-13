@@ -1,5 +1,6 @@
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
+using STS2RitsuLib.Localization;
 using STS2RitsuLib.Models.Capabilities;
 
 namespace STS2RitsuLib.Cards
@@ -56,7 +57,9 @@ namespace STS2RitsuLib.Cards
                 {
                     var wrapper = new LocString(entry.Modifier.LocTable, entry.Modifier.LocEntryKey);
                     wrapper.AddVariablesFrom(entry.Modifier);
+                    StandardLocStringTokens.AddStandardIconTokens(card, previousTypeText);
                     wrapper.Add(TypeArgumentName, previousTypeText);
+                    StandardLocStringTokens.AddStandardIconTokens(card, wrapper);
                     previousTypeText = wrapper;
                 }
                 catch (Exception ex)
@@ -64,7 +67,7 @@ namespace STS2RitsuLib.Cards
                     WarnFailure(entry.Source, card, ex);
                 }
 
-            return previousTypeText;
+            return StandardLocStringTokens.AddStandardIconTokens(card, previousTypeText);
         }
 
         private static IEnumerable<ModifierEntry> GetTypeModifiers(CardModel card)

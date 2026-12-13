@@ -1,6 +1,7 @@
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using SmartFormat.Core.Extensions;
+using STS2RitsuLib.Localization;
 using STS2RitsuLib.Localization.SmartFormat;
 
 namespace STS2RitsuLib.Combat.SecondaryResources
@@ -360,7 +361,8 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         {
             try
             {
-                return LocManager.Instance.GetTable(table).GetLocString(key);
+                var locString = LocManager.Instance.GetTable(table).GetLocString(key);
+                return StandardLocStringTokens.AddStandardIconTokens(locString);
             }
             catch
             {

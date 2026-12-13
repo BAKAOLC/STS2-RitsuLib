@@ -372,7 +372,8 @@ namespace STS2RitsuLib.Diagnostics
 
             sb.AppendLine("=== RitsuLib Runtime Diagnostics Report ===");
             sb.AppendLine($"Generated (UTC): {DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture)}");
-            sb.AppendLine($"RitsuLib Version: {Const.Version} (compat {RitsuLibFramework.GetCompatBranchLabel()})");
+            sb.AppendLine(
+                $"RitsuLib Version: {Const.Version} (API compat baseline: {RitsuLibFramework.GetCompatBaselineExplanation()})");
             sb.AppendLine($"Framework State: {(snapshot.IsFrameworkHalted ? "FAILED (Halted)" : "ACTIVE")}");
             if (!string.IsNullOrWhiteSpace(snapshot.FrameworkFailureSummary))
                 sb.AppendLine($"Failure Summary: {snapshot.FrameworkFailureSummary}");

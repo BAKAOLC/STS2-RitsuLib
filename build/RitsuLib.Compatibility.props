@@ -1,4 +1,11 @@
 ﻿<Project>
+    <!--
+        Compatibility targets are API-breaking ABI baselines ("host API >= target"), not an exhaustive list of
+        every Slay the Spire 2 release. Newer ABI-compatible game versions (for example 0.115.0 on the 0.114.0
+        baseline) intentionally load the highest compatible baseline <= host.
+        RitsuLibLatestGameVersion sets the manifest min_game_version floor for the latest baseline package so
+        players on the baseline release remain supported alongside newer ABI-compatible versions.
+    -->
     <PropertyGroup>
         <RitsuLibCompatTargets>0.114.0;0.113.0;0.111.0;0.107.1</RitsuLibCompatTargets>
         <RitsuLibLatestApiCompat>0.114.0</RitsuLibLatestApiCompat>

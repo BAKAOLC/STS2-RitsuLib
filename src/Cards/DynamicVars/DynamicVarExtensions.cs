@@ -5,6 +5,7 @@ using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
+using STS2RitsuLib.Localization;
 
 namespace STS2RitsuLib.Cards.DynamicVars
 {
@@ -58,6 +59,8 @@ namespace STS2RitsuLib.Cards.DynamicVars
                 var description = new LocString(resolvedDescriptionTable, resolvedDescriptionKey);
                 title.Add(var);
                 description.Add(var);
+                StandardLocStringTokens.AddStandardIconTokens(title);
+                StandardLocStringTokens.AddStandardIconTokens(description);
 
                 Texture2D? icon = null;
                 if (!string.IsNullOrWhiteSpace(iconPath) && ResourceLoader.Exists(iconPath))
