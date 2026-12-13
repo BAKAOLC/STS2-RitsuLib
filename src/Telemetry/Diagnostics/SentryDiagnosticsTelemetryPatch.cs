@@ -37,6 +37,10 @@ namespace STS2RitsuLib.Diagnostics.Patches
 
         public static void Postfix(Exception ex)
         {
+            if (RitsuLibFramework.IsExecutionHalted || ex == null)
+                return;
+
+            RuntimeExceptionDiagnostics.ObserveException(ex, "vanilla_sentry");
             DiagnosticsTelemetryCollector.CaptureExceptionForAuthorizedApplicants(
                 ex,
                 "vanilla_sentry");

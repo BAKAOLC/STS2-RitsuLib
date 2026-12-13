@@ -1,4 +1,5 @@
 using System.Reflection;
+using STS2RitsuLib.Diagnostics;
 using STS2RitsuLib.Patching.Builders;
 using STS2RitsuLib.Patching.Models;
 using STS2RitsuLib.Patching.Rules;
@@ -39,6 +40,46 @@ namespace STS2RitsuLib.Patching.Core
         {
             var patchInfos = IPatchMethod.CreatePatchInfos<TPatch>();
             patcher.RegisterPatches(patchInfos);
+        }
+
+        internal static bool RegisterOptionalPatch<TPatch>(this ModPatcher patcher) where TPatch : IPatchMethod
+        {
+            try
+            {
+                var patchInfos = IPatchMethod.CreatePatchInfos<TPatch>();
+                patcher.RegisterPatches(patchInfos);
+                return true;
+            }
+            catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+            {
+                var patchId = SafeGetOptionalPatchId<TPatch>();
+                var root = ex.GetBaseException();
+                patcher.Logger.Warn(
+                    $"[Patcher] Skipped optional patch registration '{patchId}' ({typeof(TPatch).FullName}): {root.GetType().Name}: {root.Message}");
+                RitsuDiagnosticStore.RecordIssue(new(
+                    RitsuDiagnosticSeverity.Warning,
+                    RitsuDiagnosticCategory.FrameworkDegradedFeature,
+                    RitsuDiagnosticConfidence.Medium,
+                    false,
+                    $"optional_patch_registration_failed|{patchId}",
+                    "ModPatcher.RegisterOptionalPatch",
+                    $"Optional feature patch '{patchId}' unavailable",
+                    $"Failed to resolve targets during optional patch registration for {typeof(TPatch).Name}: {root.Message}",
+                    TechnicalDetails: ex.ToString()));
+                return false;
+            }
+        }
+
+        private static string SafeGetOptionalPatchId<TPatch>() where TPatch : IPatchMethod
+        {
+            try
+            {
+                return TPatch.PatchId;
+            }
+            catch
+            {
+                return typeof(TPatch).Name;
+            }
         }
 
         /// <summary>

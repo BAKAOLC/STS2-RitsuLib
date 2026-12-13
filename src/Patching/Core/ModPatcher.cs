@@ -3,10 +3,29 @@ using System.Runtime.ExceptionServices;
 using System.Text;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Logging;
+using STS2RitsuLib.Diagnostics;
+using STS2RitsuLib.Patching.Diagnostics;
 using STS2RitsuLib.Patching.Models;
+using STS2RitsuLib.Utils.HarmonyIl;
 
 namespace STS2RitsuLib.Patching.Core
 {
+    internal enum PatchRegistrationKind
+    {
+        Static = 0,
+        Dynamic = 1,
+    }
+
+    internal readonly record struct PatchRegistrationKey(PatchRegistrationKind Kind, string Id);
+
+    internal enum PatchApplyState
+    {
+        NotAttempted = 0,
+        Applied = 1,
+        Failed = 2,
+        Uncertain = 3,
+    }
+
     /// <summary>
     ///     <para xml:lang="en">
     ///         Owns one Harmony instance and manages the registration, application, and removal of static and dynamic patches.
@@ -50,12 +69,16 @@ namespace STS2RitsuLib.Patching.Core
         private readonly string _logPrefix =
             string.IsNullOrEmpty(patcherName) ? "[Patcher] " : $"[Patcher - {patcherName}] ";
 
-        private readonly Dictionary<string, bool> _patchedStatus = [];
+        private readonly Dictionary<PatchRegistrationKey, PatchApplyState> _patchStates = [];
+        private readonly List<PatchFailureDetail> _recordedFailureDetails = [];
         private readonly Dictionary<ModPatchInfo, MethodBase?> _resolvedStaticTargets = [];
         private readonly Dictionary<Type, HarmonyPatchBatch.Methods> _staticPatchMethods = [];
         private readonly List<DynamicPatchInfo> _registeredDynamicPatches = [];
         private readonly List<ModPatchInfo> _registeredPatches = [];
-        private readonly Dictionary<string, Exception> _targetPreparationFailures = [];
+        private readonly Dictionary<PatchRegistrationKey, Exception> _targetPreparationFailures = [];
+        private readonly HashSet<MethodBase> _uncertainTargets = [];
+
+        internal bool UseFrameworkPreCheckPolicy { get; set; }
 
         /// <summary>
         ///     <para xml:lang="en">Gets the Harmony ID supplied to the constructor.</para>
@@ -91,7 +114,7 @@ namespace STS2RitsuLib.Patching.Core
         ///     <para xml:lang="en">Gets the number of patches currently marked as applied.</para>
         ///     <para xml:lang="zh-CN">获取当前标记为已应用的补丁数量。</para>
         /// </summary>
-        public int AppliedPatchCount => _patchedStatus.Count(kvp => kvp.Value);
+        public int AppliedPatchCount => _patchStates.Count(static kvp => kvp.Value == PatchApplyState.Applied);
 
         /// <summary>
         ///     <para xml:lang="en">Gets the registered static patches.</para>
@@ -104,6 +127,21 @@ namespace STS2RitsuLib.Patching.Core
         ///     <para xml:lang="zh-CN">获取 <see cref="PatchAll" /> 是否已完成且未发生严重失败。</para>
         /// </summary>
         public bool IsApplied { get; private set; }
+
+        internal bool TryGetPatchApplyState(PatchRegistrationKey key, out PatchApplyState state)
+        {
+            return _patchStates.TryGetValue(key, out state);
+        }
+
+        internal PatchApplyState GetPatchApplyState(PatchRegistrationKey key)
+        {
+            return _patchStates.GetValueOrDefault(key, PatchApplyState.NotAttempted);
+        }
+
+        internal IReadOnlyList<PatchFailureDetail> GetRecordedFailureDetailsSnapshot()
+        {
+            return [.. _recordedFailureDetails];
+        }
 
         /// <summary>
         ///     <para xml:lang="en">
@@ -201,6 +239,12 @@ namespace STS2RitsuLib.Patching.Core
         public bool ApplyDynamicPatches(IEnumerable<DynamicPatchInfo> dynamicPatches,
             bool rollbackOnCriticalFailure = false)
         {
+            return ApplyDynamicPatchesInternal(dynamicPatches, rollbackOnCriticalFailure);
+        }
+
+        internal bool ApplyDynamicPatchesInternal(IEnumerable<DynamicPatchInfo> dynamicPatches,
+            bool autoRollbackOnCriticalFailure)
+        {
             ArgumentNullException.ThrowIfNull(dynamicPatches);
 
             var candidates = dynamicPatches.ToArray();
@@ -214,7 +258,10 @@ namespace STS2RitsuLib.Patching.Core
             logger.Info($"{_logPrefix}Applying {patches.Length} dynamic patch(es)...");
 
             foreach (var patch in patches)
-                PreparePatchTarget(patch.Id, () => patch.OriginalMethod);
+            {
+                HarmonyPatchDiagnostics.WarnIfClosedGenericTarget(patch.OriginalMethod, patch.Id, _harmony.Id);
+                PreparePatchTarget(new(PatchRegistrationKind.Dynamic, patch.Id), () => patch.OriginalMethod);
+            }
 
             var successCount = 0;
             var failureCount = 0;
@@ -225,7 +272,7 @@ namespace STS2RitsuLib.Patching.Core
             {
                 logger.Debug(
                     $"{_logPrefix}[{(patch.IsCritical ? "Critical" : "Optional")}] {patch.Id} - Begin");
-                var (success, errorMessage, exception) = patchResults[patch];
+                var (success, errorMessage, exception, diagnosticReport) = patchResults[patch];
 
                 if (success)
                 {
@@ -241,6 +288,8 @@ namespace STS2RitsuLib.Patching.Core
 
                 var sb = new StringBuilder();
                 sb.AppendLine($"{_logPrefix}[{(patch.IsCritical ? "Critical" : "Optional")}] {patch.Id} - Failed ✗");
+                if (diagnosticReport != null)
+                    sb.AppendLine(diagnosticReport.FormattedLog);
                 if (exception != null)
                     sb.Append($"Exception: {exception}");
                 else
@@ -260,7 +309,7 @@ namespace STS2RitsuLib.Patching.Core
             if (criticalFailureCount == 0)
                 return true;
 
-            if (rollbackOnCriticalFailure)
+            if (autoRollbackOnCriticalFailure)
                 UnpatchAll();
 
             return false;
@@ -279,6 +328,11 @@ namespace STS2RitsuLib.Patching.Core
         ///     <para xml:lang="zh-CN">没有严重补丁失败时为 <see langword="true" />；否则为 <see langword="false" />。</para>
         /// </returns>
         public bool PatchAll()
+        {
+            return PatchAllInternal(true);
+        }
+
+        internal bool PatchAllInternal(bool autoRollbackOnCriticalFailure)
         {
             if (IsApplied)
             {
@@ -307,8 +361,17 @@ namespace STS2RitsuLib.Patching.Core
             }
             else
             {
-                logger.ErrorNoTrace($"{_logPrefix}Critical patch(es) failed, rolling back all patches...");
-                UnpatchAll();
+                if (autoRollbackOnCriticalFailure)
+                {
+                    logger.ErrorNoTrace($"{_logPrefix}Critical patch(es) failed, rolling back all patches...");
+                    UnpatchAll();
+                }
+                else
+                {
+                    logger.ErrorNoTrace(
+                        $"{_logPrefix}Critical patch(es) failed; deferring rollback to framework coordinator.");
+                }
+
                 IsApplied = false;
             }
 
@@ -338,7 +401,8 @@ namespace STS2RitsuLib.Patching.Core
             List<ModPatchInfo> pending = [];
             foreach (var modPatchInfo in patches)
             {
-                if (_patchedStatus.GetValueOrDefault(modPatchInfo.Id, false) || !pendingIds.Add(modPatchInfo.Id))
+                var key = new PatchRegistrationKey(PatchRegistrationKind.Static, modPatchInfo.Id);
+                if (GetPatchApplyState(key) == PatchApplyState.Applied || !pendingIds.Add(modPatchInfo.Id))
                     continue;
 
                 if (registeredIds.Add(modPatchInfo.Id))
@@ -348,7 +412,7 @@ namespace STS2RitsuLib.Patching.Core
                     _registeredPatches.Add(modPatchInfo);
                 }
 
-                PreparePatchTarget(modPatchInfo.Id, () => GetOriginalMethod(modPatchInfo));
+                PreparePatchTarget(key, () => GetOriginalMethod(modPatchInfo));
                 pending.Add(modPatchInfo);
             }
 
@@ -472,135 +536,380 @@ namespace STS2RitsuLib.Patching.Core
         /// </summary>
         public void UnpatchAll()
         {
+            RollbackOwnedPatches(patcherName);
+        }
+
+        internal PatchRollbackSummary RollbackOwnedPatches(string? areaName = null)
+        {
+            var area = string.IsNullOrWhiteSpace(areaName) ? patcherId : areaName;
+            var details = new List<PatchFailureDetail>(_recordedFailureDetails);
             if (_registeredPatches.Count == 0 && _registeredDynamicPatches.Count == 0)
             {
                 logger.Debug($"{_logPrefix}No patches registered, skipping unpatch");
-                return;
+                return new(0, 0, 0, 0, details);
             }
 
-            var appliedCount =
-                _registeredPatches.Count(patchInfo => _patchedStatus.GetValueOrDefault(patchInfo.Id, false)) +
-                _registeredDynamicPatches.Count(patchInfo => _patchedStatus.GetValueOrDefault(patchInfo.Id, false));
+            var activeStatic = _registeredPatches
+                .Where(patch => GetPatchApplyState(new(PatchRegistrationKind.Static, patch.Id)) is
+                    PatchApplyState.Applied or PatchApplyState.Uncertain)
+                .ToArray();
+            var activeDynamic = _registeredDynamicPatches
+                .Where(patch => GetPatchApplyState(new(PatchRegistrationKind.Dynamic, patch.Id)) is
+                    PatchApplyState.Applied or PatchApplyState.Uncertain)
+                .ToArray();
 
-            if (appliedCount == 0)
+            if (activeStatic.Length == 0 && activeDynamic.Length == 0 && _dynamicPatchLifetimeLeases.Count == 0)
             {
                 logger.Debug($"{_logPrefix}No patches applied, skipping unpatch");
                 IsApplied = false;
-                return;
+                return new(0, 0, 0, 0, details);
             }
 
-            logger.Info($"{_logPrefix}Removing {appliedCount} applied patches...");
+            logger.Info(
+                $"{_logPrefix}Rolling back {activeStatic.Length} static and {activeDynamic.Length} dynamic patch registration(s)...");
             var preserveAppliedStateOnFailure = IsApplied;
-            var failureCount = 0;
+            var removedTargets = 0;
+            var failedTargets = 0;
+            var uncertainTargets = 0;
+            var retainedDynamicLeases = 0;
 
-            foreach (var patchInfo in _registeredPatches.Where(patchInfo =>
-                         _patchedStatus.GetValueOrDefault(patchInfo.Id, false)))
+            var targetGroups = new Dictionary<MethodBase, RollbackTargetBucket>();
+            foreach (var patchInfo in activeStatic)
+            {
+                MethodBase? original;
                 try
                 {
-                    var originalMethod = GetOriginalMethod(patchInfo);
-                    if (originalMethod == null)
-                    {
-                        failureCount++;
-                        logger.ErrorNoTrace(
-                            $"{_logPrefix}✗ Failed to remove patch: {patchInfo.Id} - original method unavailable");
-                        continue;
-                    }
-
-                    _harmony.Unpatch(originalMethod, HarmonyPatchType.All, _harmony.Id);
-                    _patchedStatus[patchInfo.Id] = false;
-                    logger.Debug($"{_logPrefix}✓ Removed patch: {patchInfo.Id}");
+                    original = GetOriginalMethod(patchInfo);
                 }
                 catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
                 {
-                    failureCount++;
-                    logger.ErrorNoTrace($"{_logPrefix}✗ Failed to remove patch: {patchInfo.Id} - {ex}");
+                    failedTargets++;
+                    details.Add(new(
+                        area,
+                        _harmony.Id,
+                        $"{patchInfo.TargetType.FullName}.{patchInfo.MethodName}",
+                        patchInfo.Id,
+                        "Rollback",
+                        RitsuPatchRollbackOutcome.Failed,
+                        $"Could not resolve target during rollback: {ex.Message}"));
+                    logger.ErrorNoTrace(
+                        $"{_logPrefix}✗ Failed to resolve patch target during rollback: {patchInfo.Id} - {ex.Message}");
+                    continue;
                 }
 
-            foreach (var patchInfo in _registeredDynamicPatches.Where(patchInfo =>
-                         _patchedStatus.GetValueOrDefault(patchInfo.Id, false)))
+                if (original == null)
+                {
+                    failedTargets++;
+                    details.Add(new(
+                        area,
+                        _harmony.Id,
+                        $"{patchInfo.TargetType.FullName}.{patchInfo.MethodName}",
+                        patchInfo.Id,
+                        "Rollback",
+                        RitsuPatchRollbackOutcome.Failed,
+                        "Original method unavailable during rollback"));
+                    logger.ErrorNoTrace(
+                        $"{_logPrefix}✗ Failed to remove patch: {patchInfo.Id} - original method unavailable");
+                    continue;
+                }
+
+                if (!targetGroups.TryGetValue(original, out var bucket))
+                    targetGroups[original] = bucket = new();
+                bucket.StaticPatches.Add(patchInfo);
+            }
+
+            foreach (var patchInfo in activeDynamic)
+            {
+                if (!targetGroups.TryGetValue(patchInfo.OriginalMethod, out var bucket))
+                    targetGroups[patchInfo.OriginalMethod] = bucket = new();
+                bucket.DynamicPatches.Add(patchInfo);
+            }
+
+            foreach (var (original, bucket) in targetGroups)
+            {
+                var targetSignature = HarmonyPatchDiagnostics.FormatMethodSignature(original);
+                var representativePatchId = bucket.RepresentativePatchId;
+                var hasUncertainRegistration =
+                    _uncertainTargets.Contains(original) ||
+                    bucket.StaticPatches.Any(p =>
+                        GetPatchApplyState(new(PatchRegistrationKind.Static, p.Id)) == PatchApplyState.Uncertain) ||
+                    bucket.DynamicPatches.Any(p =>
+                        GetPatchApplyState(new(PatchRegistrationKind.Dynamic, p.Id)) == PatchApplyState.Uncertain);
+
+                if (hasUncertainRegistration)
+                {
+                    _uncertainTargets.Add(original);
+                    uncertainTargets++;
+                    retainedDynamicLeases += RetainBucketLeases(bucket);
+                    MarkBucketState(bucket, PatchApplyState.Uncertain);
+                    details.Add(new(
+                        area,
+                        _harmony.Id,
+                        targetSignature,
+                        representativePatchId,
+                        "Rollback",
+                        RitsuPatchRollbackOutcome.SkippedTargetUncertain,
+                        "Target state is Uncertain after prior Harmony mutation; skipped rollback to avoid compounding wrapper corruption."));
+                    logger.Warn(
+                        $"{_logPrefix}Skipped rollback on uncertain target {targetSignature} ({representativePatchId}); retained dynamic leases if any.");
+                    continue;
+                }
+
+                var snapshot = HarmonyPatchDiagnostics.InspectTargetPatches(original);
+                if (!snapshot.IsComplete)
+                {
+                    _uncertainTargets.Add(original);
+                    uncertainTargets++;
+                    retainedDynamicLeases += RetainBucketLeases(bucket);
+                    MarkBucketState(bucket, PatchApplyState.Uncertain);
+                    var reason = snapshot.ReadError ?? "Harmony patch snapshot incomplete";
+                    details.Add(new(
+                        area,
+                        _harmony.Id,
+                        targetSignature,
+                        representativePatchId,
+                        "Rollback",
+                        RitsuPatchRollbackOutcome.SkippedIncompleteSnapshot,
+                        reason));
+                    logger.Warn(
+                        $"{_logPrefix}Skipped rollback on {targetSignature} because patch snapshot was incomplete: {reason}");
+                    continue;
+                }
+
+                var externalOpenGeneric = snapshot.Entries.FirstOrDefault(entry =>
+                    !string.Equals(entry.Owner, _harmony.Id, StringComparison.Ordinal) &&
+                    (entry.IsOpenGeneric || entry.DeclaringTypeIsOpenGeneric));
+                if (externalOpenGeneric != null)
+                {
+                    _uncertainTargets.Add(original);
+                    uncertainTargets++;
+                    retainedDynamicLeases += RetainBucketLeases(bucket);
+                    MarkBucketState(bucket, PatchApplyState.Uncertain);
+                    var reason =
+                        $"External open-generic {externalOpenGeneric.Kind} '{externalOpenGeneric.MethodSignature}' (owner={externalOpenGeneric.Owner}) present on target.";
+                    details.Add(new(
+                        area,
+                        _harmony.Id,
+                        targetSignature,
+                        representativePatchId,
+                        "Rollback",
+                        RitsuPatchRollbackOutcome.SkippedOpenGeneric,
+                        reason));
+                    logger.Warn(
+                        $"{_logPrefix}Skipped rollback on {targetSignature} due to external open-generic patch: {reason}");
+                    continue;
+                }
+
+                var ownedEntries = snapshot.Entries
+                    .Where(entry => string.Equals(entry.Owner, _harmony.Id, StringComparison.Ordinal))
+                    .ToArray();
+                if (ownedEntries.Length == 0)
+                {
+                    ReleaseBucketLeases(bucket);
+                    MarkBucketState(bucket, PatchApplyState.NotAttempted);
+                    continue;
+                }
+
+                var expectedPatchMethods = CollectExpectedOwnedMethods(bucket);
+                var hasAmbiguousOwnedEntry = ownedEntries.Any(entry =>
+                    entry.PatchMethod == null || !expectedPatchMethods.Contains(entry.PatchMethod));
+                if (hasAmbiguousOwnedEntry)
+                {
+                    _uncertainTargets.Add(original);
+                    uncertainTargets++;
+                    retainedDynamicLeases += RetainBucketLeases(bucket);
+                    MarkBucketState(bucket, PatchApplyState.Uncertain);
+                    const string reason =
+                        "Detected unexpected Harmony patch entry sharing the same owner ID on this target; skipped rollback to avoid removing unrelated owned patches.";
+                    details.Add(new(
+                        area,
+                        _harmony.Id,
+                        targetSignature,
+                        representativePatchId,
+                        "Rollback",
+                        RitsuPatchRollbackOutcome.SkippedOwnerAmbiguous,
+                        reason));
+                    logger.Warn($"{_logPrefix}Skipped rollback on {targetSignature}: {reason}");
+                    continue;
+                }
+
                 try
                 {
-                    _harmony.Unpatch(patchInfo.OriginalMethod, HarmonyPatchType.All, _harmony.Id);
-                    ReleaseDynamicPatchLifetime(patchInfo.Id);
-                    _patchedStatus[patchInfo.Id] = false;
-                    logger.Debug($"{_logPrefix}✓ Removed dynamic patch: {patchInfo.Id}");
+                    _harmony.Unpatch(original, HarmonyPatchType.All, _harmony.Id);
+                    ReleaseBucketLeases(bucket);
+                    MarkBucketState(bucket, PatchApplyState.NotAttempted);
+                    removedTargets++;
+                    logger.Debug($"{_logPrefix}✓ Removed owned patches from {targetSignature}");
                 }
                 catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
                 {
-                    failureCount++;
-                    logger.ErrorNoTrace($"{_logPrefix}✗ Failed to remove dynamic patch: {patchInfo.Id} - {ex}");
+                    _uncertainTargets.Add(original);
+                    failedTargets++;
+                    retainedDynamicLeases += RetainBucketLeases(bucket);
+                    MarkBucketState(bucket, PatchApplyState.Uncertain);
+                    var report = HarmonyPatchDiagnostics.BuildPatchFailureReport(
+                        original,
+                        area,
+                        _harmony.Id,
+                        representativePatchId,
+                        "Rollback",
+                        ex,
+                        ex.Message);
+                    details.Add(new(
+                        area,
+                        _harmony.Id,
+                        targetSignature,
+                        representativePatchId,
+                        "Rollback",
+                        RitsuPatchRollbackOutcome.Failed,
+                        ex.GetBaseException().Message));
+                    logger.ErrorNoTrace(
+                        $"{_logPrefix}✗ Failed to remove patches from {targetSignature}:{Environment.NewLine}{report.FormattedLog}{Environment.NewLine}Exception: {ex}");
                 }
+            }
 
-            IsApplied = failureCount > 0 && preserveAppliedStateOnFailure;
-            if (failureCount == 0)
-                logger.Info($"{_logPrefix}All patches removed");
+            foreach (var orphanedKey in _dynamicPatchLifetimeLeases.Keys.ToArray())
+            {
+                var state = GetPatchApplyState(new(PatchRegistrationKind.Dynamic, orphanedKey));
+                if (state == PatchApplyState.Uncertain)
+                {
+                    if (RetainDynamicPatchLifetime(orphanedKey))
+                        retainedDynamicLeases++;
+                }
+                else if (state != PatchApplyState.Applied)
+                {
+                    ReleaseDynamicPatchLifetime(orphanedKey);
+                }
+            }
+
+            var incomplete = failedTargets > 0 || uncertainTargets > 0;
+            IsApplied = incomplete && preserveAppliedStateOnFailure;
+            if (!incomplete)
+                logger.Info($"{_logPrefix}All owned patches removed ({removedTargets} target(s))");
             else
                 logger.ErrorNoTrace(
-                    $"{_logPrefix}Patch removal incomplete: {failureCount} patch(es) remain available for retry");
+                    $"{_logPrefix}Patch removal incomplete: removed={removedTargets}, failed={failedTargets}, uncertain={uncertainTargets}, retainedLeases={retainedDynamicLeases}");
+
+            return new(removedTargets, failedTargets, uncertainTargets, retainedDynamicLeases, details);
         }
 
         internal void PrepareRegisteredPatchTargets()
         {
             foreach (var patch in _registeredPatches)
-                PreparePatchTarget(patch.Id, () => GetOriginalMethod(patch));
+                PreparePatchTarget(new(PatchRegistrationKind.Static, patch.Id), () => GetOriginalMethod(patch));
 
             foreach (var patch in _registeredDynamicPatches)
-                PreparePatchTarget(patch.Id, () => patch.OriginalMethod);
+            {
+                HarmonyPatchDiagnostics.WarnIfClosedGenericTarget(patch.OriginalMethod, patch.Id, _harmony.Id);
+                PreparePatchTarget(new(PatchRegistrationKind.Dynamic, patch.Id), () => patch.OriginalMethod);
+            }
         }
 
-        private void PreparePatchTarget(string id, Func<MethodBase?> resolveTarget)
+        private void PreparePatchTarget(PatchRegistrationKey key, Func<MethodBase?> resolveTarget)
         {
             try
             {
                 if (resolveTarget() is { } target)
+                {
+                    HarmonyPatchDiagnostics.WarnIfClosedGenericTarget(target, key.Id, _harmony.Id);
                     PatchInliningGuard.Prepare(target);
-                _targetPreparationFailures.Remove(id);
+                }
+
+                _targetPreparationFailures.Remove(key);
             }
             catch (Exception exception) when (RitsuLibExceptionPolicy.IsRecoverable(exception))
             {
-                _targetPreparationFailures[id] = exception;
+                _targetPreparationFailures[key] = exception;
             }
         }
 
-        private void ThrowIfTargetPreparationFailed(string id)
+        private void ConsumeTargetPreparationFailure(PatchRegistrationKey key)
         {
-            if (_targetPreparationFailures.TryGetValue(id, out var exception))
+            if (!_targetPreparationFailures.TryGetValue(key, out var exception))
+                return;
+
+            try
+            {
                 ExceptionDispatchInfo.Capture(exception).Throw();
+            }
+            finally
+            {
+                _targetPreparationFailures.Remove(key);
+            }
         }
 
         private ModPatchResult ApplyPatch(ModPatchInfo modPatchInfo)
         {
             logger.Debug(
                 $"{_logPrefix}[{(modPatchInfo.IsCritical ? "Critical" : "Optional")}] {modPatchInfo.Id} - Begin");
+            var key = new PatchRegistrationKey(PatchRegistrationKind.Static, modPatchInfo.Id);
+            MethodBase? originalMethod = null;
+            HarmonyPatchBatch.Methods? methods = null;
+            var enteredHarmony = false;
             try
             {
-                ThrowIfTargetPreparationFailed(modPatchInfo.Id);
-                var originalMethod = GetOriginalMethod(modPatchInfo);
+                ConsumeTargetPreparationFailure(key);
+                originalMethod = GetOriginalMethod(modPatchInfo);
                 if (originalMethod == null)
                 {
-                    _patchedStatus[modPatchInfo.Id] = false;
+                    _patchStates[key] = PatchApplyState.Failed;
                     if (modPatchInfo.IgnoreIfTargetMissing)
                         return ModPatchResult.CreateIgnored(
                             modPatchInfo,
                             $"Target method not found but patch is marked ignorable: {modPatchInfo.TargetType.Name}.{modPatchInfo.MethodName}");
 
-                    return ModPatchResult.CreateFailure(
-                        modPatchInfo,
-                        $"Target method not found: {modPatchInfo.TargetType.Name}.{modPatchInfo.MethodName}"
-                    );
+                    var missingMessage =
+                        $"Target method not found: {modPatchInfo.TargetType.Name}.{modPatchInfo.MethodName}";
+                    RecordStaticFailureDetail(modPatchInfo, null, "ResolveTarget", missingMessage, null);
+                    return ModPatchResult.CreateFailure(modPatchInfo, missingMessage);
                 }
 
-                var methods = GetStaticPatchMethods(modPatchInfo.PatchType);
+                HarmonyPatchDiagnostics.WarnIfClosedGenericTarget(originalMethod, modPatchInfo.Id, _harmony.Id);
+                methods = GetStaticPatchMethods(modPatchInfo.PatchType);
 
                 if (!methods.HasPatchMethods)
                 {
-                    _patchedStatus[modPatchInfo.Id] = false;
-                    return ModPatchResult.CreateFailure(
-                        modPatchInfo,
-                        $"No valid patch methods found in {modPatchInfo.PatchType.Name}"
-                    );
+                    _patchStates[key] = PatchApplyState.Failed;
+                    var noMethodMessage = $"No valid patch methods found in {modPatchInfo.PatchType.Name}";
+                    RecordStaticFailureDetail(modPatchInfo, originalMethod, "ValidatePatchMethods", noMethodMessage,
+                        null);
+                    return ModPatchResult.CreateFailure(modPatchInfo, noMethodMessage);
                 }
 
+                if (_uncertainTargets.Contains(originalMethod))
+                {
+                    _patchStates[key] = PatchApplyState.Failed;
+                    var uncertainMessage =
+                        $"Skipped applying '{modPatchInfo.Id}' because target '{HarmonyPatchDiagnostics.FormatMethodSignature(originalMethod)}' is already in Uncertain state.";
+                    RecordStaticFailureDetail(modPatchInfo, originalMethod, "PreCheckUncertainTarget",
+                        uncertainMessage, null);
+                    return ModPatchResult.CreateFailure(modPatchInfo, uncertainMessage);
+                }
+
+                if (UseFrameworkPreCheckPolicy)
+                {
+                    var preCheck =
+                        HarmonyPatchDiagnostics.CheckExternalOpenGenericConflict(originalMethod, _harmony.Id);
+                    if (preCheck.IsBlocked)
+                    {
+                        _patchStates[key] = PatchApplyState.Failed;
+                        var reason = preCheck.Reason ?? "Blocked by conservative framework pre-check.";
+                        var report = HarmonyPatchDiagnostics.BuildPatchFailureReport(
+                            originalMethod,
+                            patcherName,
+                            _harmony.Id,
+                            modPatchInfo.Id,
+                            "FrameworkPreCheck",
+                            null,
+                            reason,
+                            ExtractMethodInfos(methods));
+                        RecordStaticFailureDetail(modPatchInfo, originalMethod, "FrameworkPreCheck", reason, report);
+                        return ModPatchResult.CreateFailure(modPatchInfo,
+                            $"{reason}{Environment.NewLine}{report.FormattedLog}");
+                    }
+                }
+
+                enteredHarmony = true;
                 _harmony.Patch(
                     originalMethod,
                     methods.Prefix,
@@ -609,31 +918,91 @@ namespace STS2RitsuLib.Patching.Core
                     methods.Finalizer
                 );
 
-                _patchedStatus[modPatchInfo.Id] = true;
+                _patchStates[key] = PatchApplyState.Applied;
                 logger.Debug(
                     $"{_logPrefix}[{(modPatchInfo.IsCritical ? "Critical" : "Optional")}] {modPatchInfo.Id} - Success ✓");
                 return ModPatchResult.CreateSuccess(modPatchInfo);
             }
             catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
             {
-                _patchedStatus[modPatchInfo.Id] = false;
+                if (enteredHarmony && originalMethod != null)
+                {
+                    _uncertainTargets.Add(originalMethod);
+                    _patchStates[key] = PatchApplyState.Uncertain;
+                }
+                else
+                {
+                    _patchStates[key] = PatchApplyState.Failed;
+                }
+
+                var stage = enteredHarmony ? "HarmonyPatch" : "PrepareOrResolve";
+                var report = HarmonyPatchDiagnostics.BuildPatchFailureReport(
+                    originalMethod,
+                    patcherName,
+                    _harmony.Id,
+                    modPatchInfo.Id,
+                    stage,
+                    ex,
+                    ex.Message,
+                    methods == null ? null : ExtractMethodInfos(methods));
+                RecordStaticFailureDetail(modPatchInfo, originalMethod, stage, ex.GetBaseException().Message, report);
                 return ModPatchResult.CreateFailure(modPatchInfo, ex.Message, ex);
             }
         }
 
-        private (bool Success, string ErrorMessage, Exception? Exception) ApplyDynamicPatch(
+        private DynamicApplyOutcome ApplyDynamicPatch(
             DynamicPatchInfo dynamicPatchInfo)
         {
+            var key = new PatchRegistrationKey(PatchRegistrationKind.Dynamic, dynamicPatchInfo.Id);
+            var enteredHarmony = false;
             try
             {
-                ThrowIfTargetPreparationFailed(dynamicPatchInfo.Id);
+                ConsumeTargetPreparationFailure(key);
                 PatchInliningGuard.Prepare(dynamicPatchInfo.OriginalMethod);
                 if (!dynamicPatchInfo.HasPatchMethods)
                 {
-                    _patchedStatus[dynamicPatchInfo.Id] = false;
-                    return (false, $"No valid patch methods found for dynamic patch '{dynamicPatchInfo.Id}'", null);
+                    ReleaseDynamicPatchLifetime(dynamicPatchInfo.Id);
+                    _patchStates[key] = PatchApplyState.Failed;
+                    var noMethods = $"No valid patch methods found for dynamic patch '{dynamicPatchInfo.Id}'";
+                    RecordDynamicFailureDetail(dynamicPatchInfo, "ValidatePatchMethods", noMethods, null);
+                    return new(false, noMethods, null, null);
                 }
 
+                if (_uncertainTargets.Contains(dynamicPatchInfo.OriginalMethod))
+                {
+                    ReleaseDynamicPatchLifetime(dynamicPatchInfo.Id);
+                    _patchStates[key] = PatchApplyState.Failed;
+                    var uncertainMessage =
+                        $"Skipped applying dynamic patch '{dynamicPatchInfo.Id}' because target '{HarmonyPatchDiagnostics.FormatMethodSignature(dynamicPatchInfo.OriginalMethod)}' is already in Uncertain state.";
+                    RecordDynamicFailureDetail(dynamicPatchInfo, "PreCheckUncertainTarget", uncertainMessage, null);
+                    return new(false, uncertainMessage, null, null);
+                }
+
+                if (UseFrameworkPreCheckPolicy)
+                {
+                    var preCheck = HarmonyPatchDiagnostics.CheckExternalOpenGenericConflict(
+                        dynamicPatchInfo.OriginalMethod,
+                        _harmony.Id);
+                    if (preCheck.IsBlocked)
+                    {
+                        ReleaseDynamicPatchLifetime(dynamicPatchInfo.Id);
+                        _patchStates[key] = PatchApplyState.Failed;
+                        var reason = preCheck.Reason ?? "Blocked by conservative framework pre-check.";
+                        var report = HarmonyPatchDiagnostics.BuildPatchFailureReport(
+                            dynamicPatchInfo.OriginalMethod,
+                            patcherName,
+                            _harmony.Id,
+                            dynamicPatchInfo.Id,
+                            "FrameworkPreCheck",
+                            null,
+                            reason,
+                            ExtractMethodInfos(dynamicPatchInfo));
+                        RecordDynamicFailureDetail(dynamicPatchInfo, "FrameworkPreCheck", reason, report);
+                        return new(false, reason, null, report);
+                    }
+                }
+
+                enteredHarmony = true;
                 _harmony.Patch(
                     dynamicPatchInfo.OriginalMethod,
                     dynamicPatchInfo.Prefix,
@@ -643,22 +1012,202 @@ namespace STS2RitsuLib.Patching.Core
             }
             catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
             {
-                ReleaseDynamicPatchLifetime(dynamicPatchInfo.Id);
+                if (enteredHarmony)
+                {
+                    _uncertainTargets.Add(dynamicPatchInfo.OriginalMethod);
+                    _patchStates[key] = PatchApplyState.Uncertain;
+                    RetainDynamicPatchLifetime(dynamicPatchInfo.Id);
+                }
+                else
+                {
+                    ReleaseDynamicPatchLifetime(dynamicPatchInfo.Id);
+                    _patchStates[key] = PatchApplyState.Failed;
+                }
 
-                _patchedStatus[dynamicPatchInfo.Id] = false;
-                return (false, ex.Message, ex);
+                var stage = enteredHarmony ? "HarmonyPatch" : "Prepare";
+                var report = HarmonyPatchDiagnostics.BuildPatchFailureReport(
+                    dynamicPatchInfo.OriginalMethod,
+                    patcherName,
+                    _harmony.Id,
+                    dynamicPatchInfo.Id,
+                    stage,
+                    ex,
+                    ex.Message,
+                    ExtractMethodInfos(dynamicPatchInfo));
+                RecordDynamicFailureDetail(dynamicPatchInfo, stage, ex.GetBaseException().Message, report);
+                return new(false, ex.Message, ex, report);
             }
 
-            _patchedStatus[dynamicPatchInfo.Id] = true;
+            _patchStates[key] = PatchApplyState.Applied;
             logger.Debug(
                 $"{_logPrefix}[{(dynamicPatchInfo.IsCritical ? "Critical" : "Optional")}] {dynamicPatchInfo.Id} - Success ✓");
-            return (true, string.Empty, null);
+            return new(true, string.Empty, null, null);
         }
 
         private void ReleaseDynamicPatchLifetime(string patchId)
         {
             if (_dynamicPatchLifetimeLeases.Remove(patchId, out var lifetimeLease))
                 lifetimeLease.Dispose();
+        }
+
+        private bool RetainDynamicPatchLifetime(string patchId)
+        {
+            if (!_dynamicPatchLifetimeLeases.Remove(patchId, out var lifetimeLease))
+                return false;
+
+            HarmonyIlPayloadTranspiler.RetainLeaseForProcessLifetime(lifetimeLease);
+            return true;
+        }
+
+        private int RetainBucketLeases(RollbackTargetBucket bucket)
+        {
+            return bucket.DynamicPatches.Count(dynamicPatch => RetainDynamicPatchLifetime(dynamicPatch.Id));
+        }
+
+        private void ReleaseBucketLeases(RollbackTargetBucket bucket)
+        {
+            foreach (var dynamicPatch in bucket.DynamicPatches)
+                ReleaseDynamicPatchLifetime(dynamicPatch.Id);
+        }
+
+        private void MarkBucketState(RollbackTargetBucket bucket, PatchApplyState state)
+        {
+            foreach (var staticPatch in bucket.StaticPatches)
+                _patchStates[new(PatchRegistrationKind.Static, staticPatch.Id)] = state;
+            foreach (var dynamicPatch in bucket.DynamicPatches)
+                _patchStates[new(PatchRegistrationKind.Dynamic, dynamicPatch.Id)] = state;
+        }
+
+        private HashSet<MethodInfo> CollectExpectedOwnedMethods(RollbackTargetBucket bucket)
+        {
+            var expected = new HashSet<MethodInfo>();
+            foreach (var staticPatch in bucket.StaticPatches)
+            {
+                var methods = GetStaticPatchMethods(staticPatch.PatchType);
+                foreach (var mi in ExtractMethodInfos(methods))
+                    expected.Add(mi);
+            }
+
+            foreach (var dynamicPatch in bucket.DynamicPatches)
+            foreach (var mi in ExtractMethodInfos(dynamicPatch))
+                expected.Add(mi);
+
+            return expected;
+        }
+
+        private void RecordStaticFailureDetail(
+            ModPatchInfo patch,
+            MethodBase? original,
+            string stage,
+            string errorSummary,
+            PatchFailureDiagnosticReport? report)
+        {
+            var targetSig = original != null
+                ? HarmonyPatchDiagnostics.FormatMethodSignature(original)
+                : $"{patch.TargetType.FullName}.{patch.MethodName}";
+            var area = string.IsNullOrWhiteSpace(patcherName) ? patcherId : patcherName;
+            _recordedFailureDetails.Add(new(
+                area,
+                _harmony.Id,
+                targetSig,
+                patch.Id,
+                stage,
+                RitsuPatchRollbackOutcome.None,
+                errorSummary));
+
+            if (!UseFrameworkPreCheckPolicy)
+                return;
+
+            RecordFrameworkPatchDiagnostic(
+                patch.Id,
+                patch.IsCritical,
+                targetSig,
+                stage,
+                errorSummary,
+                report);
+        }
+
+        private void RecordDynamicFailureDetail(
+            DynamicPatchInfo patch,
+            string stage,
+            string errorSummary,
+            PatchFailureDiagnosticReport? report)
+        {
+            var targetSig = HarmonyPatchDiagnostics.FormatMethodSignature(patch.OriginalMethod);
+            var area = string.IsNullOrWhiteSpace(patcherName) ? patcherId : patcherName;
+            _recordedFailureDetails.Add(new(
+                area,
+                _harmony.Id,
+                targetSig,
+                patch.Id,
+                stage,
+                RitsuPatchRollbackOutcome.None,
+                errorSummary));
+
+            if (!UseFrameworkPreCheckPolicy)
+                return;
+
+            RecordFrameworkPatchDiagnostic(
+                patch.Id,
+                patch.IsCritical,
+                targetSig,
+                stage,
+                errorSummary,
+                report);
+        }
+
+        private static void RecordFrameworkPatchDiagnostic(
+            string patchId,
+            bool isCritical,
+            string targetSignature,
+            string stage,
+            string errorSummary,
+            PatchFailureDiagnosticReport? report)
+        {
+            var isExternalConflict = report?.IsSoleExternalConflict == true;
+            var category = isExternalConflict
+                ? RitsuDiagnosticCategory.PatchConflict
+                : isCritical
+                    ? RitsuDiagnosticCategory.FrameworkLoadFailure
+                    : RitsuDiagnosticCategory.FrameworkDegradedFeature;
+            var severity = isCritical || isExternalConflict
+                ? RitsuDiagnosticSeverity.Error
+                : RitsuDiagnosticSeverity.Warning;
+            var confidence = report?.Confidence ?? RitsuDiagnosticConfidence.Medium;
+
+            string? toastTitle = null;
+            string? toastBody = null;
+            string? toastDedupKey = null;
+            if (!isCritical && isExternalConflict && confidence == RitsuDiagnosticConfidence.High && report != null)
+            {
+                var modLabel = report.SuspectedModName ?? report.SuspectedModId ?? report.AssemblyName ??
+                    report.HarmonyOwner ?? "an external mod";
+                toastDedupKey =
+                    $"patch_conflict|{report.SuspectedModId ?? report.HarmonyOwner ?? patchId}|{targetSignature}";
+                toastTitle = "Mod Patch Conflict Detected";
+                toastBody = $"Skipped optional RitsuLib patch '{patchId}' due to a conflicting patch from {modLabel}.";
+            }
+
+            RitsuDiagnosticStore.RecordIssue(new(
+                severity,
+                category,
+                confidence,
+                isCritical,
+                $"framework_patch_failure|{patchId}|{targetSignature}",
+                $"ModPatcher.{stage}",
+                isCritical
+                    ? $"Critical framework patch '{patchId}' failed"
+                    : $"Optional framework patch '{patchId}' failed",
+                report?.Summary ?? $"{patchId} failed at {stage} on {targetSignature}: {errorSummary}",
+                report?.SuspectedModId,
+                report?.SuspectedModName,
+                report?.AssemblyName,
+                report?.HarmonyOwner,
+                targetSignature,
+                report?.FormattedLog,
+                toastDedupKey,
+                toastTitle,
+                toastBody));
         }
 
         private bool ProcessPatchResults(ReadOnlySpan<ModPatchResult> results)
@@ -700,7 +1249,32 @@ namespace STS2RitsuLib.Patching.Core
                     failureLog.AppendLine($"{_logPrefix}  Description: {result.ModPatchInfo.Description}");
                     failureLog.AppendLine($"{_logPrefix}  Error: {result.ErrorMessage}");
                     if (result.Exception != null)
+                    {
+                        MethodBase? original = null;
+                        try
+                        {
+                            original = GetOriginalMethod(result.ModPatchInfo);
+                        }
+                        catch
+                        {
+                            // Ignore target resolution errors while formatting diagnostics.
+                        }
+
+                        var diagnostic = HarmonyPatchDiagnostics.BuildPatchFailureReport(
+                            original,
+                            patcherName,
+                            _harmony.Id,
+                            result.ModPatchInfo.Id,
+                            "Summary",
+                            result.Exception,
+                            result.ErrorMessage,
+                            _staticPatchMethods.TryGetValue(result.ModPatchInfo.PatchType, out var staticMethods)
+                                ? ExtractMethodInfos(staticMethods)
+                                : null);
+                        failureLog.AppendLine(diagnostic.FormattedLog);
                         failureLog.Append($"{_logPrefix}  Exception: {result.Exception}");
+                    }
+
                     logger.ErrorNoTrace(failureLog.ToString());
                 }
             }
@@ -717,10 +1291,11 @@ namespace STS2RitsuLib.Patching.Core
 
         private MethodBase? GetOriginalMethod(ModPatchInfo modPatchInfo)
         {
-            if (_resolvedStaticTargets.TryGetValue(modPatchInfo, out var target))
+            if (_resolvedStaticTargets.TryGetValue(modPatchInfo, out var target) && target != null)
                 return target;
             target = PatchTargetMethodResolver.Resolve(modPatchInfo);
-            _resolvedStaticTargets.Add(modPatchInfo, target);
+            if (target != null)
+                _resolvedStaticTargets[modPatchInfo] = target;
             return target;
         }
 
@@ -745,9 +1320,10 @@ namespace STS2RitsuLib.Patching.Core
             for (var i = 0; i < patches.Count; i++)
             {
                 var patch = patches[i];
+                var key = new PatchRegistrationKey(PatchRegistrationKind.Static, patch.Id);
                 try
                 {
-                    ThrowIfTargetPreparationFailed(patch.Id);
+                    ConsumeTargetPreparationFailure(key);
                     var original = GetOriginalMethod(patch);
                     if (original == null)
                     {
@@ -761,7 +1337,9 @@ namespace STS2RitsuLib.Patching.Core
                 }
                 catch (Exception exception) when (RitsuLibExceptionPolicy.IsRecoverable(exception))
                 {
-                    _patchedStatus[patch.Id] = false;
+                    _patchStates[key] = PatchApplyState.Failed;
+                    RecordStaticFailureDetail(patch, null, "PrepareOrResolve",
+                        exception.GetBaseException().Message, null);
                     results[i] = ModPatchResult.CreateFailure(patch, exception.Message, exception);
                 }
             }
@@ -769,23 +1347,108 @@ namespace STS2RitsuLib.Patching.Core
             var avoidedRebuilds = 0;
             foreach (var (original, indices) in groups)
             {
+                if (_uncertainTargets.Contains(original))
+                {
+                    var uncertainMessage =
+                        $"Target '{HarmonyPatchDiagnostics.FormatMethodSignature(original)}' is already in Uncertain state; skipped batch.";
+                    foreach (var i in indices)
+                    {
+                        var patch = patches[i];
+                        _patchStates[new(PatchRegistrationKind.Static, patch.Id)] = PatchApplyState.Failed;
+                        RecordStaticFailureDetail(patch, original, "PreCheckUncertainTarget", uncertainMessage, null);
+                        results[i] = ModPatchResult.CreateFailure(patch, uncertainMessage);
+                    }
+
+                    continue;
+                }
+
+                if (UseFrameworkPreCheckPolicy)
+                {
+                    var preCheck = HarmonyPatchDiagnostics.CheckExternalOpenGenericConflict(original, _harmony.Id);
+                    if (preCheck.IsBlocked)
+                    {
+                        var reason = preCheck.Reason ?? "Blocked by conservative framework pre-check.";
+                        foreach (var i in indices)
+                        {
+                            var patch = patches[i];
+                            _patchStates[new(PatchRegistrationKind.Static, patch.Id)] = PatchApplyState.Failed;
+                            var methods = GetStaticPatchMethods(patch.PatchType);
+                            var report = HarmonyPatchDiagnostics.BuildPatchFailureReport(
+                                original,
+                                patcherName,
+                                _harmony.Id,
+                                patch.Id,
+                                "FrameworkPreCheck",
+                                null,
+                                reason,
+                                ExtractMethodInfos(methods));
+                            RecordStaticFailureDetail(patch, original, "FrameworkPreCheck", reason, report);
+                            results[i] = ModPatchResult.CreateFailure(patch,
+                                $"{reason}{Environment.NewLine}{report.FormattedLog}");
+                        }
+
+                        continue;
+                    }
+                }
+
                 var applied = false;
+                var batchUncertain = false;
+                Exception? batchUncertainException = null;
                 if (indices.Count > 1)
+                {
+                    var enteredMutation = false;
                     try
                     {
                         var methods = indices.Select(i => GetStaticPatchMethods(patches[i].PatchType)).ToArray();
-                        if (methods.All(method => method.HasPatchMethods))
+                        if (original.IsDeclaredMember() && methods.All(static method => method.HasPatchMethods))
                         {
-                            applied = HarmonyPatchBatch.Apply(_harmony, original, methods);
+                            applied = HarmonyPatchBatch.Apply(_harmony, original, methods, out enteredMutation);
                             if (applied)
                                 avoidedRebuilds += indices.Count - 1;
                         }
                     }
                     catch (Exception exception) when (RitsuLibExceptionPolicy.IsRecoverable(exception))
                     {
-                        logger.Warn(
-                            $"{_logPrefix}Batch for {FormatMethod(original)} failed; isolating patches: {exception.Message}");
+                        if (enteredMutation)
+                        {
+                            batchUncertain = true;
+                            batchUncertainException = exception;
+                            _uncertainTargets.Add(original);
+                            logger.ErrorNoTrace(
+                                $"{_logPrefix}Batch for {HarmonyPatchDiagnostics.FormatMethodSignature(original)} failed after entering Harmony mutation; marking target Uncertain without item-by-item retry: {exception.Message}");
+                        }
+                        else
+                        {
+                            logger.Warn(
+                                $"{_logPrefix}Batch for {FormatMethod(original)} unavailable before Harmony mutation; isolating patches: {exception.Message}");
+                        }
                     }
+                }
+
+                if (batchUncertain && batchUncertainException != null)
+                {
+                    foreach (var i in indices)
+                    {
+                        var patch = patches[i];
+                        _patchStates[new(PatchRegistrationKind.Static, patch.Id)] = PatchApplyState.Uncertain;
+                        var methods = GetStaticPatchMethods(patch.PatchType);
+                        var report = HarmonyPatchDiagnostics.BuildPatchFailureReport(
+                            original,
+                            patcherName,
+                            _harmony.Id,
+                            patch.Id,
+                            "HarmonyBatchUpdateWrapper",
+                            batchUncertainException,
+                            batchUncertainException.Message,
+                            ExtractMethodInfos(methods));
+                        RecordStaticFailureDetail(patch, original, "HarmonyBatchUpdateWrapper",
+                            batchUncertainException.GetBaseException().Message, report);
+                        results[i] = ModPatchResult.CreateFailure(patch, batchUncertainException.Message,
+                            batchUncertainException);
+                    }
+
+                    continue;
+                }
 
                 foreach (var i in indices)
                 {
@@ -796,7 +1459,7 @@ namespace STS2RitsuLib.Patching.Core
                         continue;
                     }
 
-                    _patchedStatus[patch.Id] = true;
+                    _patchStates[new(PatchRegistrationKind.Static, patch.Id)] = PatchApplyState.Applied;
                     results[i] = ModPatchResult.CreateSuccess(patch);
                 }
             }
@@ -807,16 +1470,17 @@ namespace STS2RitsuLib.Patching.Core
             return results;
         }
 
-        private Dictionary<DynamicPatchInfo, (bool Success, string ErrorMessage, Exception? Exception)>
+        private Dictionary<DynamicPatchInfo, DynamicApplyOutcome>
             ApplyDynamicPatchGroups(DynamicPatchInfo[] patches)
         {
-            var results = new Dictionary<DynamicPatchInfo, (bool, string, Exception?)>();
+            var results = new Dictionary<DynamicPatchInfo, DynamicApplyOutcome>();
             foreach (var patch in patches)
             {
+                var key = new PatchRegistrationKey(PatchRegistrationKind.Dynamic, patch.Id);
                 IDisposable? lease = null;
                 try
                 {
-                    ThrowIfTargetPreparationFailed(patch.Id);
+                    ConsumeTargetPreparationFailure(key);
                     if (!patch.HasPatchMethods)
                         throw new InvalidOperationException(
                             $"No valid patch methods found for dynamic patch '{patch.Id}'.");
@@ -827,30 +1491,120 @@ namespace STS2RitsuLib.Patching.Core
                 catch (Exception exception) when (RitsuLibExceptionPolicy.IsRecoverable(exception))
                 {
                     lease?.Dispose();
-                    _patchedStatus[patch.Id] = false;
-                    results.Add(patch, (false, exception.Message, exception));
+                    _patchStates[key] = PatchApplyState.Failed;
+                    RecordDynamicFailureDetail(patch, "Prepare", exception.GetBaseException().Message, null);
+                    results.Add(patch, new(false, exception.Message, exception, null));
                 }
             }
 
             foreach (var group in patches.Where(patch => !results.ContainsKey(patch))
                          .GroupBy(patch => patch.OriginalMethod))
             {
+                var original = group.Key;
                 var entries = group.ToArray();
+
+                if (_uncertainTargets.Contains(original))
+                {
+                    var uncertainMessage =
+                        $"Target '{HarmonyPatchDiagnostics.FormatMethodSignature(original)}' is already in Uncertain state; skipped dynamic batch.";
+                    foreach (var patch in entries)
+                    {
+                        ReleaseDynamicPatchLifetime(patch.Id);
+                        _patchStates[new(PatchRegistrationKind.Dynamic, patch.Id)] = PatchApplyState.Failed;
+                        RecordDynamicFailureDetail(patch, "PreCheckUncertainTarget", uncertainMessage, null);
+                        results.Add(patch, new(false, uncertainMessage, null, null));
+                    }
+
+                    continue;
+                }
+
+                if (UseFrameworkPreCheckPolicy)
+                {
+                    var preCheck = HarmonyPatchDiagnostics.CheckExternalOpenGenericConflict(original, _harmony.Id);
+                    if (preCheck.IsBlocked)
+                    {
+                        var reason = preCheck.Reason ?? "Blocked by conservative framework pre-check.";
+                        foreach (var patch in entries)
+                        {
+                            ReleaseDynamicPatchLifetime(patch.Id);
+                            _patchStates[new(PatchRegistrationKind.Dynamic, patch.Id)] = PatchApplyState.Failed;
+                            var report = HarmonyPatchDiagnostics.BuildPatchFailureReport(
+                                original,
+                                patcherName,
+                                _harmony.Id,
+                                patch.Id,
+                                "FrameworkPreCheck",
+                                null,
+                                reason,
+                                ExtractMethodInfos(patch));
+                            RecordDynamicFailureDetail(patch, "FrameworkPreCheck", reason, report);
+                            results.Add(patch, new(false, reason, null, report));
+                        }
+
+                        continue;
+                    }
+                }
+
                 var applied = false;
+                var batchUncertain = false;
+                Exception? batchUncertainException = null;
                 if (entries.Length > 1)
+                {
+                    var enteredMutation = false;
                     try
                     {
-                        applied = HarmonyPatchBatch.Apply(_harmony, group.Key,
-                        [
-                            .. entries.Select(patch => new HarmonyPatchBatch.Methods(patch.Prefix, patch.Postfix,
-                                patch.Transpiler, patch.Finalizer)),
-                        ]);
+                        if (original.IsDeclaredMember())
+                            applied = HarmonyPatchBatch.Apply(
+                                _harmony,
+                                original,
+                                [
+                                    .. entries.Select(static patch => new HarmonyPatchBatch.Methods(patch.Prefix,
+                                        patch.Postfix,
+                                        patch.Transpiler, patch.Finalizer)),
+                                ],
+                                out enteredMutation);
                     }
                     catch (Exception exception) when (RitsuLibExceptionPolicy.IsRecoverable(exception))
                     {
-                        logger.Warn(
-                            $"{_logPrefix}Dynamic batch for {FormatMethod(group.Key)} failed; isolating patches: {exception.Message}");
+                        if (enteredMutation)
+                        {
+                            batchUncertain = true;
+                            batchUncertainException = exception;
+                            _uncertainTargets.Add(original);
+                            logger.ErrorNoTrace(
+                                $"{_logPrefix}Dynamic batch for {HarmonyPatchDiagnostics.FormatMethodSignature(original)} failed after entering Harmony mutation; marking target Uncertain without item-by-item retry: {exception.Message}");
+                        }
+                        else
+                        {
+                            logger.Warn(
+                                $"{_logPrefix}Dynamic batch for {FormatMethod(original)} unavailable before Harmony mutation; isolating patches: {exception.Message}");
+                        }
                     }
+                }
+
+                if (batchUncertain && batchUncertainException != null)
+                {
+                    foreach (var patch in entries)
+                    {
+                        _patchStates[new(PatchRegistrationKind.Dynamic, patch.Id)] = PatchApplyState.Uncertain;
+                        RetainDynamicPatchLifetime(patch.Id);
+                        var report = HarmonyPatchDiagnostics.BuildPatchFailureReport(
+                            original,
+                            patcherName,
+                            _harmony.Id,
+                            patch.Id,
+                            "HarmonyBatchUpdateWrapper",
+                            batchUncertainException,
+                            batchUncertainException.Message,
+                            ExtractMethodInfos(patch));
+                        RecordDynamicFailureDetail(patch, "HarmonyBatchUpdateWrapper",
+                            batchUncertainException.GetBaseException().Message, report);
+                        results.Add(patch,
+                            new(false, batchUncertainException.Message, batchUncertainException, report));
+                    }
+
+                    continue;
+                }
 
                 foreach (var patch in entries)
                 {
@@ -860,13 +1614,57 @@ namespace STS2RitsuLib.Patching.Core
                         continue;
                     }
 
-                    _patchedStatus[patch.Id] = true;
-                    results.Add(patch, (true, string.Empty, null));
+                    _patchStates[new(PatchRegistrationKind.Dynamic, patch.Id)] = PatchApplyState.Applied;
+                    results.Add(patch, new(true, string.Empty, null, null));
                 }
             }
 
             return results;
         }
+
+        private static List<MethodInfo> ExtractMethodInfos(HarmonyPatchBatch.Methods methods)
+        {
+            var list = new List<MethodInfo>(4);
+            if (methods.Prefix?.method != null)
+                list.Add(methods.Prefix.method);
+            if (methods.Postfix?.method != null)
+                list.Add(methods.Postfix.method);
+            if (methods.Transpiler?.method != null)
+                list.Add(methods.Transpiler.method);
+            if (methods.Finalizer?.method != null)
+                list.Add(methods.Finalizer.method);
+            return list;
+        }
+
+        private static List<MethodInfo> ExtractMethodInfos(DynamicPatchInfo patch)
+        {
+            var list = new List<MethodInfo>(4);
+            if (patch.Prefix?.method != null)
+                list.Add(patch.Prefix.method);
+            if (patch.Postfix?.method != null)
+                list.Add(patch.Postfix.method);
+            if (patch.Transpiler?.method != null)
+                list.Add(patch.Transpiler.method);
+            if (patch.Finalizer?.method != null)
+                list.Add(patch.Finalizer.method);
+            return list;
+        }
+
+        private sealed class RollbackTargetBucket
+        {
+            public List<ModPatchInfo> StaticPatches { get; } = [];
+            public List<DynamicPatchInfo> DynamicPatches { get; } = [];
+
+            public string RepresentativePatchId =>
+                StaticPatches.Count > 0 ? StaticPatches[0].Id :
+                DynamicPatches.Count > 0 ? DynamicPatches[0].Id : "<unknown>";
+        }
+
+        private readonly record struct DynamicApplyOutcome(
+            bool Success,
+            string ErrorMessage,
+            Exception? Exception,
+            PatchFailureDiagnosticReport? DiagnosticReport);
 
         private static MethodInfo? GetPatchMethod(Type patchType, string methodName)
         {

@@ -9,6 +9,21 @@ namespace STS2RitsuLib.Telemetry
             TelemetryCaptureContext context,
             string applicantId)
         {
+            if (ShouldCaptureNoLog(request, context, out var errorMessage))
+                return true;
+
+            if (errorMessage != null)
+                RitsuLibFramework.Logger.Warn(
+                    $"[Telemetry] Capture filter failed for applicant '{applicantId}' and event '{context.EventName}': {errorMessage}");
+            return false;
+        }
+
+        internal static bool ShouldCaptureNoLog(
+            TelemetryRequest request,
+            TelemetryCaptureContext context,
+            out string? errorMessage)
+        {
+            errorMessage = null;
             using var diagnosticsScope = new TelemetryDiagnosticsScope();
             var captureFilter = request.CaptureFilter;
             if (captureFilter == null)
@@ -20,8 +35,7 @@ namespace STS2RitsuLib.Telemetry
             }
             catch (Exception ex)
             {
-                RitsuLibFramework.Logger.Warn(
-                    $"[Telemetry] Capture filter failed for applicant '{applicantId}' and event '{context.EventName}': {ex.Message}");
+                errorMessage = ex.Message;
                 return false;
             }
         }

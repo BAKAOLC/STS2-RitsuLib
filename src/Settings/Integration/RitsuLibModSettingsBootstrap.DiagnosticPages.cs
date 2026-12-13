@@ -1,4 +1,5 @@
 using STS2RitsuLib.Diagnostics;
+using STS2RitsuLib.Diagnostics.Ui;
 
 namespace STS2RitsuLib.Settings
 {
@@ -57,6 +58,15 @@ namespace STS2RitsuLib.Settings
                     .WithDescription(T("ritsulib.page.selfCheck.description",
                         "Run built-in framework checks and export all diagnostics in one package."))
                     .AddSection("self_check", section => section
+                        .AddButton(
+                            "runtime_diagnostics_open",
+                            T("ritsulib.diagnostics.settings.label", "Runtime diagnostics"),
+                            T("ritsulib.diagnostics.settings.button", "View diagnostics"),
+                            host => RuntimeDiagnosticAlertCoordinator.TryOpenDiagnosticsPanel(
+                                (host as ModSettingsUiContext)?.ModalHost),
+                            ModSettingsButtonTone.Normal,
+                            T("ritsulib.diagnostics.settings.description",
+                                "Inspect framework health, patch rollback details, mod conflicts, and runtime exception diagnostics."))
                         .AddString(
                             "self_check_output_folder_path",
                             T("ritsulib.selfCheck.path.label", "Output folder"),

@@ -27,6 +27,9 @@ namespace STS2RitsuLib.Networking.Sidecar.Patches
 
         public static void Prefix(ref byte[] bytes, ref int length)
         {
+            if (RitsuLibFramework.IsExecutionHalted)
+                return;
+
             RitsuLibSidecarNativeTrailerEvidence.TryAppendLocalTrailer(ref bytes, ref length);
         }
     }
@@ -72,6 +75,9 @@ namespace STS2RitsuLib.Networking.Sidecar.Patches
 
         public static void Prefix(ref byte[] bytes, ref int length)
         {
+            if (RitsuLibFramework.IsExecutionHalted)
+                return;
+
             RitsuLibSidecarNativeTrailerEvidence.TryAppendLocalTrailer(ref bytes, ref length);
         }
     }

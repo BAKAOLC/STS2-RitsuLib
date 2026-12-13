@@ -21,12 +21,22 @@ namespace STS2RitsuLib.Networking.ManagedActions.Patches
         private const int ReplayEventTypeBits = 3;
         private const int ReplayGameActionPlayerIdBits = 64;
         private const int ReplayGameActionPayloadOffsetBits = ReplayEventTypeBits + ReplayGameActionPlayerIdBits;
+        private static int _loggedHaltedSend;
+        private static int _loggedHaltedReceive;
 
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static bool TrySendRequest(INetGameService service, RequestEnqueueActionMessage message)
         {
-            if (message.action is not RitsuLibManagedNetAction ||
-                service is not NetClientGameService { IsConnected: true, NetClient: { } client })
+            if (message.action is not RitsuLibManagedNetAction)
+                return false;
+
+            if (RitsuLibFramework.IsExecutionHalted)
+            {
+                LogHaltedSendOnce();
+                return true;
+            }
+
+            if (service is not NetClientGameService { IsConnected: true, NetClient: { } client })
                 return false;
 
             var writer = new PacketWriter();
@@ -40,8 +50,16 @@ namespace STS2RitsuLib.Networking.ManagedActions.Patches
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static bool TrySendAnnouncement(INetGameService service, ActionEnqueuedMessage message)
         {
-            if (message.action is not RitsuLibManagedNetAction ||
-                service is not NetHostGameService { IsConnected: true, NetHost: { } transport } host)
+            if (message.action is not RitsuLibManagedNetAction)
+                return false;
+
+            if (RitsuLibFramework.IsExecutionHalted)
+            {
+                LogHaltedSendOnce();
+                return true;
+            }
+
+            if (service is not NetHostGameService { IsConnected: true, NetHost: { } transport } host)
                 return false;
 
             var writer = new PacketWriter();
@@ -53,6 +71,29 @@ namespace STS2RitsuLib.Networking.ManagedActions.Patches
                     transport.SendMessageToClient(peer.peerId, writer.Buffer, writer.BytePosition,
                         message.Mode, message.Mode.ToChannelId());
             return true;
+        }
+
+        private static void LogHaltedSendOnce()
+        {
+            if (Interlocked.Exchange(ref _loggedHaltedSend, 1) == 0)
+                RitsuLibFramework.Logger.Warn(
+                    "[ManagedNetActions] Suppressed outbound RitsuLib-managed network action because framework execution is halted.");
+        }
+
+        private static void LogHaltedReceiveOnce()
+        {
+            if (Interlocked.Exchange(ref _loggedHaltedReceive, 1) == 0)
+                RitsuLibFramework.Logger.Warn(
+                    "[ManagedNetActions] Suppressed inbound RitsuLib-managed network action because framework execution is halted.");
+        }
+
+        private static bool ProbeManagedActionPayload(Type messageType, PacketReader reader)
+        {
+            var probe = CreateProbeReader(reader);
+            if (messageType == typeof(ActionEnqueuedMessage))
+                _ = probe.ReadULong();
+            _ = probe.Read<RunLocation>();
+            return RitsuLibManagedNetActions.NextPayloadIsManagedAction(probe);
         }
 
         internal sealed class QueueSend : IPatchMethod
@@ -125,6 +166,18 @@ namespace STS2RitsuLib.Networking.ManagedActions.Patches
                     (type != typeof(RequestEnqueueActionMessage) && type != typeof(ActionEnqueuedMessage)))
                     return true;
                 var sender = reader.ReadULong();
+                if (RitsuLibFramework.IsExecutionHalted)
+                {
+                    if (!ProbeManagedActionPayload(type, reader))
+                        return true;
+
+                    LogHaltedReceiveOnce();
+                    message = null;
+                    overrideSenderId = null;
+                    __result = false;
+                    return false;
+                }
+
                 if (type == typeof(RequestEnqueueActionMessage))
                 {
                     var request = new RequestEnqueueActionMessage();
@@ -174,6 +227,11 @@ namespace STS2RitsuLib.Networking.ManagedActions.Patches
             {
                 if (__instance.action is not RitsuLibManagedNetAction)
                     return true;
+                if (RitsuLibFramework.IsExecutionHalted)
+                {
+                    LogHaltedSendOnce();
+                    return false;
+                }
 
                 writer.Write(__instance.location);
                 RitsuLibManagedNetActions.TryWriteNetAction(writer, __instance.action);
@@ -203,6 +261,11 @@ namespace STS2RitsuLib.Networking.ManagedActions.Patches
                 var location = probe.Read<RunLocation>();
                 if (!RitsuLibManagedNetActions.NextPayloadIsManagedAction(probe))
                     return true;
+                if (RitsuLibFramework.IsExecutionHalted)
+                {
+                    LogHaltedReceiveOnce();
+                    return false;
+                }
 
                 var action = RitsuLibManagedNetActions.ReadNetAction(probe);
                 __instance.location = location;
@@ -234,6 +297,11 @@ namespace STS2RitsuLib.Networking.ManagedActions.Patches
             {
                 if (__instance.action is not RitsuLibManagedNetAction)
                     return true;
+                if (RitsuLibFramework.IsExecutionHalted)
+                {
+                    LogHaltedSendOnce();
+                    return false;
+                }
 
                 writer.WriteULong(__instance.playerId);
                 writer.Write(__instance.location);
@@ -267,6 +335,11 @@ namespace STS2RitsuLib.Networking.ManagedActions.Patches
                 var location = probe.Read<RunLocation>();
                 if (!RitsuLibManagedNetActions.NextPayloadIsManagedAction(probe))
                     return true;
+                if (RitsuLibFramework.IsExecutionHalted)
+                {
+                    LogHaltedReceiveOnce();
+                    return false;
+                }
 
                 var action = RitsuLibManagedNetActions.ReadNetAction(probe);
                 __instance.playerId = playerId;
@@ -300,6 +373,11 @@ namespace STS2RitsuLib.Networking.ManagedActions.Patches
                 if (__instance.eventType != CombatReplayEventType.GameAction ||
                     __instance.action is not RitsuLibManagedNetAction)
                     return true;
+                if (RitsuLibFramework.IsExecutionHalted)
+                {
+                    LogHaltedSendOnce();
+                    return false;
+                }
 
                 writer.WriteInt((int)__instance.eventType, ReplayEventTypeBits);
                 writer.WriteULong(__instance.playerId!.Value);
@@ -330,6 +408,11 @@ namespace STS2RitsuLib.Networking.ManagedActions.Patches
             {
                 if (!ReplayEventPayloadIsManagedGameAction(reader))
                     return true;
+                if (RitsuLibFramework.IsExecutionHalted)
+                {
+                    LogHaltedReceiveOnce();
+                    return false;
+                }
 
                 __instance.eventType = (CombatReplayEventType)reader.ReadInt(ReplayEventTypeBits);
                 __instance.playerId = reader.ReadULong();

@@ -79,6 +79,13 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         {
             Interlocked.Exchange(ref _lifetimeLease, null)?.Dispose();
         }
+
+        internal void RetainForProcessLifetime()
+        {
+            var lease = Interlocked.Exchange(ref _lifetimeLease, null);
+            if (lease != null)
+                HarmonyIlPayloadTranspiler.RetainLeaseForProcessLifetime(lease);
+        }
     }
 
     /// <summary>
@@ -89,7 +96,43 @@ namespace STS2RitsuLib.Utils.HarmonyIl
     {
         private static readonly Lock Gate = new();
         private static readonly Dictionary<string, PayloadRegistration> Payloads = [];
+        private static readonly List<IDisposable> RetainedLeases = [];
         private static int _nextPayloadId;
+
+        internal static int RetainedLeaseCount
+        {
+            get
+            {
+                lock (Gate)
+                {
+                    return RetainedLeases.Count;
+                }
+            }
+        }
+
+        internal static void RetainLeaseForProcessLifetime(IDisposable lease)
+        {
+            ArgumentNullException.ThrowIfNull(lease);
+            if (lease is RetainableLease retainable)
+            {
+                retainable.RetainForProcessLifetime();
+                return;
+            }
+
+            lock (Gate)
+            {
+                if (!RetainedLeases.Contains(lease))
+                    RetainedLeases.Add(lease);
+            }
+        }
+
+        internal static bool IsPayloadRegistered(string payloadId)
+        {
+            lock (Gate)
+            {
+                return Payloads.ContainsKey(payloadId);
+            }
+        }
 
         /// <summary>
         ///     <para xml:lang="en">Creates a Harmony transpiler that inserts <paramref name="payload" /> at return sites.</para>
@@ -187,15 +230,20 @@ namespace STS2RitsuLib.Utils.HarmonyIl
                 mode,
                 moveLabelsAndBlocksToInserted,
                 validateOutput);
+            var enteredHarmonyPatch = false;
             try
             {
                 PatchInliningGuard.Prepare(originalMethod);
+                enteredHarmonyPatch = true;
                 harmony.Patch(originalMethod, transpiler: handle.HarmonyMethod);
                 return handle;
             }
             catch
             {
-                handle.Dispose();
+                if (enteredHarmonyPatch)
+                    handle.RetainForProcessLifetime();
+                else
+                    handle.Dispose();
                 throw;
             }
         }
@@ -376,7 +424,7 @@ namespace STS2RitsuLib.Utils.HarmonyIl
                     _leaseCount++;
                 }
 
-                return new PayloadLease(this);
+                return new RetainableLease(new PayloadLease(this));
             }
 
             private void Release()
@@ -400,6 +448,35 @@ namespace STS2RitsuLib.Utils.HarmonyIl
                 public void Dispose()
                 {
                     Interlocked.Exchange(ref _registration, null)?.Release();
+                }
+            }
+        }
+
+        private sealed class RetainableLease(IDisposable innerLease) : IDisposable
+        {
+            private int _state;
+            private IDisposable? _innerLease = innerLease;
+
+            public void Dispose()
+            {
+                if (Interlocked.CompareExchange(ref _state, 1, 0) != 0)
+                    return;
+
+                Interlocked.Exchange(ref _innerLease, null)?.Dispose();
+            }
+
+            internal void RetainForProcessLifetime()
+            {
+                if (Interlocked.CompareExchange(ref _state, 2, 0) != 0)
+                    return;
+
+                var inner = Interlocked.Exchange(ref _innerLease, null);
+                if (inner == null)
+                    return;
+
+                lock (Gate)
+                {
+                    RetainedLeases.Add(inner);
                 }
             }
         }

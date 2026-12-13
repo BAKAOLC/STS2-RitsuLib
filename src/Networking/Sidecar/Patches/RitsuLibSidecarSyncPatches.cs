@@ -35,6 +35,12 @@ namespace STS2RitsuLib.Networking.Sidecar.Patches
 
         public static bool Prefix(NetMessageBus __instance, bool bufferMessages)
         {
+            if (RitsuLibFramework.IsExecutionHalted)
+            {
+                RitsuLibSidecarSync.Clear();
+                return true;
+            }
+
             return RitsuLibSidecarSync.ReleaseNetBusBuffer(__instance, bufferMessages);
         }
     }
@@ -66,6 +72,12 @@ namespace STS2RitsuLib.Networking.Sidecar.Patches
 
         public static bool Prefix(RunLocationTargetedMessageBuffer __instance, RunLocation location)
         {
+            if (RitsuLibFramework.IsExecutionHalted)
+            {
+                RitsuLibSidecarSync.Clear();
+                return true;
+            }
+
             return RitsuLibSidecarSync.ReleaseLocationBuffer(__instance, location);
         }
     }

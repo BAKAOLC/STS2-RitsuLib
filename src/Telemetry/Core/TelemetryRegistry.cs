@@ -21,6 +21,8 @@ namespace STS2RitsuLib.Telemetry
         private static readonly Dictionary<string, ITelemetryContributionProvider> ContributionProviders =
             new(StringComparer.OrdinalIgnoreCase);
 
+        private static DiagnosticsApplicantSnapshotEntry[] _diagnosticsApplicantSnapshot = [];
+
         /// <summary>
         ///     <para xml:lang="en">Registers or replaces a telemetry applicant.</para>
         ///     <para xml:lang="zh-CN">注册或替换一个遥测申请方。</para>
@@ -33,6 +35,7 @@ namespace STS2RitsuLib.Telemetry
             lock (Sync)
             {
                 Applicants[applicant.ApplicantId] = applicant;
+                RebuildDiagnosticsApplicantSnapshotNoLock();
             }
 
             RitsuLibFramework.Logger.Info(
@@ -141,6 +144,24 @@ namespace STS2RitsuLib.Telemetry
             request = applicant.Requests.FirstOrDefault(r =>
                 string.Equals(r.RequestId, requestId, StringComparison.OrdinalIgnoreCase))!;
             return request != null;
+        }
+
+        internal static DiagnosticsApplicantSnapshotEntry[] GetDiagnosticsApplicantSnapshot()
+        {
+            return Volatile.Read(ref _diagnosticsApplicantSnapshot);
+        }
+
+        private static void RebuildDiagnosticsApplicantSnapshotNoLock()
+        {
+            var list = new List<DiagnosticsApplicantSnapshotEntry>();
+            foreach (var applicant in Applicants.Values
+                         .OrderBy(static x => x.DisplayName, StringComparer.OrdinalIgnoreCase)
+                         .ThenBy(static x => x.ApplicantId, StringComparer.OrdinalIgnoreCase))
+                if (TryGetRequest(applicant, "diagnostics", out var request) &&
+                    request.Category == TelemetryDataCategory.Diagnostics)
+                    list.Add(new(applicant.ApplicantId, request));
+
+            Volatile.Write(ref _diagnosticsApplicantSnapshot, [.. list]);
         }
 
         internal static IReadOnlyList<ITelemetryContributionProvider> ResolveSharedContributions(
@@ -334,4 +355,8 @@ namespace STS2RitsuLib.Telemetry
                     "A telemetry request or contribution must use one supported data category.");
         }
     }
+
+    internal sealed record DiagnosticsApplicantSnapshotEntry(
+        string ApplicantId,
+        TelemetryRequest Request);
 }

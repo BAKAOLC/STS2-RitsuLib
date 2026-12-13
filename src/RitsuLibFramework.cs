@@ -27,6 +27,7 @@ using STS2RitsuLib.Diagnostics;
 using STS2RitsuLib.Diagnostics.CardExport;
 using STS2RitsuLib.Diagnostics.CompendiumExport;
 using STS2RitsuLib.Diagnostics.Logging;
+using STS2RitsuLib.Diagnostics.Ui;
 using STS2RitsuLib.Graphics;
 using STS2RitsuLib.Interop;
 using STS2RitsuLib.Keywords;
@@ -35,11 +36,13 @@ using STS2RitsuLib.Localization;
 using STS2RitsuLib.Localization.SmartFormat;
 using STS2RitsuLib.Models;
 using STS2RitsuLib.Models.Capabilities;
+using STS2RitsuLib.Networking.MessageExtensions;
 using STS2RitsuLib.Patching.Compat;
 using STS2RitsuLib.Patching.Core;
 using STS2RitsuLib.Platform;
 using STS2RitsuLib.Platform.Steam;
 using STS2RitsuLib.RunData;
+using STS2RitsuLib.RunData.Patches;
 using STS2RitsuLib.RuntimeInput;
 using STS2RitsuLib.Scaffolding.Ancients.Options;
 using STS2RitsuLib.Scaffolding.Content;
@@ -62,6 +65,13 @@ using Logger = MegaCrit.Sts2.Core.Logging.Logger;
 
 namespace STS2RitsuLib
 {
+    internal enum FrameworkExecutionState
+    {
+        Initializing = 0,
+        Active = 1,
+        Failed = 2,
+    }
+
     /// <summary>
     ///     <para xml:lang="en">
     ///         Provides shared runtime bootstrap and public integration entry points for RitsuLib and the mods that use it.
@@ -79,6 +89,7 @@ namespace STS2RitsuLib
         private static bool _frameworkPatchesApplied;
         private static bool _frameworkInteropBootstrapRegistered;
         private static bool _initializationFailed;
+        private static int _executionState = (int)FrameworkExecutionState.Initializing;
         private static int _modFailureReporterRegistered;
 
         private static bool _profileServicesInitialized;
@@ -134,6 +145,11 @@ namespace STS2RitsuLib
         public static bool IsActive { get; private set; }
 
         internal static Exception? InitializationFailure { get; private set; }
+
+        internal static FrameworkExecutionState ExecutionState =>
+            (FrameworkExecutionState)Volatile.Read(ref _executionState);
+
+        internal static bool IsExecutionHalted => ExecutionState == FrameworkExecutionState.Failed;
 
         /// <summary>
         ///     <para xml:lang="en">
@@ -498,6 +514,7 @@ namespace STS2RitsuLib
                 );
 
                 StartupModListLogger.Initialize();
+                RuntimeExceptionDiagnostics.Initialize();
 
                 Logger.Info($"Framework ID: {Const.ModId}");
                 Logger.Info($"Framework Name: {Const.Name}");
@@ -577,6 +594,7 @@ namespace STS2RitsuLib
                     RuntimeHotkeyService.Initialize();
                     RitsuOverlayHostService.Initialize();
                     RitsuToastService.Initialize();
+                    RuntimeDiagnosticAlertCoordinator.Initialize();
                     RitsuCanvasTextureFilterService.Initialize();
                     RuntimeDetourCompatibilityScanner.Initialize();
                     SteamWorkshopUpdateCoordinator.Initialize();
@@ -585,6 +603,7 @@ namespace STS2RitsuLib
                 GameNodeLifecyclePatch.ReconcileTreeEntered(NGame.Instance);
                 SubscribeLifecycleOnce<MainMenuReadyEvent>(_ =>
                 {
+                    RuntimeExceptionDiagnostics.RefreshModAttributionSnapshot();
                     RitsuLibStartupAudit.LogReport("launch to main menu");
                     Callable.From(PrewarmModSettingsMirrorsForMainMenu).CallDeferred();
                     HarmonyPatchDumpCoordinator.TryAutoDumpOnFirstMainMenu();
@@ -596,6 +615,7 @@ namespace STS2RitsuLib
                     IsInitialized = true;
                     IsActive = true;
                     _initializing = false;
+                    Volatile.Write(ref _executionState, (int)FrameworkExecutionState.Active);
                 }
 
                 var frameworkInitializedEvent = new FrameworkInitializedEvent(
@@ -610,20 +630,61 @@ namespace STS2RitsuLib
             }
             catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
             {
-                Logger.ErrorNoTrace($"Framework initialization failed: {ex.Message}");
-                Logger.ErrorNoTrace($"Stack trace: {ex.StackTrace}");
+                PublishExecutionFailedState(ex);
+                TryLogInitializationFailure(ex);
                 TryCaptureInitializationFailureTelemetry(ex);
                 RollbackFailedInitialization(ex);
                 throw;
             }
             catch
             {
+                Volatile.Write(ref _executionState, (int)FrameworkExecutionState.Failed);
                 lock (SyncRoot)
                 {
+                    IsInitialized = false;
+                    IsActive = false;
                     _initializing = false;
+                    _initializationFailed = true;
                 }
 
                 throw;
+            }
+        }
+
+        private static void PublishExecutionFailedState(Exception ex)
+        {
+            Volatile.Write(ref _executionState, (int)FrameworkExecutionState.Failed);
+            try
+            {
+                RitsuNetMessageBusTailPatches.ClearActiveRegistrationsOnHalt();
+                RunSavedDataSyncCapabilityAudit.ClearOnHalt();
+                RunSavedDataLobbyBeginRunMessageState.ClearAllTransientPayloads();
+            }
+            catch (Exception cleanupEx) when (RitsuLibExceptionPolicy.IsRecoverable(cleanupEx))
+            {
+                _ = cleanupEx;
+            }
+
+            lock (SyncRoot)
+            {
+                IsInitialized = false;
+                IsActive = false;
+                _initializing = false;
+                _initializationFailed = true;
+                InitializationFailure = ex;
+            }
+        }
+
+        private static void TryLogInitializationFailure(Exception ex)
+        {
+            try
+            {
+                Logger.ErrorNoTrace($"Framework initialization failed: {ex.Message}");
+                Logger.ErrorNoTrace($"Stack trace: {ex.StackTrace}");
+            }
+            catch (Exception logEx) when (RitsuLibExceptionPolicy.IsRecoverable(logEx))
+            {
+                _ = logEx;
             }
         }
 
@@ -643,7 +704,7 @@ namespace STS2RitsuLib
 
         private static void RollbackFailedInitialization(Exception ex)
         {
-            RollbackFrameworkPatchers();
+            var rollbackSummary = RollbackFrameworkPatchers();
             lock (SyncRoot)
             {
                 IsInitialized = false;
@@ -651,6 +712,18 @@ namespace STS2RitsuLib
                 _initializing = false;
                 _initializationFailed = true;
                 InitializationFailure = ex;
+            }
+
+            try
+            {
+                RitsuDiagnosticStore.RecordFrameworkLoadFailure(
+                    ex.GetBaseException().Message,
+                    rollbackSummary,
+                    ex.ToString());
+            }
+            catch (Exception diagEx) when (RitsuLibExceptionPolicy.IsRecoverable(diagEx))
+            {
+                _ = diagEx;
             }
 
             ReportModLoadFailureToGame();

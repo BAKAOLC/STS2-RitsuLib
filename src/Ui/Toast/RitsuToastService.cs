@@ -4,6 +4,13 @@ using STS2RitsuLib.Ui.Shell.Theme;
 
 namespace STS2RitsuLib.Ui.Toast
 {
+    internal enum RitsuToastDispatchResult
+    {
+        AcceptedByHost = 0,
+        SkippedDisabled = 1,
+        DeferredHostNotReady = 2,
+    }
+
     /// <summary>
     ///     <para xml:lang="en">
     ///         Provides the global entry point for displaying and managing RitsuLib toast notifications.
@@ -82,6 +89,36 @@ namespace STS2RitsuLib.Ui.Toast
         internal static void RefreshSettingsFromStore()
         {
             ApplySettings(_settingsProvider?.Invoke() ?? RitsuToastSettings.Default);
+        }
+
+        internal static RitsuToastDispatchResult TryShowImmediateOnReadyHost(RitsuToastRequest request, bool enabled)
+        {
+            ArgumentNullException.ThrowIfNull(request);
+            if (!enabled)
+                return RitsuToastDispatchResult.SkippedDisabled;
+
+            lock (SyncRoot)
+            {
+                if (_initialized && !_settings.Enabled)
+                    return RitsuToastDispatchResult.SkippedDisabled;
+
+                if ((_host == null || !GodotObject.IsInstanceValid(_host)) && NGame.Instance == null)
+                    return RitsuToastDispatchResult.DeferredHostNotReady;
+            }
+
+            Initialize();
+            lock (SyncRoot)
+            {
+                if (!_settings.Enabled)
+                    return RitsuToastDispatchResult.SkippedDisabled;
+
+                EnsureHostAttached(NGame.Instance);
+                if (_host == null || !GodotObject.IsInstanceValid(_host) || !_host.IsInsideTree())
+                    return RitsuToastDispatchResult.DeferredHostNotReady;
+
+                _host.Enqueue(Guid.NewGuid(), request);
+                return RitsuToastDispatchResult.AcceptedByHost;
+            }
         }
 
         /// <summary>

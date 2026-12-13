@@ -1,6 +1,8 @@
+using System.Reflection;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Multiplayer;
 using MegaCrit.Sts2.Core.Multiplayer.Serialization;
+using STS2RitsuLib.Diagnostics;
 using STS2RitsuLib.Patching.Core;
 using STS2RitsuLib.Patching.Models;
 
@@ -16,15 +18,21 @@ namespace STS2RitsuLib.Networking.MessageExtensions
         private static readonly AccessTools.FieldRef<NetMessageBus, PacketWriter>? WriterRef =
             TryCreateFieldRef<PacketWriter>("_writer");
 
+        private static readonly MethodInfo SerializePostfixFactoryMethod =
+            AccessTools.DeclaredMethod(typeof(RitsuNetMessageBusTailPatches), nameof(CreateSerializePostfix))
+            ?? throw new MissingMethodException(typeof(RitsuNetMessageBusTailPatches).FullName,
+                nameof(CreateSerializePostfix));
+
         private static readonly Lock RegistrationLock = new();
         private static readonly Dictionary<Type, TailOwnerRegistration> Registrations = [];
-        private static Dictionary<Type, TailOwnerRegistration> _readRegistrations = [];
+        private static Dictionary<Type, TailOwnerRegistration> _activeRegistrations = [];
 
         internal static void Register<TMessage>(
             string patchId,
             string description,
             Action? beforeRead = null,
-            bool isCritical = false)
+            bool isCritical = false,
+            Action? onRequiredWriteFailure = null)
             where TMessage : INetMessage
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(patchId);
@@ -42,9 +50,34 @@ namespace STS2RitsuLib.Networking.MessageExtensions
                     description,
                     isCritical,
                     beforeRead,
+                    onRequiredWriteFailure,
                     static reader => RitsuNetMessageTailExtensions.Read<TMessage>(reader)));
-                Volatile.Write(ref _readRegistrations, new(Registrations));
             }
+        }
+
+        internal static bool IsMessageTailActive<TMessage>() where TMessage : INetMessage
+        {
+            return !RitsuLibFramework.IsExecutionHalted &&
+                   Volatile.Read(ref _activeRegistrations).ContainsKey(typeof(TMessage));
+        }
+
+        internal static void ClearActiveRegistrationsOnHalt()
+        {
+            Volatile.Write(ref _activeRegistrations, []);
+        }
+
+        internal static MethodInfo CreateSerializePostfix(MethodBase original)
+        {
+            ArgumentNullException.ThrowIfNull(original);
+            var genericArgs = original.GetGenericArguments();
+            if (genericArgs.Length != 1 || !typeof(INetMessage).IsAssignableFrom(genericArgs[0]))
+                throw new InvalidOperationException(
+                    $"Expected closed NetMessageBus.SerializeMessage<TMessage> target, got '{original}'.");
+
+            var patchType = typeof(SerializePatch<>).MakeGenericType(genericArgs[0]);
+            const string postfixName = nameof(SerializePatch<INetMessage>.Postfix);
+            return AccessTools.DeclaredMethod(patchType, postfixName)
+                   ?? throw new MissingMethodException(patchType.FullName, postfixName);
         }
 
         internal static bool ApplySerializePatches(ModPatcher patcher)
@@ -53,8 +86,11 @@ namespace STS2RitsuLib.Networking.MessageExtensions
 
             if (WriterRef == null)
             {
+                Volatile.Write(ref _activeRegistrations, []);
                 RitsuLibFramework.Logger.Warn(
                     "[NetMessageTailExtensions] NetMessageBus._writer is unavailable; message tails cannot be serialized.");
+                RecordTailDegradation("writer_unavailable",
+                    "NetMessageBus._writer is unavailable; message tail serialization disabled.");
                 return true;
             }
 
@@ -63,30 +99,89 @@ namespace STS2RitsuLib.Networking.MessageExtensions
                 nameof(NetMessageBus.SerializeMessage));
             if (serializeDefinition is not { IsGenericMethodDefinition: true })
             {
+                Volatile.Write(ref _activeRegistrations, []);
                 RitsuLibFramework.Logger.Warn(
                     "[NetMessageTailExtensions] NetMessageBus serialization surface is unavailable; " +
                     "message tails cannot be serialized.");
+                RecordTailDegradation("serialize_method_unavailable",
+                    "NetMessageBus.SerializeMessage<T> is unavailable; message tail serialization disabled.");
                 return true;
             }
 
-            var registrations = Volatile.Read(ref _readRegistrations).Values;
-
-            var patches = registrations.Select(CreatePatch);
-            return patcher.ApplyDynamicPatches(patches, true);
-
-            DynamicPatchInfo CreatePatch(TailOwnerRegistration registration)
+            TailOwnerRegistration[] registrations;
+            lock (RegistrationLock)
             {
-                var patchType = typeof(SerializePatch<>).MakeGenericType(registration.MessageType);
-                const string postfixName = nameof(SerializePatch<INetMessage>.Postfix);
-                var postfix = AccessTools.DeclaredMethod(patchType, postfixName)
-                              ?? throw new MissingMethodException(patchType.FullName, postfixName);
-                return new(
-                    registration.PatchId,
-                    serializeDefinition.MakeGenericMethod(registration.MessageType),
-                    postfix: new(postfix),
-                    isCritical: registration.IsCritical,
-                    description: registration.Description);
+                registrations = [.. Registrations.Values];
             }
+
+            var patches = new List<DynamicPatchInfo>(registrations.Length);
+            var criticalConstructionFailed = false;
+            foreach (var registration in registrations)
+                try
+                {
+                    var closedSerialize = serializeDefinition.MakeGenericMethod(registration.MessageType);
+                    var postfixFactory = new HarmonyMethod(SerializePostfixFactoryMethod)
+                    {
+                        priority = Priority.Last,
+                    };
+                    patches.Add(new(
+                        registration.PatchId,
+                        closedSerialize,
+                        postfix: postfixFactory,
+                        isCritical: registration.IsCritical,
+                        description: registration.Description));
+                }
+                catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+                {
+                    var message =
+                        $"Failed to construct message tail serialize patch '{registration.PatchId}' for {registration.MessageType.Name}: {ex.GetBaseException().Message}";
+                    RitsuLibFramework.Logger.Warn($"[NetMessageTailExtensions] {message}");
+                    RecordTailDegradation(registration.PatchId, message);
+                    if (registration.IsCritical)
+                        criticalConstructionFailed = true;
+                }
+
+            var applyResult = patches.Count == 0 ||
+                              patcher.ApplyDynamicPatchesInternal(patches, false);
+            var deserializeApplied = ReaderRef != null &&
+                                     patcher.TryGetPatchApplyState(
+                                         new(PatchRegistrationKind.Static,
+                                             RitsuNetMessageBusTailDeserializePatch.PatchId),
+                                         out var deserializeState) &&
+                                     deserializeState == PatchApplyState.Applied;
+
+            var nextActive = new Dictionary<Type, TailOwnerRegistration>();
+            if (deserializeApplied)
+            {
+                foreach (var registration in registrations)
+                {
+                    var serializeApplied = patcher.TryGetPatchApplyState(
+                                               new(PatchRegistrationKind.Dynamic, registration.PatchId),
+                                               out var serializeState) &&
+                                           serializeState == PatchApplyState.Applied;
+                    if (serializeApplied)
+                    {
+                        nextActive[registration.MessageType] = registration;
+                    }
+                    else
+                    {
+                        var reason =
+                            $"Disabled message tail '{registration.PatchId}' for {registration.MessageType.Name} because serialize patch state is {serializeState}.";
+                        RitsuLibFramework.Logger.Warn($"[NetMessageTailExtensions] {reason}");
+                        RecordTailDegradation(registration.PatchId, reason);
+                    }
+                }
+            }
+            else
+            {
+                const string reason =
+                    "Disabled all message tails because RitsuNetMessageBusTailDeserializePatch or NetMessageBus._reader is not active.";
+                RitsuLibFramework.Logger.Warn($"[NetMessageTailExtensions] {reason}");
+                RecordTailDegradation("deserialize_inactive", reason);
+            }
+
+            Volatile.Write(ref _activeRegistrations, nextActive);
+            return applyResult && !criticalConstructionFailed;
         }
 
         internal static void ValidateReaderAccess()
@@ -97,13 +192,29 @@ namespace STS2RitsuLib.Networking.MessageExtensions
 
         internal static void Read(NetMessageBus messageBus, INetMessage message)
         {
-            if (!Volatile.Read(ref _readRegistrations).TryGetValue(message.GetType(), out var registration))
+            if (RitsuLibFramework.IsExecutionHalted)
+                return;
+
+            if (!Volatile.Read(ref _activeRegistrations).TryGetValue(message.GetType(), out var registration))
                 return;
 
             registration.BeforeRead?.Invoke();
             var reader = ReaderRef?.Invoke(messageBus)
                          ?? throw new InvalidOperationException("NetMessageBus has no active packet reader.");
             registration.ReadTail(reader);
+        }
+
+        private static void RecordTailDegradation(string key, string message)
+        {
+            RitsuDiagnosticStore.RecordIssue(new(
+                RitsuDiagnosticSeverity.Warning,
+                RitsuDiagnosticCategory.FrameworkDegradedFeature,
+                RitsuDiagnosticConfidence.Medium,
+                false,
+                $"net_message_tail_degraded|{key}",
+                "RitsuNetMessageBusTailPatches",
+                "Network message tail feature degraded",
+                message));
         }
 
         private static AccessTools.FieldRef<NetMessageBus, TField>? TryCreateFieldRef<TField>(string fieldName)
@@ -127,9 +238,43 @@ namespace STS2RitsuLib.Networking.MessageExtensions
                 ref int length,
                 ref byte[] __result)
             {
+                if (RitsuLibFramework.IsExecutionHalted)
+                    return;
+
+                if (!Volatile.Read(ref _activeRegistrations).TryGetValue(typeof(TMessage), out var registration))
+                    return;
+
                 var writer = WriterRef?.Invoke(__instance)
                              ?? throw new InvalidOperationException("NetMessageBus has no active packet writer.");
-                RitsuNetMessageTailExtensions.Write(writer, message);
+                try
+                {
+                    RitsuNetMessageTailExtensions.WriteWithRequiredEnforcement(writer, message);
+                }
+                catch (RequiredTailPayloadWriteException ex)
+                {
+                    try
+                    {
+                        registration.OnRequiredWriteFailure?.Invoke();
+                    }
+                    catch (Exception cleanupEx) when (RitsuLibExceptionPolicy.IsRecoverable(cleanupEx))
+                    {
+                        _ = cleanupEx;
+                    }
+
+                    RitsuLibFramework.Logger.ErrorNoTrace(
+                        $"[NetMessageTailExtensions] Aborting {typeof(TMessage).Name} serialization to prevent multiplayer desync: {ex.Message}");
+                    RitsuDiagnosticStore.RecordIssue(new(
+                        RitsuDiagnosticSeverity.Error,
+                        RitsuDiagnosticCategory.FrameworkDegradedFeature,
+                        RitsuDiagnosticConfidence.High,
+                        false,
+                        $"required_net_tail_write_failed|{typeof(TMessage).Name}|{ex.ExtensionId}",
+                        "RitsuNetMessageBusTailPatches.SerializePatch",
+                        $"Required multiplayer sync payload failed ({typeof(TMessage).Name})",
+                        ex.Message));
+                    throw;
+                }
+
                 length = checked((int)(((long)writer.BitPosition + ByteBits - 1) / ByteBits));
                 __result = writer.Buffer;
             }
@@ -141,6 +286,7 @@ namespace STS2RitsuLib.Networking.MessageExtensions
             string Description,
             bool IsCritical,
             Action? BeforeRead,
+            Action? OnRequiredWriteFailure,
             Action<PacketReader> ReadTail);
     }
 
@@ -167,6 +313,9 @@ namespace STS2RitsuLib.Networking.MessageExtensions
         [HarmonyPriority(Priority.First)]
         private static void Postfix(NetMessageBus __instance, bool __result, INetMessage? message)
         {
+            if (RitsuLibFramework.IsExecutionHalted)
+                return;
+
             if (__result && message != null)
                 RitsuNetMessageBusTailPatches.Read(__instance, message);
         }

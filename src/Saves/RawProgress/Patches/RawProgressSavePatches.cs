@@ -16,6 +16,9 @@ namespace STS2RitsuLib.Saves.RawProgress.Patches
 
         public static bool Prefix(ProgressSaveManager __instance)
         {
+            if (RitsuLibFramework.IsExecutionHalted)
+                return true;
+
             RawProgressCommitBridge.SaveOrdinaryProgress(__instance);
             return false;
         }
@@ -23,6 +26,12 @@ namespace STS2RitsuLib.Saves.RawProgress.Patches
 
     internal sealed class RawProgressLoadPatch : IPatchMethod
     {
+        internal struct LoadPatchState
+        {
+            internal bool LockAcquired;
+            internal RawProgressCommitBridge.LoadCapture? Capture;
+        }
+
         public static string PatchId => "raw_progress_exclusive_load";
         public static string Description => "Capture and attach the raw progress shadow inside the exclusive window";
 
@@ -31,21 +40,40 @@ namespace STS2RitsuLib.Saves.RawProgress.Patches
             return [new(typeof(ProgressSaveManager), nameof(ProgressSaveManager.LoadProgress), Type.EmptyTypes)];
         }
 
-        public static void Prefix(ProgressSaveManager __instance, out RawProgressCommitBridge.LoadCapture? __state)
+        public static void Prefix(ProgressSaveManager __instance, out LoadPatchState __state)
         {
-            __state = RawProgressCommitBridge.BeginProgressLoad(__instance);
+            if (RitsuLibFramework.IsExecutionHalted)
+            {
+                __state = default;
+                return;
+            }
+
+            RawProgressCommitBridge.BeginProgressLoad(__instance, out var lockAcquired, out var capture);
+            __state = new()
+            {
+                LockAcquired = lockAcquired,
+                Capture = capture,
+            };
         }
 
         public static void Postfix(
             ProgressSaveManager __instance,
             ReadSaveResult<SerializableProgress> __result,
-            RawProgressCommitBridge.LoadCapture? __state)
+            LoadPatchState __state)
         {
-            RawProgressCommitBridge.CompleteProgressLoad(__instance, __result, __state);
+            if (!__state.LockAcquired || RitsuLibFramework.IsExecutionHalted)
+                return;
+
+            RawProgressCommitBridge.CompleteProgressLoad(__instance, __result, __state.Capture);
         }
 
-        public static Exception? Finalizer(Exception? __exception)
+        public static Exception? Finalizer(Exception? __exception, ref LoadPatchState __state)
         {
+            if (!__state.LockAcquired)
+                return __exception;
+
+            __state.LockAcquired = false;
+            __state.Capture = null;
             RawProgressCommitBridge.EndProgressLoad();
             return __exception;
         }
@@ -66,13 +94,23 @@ namespace STS2RitsuLib.Saves.RawProgress.Patches
             ];
         }
 
-        public static void Prefix()
+        public static void Prefix(out bool __state)
         {
-            RawProgressCommitBridge.EnterProfileMutation();
+            if (RitsuLibFramework.IsExecutionHalted)
+            {
+                __state = false;
+                return;
+            }
+
+            RawProgressCommitBridge.EnterProfileMutation(out __state);
         }
 
-        public static Exception? Finalizer(Exception? __exception)
+        public static Exception? Finalizer(Exception? __exception, ref bool __state)
         {
+            if (!__state)
+                return __exception;
+
+            __state = false;
             RawProgressCommitBridge.ExitProfileMutation();
             return __exception;
         }

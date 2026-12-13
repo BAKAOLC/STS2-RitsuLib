@@ -1,10 +1,27 @@
 using System.Collections.Concurrent;
 using System.Text;
 using MegaCrit.Sts2.Core.Multiplayer.Serialization;
+using STS2RitsuLib.Diagnostics;
 using STS2RitsuLib.Networking.Sidecar;
 
 namespace STS2RitsuLib.Networking.MessageExtensions
 {
+    internal sealed class RequiredTailPayloadWriteException(
+        string extensionId,
+        string messageTypeName,
+        string reason,
+        Exception? innerException = null)
+        : InvalidOperationException(
+            $"Required network message tail '{extensionId}' for {messageTypeName} could not be written: {reason}",
+            innerException)
+    {
+        internal string ExtensionId { get; } = extensionId;
+
+        internal string MessageTypeName { get; } = messageTypeName;
+
+        internal string Reason { get; } = reason;
+    }
+
     /// <summary>
     ///     <para xml:lang="en">
     ///         Registers and dispatches bounded, versioned extension payloads appended to vanilla network messages.
@@ -71,7 +88,24 @@ namespace STS2RitsuLib.Networking.MessageExtensions
                     EnsureStringLength(payload, MaxTailPayloadBytes, "Payload", nameof(payload));
                     return StrictUtf8.GetBytes(payload);
                 },
-                (payloadVersion, payload) => readPayload(payloadVersion, DecodePayloadString(payload.Span))));
+                (payloadVersion, payload) => readPayload(payloadVersion, DecodePayloadString(payload.Span)),
+                false));
+        }
+
+        internal static void RegisterRequiredBytes<TMessage>(
+            string extensionId,
+            int version,
+            Func<TMessage, byte[]?> writePayload,
+            Action<int, ReadOnlyMemory<byte>> readPayload)
+        {
+            ValidateExtensionId(extensionId);
+            ArgumentNullException.ThrowIfNull(writePayload);
+            ArgumentNullException.ThrowIfNull(readPayload);
+            if (version is < 0 or > 255)
+                throw new ArgumentOutOfRangeException(nameof(version), version, "Version must fit in 8 bits.");
+
+            AddRegistration<TMessage>(extensionId,
+                new(version, message => writePayload((TMessage)message), readPayload, true));
         }
 
         /// <summary>
@@ -146,7 +180,7 @@ namespace STS2RitsuLib.Networking.MessageExtensions
                 throw new ArgumentOutOfRangeException(nameof(version), version, "Version must fit in 8 bits.");
 
             AddRegistration<TMessage>(extensionId,
-                new(version, message => writePayload((TMessage)message), readPayload));
+                new(version, message => writePayload((TMessage)message), readPayload, false));
         }
 
         /// <summary>
@@ -187,6 +221,16 @@ namespace STS2RitsuLib.Networking.MessageExtensions
         /// </remarks>
         public static void Write<TMessage>(PacketWriter writer, TMessage message)
         {
+            WriteCore(writer, message, false);
+        }
+
+        internal static void WriteWithRequiredEnforcement<TMessage>(PacketWriter writer, TMessage message)
+        {
+            WriteCore(writer, message, true);
+        }
+
+        private static void WriteCore<TMessage>(PacketWriter writer, TMessage message, bool enforceRequired)
+        {
             ArgumentNullException.ThrowIfNull(writer);
             ArgumentNullException.ThrowIfNull(message);
 
@@ -197,6 +241,7 @@ namespace STS2RitsuLib.Networking.MessageExtensions
             }
 
             var entries = new List<TailEntry>();
+            string? requiredExtensionId = null;
             var encodedBits = 1L;
             encodedBits += (sizeof(int) + StrictUtf8.GetByteCount(Magic)) * ByteBits;
             encodedBits += ByteBits + IntBits;
@@ -209,6 +254,13 @@ namespace STS2RitsuLib.Networking.MessageExtensions
                 }
                 catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
                 {
+                    if (enforceRequired && registration.IsRequired)
+                        throw new RequiredTailPayloadWriteException(
+                            id,
+                            typeof(TMessage).Name,
+                            $"Payload writer threw {ex.GetBaseException().GetType().Name}: {ex.GetBaseException().Message}",
+                            ex);
+
                     RitsuLibFramework.Logger.Warn(
                         $"[NetMessageTailExtensions] Writer '{id}' failed for {typeof(TMessage).Name}: {ex.Message}");
                     continue;
@@ -217,8 +269,17 @@ namespace STS2RitsuLib.Networking.MessageExtensions
                 if (payload is not { Length: > 0 })
                     continue;
 
+                if (registration.IsRequired)
+                    requiredExtensionId ??= id;
+
                 if (payload.Length > MaxTailPayloadBytes)
                 {
+                    if (enforceRequired && registration.IsRequired)
+                        throw new RequiredTailPayloadWriteException(
+                            id,
+                            typeof(TMessage).Name,
+                            $"Payload is {payload.Length} bytes; maximum is {MaxTailPayloadBytes} bytes.");
+
                     RitsuLibFramework.Logger.Warn(
                         $"[NetMessageTailExtensions] Writer '{id}' payload is {payload.Length} bytes; " +
                         $"maximum is {MaxTailPayloadBytes} bytes.");
@@ -227,9 +288,17 @@ namespace STS2RitsuLib.Networking.MessageExtensions
 
                 if (entries.Count >= MaxTailEntryCount)
                 {
+                    if (enforceRequired && (registration.IsRequired || requiredExtensionId != null))
+                        throw new RequiredTailPayloadWriteException(
+                            registration.IsRequired ? id : requiredExtensionId!,
+                            typeof(TMessage).Name,
+                            $"Trailer exceeds the {MaxTailEntryCount}-entry limit.");
+
                     RitsuLibFramework.Logger.Warn(
                         $"[NetMessageTailExtensions] Trailer for {typeof(TMessage).Name} exceeds " +
                         $"{MaxTailEntryCount} entries.");
+                    RecordOptionalTrailerDegradation(typeof(TMessage).Name,
+                        $"Trailer exceeded {MaxTailEntryCount} entries and was omitted.");
                     writer.WriteBool(false);
                     return;
                 }
@@ -239,9 +308,17 @@ namespace STS2RitsuLib.Networking.MessageExtensions
                 entryBits += (long)(sizeof(int) + payload.Length) * ByteBits;
                 if (encodedBits + entryBits > (long)MaxTailEncodedBytes * ByteBits)
                 {
+                    if (enforceRequired && (registration.IsRequired || requiredExtensionId != null))
+                        throw new RequiredTailPayloadWriteException(
+                            registration.IsRequired ? id : requiredExtensionId!,
+                            typeof(TMessage).Name,
+                            $"Combined trailer exceeds the {MaxTailEncodedBytes}-byte encoded budget.");
+
                     RitsuLibFramework.Logger.Warn(
                         $"[NetMessageTailExtensions] Trailer for {typeof(TMessage).Name} exceeds " +
                         $"the {MaxTailEncodedBytes}-byte encoded budget.");
+                    RecordOptionalTrailerDegradation(typeof(TMessage).Name,
+                        $"Optional trailer exceeded the {MaxTailEncodedBytes}-byte encoded budget and was omitted.");
                     writer.WriteBool(false);
                     return;
                 }
@@ -258,9 +335,17 @@ namespace STS2RitsuLib.Networking.MessageExtensions
 
             if (writer.BitPosition + encodedBits > int.MaxValue)
             {
+                if (enforceRequired && requiredExtensionId != null)
+                    throw new RequiredTailPayloadWriteException(
+                        requiredExtensionId,
+                        typeof(TMessage).Name,
+                        "Combined trailer exceeds the remaining PacketWriter capacity.");
+
                 RitsuLibFramework.Logger.Warn(
                     $"[NetMessageTailExtensions] Trailer for {typeof(TMessage).Name} exceeds the remaining " +
                     "PacketWriter capacity.");
+                RecordOptionalTrailerDegradation(typeof(TMessage).Name,
+                    "Optional trailer exceeded remaining PacketWriter capacity and was omitted.");
                 writer.WriteBool(false);
                 return;
             }
@@ -678,10 +763,24 @@ namespace STS2RitsuLib.Networking.MessageExtensions
                    (long)reader.Buffer.Length * ByteBits - reader.BitPosition >= bitCount;
         }
 
+        private static void RecordOptionalTrailerDegradation(string messageTypeName, string reason)
+        {
+            RitsuDiagnosticStore.RecordIssue(new(
+                RitsuDiagnosticSeverity.Warning,
+                RitsuDiagnosticCategory.FrameworkDegradedFeature,
+                RitsuDiagnosticConfidence.Medium,
+                false,
+                $"optional_net_tail_degraded|{messageTypeName}",
+                "NetMessageTailExtensions",
+                $"Optional network trailer degraded ({messageTypeName})",
+                reason));
+        }
+
         private sealed record ExtensionRegistration(
             int Version,
             Func<object, byte[]?> WritePayload,
-            Action<int, ReadOnlyMemory<byte>> ReadPayload);
+            Action<int, ReadOnlyMemory<byte>> ReadPayload,
+            bool IsRequired);
 
         private sealed record TailEntry(string ExtensionId, int Version, byte[] Payload);
     }
