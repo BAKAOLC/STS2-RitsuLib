@@ -1,8 +1,4 @@
-#if !STS2_AT_LEAST_0_104_0
-using CombatStateCompat = MegaCrit.Sts2.Core.Combat.CombatState;
-#else
 using CombatStateCompat = MegaCrit.Sts2.Core.Combat.ICombatState;
-#endif
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Commands.Builders;
 using MegaCrit.Sts2.Core.Entities.Cards;
@@ -58,28 +54,12 @@ namespace STS2RitsuLib.Lifecycle.Patches
         {
             return
             [
-#if !STS2_AT_LEAST_0_104_0
-                new(typeof(Hook), nameof(Hook.AfterAttack), [typeof(CombatStateCompat), typeof(AttackCommand)]),
-#else
                 new(typeof(Hook), nameof(Hook.AfterAttack),
                     [typeof(CombatStateCompat), typeof(PlayerChoiceContext), typeof(AttackCommand)]),
-#endif
             ];
         }
 
         [HarmonyPriority(Priority.Last)]
-#if !STS2_AT_LEAST_0_104_0
-        public static void Postfix(CombatStateCompat __0, AttackCommand __1, ref Task __result)
-        {
-            if (!RitsuLibFramework.HasLifecycleListeners<AttackEndedEvent>())
-                return;
-
-            __result = LifecyclePatchTaskBridge.After(__result, () =>
-                RitsuLibFramework.PublishLifecycleEvent(
-                    new AttackEndedEvent(__0, null, __1, DateTimeOffset.UtcNow),
-                    nameof(AttackEndedEvent)));
-        }
-#else
         public static void Postfix(CombatStateCompat __0, PlayerChoiceContext __1, AttackCommand __2, ref Task __result)
         {
             if (!RitsuLibFramework.HasLifecycleListeners<AttackEndedEvent>())
@@ -90,7 +70,6 @@ namespace STS2RitsuLib.Lifecycle.Patches
                     new AttackEndedEvent(__0, __1, __2, DateTimeOffset.UtcNow),
                     nameof(AttackEndedEvent)));
         }
-#endif
     }
 
     internal sealed class AfterBlockBrokenLifecyclePatch : IPatchMethod
@@ -286,29 +265,12 @@ namespace STS2RitsuLib.Lifecycle.Patches
         {
             return
             [
-#if !STS2_AT_LEAST_0_104_0
-                new(typeof(Hook), nameof(Hook.AfterCardGeneratedForCombat),
-                    [typeof(CombatStateCompat), typeof(CardModel), typeof(bool)]),
-#else
                 new(typeof(Hook), nameof(Hook.AfterCardGeneratedForCombat),
                     [typeof(CombatStateCompat), typeof(CardModel), typeof(Player)]),
-#endif
             ];
         }
 
         [HarmonyPriority(Priority.Last)]
-#if !STS2_AT_LEAST_0_104_0
-        public static void Postfix(CombatStateCompat __0, CardModel __1, bool __2, ref Task __result)
-        {
-            if (!RitsuLibFramework.HasLifecycleListeners<CardGeneratedForCombatEvent>())
-                return;
-
-            __result = LifecyclePatchTaskBridge.After(__result, () =>
-                RitsuLibFramework.PublishLifecycleEvent(
-                    new CardGeneratedForCombatEvent(__0, __1, null, __2, DateTimeOffset.UtcNow),
-                    nameof(CardGeneratedForCombatEvent)));
-        }
-#else
         public static void Postfix(CombatStateCompat __0, CardModel __1, Player __2, ref Task __result)
         {
             if (!RitsuLibFramework.HasLifecycleListeners<CardGeneratedForCombatEvent>())
@@ -319,7 +281,6 @@ namespace STS2RitsuLib.Lifecycle.Patches
                     new CardGeneratedForCombatEvent(__0, __1, __2, null, DateTimeOffset.UtcNow),
                     nameof(CardGeneratedForCombatEvent)));
         }
-#endif
     }
 
     internal sealed class BeforeCardRemovedLifecyclePatch : IPatchMethod

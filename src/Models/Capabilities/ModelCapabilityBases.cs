@@ -472,7 +472,6 @@ namespace STS2RitsuLib.Models.Capabilities
             RemainingTurns = ReadRemainingTurns(state);
         }
 
-#if STS2_AT_LEAST_0_106_0
         /// <inheritdoc />
         public override Task AfterSideTurnEnd(
             PlayerChoiceContext choiceContext,
@@ -481,13 +480,6 @@ namespace STS2RitsuLib.Models.Capabilities
         {
             return AfterTurnLimitTurnEnded(choiceContext, side);
         }
-#else
-        /// <inheritdoc />
-        public override async Task AfterTurnEnd(PlayerChoiceContext choiceContext, CombatSide side)
-        {
-            await AfterTurnLimitTurnEnded(choiceContext, side);
-        }
-#endif
 
         private async Task AfterTurnLimitTurnEnded(PlayerChoiceContext choiceContext, CombatSide side)
         {

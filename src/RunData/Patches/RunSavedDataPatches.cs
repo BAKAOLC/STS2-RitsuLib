@@ -683,11 +683,7 @@ namespace STS2RitsuLib.RunData.Patches
 
         public static ModPatchTarget[] GetTargets()
         {
-#if !STS2_AT_LEAST_0_107_0
-            return [new(typeof(StartRunLobby), nameof(StartRunLobby.CleanUp), [typeof(bool)])];
-#else
             return [new(typeof(StartRunLobby), nameof(StartRunLobby.CleanUp), [typeof(bool), typeof(NetError)])];
-#endif
         }
 
         public static void Postfix(StartRunLobby __instance)
@@ -837,7 +833,6 @@ namespace STS2RitsuLib.RunData.Patches
         }
     }
 
-#if STS2_AT_LEAST_0_104_0
     internal sealed class RunSavedDataSaveRunPatch : IPatchMethod
     {
         public static string PatchId => "ritsulib_run_saved_data_save_run";
@@ -937,105 +932,6 @@ namespace STS2RitsuLib.RunData.Patches
             return __exception;
         }
     }
-#else
-    internal sealed class RunSavedDataLegacySaveRunPatch : IPatchMethod
-    {
-        public static string PatchId => "ritsulib_run_saved_data_save_run_legacy";
-        public static string Description => "Write RunSavedData into legacy current run JSON saves";
-        public static bool IsCritical => false;
-
-        public static ModPatchTarget[] GetTargets()
-        {
-            return
-            [
-                new(typeof(RunSaveManager), nameof(RunSaveManager.SaveRun), [typeof(AbstractRoom)]),
-            ];
-        }
-
-        public static void Prefix(RunSaveManager __instance, out SaveRunPatchState __state)
-        {
-            if (RitsuLibFramework.IsExecutionHalted)
-            {
-                __state = default;
-                return;
-            }
-
-            var previous = RunSavedDataPatchHelpers.BeginSaveRunCaptureNode(__instance, null, null, out var capture);
-            __state = new()
-            {
-                Ownership = SaveRunPatchOwnership.AcquiredPendingTransfer,
-                Capture = capture,
-                PreviousNode = previous,
-            };
-        }
-
-        public static void Postfix(ref SaveRunPatchState __state, ref Task? __result)
-        {
-            if (__state.Ownership != SaveRunPatchOwnership.AcquiredPendingTransfer ||
-                __state.Capture is not { } capture)
-                return;
-
-            RunSavedDataPatchHelpers.RestoreSaveRunCaptureNode(__state.PreviousNode);
-            if (__result == null)
-            {
-                __state.Ownership = SaveRunPatchOwnership.Consumed;
-                __state.Capture = null;
-                __state.PreviousNode = null;
-                capture.TryComplete();
-                return;
-            }
-
-            var wrapped = RunSavedDataPatchHelpers.EndSaveRunCaptureAfter(__result, capture);
-            _ = wrapped.ContinueWith(
-                static task => { _ = task.Exception; },
-                CancellationToken.None,
-                TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
-                TaskScheduler.Default);
-            __result = wrapped;
-            __state.Ownership = SaveRunPatchOwnership.TransferredToAsyncTask;
-            __state.Capture = null;
-            __state.PreviousNode = null;
-        }
-
-        public static Exception? Finalizer(Exception? __exception, ref SaveRunPatchState __state, Task? __result)
-        {
-            if (__state.Ownership != SaveRunPatchOwnership.AcquiredPendingTransfer ||
-                __state.Capture is not { } capture)
-                return __exception;
-
-            var previous = __state.PreviousNode;
-            __state.Ownership = SaveRunPatchOwnership.Consumed;
-            __state.Capture = null;
-            __state.PreviousNode = null;
-
-            RunSavedDataPatchHelpers.RestoreSaveRunCaptureNode(previous);
-            if (__result is { IsCompleted: false })
-            {
-                var observeFault = __exception != null;
-                _ = __result.ContinueWith(
-                    static (task, state) =>
-                    {
-                        var (cap, observe) = ((RunSavedDataSaveRunCapture, bool))state!;
-                        if (observe && task.IsFaulted)
-                            _ = task.Exception;
-                        cap.TryComplete();
-                    },
-                    (capture, observeFault),
-                    CancellationToken.None,
-                    TaskContinuationOptions.ExecuteSynchronously,
-                    TaskScheduler.Default);
-            }
-            else
-            {
-                if (__exception != null && __result is { IsFaulted: true })
-                    _ = __result.Exception;
-                capture.TryComplete();
-            }
-
-            return __exception;
-        }
-    }
-#endif
 
     internal static class RunSavedDataLobbyContributionState
     {

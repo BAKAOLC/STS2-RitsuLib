@@ -27,11 +27,7 @@ namespace STS2RitsuLib.Scaffolding.Combat
         {
             ArgumentNullException.ThrowIfNull(model);
 
-#if !STS2_AT_LEAST_0_104_0
-            return CombatManager.Instance.IsPlayPhase;
-#else
             return model.Owner?.PlayerCombatState?.Phase == PlayerTurnPhase.Play;
-#endif
         }
     }
 }

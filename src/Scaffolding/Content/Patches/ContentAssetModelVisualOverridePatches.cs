@@ -48,11 +48,7 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
         {
             return
             [
-#if STS2_AT_LEAST_0_106_0
                 new(typeof(EpochModel), "ResolvedPortraitPath", MethodType.Getter),
-#else
-                new(typeof(EpochModel), "BigPortraitPath", MethodType.Getter),
-#endif
             ];
         }
 
@@ -66,7 +62,7 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
         }
     }
 
-#if STS2_AT_LEAST_0_106_0 && !STS2_AT_LEAST_0_108_0
+#if !STS2_AT_LEAST_0_108_0
     /// <summary>
     ///     <para xml:lang="en">Allows mod epoch artwork to suppress the timeline placeholder label.</para>
     ///     <para xml:lang="zh-CN">允许模组时代美术资源隐藏时间线占位标签。</para>
@@ -327,7 +323,6 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
                 instance, ref result, o => o.CustomEnergyIconPath, nameof(IModCardAssetOverrides.CustomEnergyIconPath));
         }
 
-#if STS2_AT_LEAST_0_105_0
         internal static bool TryCardAncientBorderTexture(CardModel instance, ref Texture2D result)
         {
             if (!ModCharacterOwnedVisualOverrideHelper.TryCardAncientBorderTexture(instance, ref result))
@@ -337,7 +332,6 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
                 instance, ref result, o => o.CustomAncientBorderPath,
                 nameof(IModCardAssetOverrides.CustomAncientBorderPath));
         }
-#endif
 
         internal static bool TryCardAncientTextBgTexture(CardModel instance, ref Texture2D result)
         {
@@ -384,7 +378,6 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
         }
     }
 
-#if STS2_AT_LEAST_0_105_0
     internal class CardAncientBorderTexturePatch : IPatchMethod
     {
         public static string PatchId => "content_asset_override_card_ancient_border_texture";
@@ -401,7 +394,6 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
             return CardTextureOverridePatch.TryCardAncientBorderTexture(__instance, ref __result);
         }
     }
-#endif
 
     internal class CardAncientTextBgTexturePatch : IPatchMethod
     {

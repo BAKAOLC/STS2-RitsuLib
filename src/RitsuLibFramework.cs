@@ -523,7 +523,7 @@ namespace STS2RitsuLib
                 RitsuLibStartupAudit.Measure("modelAssetInliningProtection",
                     ModelAssetInliningProtection.PrepareSharedAccessors);
 
-#if STS2_AT_LEAST_0_107_0 && !STS2_AT_LEAST_0_108_0
+#if !STS2_AT_LEAST_0_108_0
                 RitsuLibStartupAudit.Measure("legacyInputMapCompat", LegacyInputMapCompat.EnsureRegistered);
 #endif
                 RitsuLibStartupAudit.Measure("harmonyPatchAllTypeLoadGuard",

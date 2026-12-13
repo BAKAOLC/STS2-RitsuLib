@@ -1,6 +1,4 @@
-#if STS2_AT_LEAST_0_104_0
 using MegaCrit.Sts2.Core.Entities.Cards;
-#endif
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Models;
 using STS2RitsuLib.Models.Capabilities;
@@ -13,10 +11,6 @@ namespace STS2RitsuLib.Combat.HandSize
     /// </summary>
     public static class MaxHandSizeCalculator
     {
-#if !STS2_AT_LEAST_0_104_0
-        private const int DefaultMaxHandSize = 10;
-#endif
-
         /// <summary>
         ///     <para xml:lang="en">
         ///         Calculates the effective maximum hand size for <paramref name="player" />. Starts from the game's
@@ -101,11 +95,7 @@ namespace STS2RitsuLib.Combat.HandSize
 
         private static int GetDefaultBaseMaxHandSize()
         {
-#if STS2_AT_LEAST_0_104_0
             return CardPile.MaxCardsInHand;
-#else
-            return DefaultMaxHandSize;
-#endif
         }
     }
 }

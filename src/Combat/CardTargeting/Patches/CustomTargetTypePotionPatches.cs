@@ -1,8 +1,4 @@
-#if !STS2_AT_LEAST_0_104_0
-using CombatStateCompat = MegaCrit.Sts2.Core.Combat.CombatState;
-#else
 using CombatStateCompat = MegaCrit.Sts2.Core.Combat.ICombatState;
-#endif
 using System.Reflection;
 using System.Reflection.Emit;
 using Godot;
@@ -178,7 +174,6 @@ namespace STS2RitsuLib.Combat.CardTargeting.Patches
         }
     }
 
-#if STS2_AT_LEAST_0_106_0
     /// <summary>
     ///     <para xml:lang="en">
     ///         Validates targets for custom single-target potions with their registered predicate.
@@ -218,7 +213,6 @@ namespace STS2RitsuLib.Combat.CardTargeting.Patches
             return false;
         }
     }
-#endif
 
     /// <summary>
     ///     <para xml:lang="en">

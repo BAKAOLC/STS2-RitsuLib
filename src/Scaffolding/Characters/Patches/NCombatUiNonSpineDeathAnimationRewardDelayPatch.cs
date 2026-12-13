@@ -7,10 +7,6 @@ using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Rooms;
 using STS2RitsuLib.Patching.Models;
 using STS2RitsuLib.Scaffolding.Characters.Visuals;
-#if !STS2_AT_LEAST_0_105_0
-using MegaCrit.Sts2.Core.Combat;
-using MegaCrit.Sts2.Core.Context;
-#endif
 
 namespace STS2RitsuLib.Scaffolding.Characters.Patches
 {
@@ -25,18 +21,12 @@ namespace STS2RitsuLib.Scaffolding.Characters.Patches
     /// </summary>
     internal class NCombatUiNonSpineDeathAnimationRewardDelayPatch : IPatchMethod
     {
-#if STS2_AT_LEAST_0_105_0
         private static readonly AccessTools.FieldRef<NCombatUi, CancellationTokenSource> CtsRef =
             AccessTools.FieldRefAccess<NCombatUi, CancellationTokenSource>("_cts");
-#endif
 
         private static readonly FieldInfo? IsDebugSlowRewardsField =
             AccessTools.Field(typeof(NCombatUi), "_isDebugSlowRewards");
 
-#if !STS2_AT_LEAST_0_105_0
-        private static readonly AccessTools.FieldRef<NCombatUi, CombatState> StateRef =
-            AccessTools.FieldRefAccess<NCombatUi, CombatState>("_state");
-#endif
         public static string PatchId => "ncombat_ui_non_spine_death_animation_reward_delay";
 
         public static string Description =>
@@ -59,7 +49,6 @@ namespace STS2RitsuLib.Scaffolding.Characters.Patches
         {
             var delaySeconds = GetRemovingCreatureRewardDelay();
 
-#if STS2_AT_LEAST_0_105_0
             var token = CtsRef(ui).Token;
 
             if (IsDebugSlowRewards())
@@ -68,26 +57,13 @@ namespace STS2RitsuLib.Scaffolding.Characters.Patches
                 await Cmd.CustomScaledWait(delaySeconds * 0.5f, delaySeconds + 1f, false, token);
             else
                 await Cmd.CustomScaledWait(0.5f, delaySeconds + 1f, false, token);
-#else
-            if (IsDebugSlowRewards())
-                await Cmd.Wait(delaySeconds + 3f);
-            else if (room.RoomType == RoomType.Boss)
-                await Cmd.CustomScaledWait(delaySeconds * 0.5f, delaySeconds + 1f);
-            else
-                await Cmd.CustomScaledWait(0.5f, delaySeconds + 1f);
-#endif
 
             await OfferRoomEndRewards(ui, room);
         }
 
         private static Task OfferRoomEndRewards(NCombatUi ui, CombatRoom room)
         {
-#if STS2_AT_LEAST_0_105_0
             return room.OfferRoomEndRewards();
-#else
-            var me = LocalContext.GetMe(StateRef(ui))!;
-            return RewardsCmd.OfferForRoomEnd(me, room);
-#endif
         }
 
         private static float GetRemovingCreatureRewardDelay()

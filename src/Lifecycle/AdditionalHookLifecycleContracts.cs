@@ -1,8 +1,4 @@
-#if !STS2_AT_LEAST_0_104_0
-using CombatStateCompat = MegaCrit.Sts2.Core.Combat.CombatState;
-#else
 using CombatStateCompat = MegaCrit.Sts2.Core.Combat.ICombatState;
-#endif
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands.Builders;
 using MegaCrit.Sts2.Core.Entities.Cards;

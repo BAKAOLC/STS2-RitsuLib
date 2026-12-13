@@ -1,8 +1,4 @@
-#if !STS2_AT_LEAST_0_104_0
-using CombatStateLike = MegaCrit.Sts2.Core.Combat.CombatState;
-#else
 using CombatStateLike = MegaCrit.Sts2.Core.Combat.ICombatState;
-#endif
 using MegaCrit.Sts2.Core.Models;
 using STS2RitsuLib.Models.Capabilities;
 

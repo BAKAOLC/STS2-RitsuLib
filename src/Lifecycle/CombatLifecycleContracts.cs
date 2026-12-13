@@ -1,8 +1,4 @@
-#if !STS2_AT_LEAST_0_104_0
-using CombatStateCompat = MegaCrit.Sts2.Core.Combat.CombatState;
-#else
 using CombatStateCompat = MegaCrit.Sts2.Core.Combat.ICombatState;
-#endif
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
@@ -347,12 +343,10 @@ namespace STS2RitsuLib
     /// </summary>
     /// <remarks>
     ///     <para xml:lang="en">
-    ///         Raised from <c>Hook.AfterFlush</c> on host API 0.105.0 and later. Older host APIs do not
-    ///         provide <c>Hook.AfterFlush</c>, so this event is not raised there.
+    ///         Raised from <c>Hook.AfterFlush</c> when a player hand flush completes.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         在宿主 API 0.105.0 及更高版本中由 <c>Hook.AfterFlush</c> 触发。旧版宿主 API 不提供 <c>Hook.AfterFlush</c>
-    ///         ，因此不会触发此事件。
+    ///         玩家手牌清理完成后由 <c>Hook.AfterFlush</c> 触发。
     ///     </para>
     /// </remarks>
     /// <param name="CombatState">

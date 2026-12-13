@@ -289,11 +289,7 @@ namespace STS2RitsuLib.Networking.JoinDiagnostics
 #if STS2_AT_LEAST_0_111_0
             return versionInfo?.GameplayMods;
 #else
-#if STS2_AT_LEAST_0_107_1
             return GetGameplayAffectingMods(message);
-#else
-            return message.mods;
-#endif
 #endif
         }
 
@@ -304,11 +300,7 @@ namespace STS2RitsuLib.Networking.JoinDiagnostics
 #if STS2_AT_LEAST_0_111_0
             return MergeModKeys(versionInfo?.GameplayMods, versionInfo?.OtherMods);
 #else
-#if STS2_AT_LEAST_0_107_1
             return MergeModKeys(GetGameplayAffectingMods(message), GetOtherMods(message));
-#else
-            return message.mods;
-#endif
 #endif
         }
 

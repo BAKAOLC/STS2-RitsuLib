@@ -5,7 +5,6 @@ using STS2RitsuLib.Patching.Models;
 
 namespace STS2RitsuLib.Networking.Sidecar.Patches
 {
-#if STS2_AT_LEAST_0_106_1
     /// <summary>
     ///     <para xml:lang="en">
     ///         Releases queued sidecar synchronization packets within the vanilla <see cref="NetMessageBus" /> buffer
@@ -44,7 +43,6 @@ namespace STS2RitsuLib.Networking.Sidecar.Patches
             return RitsuLibSidecarSync.ReleaseNetBusBuffer(__instance, bufferMessages);
         }
     }
-#endif
 
     /// <summary>
     ///     <para xml:lang="en">

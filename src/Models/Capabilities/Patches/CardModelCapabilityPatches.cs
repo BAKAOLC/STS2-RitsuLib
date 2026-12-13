@@ -1,8 +1,4 @@
-#if !STS2_AT_LEAST_0_104_0
-using CombatStateCompat = MegaCrit.Sts2.Core.Combat.CombatState;
-#else
 using CombatStateCompat = MegaCrit.Sts2.Core.Combat.ICombatState;
-#endif
 using System.Reflection.Emit;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Commands;
@@ -437,10 +433,8 @@ namespace STS2RitsuLib.Models.Capabilities.Patches
                 return [new(typeof(CardModel), "GetResultLocationForCardPlay", Type.EmptyTypes)];
 #elif STS2_AT_LEAST_0_108_0
                 return [new(typeof(CardModel), "GetResultPileTypeAndPositionForCardPlay", Type.EmptyTypes)];
-#elif STS2_AT_LEAST_0_105_0
-                return [new(typeof(CardModel), "GetResultPileTypeForCardPlay", Type.EmptyTypes)];
 #else
-                return [new(typeof(CardModel), "GetResultPileType", Type.EmptyTypes)];
+                return [new(typeof(CardModel), "GetResultPileTypeForCardPlay", Type.EmptyTypes)];
 #endif
             }
 

@@ -1,8 +1,4 @@
-#if !STS2_AT_LEAST_0_104_0
-using CombatStateLike = MegaCrit.Sts2.Core.Combat.CombatState;
-#else
 using CombatStateLike = MegaCrit.Sts2.Core.Combat.ICombatState;
-#endif
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Combat.History;
 using MegaCrit.Sts2.Core.Entities.Players;
@@ -88,10 +84,8 @@ namespace STS2RitsuLib.Combat.SecondaryResources
 
         private static void Add(CombatStateLike combatState, SecondaryResourceHistoryEntry entry)
         {
-#if STS2_AT_LEAST_0_104_0
             if (!combatState.IsLiveCombat())
                 return;
-#endif
 
             var history = CombatManager.Instance?.History;
             if (history == null)
@@ -127,11 +121,9 @@ namespace STS2RitsuLib.Combat.SecondaryResources
             RoundNumber = combatState.RoundNumber;
             CurrentSide = combatState.CurrentSide;
 
-#if STS2_AT_LEAST_0_104_0
             foreach (var p in combatState.Players)
                 if (p.PlayerCombatState != null)
                     _playerTurnNumbers[p.NetId] = p.PlayerCombatState.TurnNumber;
-#endif
         }
 
         /// <summary>
@@ -183,13 +175,8 @@ namespace STS2RitsuLib.Combat.SecondaryResources
             foreach (var (playerId, turnNumber) in _playerTurnNumbers)
             {
                 var player = state.GetPlayer(playerId);
-#if STS2_AT_LEAST_0_104_0
                 if (player?.PlayerCombatState?.TurnNumber != turnNumber)
                     return false;
-#else
-                if (player == null)
-                    return false;
-#endif
             }
 
             return true;
@@ -206,13 +193,9 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         public bool HappenedLastPlayerTurn(Player player)
         {
             ArgumentNullException.ThrowIfNull(player);
-#if STS2_AT_LEAST_0_104_0
             return ReferenceEquals(_combatState, player.Creature.CombatState) &&
                    _playerTurnNumbers.TryGetValue(player.NetId, out var turnNumber) &&
                    player.PlayerCombatState?.TurnNumber - 1 == turnNumber;
-#else
-            return false;
-#endif
         }
     }
 

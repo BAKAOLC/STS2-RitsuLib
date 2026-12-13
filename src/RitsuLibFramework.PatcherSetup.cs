@@ -226,11 +226,7 @@ namespace STS2RitsuLib
             patcher.RegisterPatch<RunSavedDataFromSerializablePatch>();
             patcher.RegisterPatch<RunSavedDataToSavePatch>();
             patcher.RegisterPatch<RunSavedDataSaveStoreWritePatch>();
-#if STS2_AT_LEAST_0_104_0
             patcher.RegisterPatch<RunSavedDataSaveRunPatch>();
-#else
-            patcher.RegisterPatch<RunSavedDataLegacySaveRunPatch>();
-#endif
             patcher.RegisterPatch<RunSavedDataStartRunLobbyCtorPatch>();
             patcher.RegisterPatch<RunSavedDataStartRunLobbyCleanUpPatch>();
             patcher.RegisterPatch<RunSavedDataLobbyPlayerSetReadySerializePatch>();
@@ -281,13 +277,11 @@ namespace STS2RitsuLib
             patcher.RegisterPatch<NRunHistoryRefreshAndSelectRunSuppressRethrowPatch>();
             patcher.RegisterOptionalPatch<SentryDiagnosticsTelemetryPatch>();
             patcher.RegisterOptionalPatch<GodotExceptionDiagnosticsPatch>();
-#if STS2_AT_LEAST_0_107_1 && !STS2_AT_LEAST_0_110_0
+#if !STS2_AT_LEAST_0_110_0
             patcher.RegisterOptionalPatch<SentryGdExtensionShutdown1071WorkaroundPatch>();
 #endif
             patcher.RegisterPatch<RunHistoryMissingModelDbGetByIdTranspilerPatch>();
-#if STS2_AT_LEAST_0_106_1
             patcher.RegisterPatch<NRunHistoryDroppedFilePreviewPatch>();
-#endif
             patcher.RegisterPatch<NMultiplayerLoadGameScreenBeginRunMissingCharacterPatch>();
             patcher.RegisterPatch<NMultiplayerTestCharacterPaginatorAllCharactersPatch>();
             patcher.RegisterPatch<NCustomRunLoadScreenBeginRunMissingCharacterPatch>();
@@ -316,9 +310,7 @@ namespace STS2RitsuLib
             patcher.RegisterPatch<RitsuLibSidecarNativeTrailerSendPatch>();
             if (!RitsuLibMobileSteamRuntime.SuppressNativeSteamIntegration)
                 patcher.RegisterPatch<RitsuLibSidecarNativeTrailerSteamSendPatch>();
-#if STS2_AT_LEAST_0_106_1
             patcher.RegisterPatch<RitsuLibSidecarSyncNetBufferPatch>();
-#endif
             patcher.RegisterPatch<RitsuLibSidecarSyncLocationChangedPatch>();
             patcher.RegisterPatch<RitsuLibManagedNetActionMessagePatches.RequestSerialize>();
             patcher.RegisterPatch<RitsuLibManagedNetActionMessagePatches.QueueSend>();
@@ -387,9 +379,7 @@ namespace STS2RitsuLib
             patcher.RegisterPatch<AfterCardDiscardedLifecyclePatch>();
             patcher.RegisterPatch<AfterCardExhaustedLifecyclePatch>();
             patcher.RegisterPatch<BeforeFlushLifecyclePatch>();
-#if STS2_AT_LEAST_0_105_0
             patcher.RegisterPatch<AfterFlushLifecyclePatch>();
-#endif
             patcher.RegisterPatch<BeforeDeathLifecyclePatch>();
             patcher.RegisterPatch<AfterDeathLifecyclePatch>();
             patcher.RegisterPatch<AfterGoldGainedLifecyclePatch>();
@@ -502,9 +492,7 @@ namespace STS2RitsuLib
             patcher.RegisterPatch<NTargetManagerAllowedToTargetCreatureCustomTargetTypePatch>();
             patcher.RegisterPatch<CardModelCanPlayTargetingCustomTargetTypePatch>();
             patcher.RegisterPatch<CardModelIsValidTargetCustomTargetTypePatch>();
-#if STS2_AT_LEAST_0_106_0
             patcher.RegisterPatch<PotionModelIsValidTargetCustomTargetTypePatch>();
-#endif
             patcher.RegisterPatch<NCardPlayTryPlayCardCustomTargetTypePatch>();
             patcher.RegisterPatch<NMouseCardPlayTargetSelectionCustomTargetTypePatch>();
             patcher.RegisterPatch<NControllerCardPlayStartCustomTargetTypePatch>();
@@ -649,7 +637,7 @@ namespace STS2RitsuLib
             var patcher = CreatePatcher(Const.ModId, "framework-content-assets", "content assets");
             patcher.RegisterPatch<EpochPortraitPathPatch>();
             patcher.RegisterPatch<EpochBigPortraitPathPatch>();
-#if STS2_AT_LEAST_0_106_0 && !STS2_AT_LEAST_0_108_0
+#if !STS2_AT_LEAST_0_108_0
             patcher.RegisterPatch<EpochArtPlaceholderPatch>();
 #endif
             patcher.RegisterPatch<CardPortraitPathPatch>();
@@ -663,9 +651,7 @@ namespace STS2RitsuLib
             patcher.RegisterPatch<HoverTipCardVisualContextPatch>();
             patcher.RegisterPatch<CardPortraitBorderTexturePatch>();
             patcher.RegisterPatch<CardEnergyIconTexturePatch>();
-#if STS2_AT_LEAST_0_105_0
             patcher.RegisterPatch<CardAncientBorderTexturePatch>();
-#endif
             patcher.RegisterPatch<CardAncientTextBgTexturePatch>();
             patcher.RegisterPatch<CardFrameMaterialPatch>();
             patcher.RegisterPatch<CardPoolFrameMaterialPatch>();
@@ -863,12 +849,7 @@ namespace STS2RitsuLib
             patcher.RegisterPatch<AllCharactersPatch>();
             patcher.RegisterPatch<AllMonstersPatch>();
             patcher.RegisterPatch<ActsPatch>();
-#if STS2_AT_LEAST_0_107_1
             patcher.RegisterPatch<ActsByIndexPatch>();
-#endif
-#if !STS2_AT_LEAST_0_107_1
-            patcher.RegisterPatch<RelicCollectionActListPatch>();
-#endif
             patcher.RegisterPatch<AllPowersPatch>();
             patcher.RegisterPatch<AllOrbsPatch>();
             patcher.RegisterPatch<OrbModelRandomPoolPolicyPatch>();

@@ -81,16 +81,9 @@ namespace STS2RitsuLib.Combat.Rewards
         public abstract RewardType ModRewardType { get; }
 
         /// <inheritdoc />
-#if STS2_AT_LEAST_0_105_0
         public override void Populate()
         {
         }
-#else
-        public override Task Populate()
-        {
-            return Task.CompletedTask;
-        }
-#endif
 
         /// <inheritdoc />
         public override Control? CreateIcon()

@@ -1168,13 +1168,8 @@ namespace STS2RitsuLib.Cards.DynamicVars
                     out _);
 
             if (card.Enchantment is not { } enchantment) return value;
-#if STS2_AT_LEAST_0_106_0
             value += enchantment.EnchantBlockAdditive(value);
             value *= enchantment.EnchantBlockMultiplicative(value);
-#else
-            value += enchantment.EnchantBlockAdditive(value, props);
-            value *= enchantment.EnchantBlockMultiplicative(value, props);
-#endif
 
             return value;
         }
@@ -1191,13 +1186,8 @@ namespace STS2RitsuLib.Cards.DynamicVars
             var enchantedValue = value;
             if (card.Enchantment is { } enchantment)
             {
-#if STS2_AT_LEAST_0_106_0
                 enchantedValue += enchantment.EnchantBlockAdditive(enchantedValue);
                 enchantedValue *= enchantment.EnchantBlockMultiplicative(enchantedValue);
-#else
-                enchantedValue += enchantment.EnchantBlockAdditive(enchantedValue, props);
-                enchantedValue *= enchantment.EnchantBlockMultiplicative(enchantedValue, props);
-#endif
                 if (!context.IsEnchantmentPreview)
                     context.Variable.EnchantedValue = enchantedValue;
             }

@@ -15,11 +15,7 @@ namespace STS2RitsuLib.Utils
         public static bool IsInfiniteHpDisplayed(this Creature creature)
         {
             ArgumentNullException.ThrowIfNull(creature);
-#if !STS2_AT_LEAST_0_105_0
-            return creature.ShowsInfiniteHp;
-#else
             return creature.HpDisplay.IsInfinite();
-#endif
         }
     }
 }
