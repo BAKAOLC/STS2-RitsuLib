@@ -275,6 +275,7 @@ namespace STS2RitsuLib.Ui.Shell
             private readonly ulong _viewportId;
             private Control? _activeAnchor;
             private PanelContainer? _card;
+            private int _showRevision;
 
             public TooltipOverlayHost(ulong viewportId)
             {
@@ -300,13 +301,16 @@ namespace STS2RitsuLib.Ui.Shell
                 ClearCard();
                 _activeAnchor = anchor;
                 var theme = themeScope?.Current ?? RitsuShellTheme.Current;
-                _card = BuildCard(content, theme);
-                AddChild(_card);
-                PositionCard(_card, pointerPosition);
+                var card = BuildCard(content, theme);
+                _card = card;
+                var revision = ++_showRevision;
+                AddChild(card);
+                PositionCard(card, pointerPosition);
                 Callable.From(() =>
                 {
-                    if (IsInstanceValid(_card) && _card.IsInsideTree())
-                        PositionCard(_card, pointerPosition);
+                    if (revision == _showRevision && ReferenceEquals(_card, card) &&
+                        IsInstanceValid(card) && card.IsInsideTree())
+                        PositionCard(card, pointerPosition);
                 }).CallDeferred();
             }
 
@@ -320,6 +324,7 @@ namespace STS2RitsuLib.Ui.Shell
             private void ClearCard()
             {
                 _activeAnchor = null;
+                _showRevision++;
                 if (_card == null)
                     return;
                 if (IsInstanceValid(_card))
@@ -338,19 +343,35 @@ namespace STS2RitsuLib.Ui.Shell
                     MouseFilter = Control.MouseFilterEnum.Ignore,
                     CustomMinimumSize = new(MinWidth, 0f),
                 };
-                card.AddThemeStyleboxOverride("panel", RitsuShellStyleCache.GetOrBuild(
-                    theme, "ritsu.tooltip.card", static t =>
+                var panelStyle = RitsuShellChromeStyles.CreateTooltipPanelStyle(theme);
+                card.AddThemeStyleboxOverride("panel", panelStyle);
+
+                var horizontalPadding = panelStyle.ContentMarginLeft + panelStyle.ContentMarginRight;
+                var maxContentWidth = MathF.Max(MinWidth - horizontalPadding, MaxWidth - horizontalPadding);
+                var bodyFontSize = theme.Metric.FontSize.Tooltip > 0
+                    ? theme.Metric.FontSize.Tooltip
+                    : theme.Metric.FontSize.Secondary;
+                var subtitleFontSize = Math.Max(11, theme.Metric.FontSize.HintSmall);
+
+                var desiredContentWidth = MinWidth - horizontalPadding;
+                desiredContentWidth = MathF.Max(desiredContentWidth,
+                    MeasureSingleLineWidth(theme.Font.BodyBold, content.Title, theme.Metric.FontSize.PopupRow) + 14f);
+                if (!string.IsNullOrWhiteSpace(content.Subtitle))
+                    desiredContentWidth = MathF.Max(desiredContentWidth,
+                        MeasureSingleLineWidth(theme.Font.Body, content.Subtitle, subtitleFontSize) + 14f);
+                if (!string.IsNullOrWhiteSpace(content.Body))
+                    desiredContentWidth = MathF.Max(desiredContentWidth,
+                        MeasureSingleLineWidth(theme.Font.Body, content.Body, bodyFontSize) + 4f);
+                if (content.Rows is { Count: > 0 } measureRows)
+                    foreach (var row in measureRows)
                     {
-                        var style = RitsuShellPanelStyles.CreateFramedSurface(t.Surface.Content,
-                            t.Metric.Radius.Default);
-                        style.ContentMarginLeft = 12f;
-                        style.ContentMarginTop = 9f;
-                        style.ContentMarginRight = 12f;
-                        style.ContentMarginBottom = 9f;
-                        style.ShadowColor = t.State.TooltipShadowColor;
-                        style.ShadowSize = t.State.TooltipShadowSize;
-                        return style;
-                    }));
+                        var rowWidth = MeasureSingleLineWidth(theme.Font.Body, row.Label, bodyFontSize) +
+                                       MeasureSingleLineWidth(theme.Font.BodyBold, row.Value, bodyFontSize) + 18f;
+                        desiredContentWidth = MathF.Max(desiredContentWidth, rowWidth);
+                    }
+
+                var contentWidth = MathF.Min(maxContentWidth, MathF.Ceiling(desiredContentWidth));
+                var headerTextWidth = MathF.Max(120f, contentWidth - 11f);
 
                 var column = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
                 column.AddThemeConstantOverride("separation", 5);
@@ -377,7 +398,7 @@ namespace STS2RitsuLib.Ui.Shell
                 {
                     Text = content.Title,
                     AutowrapMode = TextServer.AutowrapMode.WordSmart,
-                    CustomMinimumSize = new(MinWidth - 24f, 0f),
+                    CustomMinimumSize = new(headerTextWidth, 0f),
                     MouseFilter = Control.MouseFilterEnum.Ignore,
                 };
                 titleLabel.AddThemeFontOverride("font", theme.Font.BodyBold);
@@ -391,26 +412,24 @@ namespace STS2RitsuLib.Ui.Shell
                     {
                         Text = content.Subtitle,
                         AutowrapMode = TextServer.AutowrapMode.WordSmart,
+                        CustomMinimumSize = new(headerTextWidth, 0f),
                         MouseFilter = Control.MouseFilterEnum.Ignore,
                     };
                     subtitleLabel.AddThemeFontOverride("font", theme.Font.Body);
-                    subtitleLabel.AddThemeFontSizeOverride("font_size", Math.Max(11, theme.Metric.FontSize.HintSmall));
+                    subtitleLabel.AddThemeFontSizeOverride("font_size", subtitleFontSize);
                     subtitleLabel.AddThemeColorOverride("font_color", theme.Text.Hint);
                     headerText.AddChild(subtitleLabel);
                 }
 
                 column.AddChild(heading);
 
-                var bodyFontSize = theme.Metric.FontSize.Tooltip > 0
-                    ? theme.Metric.FontSize.Tooltip
-                    : theme.Metric.FontSize.Secondary;
                 if (!string.IsNullOrWhiteSpace(content.Body))
                 {
                     var bodyLabel = new Label
                     {
                         Text = content.Body,
                         AutowrapMode = TextServer.AutowrapMode.WordSmart,
-                        CustomMinimumSize = new(MathF.Min(MaxWidth - 24f, 280f), 0f),
+                        CustomMinimumSize = new(contentWidth, 0f),
                         MouseFilter = Control.MouseFilterEnum.Ignore,
                     };
                     bodyLabel.AddThemeFontOverride("font", theme.Font.Body);
@@ -431,13 +450,17 @@ namespace STS2RitsuLib.Ui.Shell
 
                     foreach (var row in rows)
                     {
-                        var rowBox = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+                        var rowBox = new HBoxContainer
+                        {
+                            CustomMinimumSize = new(contentWidth, 0f),
+                            MouseFilter = Control.MouseFilterEnum.Ignore,
+                        };
                         rowBox.AddThemeConstantOverride("separation", 12);
 
                         var keyLabel = new Label
                         {
                             Text = row.Label,
-                            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+                            SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin,
                             MouseFilter = Control.MouseFilterEnum.Ignore,
                         };
                         keyLabel.AddThemeFontOverride("font", theme.Font.Body);
@@ -449,6 +472,8 @@ namespace STS2RitsuLib.Ui.Shell
                         {
                             Text = row.Value,
                             HorizontalAlignment = HorizontalAlignment.Right,
+                            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+                            TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
                             MouseFilter = Control.MouseFilterEnum.Ignore,
                         };
                         valLabel.AddThemeFontOverride("font", theme.Font.BodyBold);
@@ -463,6 +488,22 @@ namespace STS2RitsuLib.Ui.Shell
                 return card;
             }
 
+            private static float MeasureSingleLineWidth(Font? font, string? text, int fontSize)
+            {
+                if (font == null || string.IsNullOrEmpty(text))
+                    return 0f;
+
+                var max = 0f;
+                foreach (var line in text.Split('\n'))
+                {
+                    var width = font.GetStringSize(line, HorizontalAlignment.Left, -1f, fontSize).X;
+                    if (width > max)
+                        max = width;
+                }
+
+                return max;
+            }
+
             private void PositionCard(PanelContainer card, Vector2 pointer)
             {
                 var viewport = GetViewport();
@@ -472,7 +513,10 @@ namespace STS2RitsuLib.Ui.Shell
                 var viewportSize = viewport.GetVisibleRect().Size;
                 var cardSize = card.GetCombinedMinimumSize();
                 var width = MathF.Min(MaxWidth, MathF.Max(MinWidth, cardSize.X));
-                var height = MathF.Max(24f, cardSize.Y);
+                card.Size = new(width, 0f);
+                var actualSize = card.GetCombinedMinimumSize();
+                width = MathF.Max(width, actualSize.X);
+                var height = MathF.Max(24f, actualSize.Y);
                 card.Size = new(width, height);
 
                 var x = pointer.X + CursorOffsetX;

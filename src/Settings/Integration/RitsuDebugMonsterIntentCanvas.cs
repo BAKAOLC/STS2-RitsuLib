@@ -22,9 +22,6 @@ namespace STS2RitsuLib.Settings
         private const float ExternalGraphPadding = 18f;
         private const float FlatListGap = 8f;
         private const int FlatListMaximumColumns = 4;
-        private static readonly Color CurrentGlow = new(0.72f, 0.92f, 1f);
-        private static readonly Color GroupBorder = new(0.34f, 0.67f, 0.79f, 0.9f);
-        private static readonly Color LabelColor = new(0.96f, 0.94f, 0.87f);
         private readonly bool _graphMode;
         private readonly Control _hoverAnchor;
         private readonly Timer _hoverTimer;
@@ -37,6 +34,7 @@ namespace STS2RitsuLib.Settings
         private Font? _intentValueFont;
         private bool _layoutQueued;
         private RitsuDebugIntentGraphNode? _pendingHoverNode;
+        private RitsuShellThemeBinding? _themeBinding;
         private string? _unavailableText;
 
         internal RitsuDebugMonsterIntentCanvas(bool graphMode)
@@ -74,6 +72,7 @@ namespace STS2RitsuLib.Settings
         {
             _displayFont = ResolveDisplayFont();
             _intentValueFont = ResourceLoader.Load<Font>("res://themes/kreon_bold_glyph_space_one.tres");
+            _themeBinding ??= RitsuShellThemeBinding.Attach(this, _ => QueueRedraw());
             RebuildLayout();
         }
 
@@ -273,6 +272,10 @@ namespace STS2RitsuLib.Settings
             var theme = RitsuShellTheme.Current;
             var font = _displayFont ?? theme.Font.BodyBold;
             var current = node.Id == _currentMoveId;
+            var currentGlow = theme.State.FocusRing;
+            var groupBorder = new Color(theme.State.Accent.R, theme.State.Accent.G, theme.State.Accent.B, 0.9f);
+            var labelColor = theme.Text.LabelPrimary;
+            var activeLabelColor = theme.Text.HoverHighlight;
             var hovered = node.Id == _hoveredNodeId;
             var visibleIntents = node.Intents.Take(3).ToArray();
             const float iconSize = 48f;
@@ -280,12 +283,12 @@ namespace STS2RitsuLib.Settings
             var startX = rect.GetCenter().X - (visibleIntents.Length - 1) * stride * 0.5f;
 
             if (hovered)
-                DrawRect(rect.Grow(-4f), GroupBorder with { A = 0.9f }, false, 1.5f, true);
+                DrawRect(rect.Grow(-4f), groupBorder, false, 1.5f, true);
             if (current)
             {
-                DrawRect(rect.Grow(-2f), CurrentGlow with { A = 0.09f });
-                DrawRect(rect.Grow(-3f), CurrentGlow with { A = 0.22f }, false, 4f, true);
-                DrawRect(rect.Grow(-4f), CurrentGlow with { A = 0.72f }, false, 1.5f, true);
+                DrawRect(rect.Grow(-2f), currentGlow with { A = 0.09f });
+                DrawRect(rect.Grow(-3f), currentGlow with { A = 0.22f }, false, 4f, true);
+                DrawRect(rect.Grow(-4f), currentGlow with { A = 0.72f }, false, 1.5f, true);
             }
 
             for (var index = 0; index < visibleIntents.Length; index++)
@@ -319,7 +322,7 @@ namespace STS2RitsuLib.Settings
                 case > 1:
                     var groupWidth = (visibleIntents.Length - 1) * stride + iconSize + 10f;
                     DrawRect(new(rect.GetCenter().X - groupWidth * 0.5f, rect.Position.Y + 2f, groupWidth, 65f),
-                        GroupBorder, false, 1.5f, true);
+                        groupBorder, false, 1.5f, true);
                     break;
             }
 
@@ -328,7 +331,7 @@ namespace STS2RitsuLib.Settings
                 node.Title,
                 new(rect.Position.X + 4f, rect.End.Y - 27f, rect.Size.X - 8f, 22f),
                 theme.Metric.FontSize.HintSmall,
-                current || hovered ? Colors.White : LabelColor,
+                current || hovered ? activeLabelColor : labelColor,
                 16f);
         }
 

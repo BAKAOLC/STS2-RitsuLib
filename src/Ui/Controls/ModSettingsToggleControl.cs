@@ -208,6 +208,7 @@ namespace STS2RitsuLib.Settings
         /// </param>
         public void SetValue(bool value)
         {
+            _initialValue = value;
             _isOn = value;
             _thumbTarget = _isOn ? 1f : 0f;
             _thumbProgress = _thumbTarget;

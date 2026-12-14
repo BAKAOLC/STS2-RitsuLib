@@ -28,6 +28,16 @@ namespace STS2RitsuLib.Settings
         }
 
         internal ModSettingsMiniButton(string text, Action action, bool autoTheme)
+            : this(text, action, autoTheme, null)
+        {
+        }
+
+        internal ModSettingsMiniButton(string text, Action action, RitsuShellThemeScope? themeScope)
+            : this(text, action, true, themeScope)
+        {
+        }
+
+        private ModSettingsMiniButton(string text, Action action, bool autoTheme, RitsuShellThemeScope? themeScope)
         {
             Text = text;
             FocusMode = FocusModeEnum.All;
@@ -35,7 +45,9 @@ namespace STS2RitsuLib.Settings
             Flat = false;
             ClipText = true;
             if (autoTheme)
-                RitsuShellThemeBinding.Attach(this, ApplyTheme, applyImmediately: true);
+                _ = themeScope != null
+                    ? RitsuShellThemeBinding.Attach(this, themeScope, ApplyTheme, applyImmediately: true)
+                    : RitsuShellThemeBinding.Attach(this, ApplyTheme, applyImmediately: true);
             Pressed += action;
         }
 

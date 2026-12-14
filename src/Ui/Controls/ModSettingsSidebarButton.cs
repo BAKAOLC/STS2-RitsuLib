@@ -196,7 +196,7 @@ namespace STS2RitsuLib.Settings
             _ = selected;
             _ = kind;
             _ = indentLevel;
-            return RitsuShellChromeStyles.CreateFocusRingOverlayStyle(theme.State.ControlRadius);
+            return RitsuShellChromeStyles.CreateFocusRingOverlayStyle(theme, theme.State.ControlRadius);
         }
 
         private static StyleBoxFlat BuildStyle(RitsuShellTheme theme, bool selected, bool hovered,

@@ -343,6 +343,7 @@ namespace STS2RitsuLib.Telemetry.Integration
                     null,
                     RitsuShellTheme.Current.Text.RichTitle);
                 sharedHeading.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+                RitsuShellThemeBinding.Attach(sharedHeading, theme => sharedHeading.Modulate = theme.Text.RichTitle);
                 presentation.ScrollContent.AddChild(sharedHeading);
 
                 foreach (var provider in sharedContributions)

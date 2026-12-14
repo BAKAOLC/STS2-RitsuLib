@@ -296,11 +296,12 @@ namespace STS2RitsuLib.Settings
             BeginBulkThemeOverride();
             try
             {
-                AddThemeStyleboxOverride("normal", RitsuShellChromeStyles.CreateChromeActionsMenuStyle(false));
-                AddThemeStyleboxOverride("hover", RitsuShellChromeStyles.CreateChromeActionsMenuStyle(true));
-                AddThemeStyleboxOverride("pressed", RitsuShellChromeStyles.CreateChromeActionsMenuStyle(true));
+                AddThemeStyleboxOverride("normal", RitsuShellChromeStyles.CreateChromeActionsMenuStyle(theme, false));
+                AddThemeStyleboxOverride("hover", RitsuShellChromeStyles.CreateChromeActionsMenuStyle(theme, true));
+                AddThemeStyleboxOverride("pressed", RitsuShellChromeStyles.CreateChromeActionsMenuStyle(theme, true));
                 AddThemeStyleboxOverride("focus",
-                    RitsuShellChromeStyles.CreateFocusRingOverlayStyle(theme.State.ControlRadius));
+                    RitsuShellChromeStyles.CreateFocusRingOverlayStyle(theme, theme.State.ControlRadius));
+                AddThemeStyleboxOverride("disabled", ModSettingsUiControlTheming.GetDisabledSurfaceStyle(theme));
             }
             finally
             {

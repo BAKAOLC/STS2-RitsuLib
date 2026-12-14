@@ -133,7 +133,7 @@ namespace STS2RitsuLib.Ui.Controls
             SizeFlagsHorizontal = SizeFlags.ExpandFill;
             AddThemeConstantOverride("separation", 7);
 
-            _header = new ModSettingsMiniButton(string.Empty, ToggleExpanded)
+            _header = new ModSettingsMiniButton(string.Empty, ToggleExpanded, _themeScope)
             {
                 Alignment = HorizontalAlignment.Left,
                 SizeFlagsHorizontal = SizeFlags.ExpandFill,
@@ -149,7 +149,7 @@ namespace STS2RitsuLib.Ui.Controls
             _body.AddThemeConstantOverride("separation", 7);
             AddChild(_body);
 
-            _search = ModSettingsUiControlTheming.CreateStyledLineEdit(string.Empty, searchPlaceholder);
+            _search = ModSettingsUiControlTheming.CreateStyledLineEdit(searchPlaceholder, _themeScope);
             _search.ClearButtonEnabled = true;
             _search.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             _search.TextChanged += _ => RefreshVisibleOptions();

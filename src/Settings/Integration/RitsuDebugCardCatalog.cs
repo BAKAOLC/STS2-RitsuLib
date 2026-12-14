@@ -512,9 +512,11 @@ namespace STS2RitsuLib.Settings
                 MouseFilter = MouseFilterEnum.Stop,
             };
             detailPanel.AddThemeStyleboxOverride("panel", RitsuShellChromeStyles.CreateInsetSurfaceStyle());
+            var modalBackdrop = RitsuShellTheme.Current.Color.ModalBackdrop;
             _detailBackdrop = new()
             {
-                Color = new(0f, 0f, 0f, 0.2f),
+                Color = new(modalBackdrop.R, modalBackdrop.G, modalBackdrop.B,
+                    Math.Clamp(modalBackdrop.A * 0.35f, 0.14f, 0.32f)),
                 MouseFilter = MouseFilterEnum.Stop,
                 Visible = false,
                 ZIndex = 19,
@@ -708,6 +710,7 @@ namespace STS2RitsuLib.Settings
                 if (option.Id == _primaryFilterBreakBeforeOptionId)
                 {
                     var separator = new VSeparator { CustomMinimumSize = new(12f, 0f) };
+                    ModSettingsUiControlTheming.ApplySeparatorTheme(separator, RitsuShellTheme.Current);
                     row.AddChild(separator);
                 }
 

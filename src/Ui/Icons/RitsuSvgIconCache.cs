@@ -609,7 +609,7 @@ namespace STS2RitsuLib.Ui.Icons
                 AddThemeStyleboxOverride("hover", CreateStyle(theme, _tone, ButtonStyleState.Hover));
                 AddThemeStyleboxOverride("pressed", CreateStyle(theme, _tone, ButtonStyleState.Pressed));
                 AddThemeStyleboxOverride("focus", RitsuShellChromeStyles.CreateFocusRingOverlayStyle(
-                    theme.State.ControlRadius));
+                    theme, theme.State.ControlRadius));
                 AddThemeStyleboxOverride("disabled", CreateStyle(theme, _tone, ButtonStyleState.Disabled));
                 AddThemeColorOverride("icon_normal_color", Colors.White);
                 AddThemeColorOverride("icon_hover_color", Colors.White);

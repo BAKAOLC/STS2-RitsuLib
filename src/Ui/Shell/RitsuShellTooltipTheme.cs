@@ -1,4 +1,5 @@
 using Godot;
+using STS2RitsuLib.Settings;
 using STS2RitsuLib.Ui.Shell.Theme;
 using STS2RitsuLib.Utils;
 
@@ -25,8 +26,13 @@ namespace STS2RitsuLib.Ui.Shell
         private static readonly StringName PanelStyle = new("panel");
 
         private static readonly StringName FontColor = new("font_color");
+        private static readonly StringName FontShadowColor = new("font_shadow_color");
+        private static readonly StringName FontOutlineColor = new("font_outline_color");
         private static readonly StringName NormalFont = new("font");
         private static readonly StringName FontSize = new("font_size");
+        private static readonly StringName ShadowOffsetX = new("shadow_offset_x");
+        private static readonly StringName ShadowOffsetY = new("shadow_offset_y");
+        private static readonly StringName OutlineSize = new("outline_size");
 
         private static readonly AttachedState<Control, RootTooltipThemeState> RootStates = new();
 
@@ -90,11 +96,17 @@ namespace STS2RitsuLib.Ui.Shell
         {
             target.SetStylebox(PanelStyle, TooltipPanelClass, RitsuShellChromeStyles.CreateTooltipPanelStyle(t));
             target.SetColor(FontColor, TooltipLabelClass, t.Text.LabelPrimary);
+            target.SetColor(FontShadowColor, TooltipLabelClass, Colors.Transparent);
+            target.SetColor(FontOutlineColor, TooltipLabelClass, Colors.Transparent);
             target.SetFont(NormalFont, TooltipLabelClass, t.Font.Body);
             var fontPx = t.Metric.FontSize.Tooltip;
             if (fontPx <= 0)
                 fontPx = t.Metric.FontSize.PopupRow;
             target.SetFontSize(FontSize, TooltipLabelClass, fontPx);
+            target.SetConstant(ShadowOffsetX, TooltipLabelClass, 0);
+            target.SetConstant(ShadowOffsetY, TooltipLabelClass, 0);
+            target.SetConstant(OutlineSize, TooltipLabelClass, 0);
+            ModSettingsUiControlTheming.ApplyScrollBarThemeToGodotTheme(target, t);
         }
 
         private sealed class RootTooltipThemeState

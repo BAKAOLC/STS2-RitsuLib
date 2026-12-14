@@ -1,4 +1,5 @@
 ﻿using System.Globalization;
+using System.Runtime.CompilerServices;
 using Godot;
 using STS2RitsuLib.Ui.Shell;
 using STS2RitsuLib.Ui.Shell.Theme;
@@ -11,6 +12,7 @@ namespace STS2RitsuLib.Settings
     /// </summary>
     public sealed partial class ModSettingsColorControl : HBoxContainer, IModSettingsTransientPopupOwner
     {
+        private static readonly ConditionalWeakTable<RitsuShellTheme, Theme> PickerPopupThemeCache = new();
         private readonly bool _editAlpha = true;
         private readonly Action<string?>? _onChanged;
         private bool _hasInvalidInput;
@@ -372,7 +374,6 @@ namespace STS2RitsuLib.Settings
             var theme = RitsuShellTheme.Current;
             var errorStyle = ModSettingsUiControlTheming.CreateInvalidEntryFieldStyle(theme);
             _hexEdit.AddThemeStyleboxOverride("normal", errorStyle);
-            _hexEdit.AddThemeStyleboxOverride("hover", errorStyle);
             _hexEdit.AddThemeStyleboxOverride("focus", errorStyle);
             _hexEdit.TooltipText = RitsuModuleLocalization.Get("color.invalidTooltip",
                 "Invalid color format. Use #RRGGBB, #RRGGBBAA, or [r, g, b, a].");
@@ -429,14 +430,72 @@ namespace STS2RitsuLib.Settings
             if (_pickerButton == null || !IsInstanceValid(_pickerButton))
                 return;
 
+            var pickerTheme = GetOrBuildColorPickerTheme(theme);
             if (_pickerButton.GetPopup() is { } popup)
-                popup.AddThemeStyleboxOverride("panel", RitsuShellChromeStyles.CreateListShellStyle());
+            {
+                popup.Theme = pickerTheme;
+                popup.AddThemeStyleboxOverride("panel", RitsuShellChromeStyles.CreateListShellStyle(theme));
+            }
 
             if (_pickerButton.GetPicker() is not { } picker)
                 return;
 
+            picker.Theme = pickerTheme;
             picker.AddThemeColorOverride("font_color", theme.Text.LabelPrimary);
             picker.AddThemeFontOverride("font", theme.Font.Body);
+        }
+
+        private static Theme GetOrBuildColorPickerTheme(RitsuShellTheme theme)
+        {
+            return PickerPopupThemeCache.GetValue(theme, static t =>
+            {
+                var popupTheme = new Theme();
+                var entryNormal = RitsuShellChromeStyles.CreateEntryFieldFrameStyle(t, false);
+                var entryFocus = RitsuShellChromeStyles.CreateEntryFieldFrameStyle(t, true);
+                var entryDisabled = ModSettingsUiControlTheming.GetDisabledSurfaceStyle(t);
+                var buttonNormal = ModSettingsMiniButton.CreateStyle(t, false);
+                var buttonHover = ModSettingsMiniButton.CreateStyle(t, true);
+                var buttonPressed = ModSettingsMiniButton.CreatePressedStyle(t);
+                var buttonDisabled = ModSettingsMiniButton.CreateStyle(t, false, true);
+                var focusRing = RitsuShellChromeStyles.CreateFocusRingOverlayStyle(t, t.State.ControlRadius);
+
+                popupTheme.SetFont("font", "Label", t.Font.Body);
+                popupTheme.SetFontSize("font_size", "Label", t.Metric.FontSize.HintSmall);
+                popupTheme.SetColor("font_color", "Label", t.Text.LabelPrimary);
+
+                popupTheme.SetFont("font", "LineEdit", t.Font.Body);
+                popupTheme.SetFontSize("font_size", "LineEdit", t.Metric.FontSize.HintSmall);
+                popupTheme.SetColor("font_color", "LineEdit", t.Text.RichBody);
+                popupTheme.SetColor("font_uneditable_color", "LineEdit", t.State.DisabledText);
+                popupTheme.SetColor("font_selected_color", "LineEdit", t.Text.LabelPrimary);
+                popupTheme.SetColor("selection_color", "LineEdit",
+                    new(t.State.Accent.R, t.State.Accent.G, t.State.Accent.B, t.State.IsLightTheme ? 0.28f : 0.36f));
+                popupTheme.SetColor("caret_color", "LineEdit", t.Text.RichBody);
+                popupTheme.SetStylebox("normal", "LineEdit", entryNormal);
+                popupTheme.SetStylebox("focus", "LineEdit", entryFocus);
+                popupTheme.SetStylebox("read_only", "LineEdit", entryDisabled);
+
+                popupTheme.SetFont("font", "Button", t.Font.BodyBold);
+                popupTheme.SetFontSize("font_size", "Button", t.Metric.FontSize.HintSmall);
+                popupTheme.SetColor("font_color", "Button", t.Text.LabelPrimary);
+                popupTheme.SetColor("font_hover_color", "Button", t.Text.HoverHighlight);
+                popupTheme.SetColor("font_pressed_color", "Button", t.Text.HoverHighlight);
+                popupTheme.SetColor("font_disabled_color", "Button", t.State.DisabledText);
+                popupTheme.SetStylebox("normal", "Button", buttonNormal);
+                popupTheme.SetStylebox("hover", "Button", buttonHover);
+                popupTheme.SetStylebox("pressed", "Button", buttonPressed);
+                popupTheme.SetStylebox("focus", "Button", focusRing);
+                popupTheme.SetStylebox("disabled", "Button", buttonDisabled);
+
+                popupTheme.SetStylebox("panel", "PopupMenu", RitsuShellChromeStyles.CreateListShellStyle(t));
+                popupTheme.SetStylebox("hover", "PopupMenu", buttonHover);
+                popupTheme.SetStylebox("separator", "PopupMenu", RitsuShellChromeStyles.CreateSeparatorStyle(t));
+                popupTheme.SetColor("font_color", "PopupMenu", t.Text.DropdownRow);
+                popupTheme.SetColor("font_hover_color", "PopupMenu", t.Text.HoverHighlight);
+                popupTheme.SetColor("font_disabled_color", "PopupMenu", t.State.DisabledText);
+                ModSettingsUiControlTheming.ApplyScrollBarThemeToGodotTheme(popupTheme, t);
+                return popupTheme;
+            });
         }
 
         private static string FormatDisplayColorValue(Color color, bool editAlpha)

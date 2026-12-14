@@ -15,7 +15,7 @@ namespace STS2RitsuLib.Settings
     /// </summary>
     public sealed partial class ModSettingsFloatSliderControl : Control
     {
-        private readonly float _bindingValueAtConstruct;
+        private float _bindingValueAtConstruct;
         private readonly Func<float, string>? _formatter;
         private readonly Action<float>? _onChanged;
         private bool _editingRawValue;
@@ -246,6 +246,8 @@ namespace STS2RitsuLib.Settings
         /// </param>
         public void SetValue(float value)
         {
+            if (!float.IsFinite(value))
+                throw new ArgumentOutOfRangeException(nameof(value));
             if (_slider == null)
                 return;
 
@@ -253,6 +255,7 @@ namespace STS2RitsuLib.Settings
             var max = (float)_slider.MaxValue;
             var step = (float)_slider.Step;
             var normalized = NormalizeSliderValue(value, min, max, step);
+            _bindingValueAtConstruct = normalized;
 
             _suppressCallbacks = true;
             try

@@ -375,6 +375,8 @@ namespace STS2RitsuLib.Ui.Files
             if (IsInstanceValid(_breadcrumbSurface))
                 _breadcrumbSurface.AddThemeStyleboxOverride("panel",
                     RitsuShellChromeStyles.CreateEntryFieldFrameStyle(false));
+            if (IsInstanceValid(_breadcrumbScroll))
+                ModSettingsUiControlTheming.ApplySettingsScrollContainerTheme(_breadcrumbScroll, theme);
             foreach (var (split, grip) in _splits)
             {
                 var style = (StyleBoxFlat)RitsuShellChromeStyles.CreateInsetSurfaceStyle().Duplicate();

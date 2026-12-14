@@ -182,6 +182,9 @@ namespace STS2RitsuLib.Settings
                 case TextEdit textEdit:
                     textEdit.Editable = false;
                     break;
+                case Slider slider:
+                    slider.Editable = false;
+                    break;
             }
 
             state.IsEnabledApplied = false;
@@ -208,6 +211,7 @@ namespace STS2RitsuLib.Settings
             public Node.ProcessModeEnum ProcessMode { get; private set; }
             public Control.FocusModeEnum FocusMode { get; private set; }
             public bool TextEditEditable { get; private set; }
+            public bool SliderEditable { get; private set; }
 
             public void Capture(Control current)
             {
@@ -218,6 +222,7 @@ namespace STS2RitsuLib.Settings
                 ButtonDisabled = current is BaseButton { Disabled: true };
                 LineEditEditable = current is not LineEdit { Editable: false };
                 TextEditEditable = current is not TextEdit { Editable: false };
+                SliderEditable = current is not Slider { Editable: false };
             }
 
             public bool SetGate(object gate, bool enabled, string? disabledReason = null, bool isFallbackReason = false)
@@ -272,6 +277,9 @@ namespace STS2RitsuLib.Settings
                         break;
                     case TextEdit textEdit:
                         textEdit.Editable = TextEditEditable;
+                        break;
+                    case Slider slider:
+                        slider.Editable = SliderEditable;
                         break;
                 }
 

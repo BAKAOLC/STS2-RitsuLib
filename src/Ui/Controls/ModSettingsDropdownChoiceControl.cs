@@ -946,10 +946,10 @@ namespace STS2RitsuLib.Settings
                         row.AddThemeColorOverride("font_hover_color", theme.Text.HoverHighlight);
                         row.AddThemeColorOverride("font_pressed_color", theme.Text.HoverHighlight);
                         row.AddThemeColorOverride("font_focus_color", theme.Text.HoverHighlight);
-                        row.AddThemeStyleboxOverride("normal", CreateDropdownCurrentRowNormal());
-                        row.AddThemeStyleboxOverride("hover", CreateDropdownCurrentRowHover());
-                        row.AddThemeStyleboxOverride("pressed", CreateDropdownCurrentRowPressed());
-                        row.AddThemeStyleboxOverride("focus", CreateDropdownCurrentRowFocus());
+                        row.AddThemeStyleboxOverride("normal", CreateDropdownCurrentRowNormal(theme));
+                        row.AddThemeStyleboxOverride("hover", CreateDropdownCurrentRowHover(theme));
+                        row.AddThemeStyleboxOverride("pressed", CreateDropdownCurrentRowPressed(theme));
+                        row.AddThemeStyleboxOverride("focus", CreateDropdownCurrentRowFocus(theme));
                     }
                     else
                     {
@@ -1181,12 +1181,12 @@ namespace STS2RitsuLib.Settings
 
             if (_dropOpen)
             {
-                var openStyle = CreateDropdownCurrentRowNormal();
+                var openStyle = CreateDropdownCurrentRowNormal(theme);
                 _faceButton.AddThemeStyleboxOverride("normal", openStyle);
-                _faceButton.AddThemeStyleboxOverride("hover", CreateDropdownCurrentRowHover());
-                _faceButton.AddThemeStyleboxOverride("pressed", CreateDropdownCurrentRowPressed());
+                _faceButton.AddThemeStyleboxOverride("hover", CreateDropdownCurrentRowHover(theme));
+                _faceButton.AddThemeStyleboxOverride("pressed", CreateDropdownCurrentRowPressed(theme));
                 _faceButton.AddThemeStyleboxOverride("focus",
-                    RitsuShellChromeStyles.CreateFocusRingOverlayStyle(theme.State.ControlRadius));
+                    RitsuShellChromeStyles.CreateFocusRingOverlayStyle(theme, theme.State.ControlRadius));
                 _faceButton.AddThemeStyleboxOverride("disabled",
                     ModSettingsUiControlTheming.GetDisabledSurfaceStyle(theme));
                 return;
@@ -1198,9 +1198,9 @@ namespace STS2RitsuLib.Settings
         private void ApplyPopupTheme(RitsuShellTheme theme)
         {
             if (_dropPanel != null && IsInstanceValid(_dropPanel))
-                _dropPanel.AddThemeStyleboxOverride("panel", RitsuShellChromeStyles.CreateListShellStyle());
+                _dropPanel.AddThemeStyleboxOverride("panel", RitsuShellChromeStyles.CreateListShellStyle(theme));
             if (_dropScroll != null && IsInstanceValid(_dropScroll))
-                ModSettingsUiControlTheming.ApplySettingsScrollContainerThemeForDropdownList(_dropScroll);
+                ModSettingsUiControlTheming.ApplySettingsScrollContainerThemeForDropdownList(_dropScroll, theme);
             if (_searchBox != null && IsInstanceValid(_searchBox))
                 ModSettingsUiControlTheming.ApplyEntryLineEditValueFieldThemeCore(_searchBox, theme.Font.Body,
                     theme.Metric.FontSize.Secondary, theme);
@@ -1271,31 +1271,28 @@ namespace STS2RitsuLib.Settings
             ActivateRow(_filteredOptionIndices[0]);
         }
 
-        private static StyleBoxFlat CreateDropdownCurrentRowNormal()
+        private static StyleBoxFlat CreateDropdownCurrentRowNormal(RitsuShellTheme theme)
         {
-            return RitsuShellStyleCache.GetOrBuild("settings.dropdown.current.normal", BuildDropdownCurrentRowNormal);
+            return RitsuShellStyleCache.GetOrBuild(theme, "settings.dropdown.current.normal",
+                BuildDropdownCurrentRowNormal);
         }
 
-        private static StyleBoxFlat BuildDropdownCurrentRowNormal()
+        private static StyleBoxFlat BuildDropdownCurrentRowNormal(RitsuShellTheme theme)
         {
             var border =
-                RitsuShellThemeLayoutResolver.ResolveEdges("components.dropdown.layout.currentRow.borderWidth", 2);
+                RitsuShellThemeLayoutResolver.ResolveEdges(theme, "components.dropdown.layout.currentRow.borderWidth",
+                    2);
             var cornerRadii =
-                RitsuShellThemeLayoutResolver.ResolveCornerRadii("components.dropdown.layout.currentRow.cornerRadius",
-                    RitsuShellTheme.Current.Metric.Radius.Default);
+                RitsuShellThemeLayoutResolver.ResolveCornerRadii(theme,
+                    "components.dropdown.layout.currentRow.cornerRadius",
+                    theme.Metric.Radius.Default);
             var padding =
-                RitsuShellThemeLayoutResolver.ResolveEdges("components.dropdown.layout.currentRow.padding", 10);
-            padding = new(
-                RitsuShellThemeLayoutResolver.ResolveInt("components.dropdown.layout.currentRow.padding.left",
-                    padding.Left),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.dropdown.layout.currentRow.padding.top", 5),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.dropdown.layout.currentRow.padding.right",
-                    padding.Right),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.dropdown.layout.currentRow.padding.bottom", 5));
+                RitsuShellThemeLayoutResolver.ResolveEdges(theme, "components.dropdown.layout.currentRow.padding", 10,
+                    5);
             return new()
             {
-                BgColor = RitsuShellTheme.Current.Component.Dropdown.Open.Bg,
-                BorderColor = RitsuShellTheme.Current.Component.Dropdown.Open.Border,
+                BgColor = theme.Component.Dropdown.Open.Bg,
+                BorderColor = theme.Component.Dropdown.Open.Border,
                 BorderWidthLeft = border.Left,
                 BorderWidthTop = border.Top,
                 BorderWidthRight = border.Right,
@@ -1311,34 +1308,29 @@ namespace STS2RitsuLib.Settings
             };
         }
 
-        private static StyleBoxFlat CreateDropdownCurrentRowHover()
+        private static StyleBoxFlat CreateDropdownCurrentRowHover(RitsuShellTheme theme)
         {
-            return RitsuShellStyleCache.GetOrBuild("settings.dropdown.current.hover", () =>
+            return RitsuShellStyleCache.GetOrBuild(theme, "settings.dropdown.current.hover", static t =>
             {
-                var s = BuildDropdownCurrentRowNormal();
-                s.BgColor = RitsuShellTheme.Current.Component.Dropdown.Hover.Bg;
+                var s = BuildDropdownCurrentRowNormal(t);
+                s.BgColor = t.Component.Dropdown.Hover.Bg;
                 return s;
             });
         }
 
-        private static StyleBoxFlat CreateDropdownCurrentRowPressed()
+        private static StyleBoxFlat CreateDropdownCurrentRowPressed(RitsuShellTheme theme)
         {
-            return RitsuShellStyleCache.GetOrBuild("settings.dropdown.current.pressed", () =>
+            return RitsuShellStyleCache.GetOrBuild(theme, "settings.dropdown.current.pressed", static t =>
             {
-                var s = BuildDropdownCurrentRowNormal();
-                s.BgColor = RitsuShellTheme.Current.Component.Dropdown.Pressed.Bg;
+                var s = BuildDropdownCurrentRowNormal(t);
+                s.BgColor = t.Component.Dropdown.Pressed.Bg;
                 return s;
             });
         }
 
-        private static StyleBoxFlat CreateDropdownCurrentRowFocus()
+        private static StyleBoxFlat CreateDropdownCurrentRowFocus(RitsuShellTheme theme)
         {
-            return RitsuShellStyleCache.GetOrBuild("settings.dropdown.current.focus", BuildDropdownCurrentRowFocus);
-        }
-
-        private static StyleBoxFlat BuildDropdownCurrentRowFocus()
-        {
-            return RitsuShellChromeStyles.CreateFocusRingOverlayStyle(RitsuShellTheme.Current.State.ControlRadius);
+            return RitsuShellChromeStyles.CreateFocusRingOverlayStyle(theme, theme.State.ControlRadius);
         }
 
         private void WireRowFocusNeighbors()

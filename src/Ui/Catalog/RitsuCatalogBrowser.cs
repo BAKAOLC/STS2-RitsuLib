@@ -523,9 +523,10 @@ namespace STS2RitsuLib.Ui.Catalog
             }
             else
             {
+                var backdrop = RitsuShellTheme.Current.Color.ModalBackdrop;
                 _detailBackdrop = new()
                 {
-                    Color = new(0f, 0f, 0f, 0.2f),
+                    Color = new(backdrop.R, backdrop.G, backdrop.B, MathF.Min(backdrop.A, 0.2f)),
                     MouseFilter = MouseFilterEnum.Stop,
                     Visible = false,
                     ZIndex = 19,
@@ -1355,6 +1356,7 @@ namespace STS2RitsuLib.Ui.Catalog
                     _boundThemeVersion == themeVersion)
                     return;
 
+                var themeChanged = _boundThemeVersion != themeVersion;
                 _boundItem = item;
                 _boundIcon = icon;
                 _boundSelected = selected;
@@ -1370,6 +1372,17 @@ namespace STS2RitsuLib.Ui.Catalog
                 _accentIndicator.Color = item.AccentColor ?? Colors.Transparent;
                 _accentIndicator.Visible = item.AccentColor.HasValue;
                 _selectionIndicator.Visible = selected;
+                if (themeChanged)
+                {
+                    var theme = RitsuShellTheme.Current;
+                    _selectionIndicator.Color = theme.State.FocusRing;
+                    _title.AddThemeFontOverride("font", theme.Font.BodyBold);
+                    _title.AddThemeFontSizeOverride("font_size", theme.Metric.FontSize.Secondary);
+                    _title.AddThemeColorOverride("font_color", theme.Text.LabelPrimary);
+                    _badge.AddThemeFontOverride("font", theme.Font.Body);
+                    _badge.AddThemeColorOverride("font_color", theme.Text.LabelSecondary);
+                }
+
                 var normal = selected
                     ? RitsuShellChromeStyles.CreateSelectedListItemCardStyle()
                     : RitsuShellChromeStyles.CreateListItemCardStyle();
@@ -1487,6 +1500,7 @@ namespace STS2RitsuLib.Ui.Catalog
                     _boundThemeVersion == themeVersion)
                     return;
 
+                var themeChanged = _boundThemeVersion != themeVersion;
                 _boundItem = item;
                 _boundIcon = icon;
                 _boundSelected = selected;
@@ -1504,6 +1518,21 @@ namespace STS2RitsuLib.Ui.Catalog
                 _accentIndicator.Color = item.AccentColor ?? Colors.Transparent;
                 _accentIndicator.Visible = item.AccentColor.HasValue;
                 _selectionIndicator.Visible = selected;
+                if (themeChanged)
+                {
+                    var theme = RitsuShellTheme.Current;
+                    _selectionIndicator.Color = theme.State.FocusRing;
+                    _title.AddThemeFontOverride("font", theme.Font.BodyBold);
+                    _title.AddThemeFontSizeOverride("font_size", theme.Metric.FontSize.Button);
+                    _title.AddThemeColorOverride("font_color", theme.Text.LabelPrimary);
+                    _subtitle.AddThemeFontOverride("font", theme.Font.Body);
+                    _subtitle.AddThemeFontSizeOverride("font_size", theme.Metric.FontSize.HintSmall);
+                    _subtitle.AddThemeColorOverride("font_color", theme.Text.Hint);
+                    _badge.AddThemeFontOverride("font", theme.Font.BodyBold);
+                    _badge.AddThemeFontSizeOverride("font_size", theme.Metric.FontSize.Secondary);
+                    _badge.AddThemeColorOverride("font_color", theme.Text.LabelSecondary);
+                }
+
                 var normal = selected
                     ? RitsuShellChromeStyles.CreateSelectedListItemCardStyle()
                     : RitsuShellChromeStyles.CreateListItemCardStyle();

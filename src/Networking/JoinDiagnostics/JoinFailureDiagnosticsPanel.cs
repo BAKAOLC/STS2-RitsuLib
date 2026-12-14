@@ -25,6 +25,7 @@ namespace STS2RitsuLib.Networking.JoinDiagnostics
         private bool _focusRefreshScheduled;
         private VBoxContainer? _issuesRoot;
         private ScrollContainer? _mainScroll;
+        private RitsuShellThemeBinding? _themeBinding;
 
         public JoinFailureDiagnosticsPanel(JoinFailureDiagnosticReport report)
         {
@@ -43,14 +44,36 @@ namespace STS2RitsuLib.Networking.JoinDiagnostics
         {
             SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
             SetProcessUnhandledInput(true);
+            RitsuShellTooltipTheme.ApplyToTreeRoot(this);
             Build();
             AttachControllerFocusChromeRecursive(this);
             ScheduleFocusRefresh();
+            _themeBinding ??= RitsuShellThemeBinding.Attach(this, OnThemeChanged);
+            _themeBinding.MarkApplied(RitsuShellTheme.Current);
             Callable.From(() =>
             {
                 DefaultFocusedControl ??= _focusChain.FirstOrDefault();
                 DefaultFocusedControl?.GrabFocus();
             }).CallDeferred();
+        }
+
+        private void OnThemeChanged(RitsuShellTheme theme)
+        {
+            if (!IsInstanceValid(this) || !IsInsideTree())
+                return;
+            var scrollY = _mainScroll != null && IsInstanceValid(_mainScroll) ? _mainScroll.ScrollVertical : 0;
+            RitsuShellTooltipTheme.ApplyToTreeRoot(this, theme);
+            foreach (var child in GetChildren())
+            {
+                RemoveChild(child);
+                child.QueueFree();
+            }
+
+            Build();
+            AttachControllerFocusChromeRecursive(this);
+            ScheduleFocusRefresh();
+            if (_mainScroll != null && IsInstanceValid(_mainScroll))
+                _mainScroll.ScrollVertical = scrollY;
         }
 
         public override void _UnhandledInput(InputEvent @event)

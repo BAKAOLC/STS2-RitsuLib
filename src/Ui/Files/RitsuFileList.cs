@@ -9,6 +9,7 @@ namespace STS2RitsuLib.Ui.Files
 {
     internal sealed partial class RitsuFileList : ItemList, IModSettingsDirectionalInputClaimant
     {
+        private static readonly StyleBoxEmpty EmptyStyleBox = new();
         private int _cursor;
         private int _direction;
         private double _repeat;
@@ -47,40 +48,55 @@ namespace STS2RitsuLib.Ui.Files
         internal void ApplyTheme()
         {
             var theme = RitsuShellTheme.Current;
-            AddThemeFontOverride("font", theme.Font.BodyBold);
-            AddThemeFontSizeOverride("font_size", 14);
-            AddThemeColorOverride("font_color", theme.Text.LabelPrimary);
-            AddThemeColorOverride("font_selected_color", theme.Text.HoverHighlight);
-            AddThemeColorOverride("font_hovered_color", theme.Text.HoverHighlight);
-            AddThemeColorOverride("font_hovered_selected_color", theme.Text.HoverHighlight);
-            AddThemeColorOverride("guide_color", theme.Color.Divider);
-            AddThemeStyleboxOverride("panel", RitsuShellChromeStyles.CreateInsetSurfaceStyle());
-            var focus = (StyleBoxFlat)RitsuShellChromeStyles.CreateEntryFieldFrameStyle(true).Duplicate();
-            focus.DrawCenter = false;
-            AddThemeStyleboxOverride("focus", focus);
-            var hovered = RitsuShellChromeStyles.CreateListItemCardStyle(true);
-            var selected = RitsuShellChromeStyles.CreateSelectedListItemCardStyle();
-            var selectedFocus = RitsuShellStyleCache.GetOrBuild(theme, "fileList.selectedFocus", static t =>
+            BeginBulkThemeOverride();
+            try
             {
-                var s = (StyleBoxFlat)RitsuShellChromeStyles.CreateSelectedListItemCardStyle().Duplicate();
-                s.BorderColor = t.State.FocusRing;
-                s.BorderWidthLeft = 2;
-                s.BorderWidthTop = 2;
-                s.BorderWidthRight = 2;
-                s.BorderWidthBottom = 2;
-                return s;
-            });
-            AddThemeStyleboxOverride("hovered", hovered);
-            AddThemeStyleboxOverride("selected", selected);
-            AddThemeStyleboxOverride("selected_focus", selectedFocus);
-            AddThemeStyleboxOverride("hovered_selected", selected);
-            AddThemeStyleboxOverride("hovered_selected_focus", selectedFocus);
-            AddThemeStyleboxOverride("cursor", RitsuShellChromeStyles.CreateEntryFieldFrameStyle(true));
-            AddThemeStyleboxOverride("cursor_unfocused", new StyleBoxEmpty());
-            AddThemeConstantOverride("h_separation", 8);
-            AddThemeConstantOverride("v_separation", 8);
-            AddThemeConstantOverride("icon_margin", 8);
-            ModSettingsUiControlTheming.ApplySettingsVerticalScrollBarTheme(GetVScrollBar());
+                AddThemeFontOverride("font", theme.Font.BodyBold);
+                AddThemeFontSizeOverride("font_size", 14);
+                AddThemeColorOverride("font_color", theme.Text.LabelPrimary);
+                AddThemeColorOverride("font_selected_color", theme.Text.HoverHighlight);
+                AddThemeColorOverride("font_hovered_color", theme.Text.HoverHighlight);
+                AddThemeColorOverride("font_hovered_selected_color", theme.Text.HoverHighlight);
+                AddThemeColorOverride("font_disabled_color", theme.State.DisabledText);
+                AddThemeColorOverride("guide_color", theme.Color.Divider);
+                AddThemeStyleboxOverride("panel", RitsuShellChromeStyles.CreateInsetSurfaceStyle(theme));
+                var focus = RitsuShellStyleCache.GetOrBuild(theme, "fileList.focus", static t =>
+                {
+                    var s = (StyleBoxFlat)RitsuShellChromeStyles.CreateEntryFieldFrameStyle(t, true).Duplicate();
+                    s.DrawCenter = false;
+                    return s;
+                });
+                AddThemeStyleboxOverride("focus", focus);
+                var hovered = RitsuShellChromeStyles.CreateListItemCardStyle(true);
+                var selected = RitsuShellChromeStyles.CreateSelectedListItemCardStyle();
+                var selectedFocus = RitsuShellStyleCache.GetOrBuild(theme, "fileList.selectedFocus", static t =>
+                {
+                    var s = (StyleBoxFlat)RitsuShellChromeStyles.CreateSelectedListItemCardStyle().Duplicate();
+                    s.BorderColor = t.State.FocusRing;
+                    s.BorderWidthLeft = 2;
+                    s.BorderWidthTop = 2;
+                    s.BorderWidthRight = 2;
+                    s.BorderWidthBottom = 2;
+                    return s;
+                });
+                AddThemeStyleboxOverride("hovered", hovered);
+                AddThemeStyleboxOverride("selected", selected);
+                AddThemeStyleboxOverride("selected_focus", selectedFocus);
+                AddThemeStyleboxOverride("hovered_selected", selected);
+                AddThemeStyleboxOverride("hovered_selected_focus", selectedFocus);
+                AddThemeStyleboxOverride("cursor", RitsuShellChromeStyles.CreateEntryFieldFrameStyle(theme, true));
+                AddThemeStyleboxOverride("cursor_unfocused", EmptyStyleBox);
+                AddThemeConstantOverride("h_separation", 8);
+                AddThemeConstantOverride("v_separation", 8);
+                AddThemeConstantOverride("icon_margin", 8);
+            }
+            finally
+            {
+                EndBulkThemeOverride();
+            }
+
+            ModSettingsUiControlTheming.ApplySettingsVerticalScrollBarTheme(GetVScrollBar(), theme);
+            ModSettingsUiControlTheming.ApplySettingsHorizontalScrollBarTheme(GetHScrollBar(), theme);
         }
 
         internal void SetGrid(bool grid)

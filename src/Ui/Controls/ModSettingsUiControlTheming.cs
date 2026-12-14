@@ -14,8 +14,10 @@ namespace STS2RitsuLib.Settings
         private const string AdaptiveButtonTextEnabledMeta = "ritsulib_adaptive_button_text";
         private const string AdaptiveButtonTextMaximumMeta = "ritsulib_adaptive_button_text_maximum";
         private const string AdaptiveButtonTextMinimumMeta = "ritsulib_adaptive_button_text_minimum";
+        private const string TextEditScrollBarSyncEnabledMeta = "ritsulib_textedit_scrollbar_sync";
         private const string DisabledOpacityTokenPath = "semantic.state.disabled.opacity";
         private const float DisabledOpacityFallback = 0.78f;
+        private static readonly StyleBoxEmpty EmptyStyleBox = new();
 
         internal static void EnableAdaptiveButtonText(Button button, int minimumFontSize, int maximumFontSize)
         {
@@ -159,7 +161,7 @@ namespace STS2RitsuLib.Settings
 
         internal static void ApplyInteractiveSurfaceButtonStates(BaseButton control, RitsuShellTheme theme)
         {
-            var normal = RitsuShellChromeStyles.CreateSurfaceStyle();
+            var normal = RitsuShellChromeStyles.CreateSurfaceStyle(theme);
             var hover = RitsuShellStyleCache.GetOrBuild(theme, "chrome.surface.hover", static t =>
             {
                 var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(t,
@@ -208,7 +210,7 @@ namespace STS2RitsuLib.Settings
                     ContentMarginBottom = padding.Bottom,
                 };
             });
-            var focus = RitsuShellChromeStyles.CreateFocusRingOverlayStyle(theme.State.ControlRadius);
+            var focus = RitsuShellChromeStyles.CreateFocusRingOverlayStyle(theme, theme.State.ControlRadius);
             var disabled = GetDisabledSurfaceStyle(theme);
             control.AddThemeStyleboxOverride("normal", normal);
             control.AddThemeStyleboxOverride("hover", hover);
@@ -259,7 +261,7 @@ namespace STS2RitsuLib.Settings
 
         internal static void ApplyColorPickerSwatchButtonChrome(ColorPickerButton picker, RitsuShellTheme theme)
         {
-            var normal = RitsuShellChromeStyles.CreateColorPickerSwatchFrameStyle();
+            var normal = RitsuShellChromeStyles.CreateColorPickerSwatchFrameStyle(theme);
             var hover = RitsuShellStyleCache.GetOrBuild(theme, "chrome.colorSwatch.hover", static t =>
             {
                 var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(t,
@@ -285,7 +287,8 @@ namespace STS2RitsuLib.Settings
                     ContentMarginBottom = padding.Bottom,
                 };
             });
-            var focus = RitsuShellChromeStyles.CreateFocusRingOverlayStyle(theme.State.ControlRadius);
+            var focus = RitsuShellChromeStyles.CreateFocusRingOverlayStyle(theme, theme.State.ControlRadius);
+            var disabled = GetDisabledSurfaceStyle(theme);
             picker.BeginBulkThemeOverride();
             try
             {
@@ -293,7 +296,7 @@ namespace STS2RitsuLib.Settings
                 picker.AddThemeStyleboxOverride("hover", hover);
                 picker.AddThemeStyleboxOverride("pressed", hover);
                 picker.AddThemeStyleboxOverride("focus", focus);
-                picker.AddThemeStyleboxOverride("disabled", normal);
+                picker.AddThemeStyleboxOverride("disabled", disabled);
             }
             finally
             {
@@ -328,9 +331,10 @@ namespace STS2RitsuLib.Settings
             int fontSize,
             RitsuShellTheme theme)
         {
-            var normal = RitsuShellChromeStyles.CreateEntryFieldFrameStyle(false);
-            var emphasis = RitsuShellChromeStyles.CreateEntryFieldFrameStyle(true);
+            var normal = RitsuShellChromeStyles.CreateEntryFieldFrameStyle(theme, false);
+            var emphasis = RitsuShellChromeStyles.CreateEntryFieldFrameStyle(theme, true);
             var readOnly = GetDisabledSurfaceStyle(theme);
+            var selection = ResolveSelectionColor(theme);
             edit.BeginBulkThemeOverride();
             try
             {
@@ -340,10 +344,13 @@ namespace STS2RitsuLib.Settings
                 edit.AddThemeColorOverride("font_uneditable_color", theme.State.DisabledText);
                 edit.AddThemeColorOverride("font_placeholder_color",
                     theme.Text.LabelSecondary.Lerp(normal.BgColor, 0.25f));
+                edit.AddThemeColorOverride("font_selected_color", theme.Text.LabelPrimary);
+                edit.AddThemeColorOverride("selection_color", selection);
+                edit.AddThemeColorOverride("clear_button_color", theme.Text.LabelSecondary);
+                edit.AddThemeColorOverride("clear_button_color_pressed", theme.Text.HoverHighlight);
                 edit.AddThemeColorOverride("caret_color", theme.Text.RichBody);
                 edit.AddThemeConstantOverride("caret_width", 2);
                 edit.AddThemeStyleboxOverride("normal", normal);
-                edit.AddThemeStyleboxOverride("hover", emphasis);
                 edit.AddThemeStyleboxOverride("focus", emphasis);
                 edit.AddThemeStyleboxOverride("read_only", readOnly);
             }
@@ -351,6 +358,9 @@ namespace STS2RitsuLib.Settings
             {
                 edit.EndBulkThemeOverride();
             }
+
+            if (edit.GetMenu() is { } menu && GodotObject.IsInstanceValid(menu))
+                ApplyPopupMenuListTheme(menu, fontSize, theme);
         }
 
         /// <summary>
@@ -371,23 +381,39 @@ namespace STS2RitsuLib.Settings
         /// </param>
         public static void ApplyEntryTextEditValueFieldTheme(TextEdit edit, Font font, int fontSize = 17)
         {
-            var t = RitsuShellTheme.Current;
-            var normal = RitsuShellChromeStyles.CreateEntryFieldFrameStyle(false);
-            var emphasis = RitsuShellChromeStyles.CreateEntryFieldFrameStyle(true);
-            var readOnly = GetDisabledSurfaceStyle(t);
+            ApplyEntryTextEditValueFieldThemeCore(edit, font, fontSize, RitsuShellTheme.Current);
+        }
+
+        internal static void ApplyEntryTextEditValueFieldThemeCore(
+            TextEdit edit,
+            Font font,
+            int fontSize,
+            RitsuShellTheme theme)
+        {
+            var normal = RitsuShellChromeStyles.CreateEntryFieldFrameStyle(theme, false);
+            var emphasis = RitsuShellChromeStyles.CreateEntryFieldFrameStyle(theme, true);
+            var readOnly = GetDisabledSurfaceStyle(theme);
+            var selection = ResolveSelectionColor(theme);
+            var currentLine = new Color(theme.State.Accent.R, theme.State.Accent.G, theme.State.Accent.B, 0.08f);
+            var wordHighlight = new Color(theme.State.Accent.R, theme.State.Accent.G, theme.State.Accent.B, 0.16f);
             edit.BeginBulkThemeOverride();
             try
             {
                 edit.AddThemeFontOverride("font", font);
                 edit.AddThemeFontSizeOverride("font_size", fontSize);
-                edit.AddThemeColorOverride("font_color", t.Text.RichBody);
-                edit.AddThemeColorOverride("font_readonly_color", t.State.DisabledText);
+                edit.AddThemeColorOverride("font_color", theme.Text.RichBody);
+                edit.AddThemeColorOverride("font_readonly_color", theme.State.DisabledText);
                 edit.AddThemeColorOverride("font_placeholder_color",
-                    t.Text.LabelSecondary.Lerp(normal.BgColor, 0.25f));
-                edit.AddThemeColorOverride("caret_color", t.Text.RichBody);
+                    theme.Text.LabelSecondary.Lerp(normal.BgColor, 0.25f));
+                edit.AddThemeColorOverride("font_selected_color", theme.Text.LabelPrimary);
+                edit.AddThemeColorOverride("selection_color", selection);
+                edit.AddThemeColorOverride("background_color", Colors.Transparent);
+                edit.AddThemeColorOverride("current_line_color", currentLine);
+                edit.AddThemeColorOverride("word_highlighted_color", wordHighlight);
+                edit.AddThemeColorOverride("caret_color", theme.Text.RichBody);
+                edit.AddThemeColorOverride("caret_background_color", normal.BgColor);
                 edit.AddThemeConstantOverride("caret_width", 2);
                 edit.AddThemeStyleboxOverride("normal", normal);
-                edit.AddThemeStyleboxOverride("hover", emphasis);
                 edit.AddThemeStyleboxOverride("focus", emphasis);
                 edit.AddThemeStyleboxOverride("read_only", readOnly);
             }
@@ -395,6 +421,12 @@ namespace STS2RitsuLib.Settings
             {
                 edit.EndBulkThemeOverride();
             }
+
+            ApplySettingsVerticalScrollBarTheme(edit.GetVScrollBar(), theme);
+            ApplySettingsHorizontalScrollBarTheme(edit.GetHScrollBar(), theme);
+            EnsureTextEditScrollBarLayoutSync(edit);
+            if (edit.GetMenu() is { } menu && GodotObject.IsInstanceValid(menu))
+                ApplyPopupMenuListTheme(menu, fontSize, theme);
         }
 
         /// <summary>
@@ -411,26 +443,47 @@ namespace STS2RitsuLib.Settings
         /// </param>
         public static void ApplyPopupMenuListTheme(PopupMenu popup, int fontSize)
         {
-            var t = RitsuShellTheme.Current;
+            ApplyPopupMenuListTheme(popup, fontSize, RitsuShellTheme.Current);
+        }
+
+        internal static void ApplyPopupMenuListTheme(PopupMenu popup, int fontSize, RitsuShellTheme theme)
+        {
+            if (!GodotObject.IsInstanceValid(popup))
+                return;
+
+            var separator = RitsuShellChromeStyles.CreateSeparatorStyle(theme);
             popup.BeginBulkThemeOverride();
             try
             {
-                popup.AddThemeFontOverride("font", t.Font.Body);
+                popup.AddThemeFontOverride("font", theme.Font.Body);
                 popup.AddThemeFontSizeOverride("font_size", fontSize);
-                popup.AddThemeColorOverride("font_color", t.Text.DropdownRow);
-                popup.AddThemeColorOverride("font_hover_color", t.Text.HoverHighlight);
-                popup.AddThemeColorOverride("font_disabled_color", t.State.DisabledText);
+                popup.AddThemeColorOverride("font_color", theme.Text.DropdownRow);
+                popup.AddThemeColorOverride("font_hover_color", theme.Text.HoverHighlight);
+                popup.AddThemeColorOverride("font_disabled_color", theme.State.DisabledText);
+                popup.AddThemeColorOverride("font_separator_color", theme.Text.LabelSecondary);
+                popup.AddThemeColorOverride("font_accelerator_color", theme.Text.Hint);
                 popup.AddThemeConstantOverride("v_separation",
-                    RitsuShellThemeLayoutResolver.ResolveInt(t, "components.dropdown.layout.popup.vSeparation", 12));
+                    RitsuShellThemeLayoutResolver.ResolveInt(theme, "components.dropdown.layout.popup.vSeparation",
+                        12));
                 popup.AddThemeConstantOverride("h_separation",
-                    RitsuShellThemeLayoutResolver.ResolveInt(t, "components.dropdown.layout.popup.hSeparation", 10));
-                popup.AddThemeStyleboxOverride("panel", RitsuShellChromeStyles.CreateListShellStyle());
-                popup.AddThemeStyleboxOverride("hover", ModSettingsMiniButton.CreateStyle(true));
+                    RitsuShellThemeLayoutResolver.ResolveInt(theme, "components.dropdown.layout.popup.hSeparation",
+                        10));
+                popup.AddThemeStyleboxOverride("panel", RitsuShellChromeStyles.CreateListShellStyle(theme));
+                popup.AddThemeStyleboxOverride("hover", ModSettingsMiniButton.CreateStyle(theme, true));
+                popup.AddThemeStyleboxOverride("separator", separator);
+                popup.AddThemeStyleboxOverride("labeled_separator_left", separator);
+                popup.AddThemeStyleboxOverride("labeled_separator_right", separator);
             }
             finally
             {
                 popup.EndBulkThemeOverride();
             }
+        }
+
+        private static Color ResolveSelectionColor(RitsuShellTheme theme)
+        {
+            var alpha = theme.State.IsLightTheme ? 0.28f : 0.36f;
+            return new(theme.State.Accent.R, theme.State.Accent.G, theme.State.Accent.B, alpha);
         }
 
         /// <summary>
@@ -834,7 +887,7 @@ namespace STS2RitsuLib.Settings
                 button.AddThemeStyleboxOverride("hover", CreateSettingsToggleButtonStyle(theme, on, true));
                 button.AddThemeStyleboxOverride("pressed", CreateSettingsToggleButtonStyle(theme, true, true));
                 button.AddThemeStyleboxOverride("focus",
-                    RitsuShellChromeStyles.CreateFocusRingOverlayStyle(theme.State.ControlRadius));
+                    RitsuShellChromeStyles.CreateFocusRingOverlayStyle(theme, theme.State.ControlRadius));
                 button.AddThemeStyleboxOverride("disabled", CreateSettingsToggleButtonDisabledStyle(theme));
                 RefreshAdaptiveButtonText(button);
             }
@@ -977,17 +1030,34 @@ namespace STS2RitsuLib.Settings
         public static LineEdit CreateStyledLineEdit(string placeholder, float width = 220f, float height = 44f,
             int fontSize = 17)
         {
+            return CreateStyledLineEdit(placeholder, (RitsuShellThemeScope?)null, width, height, fontSize);
+        }
+
+        internal static LineEdit CreateStyledLineEdit(
+            string placeholder,
+            RitsuShellThemeScope? themeScope,
+            float width = 220f,
+            float height = 44f,
+            int fontSize = 17)
+        {
+            var initialTheme = themeScope?.Current ?? RitsuShellTheme.Current;
             var edit = new LineEdit
             {
                 PlaceholderText = placeholder,
                 SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
                 CustomMinimumSize = RitsuShellThemeLayoutResolver.ResolveMinSize(
+                    initialTheme,
                     "components.entryField.layout.styledLineEdit.minSize",
                     new(width, height)),
             };
-            RitsuShellThemeBinding.Attach(edit,
-                theme => ApplyEntryLineEditValueFieldThemeCore(edit, theme.Font.Body, fontSize, theme),
-                applyImmediately: true);
+            if (themeScope != null)
+                RitsuShellThemeBinding.Attach(edit, themeScope,
+                    theme => ApplyEntryLineEditValueFieldThemeCore(edit, theme.Font.Body, fontSize, theme),
+                    applyImmediately: true);
+            else
+                RitsuShellThemeBinding.Attach(edit,
+                    theme => ApplyEntryLineEditValueFieldThemeCore(edit, theme.Font.Body, fontSize, theme),
+                    applyImmediately: true);
             return edit;
         }
 
@@ -1103,13 +1173,19 @@ namespace STS2RitsuLib.Settings
                 return;
 
             var vScrollBar = container.GetVScrollBar();
+            var hScrollBar = container.GetHScrollBar();
             var scrollSize =
                 RitsuShellThemeLayoutResolver.ResolveInt(theme, scrollBarWidthToken, scrollBarWidthIfMissing);
             ApplySettingsVerticalScrollBarTheme(vScrollBar, theme, scrollSize);
+            ApplySettingsHorizontalScrollBarTheme(hScrollBar, theme, scrollSize);
 
             var sep = RitsuShellThemeLayoutResolver.ResolveInt(theme, scrollbarVSeparationToken,
                 scrollbarVSeparationIfMissing);
+            var hSep = RitsuShellThemeLayoutResolver.ResolveInt(theme,
+                "components.scrollbar.layout.scrollbarHSeparation", sep);
             container.AddThemeConstantOverride("scrollbar_v_separation", sep);
+            container.AddThemeConstantOverride("scrollbar_h_separation", hSep);
+            container.AddThemeStyleboxOverride("focus", EmptyStyleBox);
         }
 
         internal static void ApplySettingsVerticalScrollBarTheme(VScrollBar vScrollBar, int? width = null)
@@ -1122,27 +1198,266 @@ namespace STS2RitsuLib.Settings
             RitsuShellTheme theme,
             int? width = null)
         {
-            if (!GodotObject.IsInstanceValid(vScrollBar))
+            ApplySettingsScrollBarThemeCore(vScrollBar, theme, vertical: true, thickness: width);
+        }
+
+        internal static void ApplySettingsHorizontalScrollBarTheme(HScrollBar hScrollBar, int? height = null)
+        {
+            ApplySettingsHorizontalScrollBarTheme(hScrollBar, RitsuShellTheme.Current, height);
+        }
+
+        internal static void ApplySettingsHorizontalScrollBarTheme(
+            HScrollBar hScrollBar,
+            RitsuShellTheme theme,
+            int? height = null)
+        {
+            ApplySettingsScrollBarThemeCore(hScrollBar, theme, vertical: false, thickness: height);
+        }
+
+        private static void ApplySettingsScrollBarThemeCore(
+            ScrollBar? scrollBar,
+            RitsuShellTheme theme,
+            bool vertical,
+            int? thickness)
+        {
+            if (scrollBar == null || !GodotObject.IsInstanceValid(scrollBar))
                 return;
 
-            vScrollBar.AddThemeStyleboxOverride("scroll", CreateSettingsScrollTrackStyle(theme));
-            vScrollBar.AddThemeStyleboxOverride("grabber",
-                CreateSettingsScrollGrabberStyle(theme, "components.scrollbar.grabber"));
-            vScrollBar.AddThemeStyleboxOverride("grabber_highlight",
-                CreateSettingsScrollGrabberStyle(theme, "components.scrollbar.grabberHover"));
-            vScrollBar.AddThemeStyleboxOverride("grabber_pressed",
-                CreateSettingsScrollGrabberStyle(theme, "components.scrollbar.grabberPressed"));
-
-            var scrollSize = width ??
+            var scrollSize = thickness ??
                              RitsuShellThemeLayoutResolver.ResolveInt(theme, "components.scrollbar.layout.size", 8);
-            vScrollBar.CustomMinimumSize = new(scrollSize, vScrollBar.CustomMinimumSize.Y);
+            var trackStyle = CreateSettingsScrollTrackStyle(theme, vertical, scrollSize);
+            scrollBar.BeginBulkThemeOverride();
+            try
+            {
+                scrollBar.AddThemeStyleboxOverride("scroll", trackStyle);
+                scrollBar.AddThemeStyleboxOverride("scroll_focus", trackStyle);
+                scrollBar.AddThemeStyleboxOverride("grabber",
+                    CreateSettingsScrollGrabberStyle(theme, "components.scrollbar.grabber", vertical));
+                scrollBar.AddThemeStyleboxOverride("grabber_highlight",
+                    CreateSettingsScrollGrabberStyle(theme, "components.scrollbar.grabberHover", vertical));
+                scrollBar.AddThemeStyleboxOverride("grabber_pressed",
+                    CreateSettingsScrollGrabberStyle(theme, "components.scrollbar.grabberPressed", vertical));
+            }
+            finally
+            {
+                scrollBar.EndBulkThemeOverride();
+            }
 
-            if (!TryResolveThemeConstantInt(theme, "components.scrollbar.layout.grabber.minLength",
-                    out var minGrabberLen) ||
-                minGrabberLen <= 0) return;
-            // Some Godot versions use different constant names; set both when present.
-            vScrollBar.AddThemeConstantOverride("grabber_min_size", minGrabberLen);
-            vScrollBar.AddThemeConstantOverride("minimum_grabber_size", minGrabberLen);
+            scrollBar.CustomMinimumSize = vertical
+                ? new(scrollSize, scrollBar.CustomMinimumSize.Y)
+                : new(scrollBar.CustomMinimumSize.X, scrollSize);
+        }
+
+        private static void EnsureTextEditScrollBarLayoutSync(TextEdit edit)
+        {
+            if (!GodotObject.IsInstanceValid(edit))
+                return;
+
+            if (edit.HasMeta(TextEditScrollBarSyncEnabledMeta))
+            {
+                Callable.From(() => SyncTextEditScrollBarBounds(edit)).CallDeferred();
+                return;
+            }
+
+            edit.SetMeta(TextEditScrollBarSyncEnabledMeta, true);
+            var syncing = false;
+
+            edit.Resized += Sync;
+            edit.ThemeChanged += Sync;
+            edit.Ready += Sync;
+            if (edit.GetVScrollBar() is { } vScroll && GodotObject.IsInstanceValid(vScroll))
+            {
+                vScroll.ItemRectChanged += Sync;
+                vScroll.VisibilityChanged += Sync;
+            }
+
+            if (edit.GetHScrollBar() is { } hScroll && GodotObject.IsInstanceValid(hScroll))
+            {
+                hScroll.ItemRectChanged += Sync;
+                hScroll.VisibilityChanged += Sync;
+            }
+
+            Callable.From(Sync).CallDeferred();
+            return;
+
+            void Sync()
+            {
+                if (syncing || !GodotObject.IsInstanceValid(edit))
+                    return;
+
+                syncing = true;
+                try
+                {
+                    SyncTextEditScrollBarBounds(edit);
+                }
+                finally
+                {
+                    syncing = false;
+                }
+            }
+        }
+
+        private static void SyncTextEditScrollBarBounds(TextEdit edit)
+        {
+            if (!GodotObject.IsInstanceValid(edit))
+                return;
+
+            var editSize = edit.Size;
+            if (editSize.X <= 4f || editSize.Y <= 4f)
+                return;
+
+            var vScroll = edit.GetVScrollBar();
+            if (vScroll != null && !GodotObject.IsInstanceValid(vScroll))
+                vScroll = null;
+
+            var hScroll = edit.GetHScrollBar();
+            if (hScroll != null && !GodotObject.IsInstanceValid(hScroll))
+                hScroll = null;
+
+            if (vScroll == null && hScroll == null)
+                return;
+
+            var flat = edit.GetThemeStylebox("normal") as StyleBoxFlat;
+            var borderLeft = MathF.Max(flat?.BorderWidthLeft ?? 1, 1f);
+            var borderTop = MathF.Max(flat?.BorderWidthTop ?? 1, 1f);
+            var borderRight = MathF.Max(flat?.BorderWidthRight ?? 1, 1f);
+            var borderBottom = MathF.Max(flat?.BorderWidthBottom ?? 1, 1f);
+            var topCorner = flat == null ? 0f : MathF.Max(flat.CornerRadiusTopRight, flat.CornerRadiusTopLeft);
+            var bottomCorner = flat == null ? 0f : MathF.Max(flat.CornerRadiusBottomRight, flat.CornerRadiusBottomLeft);
+            var topInset = MathF.Max(borderTop, topCorner * 0.5f);
+            var bottomInset = MathF.Max(borderBottom, bottomCorner * 0.5f);
+            var leftInset = MathF.Max(borderLeft, bottomCorner * 0.5f);
+            var rightInset = topCorner > 0f || bottomCorner > 0f ? MathF.Max(borderRight + 1f, 2f) : borderRight;
+
+            var vVisible = vScroll is { Visible: true };
+            var hVisible = hScroll is { Visible: true };
+            var vWidth = vScroll != null ? MathF.Max(vScroll.GetCombinedMinimumSize().X, 1f) : 0f;
+            var hHeight = hScroll != null ? MathF.Max(hScroll.GetCombinedMinimumSize().Y, 1f) : 0f;
+
+            if (vScroll != null)
+            {
+                var right = MathF.Max(leftInset + vWidth, editSize.X - rightInset);
+                var left = MathF.Max(leftInset, right - vWidth);
+                var bottom = MathF.Max(topInset + 1f, editSize.Y - bottomInset - (hVisible ? hHeight : 0f));
+                ApplyScrollBarRectIfNeeded(vScroll, left, topInset, right, bottom);
+            }
+
+            if (hScroll != null)
+            {
+                var bottom = MathF.Max(topInset + hHeight, editSize.Y - bottomInset);
+                var top = MathF.Max(topInset, bottom - hHeight);
+                var right = MathF.Max(leftInset + 1f, editSize.X - rightInset - (vVisible ? vWidth : 0f));
+                ApplyScrollBarRectIfNeeded(hScroll, leftInset, top, right, bottom);
+            }
+        }
+
+        private static void ApplyScrollBarRectIfNeeded(
+            ScrollBar scrollBar,
+            float left,
+            float top,
+            float right,
+            float bottom)
+        {
+            if (MathF.Abs(scrollBar.AnchorLeft) > 0.001f)
+                scrollBar.AnchorLeft = 0f;
+            if (MathF.Abs(scrollBar.AnchorTop) > 0.001f)
+                scrollBar.AnchorTop = 0f;
+            if (MathF.Abs(scrollBar.AnchorRight) > 0.001f)
+                scrollBar.AnchorRight = 0f;
+            if (MathF.Abs(scrollBar.AnchorBottom) > 0.001f)
+                scrollBar.AnchorBottom = 0f;
+
+            if (MathF.Abs(scrollBar.OffsetLeft - left) <= 0.5f &&
+                MathF.Abs(scrollBar.OffsetTop - top) <= 0.5f &&
+                MathF.Abs(scrollBar.OffsetRight - right) <= 0.5f &&
+                MathF.Abs(scrollBar.OffsetBottom - bottom) <= 0.5f)
+                return;
+
+            scrollBar.OffsetLeft = left;
+            scrollBar.OffsetTop = top;
+            scrollBar.OffsetRight = right;
+            scrollBar.OffsetBottom = bottom;
+        }
+
+        internal static void ApplyScrollBarThemeToGodotTheme(Theme target, RitsuShellTheme theme)
+        {
+            var scrollSize = RitsuShellThemeLayoutResolver.ResolveInt(theme, "components.scrollbar.layout.size", 8);
+            ApplyType("VScrollBar", true);
+            ApplyType("HScrollBar", false);
+            return;
+
+            void ApplyType(string typeName, bool vertical)
+            {
+                var trackStyle = CreateSettingsScrollTrackStyle(theme, vertical, scrollSize);
+                target.SetStylebox("scroll", typeName, trackStyle);
+                target.SetStylebox("scroll_focus", typeName, trackStyle);
+                target.SetStylebox("grabber", typeName,
+                    CreateSettingsScrollGrabberStyle(theme, "components.scrollbar.grabber", vertical));
+                target.SetStylebox("grabber_highlight", typeName,
+                    CreateSettingsScrollGrabberStyle(theme, "components.scrollbar.grabberHover", vertical));
+                target.SetStylebox("grabber_pressed", typeName,
+                    CreateSettingsScrollGrabberStyle(theme, "components.scrollbar.grabberPressed", vertical));
+            }
+        }
+
+        internal static void ApplyProgressBarTheme(ProgressBar progressBar, RitsuShellTheme theme)
+        {
+            if (!GodotObject.IsInstanceValid(progressBar))
+                return;
+
+            var background = RitsuShellStyleCache.GetOrBuild(theme, "settings.progressBar.bg", static t =>
+            {
+                var radius = t.State.ControlRadius;
+                return new()
+                {
+                    BgColor = t.State.SliderTrackBg,
+                    BorderColor = t.State.SliderTrackBorder,
+                    BorderWidthLeft = 1,
+                    BorderWidthTop = 1,
+                    BorderWidthRight = 1,
+                    BorderWidthBottom = 1,
+                    CornerRadiusTopLeft = radius,
+                    CornerRadiusTopRight = radius,
+                    CornerRadiusBottomRight = radius,
+                    CornerRadiusBottomLeft = radius,
+                };
+            });
+            var fill = RitsuShellStyleCache.GetOrBuild(theme, "settings.progressBar.fill", static t =>
+            {
+                var radius = t.State.ControlRadius;
+                return new()
+                {
+                    BgColor = t.State.SliderFillBg,
+                    CornerRadiusTopLeft = radius,
+                    CornerRadiusTopRight = radius,
+                    CornerRadiusBottomRight = radius,
+                    CornerRadiusBottomLeft = radius,
+                };
+            });
+
+            progressBar.BeginBulkThemeOverride();
+            try
+            {
+                progressBar.AddThemeStyleboxOverride("background", background);
+                progressBar.AddThemeStyleboxOverride("fill", fill);
+                progressBar.AddThemeFontOverride("font", theme.Font.BodyBold);
+                progressBar.AddThemeFontSizeOverride("font_size", theme.Metric.FontSize.HintSmall);
+                progressBar.AddThemeColorOverride("font_color", theme.Text.LabelPrimary);
+            }
+            finally
+            {
+                progressBar.EndBulkThemeOverride();
+            }
+        }
+
+        internal static void ApplySeparatorTheme(Separator separator, RitsuShellTheme theme)
+        {
+            if (!GodotObject.IsInstanceValid(separator))
+                return;
+
+            var vertical = separator is VSeparator;
+            separator.AddThemeStyleboxOverride("separator",
+                RitsuShellChromeStyles.CreateSeparatorStyle(theme, vertical));
         }
 
         private static bool TryResolveThemeConstantInt(RitsuShellTheme theme, string path, out int value)
@@ -1170,12 +1485,17 @@ namespace STS2RitsuLib.Settings
                     : fallback;
         }
 
-        private static StyleBoxFlat CreateSettingsScrollTrackStyle(RitsuShellTheme theme)
+        private static StyleBoxFlat CreateSettingsScrollTrackStyle(
+            RitsuShellTheme theme,
+            bool vertical,
+            int scrollSize)
         {
-            return RitsuShellStyleCache.GetOrBuild(theme, "settings.scrollbar.track", BuildSettingsScrollTrackStyle);
+            var key = $"settings.scrollbar.track.{(vertical ? "v" : "h")}.{scrollSize}";
+            return RitsuShellStyleCache.GetOrBuild(theme, key,
+                t => BuildSettingsScrollTrackStyle(t, vertical, scrollSize));
         }
 
-        private static StyleBoxFlat BuildSettingsScrollTrackStyle(RitsuShellTheme theme)
+        private static StyleBoxFlat BuildSettingsScrollTrackStyle(RitsuShellTheme theme, bool vertical, int scrollSize)
         {
             var bg = ResolveSettingsScrollThemeColor(theme, "components.scrollbar.track.bg",
                 "semantic.color.surface.inset.bg", theme.Surface.Inset.Bg);
@@ -1189,6 +1509,11 @@ namespace STS2RitsuLib.Settings
                 theme.Metric.Radius.Default);
             var padding =
                 RitsuShellThemeLayoutResolver.ResolveEdges(theme, "components.scrollbar.layout.track.padding", 0);
+            var halfThickness = Math.Max(0, scrollSize) * 0.5f;
+            var marginLeft = vertical ? MathF.Max(padding.Left, halfThickness) : padding.Left;
+            var marginRight = vertical ? MathF.Max(padding.Right, halfThickness) : padding.Right;
+            var marginTop = vertical ? padding.Top : MathF.Max(padding.Top, halfThickness);
+            var marginBottom = vertical ? padding.Bottom : MathF.Max(padding.Bottom, halfThickness);
             return new()
             {
                 BgColor = bg,
@@ -1201,20 +1526,27 @@ namespace STS2RitsuLib.Settings
                 CornerRadiusTopRight = cornerRadii.TopRight,
                 CornerRadiusBottomRight = cornerRadii.BottomRight,
                 CornerRadiusBottomLeft = cornerRadii.BottomLeft,
-                ContentMarginLeft = padding.Left,
-                ContentMarginTop = padding.Top,
-                ContentMarginRight = padding.Right,
-                ContentMarginBottom = padding.Bottom,
+                ContentMarginLeft = marginLeft,
+                ContentMarginTop = marginTop,
+                ContentMarginRight = marginRight,
+                ContentMarginBottom = marginBottom,
             };
         }
 
-        private static StyleBoxFlat CreateSettingsScrollGrabberStyle(RitsuShellTheme theme, string basePath)
+        private static StyleBoxFlat CreateSettingsScrollGrabberStyle(
+            RitsuShellTheme theme,
+            string basePath,
+            bool vertical)
         {
-            return RitsuShellStyleCache.GetOrBuild(theme, "settings.scrollbar.grabber." + basePath,
-                t => BuildSettingsScrollGrabberStyle(t, basePath));
+            var key = $"settings.scrollbar.grabber.{(vertical ? "v" : "h")}.{basePath}";
+            return RitsuShellStyleCache.GetOrBuild(theme, key,
+                t => BuildSettingsScrollGrabberStyle(t, basePath, vertical));
         }
 
-        private static StyleBoxFlat BuildSettingsScrollGrabberStyle(RitsuShellTheme theme, string basePath)
+        private static StyleBoxFlat BuildSettingsScrollGrabberStyle(
+            RitsuShellTheme theme,
+            string basePath,
+            bool vertical)
         {
             var bg = ResolveSettingsScrollThemeColor(theme, basePath + ".bg", "components.chromeMenu.default.bg",
                 theme.Component.ChromeMenu.Default.Bg);
@@ -1227,7 +1559,13 @@ namespace STS2RitsuLib.Settings
                 theme,
                 "components.scrollbar.layout.grabber.cornerRadius",
                 theme.Metric.Radius.Default);
-            return new()
+            var minGrabberLen = TryResolveThemeConstantInt(theme, "components.scrollbar.layout.grabber.minLength",
+                                    out var configuredMinLen) &&
+                                configuredMinLen > 0
+                ? configuredMinLen
+                : 0;
+            var halfMinLength = minGrabberLen * 0.5f;
+            var style = new StyleBoxFlat
             {
                 BgColor = bg,
                 BorderColor = border,
@@ -1240,6 +1578,22 @@ namespace STS2RitsuLib.Settings
                 CornerRadiusBottomRight = cornerRadii.BottomRight,
                 CornerRadiusBottomLeft = cornerRadii.BottomLeft,
             };
+
+            if (halfMinLength <= 0f)
+                return style;
+
+            if (vertical)
+            {
+                style.ContentMarginTop = halfMinLength;
+                style.ContentMarginBottom = halfMinLength;
+            }
+            else
+            {
+                style.ContentMarginLeft = halfMinLength;
+                style.ContentMarginRight = halfMinLength;
+            }
+
+            return style;
         }
     }
 }

@@ -2055,7 +2055,10 @@ namespace STS2RitsuLib.Settings
             target.Modulate = state.Original;
 
             var original = state.Original;
-            var highlight = new Color(1.35f, 1.18f, 0.65f, original.A);
+            var theme = RitsuShellTheme.Current;
+            var highlight = theme.State.IsLightTheme
+                ? original.Lerp(theme.State.Accent, 0.32f)
+                : new(1.35f, 1.18f, 0.65f, original.A);
             var tween = target.CreateTween();
             state.Tween = tween;
             tween.TweenProperty(target, "modulate", highlight, 0.22d);
@@ -2186,7 +2189,8 @@ namespace STS2RitsuLib.Settings
                     RitsuShellPanelStyles.GetFramedContentSurfaceCached(theme));
 
             if (_sidebarHeaderCard != null && IsInstanceValid(_sidebarHeaderCard))
-                _sidebarHeaderCard.AddThemeStyleboxOverride("panel", RitsuShellChromeStyles.CreateInsetSurfaceStyle());
+                _sidebarHeaderCard.AddThemeStyleboxOverride("panel",
+                    RitsuShellChromeStyles.CreateInsetSurfaceStyle(theme));
 
             if (_sidebarHeaderTitleLabel != null && IsInstanceValid(_sidebarHeaderTitleLabel))
                 _sidebarHeaderTitleLabel.Modulate = theme.Text.SidebarSection;
@@ -2195,16 +2199,16 @@ namespace STS2RitsuLib.Settings
                 _sidebarHeaderSubtitleLabel.Modulate = theme.Text.RichSecondary;
 
             if (_sidebarScrollContainer != null && IsInstanceValid(_sidebarScrollContainer))
-                ModSettingsUiControlTheming.ApplySettingsScrollContainerTheme(_sidebarScrollContainer);
+                ModSettingsUiControlTheming.ApplySettingsScrollContainerTheme(_sidebarScrollContainer, theme);
 
             if (_scrollContainer != null && IsInstanceValid(_scrollContainer))
-                ModSettingsUiControlTheming.ApplySettingsScrollContainerTheme(_scrollContainer);
+                ModSettingsUiControlTheming.ApplySettingsScrollContainerTheme(_scrollContainer, theme);
 
             UpdateOuterChromeSidebarSpacer();
             RefreshOuterBreadcrumbs(ResolveSelectedPage(), true);
             ApplySaveStatusPresentation();
             ApplyBirthdayLabelTheme();
-            RitsuShellTooltipTheme.ApplyToTreeRoot(this);
+            RitsuShellTooltipTheme.ApplyToTreeRoot(this, theme);
         }
 
         private void ApplyBirthdayLabelTheme()

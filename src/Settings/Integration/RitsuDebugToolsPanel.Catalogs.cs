@@ -864,7 +864,7 @@ namespace STS2RitsuLib.Settings
 
         private static Color PositiveAccent()
         {
-            return new(0.3f, 0.8f, 0.56f);
+            return RitsuShellTheme.Current.State.Success;
         }
 
         private static RitsuCatalogFilter CreateContentSourceFilter<TModel>(

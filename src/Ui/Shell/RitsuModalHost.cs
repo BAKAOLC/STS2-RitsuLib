@@ -257,7 +257,8 @@ namespace STS2RitsuLib.Ui.Shell
                         {
                             dialog.Close();
                             onCancel?.Invoke();
-                        })
+                        },
+                        themeScope)
                     {
                         CustomMinimumSize = new(112f, 38f),
                     };
@@ -270,7 +271,8 @@ namespace STS2RitsuLib.Ui.Shell
                         {
                             dialog.Close();
                             onConfirm();
-                        })
+                        },
+                        themeScope)
                     {
                         CustomMinimumSize = new(124f, 38f),
                     };
@@ -349,7 +351,8 @@ namespace STS2RitsuLib.Ui.Shell
                         {
                             dialog.Close();
                             onDismiss?.Invoke();
-                        })
+                        },
+                        themeScope)
                     {
                         CustomMinimumSize = new(116f, 38f),
                     };
@@ -498,7 +501,25 @@ namespace STS2RitsuLib.Ui.Shell
                 SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
                 Visible = !string.IsNullOrWhiteSpace(options.Body),
             };
-            bodyStack.AddChild(bodyLabel);
+            ScrollContainer? bodyScroll = null;
+            var isLongBody = !string.IsNullOrWhiteSpace(options.Body) &&
+                             (options.Body.Length > 360 || options.Body.Count(static c => c == '\n') >= 6);
+            if (isLongBody)
+            {
+                var maxBodyHeight = MathF.Min(320f, MathF.Max(160f, viewport.GetVisibleRect().Size.Y * 0.42f));
+                bodyScroll = new()
+                {
+                    HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+                    SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+                    CustomMinimumSize = new(0f, maxBodyHeight),
+                };
+                bodyScroll.AddChild(bodyLabel);
+                bodyStack.AddChild(bodyScroll);
+            }
+            else
+            {
+                bodyStack.AddChild(bodyLabel);
+            }
 
             var customHost = new VBoxContainer
             {
@@ -554,15 +575,25 @@ namespace STS2RitsuLib.Ui.Shell
             {
                 if (!GodotObject.IsInstanceValid(panel))
                     return;
+                RitsuShellTooltipTheme.ApplyToTreeRoot(shield, theme);
                 dim.Color = theme.Color.ModalBackdrop;
                 panel.AddThemeStyleboxOverride("panel",
-                    RitsuShellPanelStyles.CreateFramedSurface(theme.Surface.Content, theme.Metric.Radius.Default));
+                    RitsuShellPanelStyles.CreateFramedSurface(theme, theme.Surface.Content,
+                        theme.Metric.Radius.Default));
+                var panelMargins = RitsuShellThemeLayoutResolver.ResolveEdges(theme,
+                    "components.modal.layout.panel.margin", 22, 20);
+                margin.AddThemeConstantOverride("margin_left", panelMargins.Left);
+                margin.AddThemeConstantOverride("margin_top", panelMargins.Top);
+                margin.AddThemeConstantOverride("margin_right", panelMargins.Right);
+                margin.AddThemeConstantOverride("margin_bottom", panelMargins.Bottom);
                 titleLabel.AddThemeFontOverride("font", theme.Font.BodyBold);
-                titleLabel.AddThemeFontSizeOverride("font_size", 20);
+                titleLabel.AddThemeFontSizeOverride("font_size", theme.Metric.FontSize.OverlayTitle);
                 titleLabel.AddThemeColorOverride("font_color", theme.Text.RichTitle);
                 bodyLabel.AddThemeFontOverride("font", theme.Font.Body);
                 bodyLabel.AddThemeFontSizeOverride("font_size", theme.Metric.FontSize.Secondary);
                 bodyLabel.AddThemeColorOverride("font_color", theme.Text.RichBody);
+                if (bodyScroll != null && GodotObject.IsInstanceValid(bodyScroll))
+                    ModSettingsUiControlTheming.ApplySettingsScrollContainerTheme(bodyScroll, theme);
             }
         }
 

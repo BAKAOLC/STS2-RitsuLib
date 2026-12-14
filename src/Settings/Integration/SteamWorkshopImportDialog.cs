@@ -15,6 +15,7 @@ namespace STS2RitsuLib.Settings
         private WorkshopImportItemCanvas? _itemCanvas;
         private Control? _previousFocus;
         private Label? _statusLabel;
+        private bool _statusIsWarning;
         private bool _submitting;
 
         private SteamWorkshopImportDialog(IReadOnlyList<ulong> itemIds, Action? onSubscriptionsChanged)
@@ -84,7 +85,6 @@ namespace STS2RitsuLib.Settings
 
             var dim = new ColorRect
             {
-                Color = RitsuShellTheme.Current.Color.ModalBackdrop,
                 MouseFilter = Control.MouseFilterEnum.Stop,
             };
             dim.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
@@ -107,10 +107,6 @@ namespace STS2RitsuLib.Settings
                 SizeFlagsVertical = Control.SizeFlags.ExpandFill,
                 MouseFilter = Control.MouseFilterEnum.Stop,
             };
-            panel.AddThemeStyleboxOverride("panel",
-                RitsuShellPanelStyles.CreateFramedSurface(
-                    RitsuShellTheme.Current.Surface.Content,
-                    RitsuShellTheme.Current.Metric.Radius.Default));
             viewportMargin.AddChild(panel);
 
             var margin = new MarginContainer();
@@ -129,11 +125,12 @@ namespace STS2RitsuLib.Settings
             box.AddThemeConstantOverride("separation", 12);
             margin.AddChild(box);
 
-            box.AddChild(CreateLabel(
+            var titleLabel = CreateLabel(
                 L("ritsulib.steamWorkshopManagement.import.title", "Import Workshop subscriptions"),
                 RitsuShellTheme.Current.Text.RichTitle,
                 28,
-                true));
+                true);
+            box.AddChild(titleLabel);
 
             _statusLabel = CreateLabel(
                 string.Format(
@@ -152,7 +149,6 @@ namespace STS2RitsuLib.Settings
                 MouseFilter = Control.MouseFilterEnum.Stop,
                 FocusMode = Control.FocusModeEnum.None,
             };
-            ModSettingsUiControlTheming.ApplySettingsScrollContainerTheme(scroll);
             box.AddChild(scroll);
 
             var marginHost = new MarginContainer
@@ -160,9 +156,6 @@ namespace STS2RitsuLib.Settings
                 SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
                 MouseFilter = Control.MouseFilterEnum.Ignore,
             };
-            marginHost.AddThemeConstantOverride(
-                "margin_right",
-                ModSettingsUiControlTheming.ResolveSettingsScrollContentRightGutter(scroll));
             scroll.AddChild(marginHost);
 
             _itemCanvas = new(UpdateSelectionStatus)
@@ -174,6 +167,25 @@ namespace STS2RitsuLib.Settings
             _itemCanvas.SetMessage(L("ritsulib.steamWorkshopManagement.import.loadingRows", "Loading..."));
 
             box.AddChild(BuildButtonRow());
+            RitsuShellThemeBinding.Attach(root, theme =>
+            {
+                RitsuShellTooltipTheme.ApplyToTreeRoot(root, theme);
+                dim.Color = theme.Color.ModalBackdrop;
+                panel.AddThemeStyleboxOverride("panel",
+                    RitsuShellPanelStyles.CreateFramedSurface(
+                        theme,
+                        theme.Surface.Content,
+                        theme.Metric.Radius.Default));
+                titleLabel.AddThemeFontOverride("font", theme.Font.BodyBold);
+                titleLabel.AddThemeColorOverride("font_color", theme.Text.RichTitle);
+                _statusLabel.AddThemeFontOverride("font", theme.Font.Body);
+                _statusLabel.AddThemeColorOverride("font_color",
+                    _statusIsWarning ? theme.State.Warning : theme.Text.RichMuted);
+                ModSettingsUiControlTheming.ApplySettingsScrollContainerTheme(scroll, theme);
+                marginHost.AddThemeConstantOverride("margin_right",
+                    ModSettingsUiControlTheming.ResolveSettingsScrollContentRightGutter(scroll, theme));
+                _itemCanvas.QueueRedraw();
+            }, applyImmediately: true);
             Callable.From(GrabInitialFocus).CallDeferred();
         }
 
@@ -332,10 +344,12 @@ namespace STS2RitsuLib.Settings
             if (_statusLabel == null)
                 return;
 
+            _statusIsWarning = warning;
+            var theme = RitsuShellTheme.Current;
             _statusLabel.Text = text;
             _statusLabel.AddThemeColorOverride(
                 "font_color",
-                warning ? RitsuShellTheme.Current.Text.HoverHighlight : RitsuShellTheme.Current.Text.RichMuted);
+                warning ? theme.State.Warning : theme.Text.RichMuted);
         }
 
         private void GrabInitialFocus()
@@ -542,10 +556,11 @@ namespace STS2RitsuLib.Settings
 
             private void DrawCard(CardState state, Rect2 rect)
             {
-                DrawRect(rect, RitsuShellTheme.Current.Surface.Content);
+                var theme = RitsuShellTheme.Current;
+                DrawRect(rect, state.Item.IsSubscribed ? theme.Surface.Inset.Bg : theme.Surface.Entry.Bg);
                 DrawRect(rect, state.Item.IsSubscribed
-                    ? RitsuShellTheme.Current.Surface.Inset.Border
-                    : RitsuShellTheme.Current.Text.HoverHighlight, false, 1.2f);
+                    ? theme.Surface.Inset.Border
+                    : theme.Text.HoverHighlight, false, 1.2f);
 
                 var preview = new Rect2(rect.Position + new Vector2(Padding, Padding), new(PreviewSize, PreviewSize));
                 DrawRect(preview, RitsuShellTheme.Current.Surface.Inset.Bg);

@@ -70,16 +70,11 @@ namespace STS2RitsuLib.Settings
             AddThemeStyleboxOverride("hover", CreateHeaderStyle(false, true, true));
             AddThemeStyleboxOverride("pressed", CreateHeaderStyle(true, true, true));
             AddThemeStyleboxOverride("focus", CreateHeaderFocusStyle(false, true));
+            AddThemeStyleboxOverride("disabled", CreateHeaderStyle(false, false, false));
 
-            var headerPadding = RitsuShellThemeLayoutResolver.ResolveEdges(
-                "components.collapsible.layout.header.padding", 14);
-            _headerPadding = new(
-                RitsuShellThemeLayoutResolver.ResolveInt("components.collapsible.layout.header.padding.left",
-                    headerPadding.Left),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.collapsible.layout.header.padding.top", 10),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.collapsible.layout.header.padding.right",
-                    headerPadding.Right),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.collapsible.layout.header.padding.bottom", 10));
+            _headerPadding = RitsuShellThemeLayoutResolver.ResolveEdges(
+                RitsuShellTheme.Current,
+                "components.collapsible.layout.header.padding", 14, 10);
             _headerSeparation = RitsuShellThemeLayoutResolver.ResolveInt(
                 "components.collapsible.layout.header.separation", 12);
             _textSeparation = RitsuShellThemeLayoutResolver.ResolveInt(
@@ -371,6 +366,7 @@ namespace STS2RitsuLib.Settings
                 AddThemeStyleboxOverride("hover", CreateHeaderStyle(theme, _selected, true, _contentEnabled));
                 AddThemeStyleboxOverride("pressed", CreateHeaderStyle(theme, true, true, _contentEnabled));
                 AddThemeStyleboxOverride("focus", CreateHeaderFocusStyle(theme, _selected, _contentEnabled));
+                AddThemeStyleboxOverride("disabled", CreateHeaderStyle(theme, _selected, false, false));
             }
             finally
             {

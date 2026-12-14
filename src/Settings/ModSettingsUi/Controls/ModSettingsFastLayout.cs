@@ -1,6 +1,7 @@
 using Godot;
 using MegaCrit.Sts2.addons.mega_text;
 using STS2RitsuLib.Ui.Layout;
+using STS2RitsuLib.Ui.Shell;
 using STS2RitsuLib.Ui.Shell.Theme;
 
 namespace STS2RitsuLib.Settings
@@ -342,7 +343,7 @@ namespace STS2RitsuLib.Settings
             private void ApplyTheme(RitsuShellTheme theme)
             {
                 _lineMargins = ResolveLineMargins(theme);
-                _surfaceStyle = CreateEntrySurfaceStyle();
+                _surfaceStyle = RitsuShellChromeStyles.CreateSurfaceStyle(theme);
 
                 if (_label != null && IsInstanceValid(_label))
                 {
@@ -370,12 +371,12 @@ namespace STS2RitsuLib.Settings
                 }
 
                 if (_valueControl != null && IsInstanceValid(_valueControl))
-                    PrepareValueControl(_valueControl, theme);
+                    PrepareValueControl(_valueControl, theme, false);
 
                 RequestLayout();
             }
 
-            private void PrepareValueControl(Control valueControl, RitsuShellTheme theme)
+            private void PrepareValueControl(Control valueControl, RitsuShellTheme theme, bool resetEnablement = true)
             {
                 var defaultMin = new Vector2(
                     Math.Max(theme.Metric.Entry.ValueMinWidth, valueControl.CustomMinimumSize.X),
@@ -387,8 +388,11 @@ namespace STS2RitsuLib.Settings
                     defaultMin);
                 valueControl.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
                 valueControl.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-                valueControl.ProcessMode = ProcessModeEnum.Inherit;
-                valueControl.Modulate = Colors.White;
+                if (resetEnablement)
+                {
+                    valueControl.ProcessMode = ProcessModeEnum.Inherit;
+                    valueControl.Modulate = Colors.White;
+                }
             }
 
             private static void ClearPoolMetadata(Control control)
@@ -401,15 +405,7 @@ namespace STS2RitsuLib.Settings
 
             private static BoxEdges ResolveLineMargins(RitsuShellTheme theme)
             {
-                var lineMargins = RitsuShellThemeLayoutResolver.ResolveEdges(theme,
-                    "components.entryLine.layout.margin", 8);
-                return new(
-                    RitsuShellThemeLayoutResolver.ResolveInt(theme, "components.entryLine.layout.margin.left",
-                        lineMargins.Left),
-                    RitsuShellThemeLayoutResolver.ResolveInt(theme, "components.entryLine.layout.margin.top", 4),
-                    RitsuShellThemeLayoutResolver.ResolveInt(theme, "components.entryLine.layout.margin.right",
-                        lineMargins.Right),
-                    RitsuShellThemeLayoutResolver.ResolveInt(theme, "components.entryLine.layout.margin.bottom", 4));
+                return RitsuShellThemeLayoutResolver.ResolveEdges(theme, "components.entryLine.layout.margin", 8, 4);
             }
 
             private void SetLabel(string text)

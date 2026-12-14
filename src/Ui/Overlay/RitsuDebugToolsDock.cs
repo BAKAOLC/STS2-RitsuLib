@@ -21,7 +21,7 @@ namespace STS2RitsuLib.Ui.Overlay
         private const double WorkspaceResizeDurationSeconds = 0.22d;
         private readonly Dictionary<string, Button> _pageButtons = new(StringComparer.OrdinalIgnoreCase);
         private bool _available;
-        private Control _clickAway = null!;
+        private ColorRect _clickAway = null!;
         private Control _clipHost = null!;
         private double _collapseAfter;
         private RitsuDebugToolsIconButton _collapseButton = null!;
@@ -240,9 +240,9 @@ namespace STS2RitsuLib.Ui.Overlay
         private void BuildLayout()
         {
             _layoutBuilt = true;
-            _clickAway = new ColorRect
+            _clickAway = new()
             {
-                Color = new(0f, 0f, 0f, 0.22f),
+                Color = ResolveClickAwayColor(RitsuShellTheme.Current),
                 MouseFilter = MouseFilterEnum.Stop,
                 Visible = false,
             };
@@ -445,7 +445,7 @@ namespace STS2RitsuLib.Ui.Overlay
             _peekTab.OffsetTop = -25f;
             _peekTab.OffsetBottom = 25f;
             _peekTab.MouseEntered += () => SlideRail(true);
-            ApplyPeekTabTheme();
+            ApplyPeekTabTheme(RitsuShellTheme.Current);
             AddChild(_peekTab);
         }
 
@@ -454,15 +454,18 @@ namespace STS2RitsuLib.Ui.Overlay
             if (!IsInstanceValid(this) || !IsInsideTree())
                 return;
             RitsuShellTooltipTheme.ApplyToTreeRoot(this, theme);
-            ApplyPeekTabTheme();
+            _clickAway.Color = ResolveClickAwayColor(theme);
+            ApplyPeekTabTheme(theme);
             _peekTab.TooltipText = BuildPeekTabTooltip();
             _railStyle = RitsuShellPanelStyles.CreateFramedSurface(
+                theme,
                 theme.Surface.Sidebar,
                 theme.Metric.Radius.Default);
             _rail.AddThemeStyleboxOverride("panel", _railStyle);
-            SetRailJoined(Expanded);
-            ModSettingsUiControlTheming.ApplySettingsScrollContainerTheme(_railScroll);
+            SetRailJoined(Expanded, theme);
+            ModSettingsUiControlTheming.ApplySettingsScrollContainerTheme(_railScroll, theme);
             var workspaceStyle = RitsuShellPanelStyles.CreateFramedSurface(
+                theme,
                 theme.Surface.Content,
                 theme.Metric.Radius.Default);
             workspaceStyle.CornerRadiusTopLeft = 0;
@@ -474,7 +477,13 @@ namespace STS2RitsuLib.Ui.Overlay
             ApplyCollapseButtonTheme(theme);
             ApplySeparatorTheme(theme);
             Panel.RefreshPagesForThemeChange();
-            RefreshPageButtonStyles();
+            RefreshPageButtonStyles(theme);
+        }
+
+        private static Color ResolveClickAwayColor(RitsuShellTheme theme)
+        {
+            var backdrop = theme.Color.ModalBackdrop;
+            return new(backdrop.R, backdrop.G, backdrop.B, Math.Clamp(backdrop.A * 0.35f, 0.14f, 0.34f));
         }
 
         private void ApplyCollapseButtonTheme(RitsuShellTheme theme)
@@ -487,11 +496,7 @@ namespace STS2RitsuLib.Ui.Overlay
 
         private void ApplySeparatorTheme(RitsuShellTheme theme)
         {
-            _workspaceSeparator.AddThemeStyleboxOverride("separator", new StyleBoxLine
-            {
-                Color = theme.Color.Divider,
-                Thickness = 1,
-            });
+            ModSettingsUiControlTheming.ApplySeparatorTheme(_workspaceSeparator, theme);
         }
 
         private static string BuildPeekTabTooltip()
@@ -501,28 +506,39 @@ namespace STS2RitsuLib.Ui.Overlay
             return string.IsNullOrWhiteSpace(hotkey) ? label : $"{label} ({hotkey})";
         }
 
-        private void ApplyPeekTabTheme()
+        private void ApplyPeekTabTheme(RitsuShellTheme theme)
         {
-            _peekTab.AddThemeColorOverride("icon_normal_color", RitsuShellTheme.Current.Text.LabelPrimary);
-            _peekTab.AddThemeColorOverride("icon_hover_color", RitsuShellTheme.Current.Text.HoverHighlight);
-            _peekTab.AddThemeColorOverride("icon_pressed_color", RitsuShellTheme.Current.Text.HoverHighlight);
-            _peekTab.AddThemeColorOverride("icon_focus_color", RitsuShellTheme.Current.Text.HoverHighlight);
-            _peekTab.AddThemeStyleboxOverride("normal", CreatePeekTabStyle(false));
-            _peekTab.AddThemeStyleboxOverride("hover", CreatePeekTabStyle(true));
-            _peekTab.AddThemeStyleboxOverride("pressed", CreatePeekTabStyle(true));
-            _peekTab.AddThemeStyleboxOverride("focus", CreatePeekTabStyle(true));
+            _peekTab.AddThemeColorOverride("icon_normal_color", theme.Text.LabelPrimary);
+            _peekTab.AddThemeColorOverride("icon_hover_color", theme.Text.HoverHighlight);
+            _peekTab.AddThemeColorOverride("icon_pressed_color", theme.Text.HoverHighlight);
+            _peekTab.AddThemeColorOverride("icon_focus_color", theme.Text.HoverHighlight);
+            _peekTab.AddThemeColorOverride("icon_disabled_color", theme.State.DisabledText);
+            _peekTab.AddThemeStyleboxOverride("normal", CreatePeekTabStyle(theme, false));
+            _peekTab.AddThemeStyleboxOverride("hover", CreatePeekTabStyle(theme, true));
+            _peekTab.AddThemeStyleboxOverride("pressed", CreatePeekTabStyle(theme, true));
+            _peekTab.AddThemeStyleboxOverride("focus",
+                RitsuShellChromeStyles.CreateFocusRingOverlayStyle(theme, theme.Metric.Radius.Default));
+            _peekTab.AddThemeStyleboxOverride("disabled", CreatePeekTabStyle(theme, false, true));
         }
 
-        private static StyleBoxFlat CreatePeekTabStyle(bool hovered)
+        private static StyleBoxFlat CreatePeekTabStyle(RitsuShellTheme theme, bool hovered, bool disabled = false)
         {
-            var style = (StyleBoxFlat)ModSettingsMiniButton.CreateStyle(hovered).Duplicate();
-            style.ContentMarginLeft = 3;
-            style.ContentMarginRight = 3;
-            style.ContentMarginTop = 0;
-            style.ContentMarginBottom = 0;
-            style.CornerRadiusTopLeft = 0;
-            style.CornerRadiusBottomLeft = 0;
-            return style;
+            var key = disabled
+                ? "debugDock.peekTab.disabled"
+                : hovered
+                    ? "debugDock.peekTab.hover"
+                    : "debugDock.peekTab.normal";
+            return RitsuShellStyleCache.GetOrBuild(theme, key, t =>
+            {
+                var style = (StyleBoxFlat)ModSettingsMiniButton.CreateStyle(t, hovered, disabled).Duplicate();
+                style.ContentMarginLeft = 3;
+                style.ContentMarginRight = 3;
+                style.ContentMarginTop = 0;
+                style.ContentMarginBottom = 0;
+                style.CornerRadiusTopLeft = 0;
+                style.CornerRadiusBottomLeft = 0;
+                return style;
+            });
         }
 
         private void RebuildPageButtons(IReadOnlyList<RitsuDebugToolsPageView> pages)
@@ -543,6 +559,7 @@ namespace STS2RitsuLib.Ui.Overlay
                     RitsuShellTheme.Current.Text.LabelPrimary);
                 var button = CreateIconButton(icon, page.Title, () => ActivatePage(captured));
                 button.SetMeta("page_id", page.Id);
+                button.SetMeta("uses_default_icon", page.Icon == null);
                 _railButtons.AddChild(button);
                 _pageButtons.Add(page.Id, button);
             }
@@ -592,23 +609,31 @@ namespace STS2RitsuLib.Ui.Overlay
             SyncAvailability();
         }
 
-        private void RefreshPageButtonStyles()
+        private void RefreshPageButtonStyles(RitsuShellTheme? themeOverride = null)
         {
-            var theme = RitsuShellTheme.Current;
+            var theme = themeOverride ?? RitsuShellTheme.Current;
             var radius = theme.Metric.Radius.Default;
             var hover = RitsuShellPanelStyles.GetSidebarModCardCompactCached(theme, radius, true, 4);
+            var focus = RitsuShellChromeStyles.CreateFocusRingOverlayStyle(theme, radius);
+            var disabled = ModSettingsUiControlTheming.GetDisabledSurfaceStyle(theme);
+            Texture2D? fallbackIcon = null;
             var currentId = Panel.CurrentPageId;
             foreach (var (id, button) in _pageButtons)
             {
+                if (button.HasMeta("uses_default_icon") && button.GetMeta("uses_default_icon").AsBool())
+                    button.Icon = fallbackIcon ??= RitsuDebugToolsIcons.Get(
+                        RitsuDebugToolsGlyph.Puzzle, 22, theme.Text.LabelPrimary);
                 var selected = id.Equals(currentId, StringComparison.OrdinalIgnoreCase);
                 button.SetMeta("selected", selected);
                 var normal = selected
                     ? hover
                     : RitsuShellPanelStyles.GetSidebarModCardCompactCached(theme, radius, false, 4);
+                button.AddThemeColorOverride("icon_disabled_color", theme.State.DisabledText);
                 button.AddThemeStyleboxOverride("normal", normal);
                 button.AddThemeStyleboxOverride("hover", hover);
                 button.AddThemeStyleboxOverride("pressed", hover);
-                button.AddThemeStyleboxOverride("focus", hover);
+                button.AddThemeStyleboxOverride("focus", focus);
+                button.AddThemeStyleboxOverride("disabled", disabled);
             }
         }
 
@@ -743,9 +768,9 @@ namespace STS2RitsuLib.Ui.Overlay
             SetProcess(false);
         }
 
-        private void SetRailJoined(bool joined)
+        private void SetRailJoined(bool joined, RitsuShellTheme? themeOverride = null)
         {
-            var radius = joined ? 0 : RitsuShellTheme.Current.Metric.Radius.Default;
+            var radius = joined ? 0 : (themeOverride ?? RitsuShellTheme.Current).Metric.Radius.Default;
             _railStyle.CornerRadiusTopRight = radius;
             _railStyle.CornerRadiusBottomRight = radius;
             _railStyle.BorderWidthRight = joined ? 0 : 1;

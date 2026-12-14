@@ -27,6 +27,7 @@ namespace STS2RitsuLib.Diagnostics.Ui
         private readonly Action<RitsuDiagnosticsPanel>? _closeAction;
         private Label? _feedbackLabel;
         private ScrollContainer? _mainScroll;
+        private RitsuShellThemeBinding? _themeBinding;
 
         public RitsuDiagnosticsPanel()
         {
@@ -54,6 +55,8 @@ namespace STS2RitsuLib.Diagnostics.Ui
             try
             {
                 BuildStyledUi();
+                _themeBinding ??= RitsuShellThemeBinding.Attach(this, OnThemeChanged);
+                _themeBinding.MarkApplied(RitsuShellTheme.Current);
             }
             catch (Exception styledEx) when (RitsuLibExceptionPolicy.IsRecoverable(styledEx))
             {
@@ -182,13 +185,30 @@ namespace STS2RitsuLib.Diagnostics.Ui
             ModSettingsModalHost.FocusDeferred(closeButton);
         }
 
+        private void OnThemeChanged(RitsuShellTheme theme)
+        {
+            if (!IsInstanceValid(this) || !IsInsideTree() || UsedEmergencyFallbackUi || InitializationFailed)
+                return;
+            var scrollY = _mainScroll != null && IsInstanceValid(_mainScroll) ? _mainScroll.ScrollVertical : 0;
+            ClearAllChildren();
+            BuildStyledUi(theme);
+            if (_mainScroll != null && IsInstanceValid(_mainScroll))
+                _mainScroll.ScrollVertical = scrollY;
+        }
+
         private void BuildStyledUi()
         {
+            BuildStyledUi(RitsuShellTheme.Current);
+        }
+
+        private void BuildStyledUi(RitsuShellTheme theme)
+        {
+            RitsuShellTooltipTheme.ApplyToTreeRoot(this, theme);
             var snapshot = RitsuDiagnosticStore.GetSnapshot();
 
             var backdrop = new ColorRect
             {
-                Color = new(0.02f, 0.03f, 0.05f, 0.68f),
+                Color = theme.Color.ModalBackdrop,
                 MouseFilter = MouseFilterEnum.Stop,
             };
             backdrop.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
@@ -213,8 +233,9 @@ namespace STS2RitsuLib.Diagnostics.Ui
             panel.AddThemeStyleboxOverride(
                 "panel",
                 RitsuShellPanelStyles.CreateFramedSurface(
-                    RitsuShellTheme.Current.Surface.Content,
-                    RitsuShellTheme.Current.Metric.Radius.Default));
+                    theme,
+                    theme.Surface.Content,
+                    theme.Metric.Radius.Default));
             center.AddChild(panel);
 
             var margin = new MarginContainer();
@@ -251,13 +272,13 @@ namespace STS2RitsuLib.Diagnostics.Ui
             var title = CreateStyledLabel(
                 SafeLocalize("ritsulib.diagnostics.panel.title", "Runtime diagnostics"),
                 22,
-                RitsuShellTheme.Current.Text.RichTitle,
+                theme.Text.RichTitle,
                 true);
             titleBlock.AddChild(title);
             titleBlock.AddChild(CreateStyledLabel(
                 FormatHeaderSubtitle(),
                 13,
-                RitsuShellTheme.Current.Text.LabelSecondary));
+                theme.Text.LabelSecondary));
             header.AddChild(titleBlock);
 
             var actions = new HBoxContainer
@@ -313,14 +334,14 @@ namespace STS2RitsuLib.Diagnostics.Ui
             {
                 CustomMinimumSize = new(0f, 1f),
                 SizeFlagsHorizontal = SizeFlags.ExpandFill,
-                Color = RitsuShellTheme.Current.Surface.Inset.Border,
+                Color = theme.Surface.Inset.Border,
                 MouseFilter = MouseFilterEnum.Ignore,
             });
 
             _feedbackLabel = CreateStyledLabel(
                 string.Empty,
                 13,
-                new(0.55f, 0.9f, 0.62f));
+                theme.State.Success);
             _feedbackLabel.Visible = false;
             root.AddChild(_feedbackLabel);
 
@@ -332,7 +353,7 @@ namespace STS2RitsuLib.Diagnostics.Ui
                 MouseFilter = MouseFilterEnum.Stop,
                 FocusMode = FocusModeEnum.None,
             };
-            ModSettingsUiControlTheming.ApplySettingsScrollContainerTheme(scroll);
+            ModSettingsUiControlTheming.ApplySettingsScrollContainerTheme(scroll, theme);
             _mainScroll = scroll;
 
             var scrollMargin = new MarginContainer
@@ -342,7 +363,7 @@ namespace STS2RitsuLib.Diagnostics.Ui
             };
             scrollMargin.AddThemeConstantOverride(
                 "margin_right",
-                ModSettingsUiControlTheming.ResolveSettingsScrollContentRightGutter(scroll));
+                ModSettingsUiControlTheming.ResolveSettingsScrollContentRightGutter(scroll, theme));
             scroll.AddChild(scrollMargin);
 
             var content = new VBoxContainer
@@ -476,11 +497,12 @@ namespace STS2RitsuLib.Diagnostics.Ui
 
         private static void BuildStyledBodySections(VBoxContainer content, RitsuDiagnosticSnapshot snapshot)
         {
-            Color statusColor = snapshot.IsFrameworkHalted
-                ? new(1f, 0.48f, 0.44f)
+            var theme = RitsuShellTheme.Current;
+            var statusColor = snapshot.IsFrameworkHalted
+                ? theme.State.Danger
                 : snapshot.FrameworkErrorCount > 0 || snapshot.FrameworkWarningCount > 0
-                    ? new(1f, 0.78f, 0.36f)
-                    : new(0.55f, 0.9f, 0.62f);
+                    ? theme.State.Warning
+                    : theme.State.Success;
 
             var statusCard = CreateAccentCard(statusColor, 4);
             var statusBox = CreateCardBody(statusCard, 16, 12);
@@ -499,7 +521,7 @@ namespace STS2RitsuLib.Diagnostics.Ui
 
             if (snapshot.RollbackSummary is { } rollback)
             {
-                var rollbackCard = CreateAccentCard(new(1f, 0.52f, 0.48f), 3);
+                var rollbackCard = CreateAccentCard(theme.State.Danger, 3);
                 var rollbackBox = CreateCardBody(rollbackCard, 16, 12);
                 rollbackBox.AddChild(CreateStyledLabel(
                     SafeLocalize("ritsulib.diagnostics.panel.rollback.title", "Patch rollback summary"),
@@ -523,7 +545,7 @@ namespace STS2RitsuLib.Diagnostics.Ui
                             "ritsulib.diagnostics.panel.rollback.restartAdvice",
                             "Rollback was incomplete or uncertain. Restart the game after resolving conflicting mods."),
                         14,
-                        new(1f, 0.68f, 0.38f),
+                        theme.State.Warning,
                         true));
 
                 foreach (var detail in rollback.Details)
@@ -643,7 +665,7 @@ namespace STS2RitsuLib.Diagnostics.Ui
                 body.AddChild(CreateStyledLabel(
                     SafeFormat("ritsulib.diagnostics.panel.issue.suspectedMod", "Suspected mod: {0}", modLabel),
                     13,
-                    new(1f, 0.82f, 0.52f),
+                    RitsuShellTheme.Current.State.Warning,
                     true));
             }
             else if (!string.IsNullOrWhiteSpace(issue.AssemblyName) ||
@@ -842,27 +864,28 @@ namespace STS2RitsuLib.Diagnostics.Ui
 
         private static StyleBoxFlat CreateDetailsInsetStyle()
         {
-            return new()
+            var theme = RitsuShellTheme.Current;
+            return RitsuShellStyleCache.GetOrBuild(theme, "diagnostics.detailsInset", static t => new()
             {
-                BgColor = new(0.06f, 0.08f, 0.11f, 0.72f),
+                BgColor = t.Surface.Inset.Bg,
                 BorderWidthLeft = 1,
                 BorderWidthTop = 1,
                 BorderWidthRight = 1,
                 BorderWidthBottom = 1,
-                BorderColor = RitsuShellTheme.Current.Surface.Inset.Border,
-                CornerRadiusTopLeft = 4,
-                CornerRadiusTopRight = 4,
-                CornerRadiusBottomLeft = 4,
-                CornerRadiusBottomRight = 4,
-            };
+                BorderColor = t.Surface.Inset.Border,
+                CornerRadiusTopLeft = t.Metric.Radius.Default,
+                CornerRadiusTopRight = t.Metric.Radius.Default,
+                CornerRadiusBottomLeft = t.Metric.Radius.Default,
+                CornerRadiusBottomRight = t.Metric.Radius.Default,
+            });
         }
 
         private static Color ResolveIssueHeaderColor(RitsuDiagnosticSeverity severity)
         {
             return severity switch
             {
-                RitsuDiagnosticSeverity.Error => new(1f, 0.52f, 0.48f),
-                RitsuDiagnosticSeverity.Warning => new(1f, 0.8f, 0.4f),
+                RitsuDiagnosticSeverity.Error => RitsuShellTheme.Current.State.Danger,
+                RitsuDiagnosticSeverity.Warning => RitsuShellTheme.Current.State.Warning,
                 _ => RitsuShellTheme.Current.Text.RichTitle,
             };
         }

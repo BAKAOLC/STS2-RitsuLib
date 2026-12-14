@@ -513,7 +513,7 @@ namespace STS2RitsuLib.Ui.Windows
 
             if (Options.Closable)
             {
-                _closeButton = new("×", ModSettingsButtonTone.Normal, Close)
+                _closeButton = new("×", ModSettingsButtonTone.Normal, Close, Options.ThemeScope)
                 {
                     CustomMinimumSize = compact ? new(34f, 30f) : new(44f, 40f),
                     SizeFlagsVertical = SizeFlags.ShrinkCenter,
@@ -562,6 +562,7 @@ namespace STS2RitsuLib.Ui.Windows
 
             _resizeGrip = new()
             {
+                ThemeScope = Options.ThemeScope,
                 MouseFilter = MouseFilterEnum.Ignore,
                 Visible = Options.Resizable && !_interactionLocked,
             };
@@ -577,7 +578,7 @@ namespace STS2RitsuLib.Ui.Windows
             RitsuShellTooltipTheme.ApplyToTreeRoot(this, theme);
             AddThemeStyleboxOverride("panel", RitsuShellStyleCache.GetOrBuild(theme, "floatingWindow.panel", static t =>
             {
-                var style = RitsuShellPanelStyles.CreateFramedSurface(t.Surface.Content, t.Metric.Radius.Default);
+                var style = RitsuShellPanelStyles.CreateFramedSurface(t, t.Surface.Content, t.Metric.Radius.Default);
                 style.ContentMarginLeft = 0f;
                 style.ContentMarginTop = 0f;
                 style.ContentMarginRight = 0f;
@@ -930,9 +931,11 @@ namespace STS2RitsuLib.Ui.Windows
 
         private sealed partial class ResizeGripIndicator : Control
         {
+            internal RitsuShellThemeScope? ThemeScope { get; init; }
+
             public override void _Draw()
             {
-                var color = RitsuShellTheme.Current.Text.Grip;
+                var color = (ThemeScope?.Current ?? RitsuShellTheme.Current).Text.Grip;
                 var tint = new Color(color.R, color.G, color.B, Math.Clamp(color.A * 0.72f, 0.25f, 0.85f));
                 var w = Size.X;
                 var h = Size.Y;
