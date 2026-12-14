@@ -8,11 +8,11 @@ namespace STS2RitsuLib.Localization
     /// <summary>
     ///     <para xml:lang="en">
     ///         Registers virtual localization-table IDs that expose RitsuLib <see cref="I18N" /> dictionaries
-    ///         through the game's <c>LocString</c> and <c>LocTable</c> pipeline.
+    ///         through the game's <see cref="LocString" /> and <see cref="LocTable" /> pipeline.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         注册虚拟本地化表 ID，使 RitsuLib 的 <see cref="I18N" /> 字典可通过游戏的 <c>LocString</c> 和 <c>LocTable</c>
-    ///         管线访问。
+    ///         注册虚拟本地化表 ID，使 RitsuLib 的 <see cref="I18N" /> 字典可通过游戏的 <see cref="LocString" /> 和
+    ///         <see cref="LocTable" /> 管线访问。
     ///     </para>
     /// </summary>
     public static class I18NLocTableBridge
@@ -26,6 +26,18 @@ namespace STS2RitsuLib.Localization
         ///     <para xml:lang="en">Builds a virtual localization-table ID in the standard <c>MODID_I18N_STEM</c> form.</para>
         ///     <para xml:lang="zh-CN">按标准的 <c>MODID_I18N_STEM</c> 形式构建虚拟本地化表 ID。</para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Owning mod's manifest ID.</para>
+        ///     <para xml:lang="zh-CN">所属模组的清单 ID。</para>
+        /// </param>
+        /// <param name="stem">
+        ///     <para xml:lang="en">Table stem differentiating multiple tables within the same mod. Defaults to <c>DEFAULT</c>.</para>
+        ///     <para xml:lang="zh-CN">用于区分同一模组下多张表的词干；默认为 <c>DEFAULT</c>。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Compound virtual localization-table ID for use with <see cref="LocString" />.</para>
+        ///     <para xml:lang="zh-CN">可供 <see cref="LocString" /> 使用的复合虚拟本地化表 ID。</para>
+        /// </returns>
         public static string GetTableId(string modId, string stem = "DEFAULT")
         {
             return ModContentRegistry.GetCompoundId(modId, "I18N", stem);
@@ -38,6 +50,28 @@ namespace STS2RitsuLib.Localization
         ///     </para>
         ///     <para xml:lang="zh-CN">将 <paramref name="i18N" /> 注册为虚拟表 ID <c>MODID_I18N_STEM</c> 的翻译来源。</para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Owning mod's manifest ID.</para>
+        ///     <para xml:lang="zh-CN">所属模组的清单 ID。</para>
+        /// </param>
+        /// <param name="i18N">
+        ///     <para xml:lang="en">Active <see cref="I18N" /> instance supplying translations for the virtual table.</para>
+        ///     <para xml:lang="zh-CN">为该虚拟表提供翻译内容的活动 <see cref="I18N" /> 实例。</para>
+        /// </param>
+        /// <param name="stem">
+        ///     <para xml:lang="en">Table stem differentiating multiple tables within the same mod. Defaults to <c>DEFAULT</c>.</para>
+        ///     <para xml:lang="zh-CN">用于区分同一模组下多张表的词干；默认为 <c>DEFAULT</c>。</para>
+        /// </param>
+        /// <param name="replaceExisting">
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> to replace and dispose any existing registration for the same table ID;
+        ///         <see langword="false" /> to leave an existing registration intact. Defaults to <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         为 <see langword="true" /> 时替换并释放同表 ID 的已有注册；为 <see langword="false" /> 时保留已有注册；默认为
+        ///         <see langword="false" />。
+        ///     </para>
+        /// </param>
         /// <returns>
         ///     <para xml:lang="en">
         ///         <see langword="true" /> if the table was registered or replaced; <see langword="false" /> if
@@ -94,6 +128,14 @@ namespace STS2RitsuLib.Localization
         ///     <para xml:lang="en">Unregisters a virtual table ID previously registered through <see cref="TryRegister" />.</para>
         ///     <para xml:lang="zh-CN">注销先前通过 <see cref="TryRegister" /> 注册的虚拟表 ID。</para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Owning mod's manifest ID.</para>
+        ///     <para xml:lang="zh-CN">所属模组的清单 ID。</para>
+        /// </param>
+        /// <param name="stem">
+        ///     <para xml:lang="en">Table stem registered with <paramref name="modId" />. Defaults to <c>DEFAULT</c>.</para>
+        ///     <para xml:lang="zh-CN">与 <paramref name="modId" /> 一同注册的表词干；默认为 <c>DEFAULT</c>。</para>
+        /// </param>
         /// <returns>
         ///     <para xml:lang="en"><see langword="true" /> if the table was removed; otherwise, <see langword="false" />.</para>
         ///     <para xml:lang="zh-CN">成功移除表时为 <see langword="true" />；否则为 <see langword="false" />。</para>

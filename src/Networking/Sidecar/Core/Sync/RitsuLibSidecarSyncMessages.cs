@@ -68,6 +68,10 @@ namespace STS2RitsuLib.Networking.Sidecar
     ///     </para>
     ///     <para xml:lang="zh-CN">描述具备原版式路由和传递策略的 Sidecar 消息，而不在游戏生成的消息 ID 表中注册 <see cref="INetMessage" /> 子类型。</para>
     /// </summary>
+    /// <typeparam name="T">
+    ///     <para xml:lang="en">The typed message payload type.</para>
+    ///     <para xml:lang="zh-CN">强类型消息的载荷类型。</para>
+    /// </typeparam>
     /// <param name="ModuleId">
     ///     <para xml:lang="en">Stable owner ID used to derive the opcode.</para>
     ///     <para xml:lang="zh-CN">用于派生操作码的稳定所有者 ID。</para>
@@ -150,6 +154,34 @@ namespace STS2RitsuLib.Networking.Sidecar
         ///     </para>
         ///     <para xml:lang="zh-CN">为传输和失败策略加入前编译的模组保留原始构造函数 ABI。</para>
         /// </summary>
+        /// <param name="moduleId">
+        ///     <para xml:lang="en">Stable owner ID used to derive the opcode.</para>
+        ///     <para xml:lang="zh-CN">用于派生操作码的稳定所有者 ID。</para>
+        /// </param>
+        /// <param name="messageKey">
+        ///     <para xml:lang="en">Stable message key used to derive the opcode.</para>
+        ///     <para xml:lang="zh-CN">用于派生操作码的稳定消息键。</para>
+        /// </param>
+        /// <param name="serialize">
+        ///     <para xml:lang="en">Serializes the typed payload.</para>
+        ///     <para xml:lang="zh-CN">序列化强类型载荷。</para>
+        /// </param>
+        /// <param name="deserialize">
+        ///     <para xml:lang="en">Deserializes the typed payload.</para>
+        ///     <para xml:lang="zh-CN">反序列化强类型载荷。</para>
+        /// </param>
+        /// <param name="handle">
+        ///     <para xml:lang="en">Runs after buffering and optional location gating release the message.</para>
+        ///     <para xml:lang="zh-CN">在缓冲和可选位置门控释放消息后运行。</para>
+        /// </param>
+        /// <param name="locationTargeted">
+        ///     <para xml:lang="en">Whether the message carries and waits for the current run location.</para>
+        ///     <para xml:lang="zh-CN">消息是否携带并等待当前局内位置。</para>
+        /// </param>
+        /// <param name="shouldBuffer">
+        ///     <para xml:lang="en">Whether the message waits behind vanilla <see cref="NetMessageBus" /> buffering.</para>
+        ///     <para xml:lang="zh-CN">消息是否等待原版 <see cref="NetMessageBus" /> 缓冲。</para>
+        /// </param>
         public RitsuLibSidecarSyncMessageDescriptor(
             string moduleId,
             string messageKey,
@@ -175,6 +207,10 @@ namespace STS2RitsuLib.Networking.Sidecar
     ///     <para xml:lang="en">Provides runtime context to a Sidecar sync-message handler.</para>
     ///     <para xml:lang="zh-CN">向 Sidecar 同步消息处理器提供运行时上下文。</para>
     /// </summary>
+    /// <typeparam name="T">
+    ///     <para xml:lang="en">The deserialized message payload type.</para>
+    ///     <para xml:lang="zh-CN">反序列化后的消息载荷类型。</para>
+    /// </typeparam>
     /// <param name="Message">
     ///     <para xml:lang="en">Typed message payload.</para>
     ///     <para xml:lang="zh-CN">强类型消息载荷。</para>
@@ -221,6 +257,27 @@ namespace STS2RitsuLib.Networking.Sidecar
         ///     <para xml:lang="en">Registers a sync-message descriptor and returns its stable Sidecar opcode.</para>
         ///     <para xml:lang="zh-CN">注册同步消息描述符并返回其稳定 Sidecar 操作码。</para>
         /// </summary>
+        /// <typeparam name="T">
+        ///     <para xml:lang="en">The typed message payload type.</para>
+        ///     <para xml:lang="zh-CN">强类型消息的载荷类型。</para>
+        /// </typeparam>
+        /// <param name="descriptor">
+        ///     <para xml:lang="en">
+        ///         The sync-message descriptor defining identity, serialization, handling, and routing policy.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">定义消息标识、序列化、处理回调及路由策略的同步消息描述符。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The stable Sidecar opcode assigned to <paramref name="descriptor" />.</para>
+        ///     <para xml:lang="zh-CN">分配给 <paramref name="descriptor" /> 的稳定 Sidecar 操作码。</para>
+        /// </returns>
+        /// <exception cref="InvalidOperationException">
+        ///     <para xml:lang="en">
+        ///         Thrown when the derived opcode conflicts with an existing registration using a different payload type
+        ///         or identity.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">当派生出的操作码与已注册的不同载荷类型或标识冲突时抛出。</para>
+        /// </exception>
         public static ulong Register<T>(RitsuLibSidecarSyncMessageDescriptor<T> descriptor)
         {
             ArgumentNullException.ThrowIfNull(descriptor);
@@ -270,6 +327,29 @@ namespace STS2RitsuLib.Networking.Sidecar
         ///     </para>
         ///     <para xml:lang="zh-CN">使用 <see cref="INetGameService.SendMessage{T}(T)" /> 式路由语义发送同步消息。</para>
         /// </summary>
+        /// <typeparam name="T">
+        ///     <para xml:lang="en">The typed message payload type.</para>
+        ///     <para xml:lang="zh-CN">强类型消息的载荷类型。</para>
+        /// </typeparam>
+        /// <param name="netService">
+        ///     <para xml:lang="en">The active network game service, or <see langword="null" /> if unavailable.</para>
+        ///     <para xml:lang="zh-CN">当前活动的联机网络服务；不可用时可为 <see langword="null" />。</para>
+        /// </param>
+        /// <param name="descriptor">
+        ///     <para xml:lang="en">The sync-message descriptor governing serialization, routing, and delivery.</para>
+        ///     <para xml:lang="zh-CN">控制序列化、路由与投递策略的同步消息描述符。</para>
+        /// </param>
+        /// <param name="message">
+        ///     <para xml:lang="en">The message payload to send.</para>
+        ///     <para xml:lang="zh-CN">要发送的消息载荷。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if the message was accepted for sending or local dispatch; otherwise,
+        ///         <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">若消息已被接受并提交发送或本地分发则返回 <see langword="true" />；否则返回 <see langword="false" />。</para>
+        /// </returns>
         public static bool Send<T>(
             INetGameService? netService,
             RitsuLibSidecarSyncMessageDescriptor<T> descriptor,
@@ -292,7 +372,38 @@ namespace STS2RitsuLib.Networking.Sidecar
             };
         }
 
-        /// <inheritdoc cref="Send{T}(INetGameService?, RitsuLibSidecarSyncMessageDescriptor{T}, T)" />
+        /// <summary>
+        ///     <para xml:lang="en">
+        ///         Sends a sync message using <see cref="INetGameService.SendMessage{T}(T)" />-style routing
+        ///         semantics through <see cref="RunManager" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">通过 <see cref="RunManager" /> 使用 <see cref="INetGameService.SendMessage{T}(T)" /> 式路由语义发送同步消息。</para>
+        /// </summary>
+        /// <typeparam name="T">
+        ///     <para xml:lang="en">The typed message payload type.</para>
+        ///     <para xml:lang="zh-CN">强类型消息的载荷类型。</para>
+        /// </typeparam>
+        /// <param name="runManager">
+        ///     <para xml:lang="en">
+        ///         The active <see cref="RunManager" /> providing the network service, or <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">提供网络服务的当前 <see cref="RunManager" />；可为 <see langword="null" />。</para>
+        /// </param>
+        /// <param name="descriptor">
+        ///     <para xml:lang="en">The sync-message descriptor governing serialization, routing, and delivery.</para>
+        ///     <para xml:lang="zh-CN">控制序列化、路由与投递策略的同步消息描述符。</para>
+        /// </param>
+        /// <param name="message">
+        ///     <para xml:lang="en">The message payload to send.</para>
+        ///     <para xml:lang="zh-CN">要发送的消息载荷。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if the message was accepted for sending or local dispatch; otherwise,
+        ///         <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">若消息已被接受并提交发送或本地分发则返回 <see langword="true" />；否则返回 <see langword="false" />。</para>
+        /// </returns>
         public static bool Send<T>(
             RunManager? runManager,
             RitsuLibSidecarSyncMessageDescriptor<T> descriptor,
@@ -308,6 +419,29 @@ namespace STS2RitsuLib.Networking.Sidecar
         ///     </para>
         ///     <para xml:lang="zh-CN">从客户端向主机发送同步消息，或在主机和单人游戏服务中启动本地处理。</para>
         /// </summary>
+        /// <typeparam name="T">
+        ///     <para xml:lang="en">The typed message payload type.</para>
+        ///     <para xml:lang="zh-CN">强类型消息的载荷类型。</para>
+        /// </typeparam>
+        /// <param name="netService">
+        ///     <para xml:lang="en">The active network game service, or <see langword="null" /> if unavailable.</para>
+        ///     <para xml:lang="zh-CN">当前活动的联机网络服务；不可用时可为 <see langword="null" />。</para>
+        /// </param>
+        /// <param name="descriptor">
+        ///     <para xml:lang="en">The sync-message descriptor governing serialization, routing, and delivery.</para>
+        ///     <para xml:lang="zh-CN">控制序列化、路由与投递策略的同步消息描述符。</para>
+        /// </param>
+        /// <param name="message">
+        ///     <para xml:lang="en">The message payload to send.</para>
+        ///     <para xml:lang="zh-CN">要发送的消息载荷。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if the message was accepted for sending or local dispatch; otherwise,
+        ///         <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">若消息已被接受并提交发送或本地分发则返回 <see langword="true" />；否则返回 <see langword="false" />。</para>
+        /// </returns>
         public static bool SendToHost<T>(
             INetGameService? netService,
             RitsuLibSidecarSyncMessageDescriptor<T> descriptor,
@@ -316,7 +450,38 @@ namespace STS2RitsuLib.Networking.Sidecar
             return SendToHostCore(netService, descriptor, message, RitsuLibSidecarSyncMessageRoute.Direct);
         }
 
-        /// <inheritdoc cref="SendToHost{T}(INetGameService?, RitsuLibSidecarSyncMessageDescriptor{T}, T)" />
+        /// <summary>
+        ///     <para xml:lang="en">
+        ///         Sends a sync message from client to host using <see cref="RunManager" />, or starts local handling for
+        ///         host and single-player services.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">使用 <see cref="RunManager" /> 从客户端向主机发送同步消息，或在主机和单人游戏服务中启动本地处理。</para>
+        /// </summary>
+        /// <typeparam name="T">
+        ///     <para xml:lang="en">The typed message payload type.</para>
+        ///     <para xml:lang="zh-CN">强类型消息的载荷类型。</para>
+        /// </typeparam>
+        /// <param name="runManager">
+        ///     <para xml:lang="en">
+        ///         The active <see cref="RunManager" /> providing the network service, or <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">提供网络服务的当前 <see cref="RunManager" />；可为 <see langword="null" />。</para>
+        /// </param>
+        /// <param name="descriptor">
+        ///     <para xml:lang="en">The sync-message descriptor governing serialization, routing, and delivery.</para>
+        ///     <para xml:lang="zh-CN">控制序列化、路由与投递策略的同步消息描述符。</para>
+        /// </param>
+        /// <param name="message">
+        ///     <para xml:lang="en">The message payload to send.</para>
+        ///     <para xml:lang="zh-CN">要发送的消息载荷。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if the message was accepted for sending or local dispatch; otherwise,
+        ///         <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">若消息已被接受并提交发送或本地分发则返回 <see langword="true" />；否则返回 <see langword="false" />。</para>
+        /// </returns>
         public static bool SendToHost<T>(
             RunManager? runManager,
             RitsuLibSidecarSyncMessageDescriptor<T> descriptor,
@@ -329,6 +494,34 @@ namespace STS2RitsuLib.Networking.Sidecar
         ///     <para xml:lang="en">Sends a sync message to the host and requests relay to the descriptor's broadcast scope.</para>
         ///     <para xml:lang="zh-CN">向主机发送同步消息，并请求转发到描述符的广播范围。</para>
         /// </summary>
+        /// <typeparam name="T">
+        ///     <para xml:lang="en">The typed message payload type.</para>
+        ///     <para xml:lang="zh-CN">强类型消息的载荷类型。</para>
+        /// </typeparam>
+        /// <param name="netService">
+        ///     <para xml:lang="en">The active network game service, or <see langword="null" /> if unavailable.</para>
+        ///     <para xml:lang="zh-CN">当前活动的联机网络服务；不可用时可为 <see langword="null" />。</para>
+        /// </param>
+        /// <param name="descriptor">
+        ///     <para xml:lang="en">
+        ///         The sync-message descriptor, which must allow broadcasting via
+        ///         <see cref="RitsuLibSidecarSyncMessageDescriptor{T}.ShouldBroadcast" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         同步消息描述符；必须通过 <see cref="RitsuLibSidecarSyncMessageDescriptor{T}.ShouldBroadcast" /> 允许广播。
+        ///     </para>
+        /// </param>
+        /// <param name="message">
+        ///     <para xml:lang="en">The message payload to send.</para>
+        ///     <para xml:lang="zh-CN">要发送的消息载荷。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if the message was accepted for sending or broadcast; otherwise,
+        ///         <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">若消息已被接受并提交发送或广播则返回 <see langword="true" />；否则返回 <see langword="false" />。</para>
+        /// </returns>
         public static bool SendToHostAndBroadcast<T>(
             INetGameService? netService,
             RitsuLibSidecarSyncMessageDescriptor<T> descriptor,
@@ -341,7 +534,43 @@ namespace STS2RitsuLib.Networking.Sidecar
                 RitsuLibSidecarSyncMessageRoute.ClientToHostAndBroadcast);
         }
 
-        /// <inheritdoc cref="SendToHostAndBroadcast{T}(INetGameService?, RitsuLibSidecarSyncMessageDescriptor{T}, T)" />
+        /// <summary>
+        ///     <para xml:lang="en">
+        ///         Sends a sync message to the host using <see cref="RunManager" /> and requests relay to the
+        ///         descriptor's broadcast scope.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">使用 <see cref="RunManager" /> 向主机发送同步消息，并请求转发到描述符的广播范围。</para>
+        /// </summary>
+        /// <typeparam name="T">
+        ///     <para xml:lang="en">The typed message payload type.</para>
+        ///     <para xml:lang="zh-CN">强类型消息的载荷类型。</para>
+        /// </typeparam>
+        /// <param name="runManager">
+        ///     <para xml:lang="en">
+        ///         The active <see cref="RunManager" /> providing the network service, or <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">提供网络服务的当前 <see cref="RunManager" />；可为 <see langword="null" />。</para>
+        /// </param>
+        /// <param name="descriptor">
+        ///     <para xml:lang="en">
+        ///         The sync-message descriptor, which must allow broadcasting via
+        ///         <see cref="RitsuLibSidecarSyncMessageDescriptor{T}.ShouldBroadcast" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         同步消息描述符；必须通过 <see cref="RitsuLibSidecarSyncMessageDescriptor{T}.ShouldBroadcast" /> 允许广播。
+        ///     </para>
+        /// </param>
+        /// <param name="message">
+        ///     <para xml:lang="en">The message payload to send.</para>
+        ///     <para xml:lang="zh-CN">要发送的消息载荷。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if the message was accepted for sending or broadcast; otherwise,
+        ///         <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">若消息已被接受并提交发送或广播则返回 <see langword="true" />；否则返回 <see langword="false" />。</para>
+        /// </returns>
         public static bool SendToHostAndBroadcast<T>(
             RunManager? runManager,
             RitsuLibSidecarSyncMessageDescriptor<T> descriptor,
@@ -354,6 +583,33 @@ namespace STS2RitsuLib.Networking.Sidecar
         ///     <para xml:lang="en">Sends a sync message from host to one peer.</para>
         ///     <para xml:lang="zh-CN">从主机向单个对等方发送同步消息。</para>
         /// </summary>
+        /// <typeparam name="T">
+        ///     <para xml:lang="en">The typed message payload type.</para>
+        ///     <para xml:lang="zh-CN">强类型消息的载荷类型。</para>
+        /// </typeparam>
+        /// <param name="netService">
+        ///     <para xml:lang="en">The active host network game service, or <see langword="null" /> if unavailable.</para>
+        ///     <para xml:lang="zh-CN">当前活动的主机网络服务；不可用时可为 <see langword="null" />。</para>
+        /// </param>
+        /// <param name="peerNetId">
+        ///     <para xml:lang="en">The network identifier of the target peer.</para>
+        ///     <para xml:lang="zh-CN">目标对等方的网络标识符。</para>
+        /// </param>
+        /// <param name="descriptor">
+        ///     <para xml:lang="en">The sync-message descriptor governing serialization, routing, and delivery.</para>
+        ///     <para xml:lang="zh-CN">控制序列化、路由与投递策略的同步消息描述符。</para>
+        /// </param>
+        /// <param name="message">
+        ///     <para xml:lang="en">The message payload to send.</para>
+        ///     <para xml:lang="zh-CN">要发送的消息载荷。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if the message was accepted for sending to <paramref name="peerNetId" />;
+        ///         otherwise, <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">若消息已成功提交发送给 <paramref name="peerNetId" /> 则返回 <see langword="true" />；否则返回 <see langword="false" />。</para>
+        /// </returns>
         public static bool SendToPeer<T>(
             INetGameService? netService,
             ulong peerNetId,
@@ -381,6 +637,29 @@ namespace STS2RitsuLib.Networking.Sidecar
         ///         从主机向描述符的支持 Sidecar 的目标对等方广播同步消息，并在配置要求时于远程广播成功后启动本地处理器。
         ///     </para>
         /// </summary>
+        /// <typeparam name="T">
+        ///     <para xml:lang="en">The typed message payload type.</para>
+        ///     <para xml:lang="zh-CN">强类型消息的载荷类型。</para>
+        /// </typeparam>
+        /// <param name="netService">
+        ///     <para xml:lang="en">The active network game service, or <see langword="null" /> if unavailable.</para>
+        ///     <para xml:lang="zh-CN">当前活动的联机网络服务；不可用时可为 <see langword="null" />。</para>
+        /// </param>
+        /// <param name="descriptor">
+        ///     <para xml:lang="en">The sync-message descriptor governing serialization, broadcast scope, and delivery.</para>
+        ///     <para xml:lang="zh-CN">控制序列化、广播范围与投递策略的同步消息描述符。</para>
+        /// </param>
+        /// <param name="message">
+        ///     <para xml:lang="en">The message payload to broadcast.</para>
+        ///     <para xml:lang="zh-CN">要广播的消息载荷。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if the broadcast and any configured local dispatch succeeded; otherwise,
+        ///         <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">若广播及已配置的本地分发均成功则返回 <see langword="true" />；否则返回 <see langword="false" />。</para>
+        /// </returns>
         public static bool Broadcast<T>(
             INetGameService? netService,
             RitsuLibSidecarSyncMessageDescriptor<T> descriptor,
@@ -415,7 +694,41 @@ namespace STS2RitsuLib.Networking.Sidecar
             return sent && dispatched;
         }
 
-        /// <inheritdoc cref="Broadcast{T}(INetGameService?, RitsuLibSidecarSyncMessageDescriptor{T}, T)" />
+        /// <summary>
+        ///     <para xml:lang="en">
+        ///         Broadcasts a sync message from the host using <see cref="RunManager" /> to the descriptor's
+        ///         Sidecar-capable target peers and, when configured, starts its local handler after the remote broadcast
+        ///         succeeds.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         使用 <see cref="RunManager" /> 从主机向描述符的支持 Sidecar 的目标对等方广播同步消息，并在配置要求时于远程广播成功后启动本地处理器。
+        ///     </para>
+        /// </summary>
+        /// <typeparam name="T">
+        ///     <para xml:lang="en">The typed message payload type.</para>
+        ///     <para xml:lang="zh-CN">强类型消息的载荷类型。</para>
+        /// </typeparam>
+        /// <param name="runManager">
+        ///     <para xml:lang="en">
+        ///         The active <see cref="RunManager" /> providing the network service, or <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">提供网络服务的当前 <see cref="RunManager" />；可为 <see langword="null" />。</para>
+        /// </param>
+        /// <param name="descriptor">
+        ///     <para xml:lang="en">The sync-message descriptor governing serialization, broadcast scope, and delivery.</para>
+        ///     <para xml:lang="zh-CN">控制序列化、广播范围与投递策略的同步消息描述符。</para>
+        /// </param>
+        /// <param name="message">
+        ///     <para xml:lang="en">The message payload to broadcast.</para>
+        ///     <para xml:lang="zh-CN">要广播的消息载荷。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if the broadcast and any configured local dispatch succeeded; otherwise,
+        ///         <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">若广播及已配置的本地分发均成功则返回 <see langword="true" />；否则返回 <see langword="false" />。</para>
+        /// </returns>
         public static bool Broadcast<T>(
             RunManager? runManager,
             RitsuLibSidecarSyncMessageDescriptor<T> descriptor,

@@ -13,9 +13,28 @@ namespace STS2RitsuLib.Utils.Persistence.Migration
         private readonly Dictionary<Type, List<IMigration>> _migrations = [];
 
         /// <summary>
-        ///     <para xml:lang="en">Registers migration configuration for a data type.</para>
-        ///     <para xml:lang="zh-CN">为数据类型注册迁移配置。</para>
+        ///     <para xml:lang="en">Registers schema-version migration settings for <typeparamref name="T" />.</para>
+        ///     <para xml:lang="zh-CN">为 <typeparamref name="T" /> 注册架构版本迁移配置。</para>
         /// </summary>
+        /// <typeparam name="T">
+        ///     <para xml:lang="en">Persisted data type associated with this migration configuration.</para>
+        ///     <para xml:lang="zh-CN">与此迁移配置关联的持久化数据类型。</para>
+        /// </typeparam>
+        /// <param name="currentVersion">
+        ///     <para xml:lang="en">Current schema version targeted by migrations.</para>
+        ///     <para xml:lang="zh-CN">迁移所面向的当前架构版本。</para>
+        /// </param>
+        /// <param name="minimumSupportedVersion">
+        ///     <para xml:lang="en">Oldest schema version accepted for migration; older payloads trigger recovery.</para>
+        ///     <para xml:lang="zh-CN">允许迁移的最旧架构版本；更早的载荷将触发恢复。</para>
+        /// </param>
+        /// <param name="schemaVersionProperty">
+        ///     <para xml:lang="en">
+        ///         JSON property name storing the integer schema version; defaults to
+        ///         <see cref="ModDataVersion.SchemaVersionProperty" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">存储整数架构版本的 JSON 属性名；默认为 <see cref="ModDataVersion.SchemaVersionProperty" />。</para>
+        /// </param>
         public void RegisterConfig<T>(int currentVersion, int minimumSupportedVersion,
             string schemaVersionProperty = ModDataVersion.SchemaVersionProperty)
         {
@@ -28,9 +47,17 @@ namespace STS2RitsuLib.Utils.Persistence.Migration
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Registers a migration for a data type.</para>
-        ///     <para xml:lang="zh-CN">为数据类型注册迁移。</para>
+        ///     <para xml:lang="en">Registers a schema migration step for <typeparamref name="T" />.</para>
+        ///     <para xml:lang="zh-CN">为 <typeparamref name="T" /> 注册一条架构迁移步骤。</para>
         /// </summary>
+        /// <typeparam name="T">
+        ///     <para xml:lang="en">Persisted data type targeted by <paramref name="migration" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="migration" /> 所面向的持久化数据类型。</para>
+        /// </typeparam>
+        /// <param name="migration">
+        ///     <para xml:lang="en">Migration implementation converting JSON payloads between schema versions.</para>
+        ///     <para xml:lang="zh-CN">在架构版本之间转换 JSON 载荷的迁移实现。</para>
+        /// </param>
         public void RegisterMigration<T>(IMigration migration)
         {
             var type = typeof(T);
@@ -49,6 +76,18 @@ namespace STS2RitsuLib.Utils.Persistence.Migration
         ///     <para xml:lang="en">Attempts to deserialize JSON data and migrate it to the configured current version.</para>
         ///     <para xml:lang="zh-CN">尝试反序列化 JSON 数据，并将其迁移到配置的当前版本。</para>
         /// </summary>
+        /// <typeparam name="T">
+        ///     <para xml:lang="en">Target data type to deserialize after applying any required migrations.</para>
+        ///     <para xml:lang="zh-CN">应用必要迁移后要反序列化的目标数据类型。</para>
+        /// </typeparam>
+        /// <param name="jsonContent">
+        ///     <para xml:lang="en">Raw JSON text representing the persisted payload.</para>
+        ///     <para xml:lang="zh-CN">表示持久化载荷的原始 JSON 文本。</para>
+        /// </param>
+        /// <param name="options">
+        ///     <para xml:lang="en">Optional <see cref="JsonSerializerOptions" /> used when deserializing <typeparamref name="T" />.</para>
+        ///     <para xml:lang="zh-CN">反序列化 <typeparamref name="T" /> 时使用的可选 <see cref="JsonSerializerOptions" />。</para>
+        /// </param>
         /// <returns>
         ///     <para xml:lang="en">Result containing the deserialized, optionally migrated data or error information.</para>
         ///     <para xml:lang="zh-CN">包含反序列化后（可能已迁移）的数据或错误信息的结果。</para>
@@ -161,9 +200,20 @@ namespace STS2RitsuLib.Utils.Persistence.Migration
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the configured current schema version for a data type.</para>
-        ///     <para xml:lang="zh-CN">获取为数据类型配置的当前架构版本。</para>
+        ///     <para xml:lang="en">Gets the configured current schema version for <typeparamref name="T" />.</para>
+        ///     <para xml:lang="zh-CN">获取为 <typeparamref name="T" /> 配置的当前架构版本。</para>
         /// </summary>
+        /// <typeparam name="T">
+        ///     <para xml:lang="en">Persisted data type whose configured schema version should be queried.</para>
+        ///     <para xml:lang="zh-CN">要查询其已配置架构版本的持久化数据类型。</para>
+        /// </typeparam>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The configured current schema version for <typeparamref name="T" />, or <c>0</c> if no configuration
+        ///         has been registered.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">为 <typeparamref name="T" /> 配置的当前架构版本；如果尚未注册配置则返回 <c>0</c>。</para>
+        /// </returns>
         public int GetCurrentVersion<T>()
         {
             return _configs.TryGetValue(typeof(T), out var config) ? config.CurrentVersion : 0;
@@ -233,6 +283,29 @@ namespace STS2RitsuLib.Utils.Persistence.Migration
         ///         中的顺序选择。
         ///     </para>
         /// </summary>
+        /// <param name="startVersion">
+        ///     <para xml:lang="en">Initial schema version of the JSON payload.</para>
+        ///     <para xml:lang="zh-CN">JSON 载荷的初始架构版本。</para>
+        /// </param>
+        /// <param name="targetVersion">
+        ///     <para xml:lang="en">Target schema version to reach.</para>
+        ///     <para xml:lang="zh-CN">要迁移到的目标架构版本。</para>
+        /// </param>
+        /// <param name="migrations">
+        ///     <para xml:lang="en">Ordered list of available <see cref="IMigration" /> transitions.</para>
+        ///     <para xml:lang="zh-CN">按序排列的可用 <see cref="IMigration" /> 迁移列表。</para>
+        /// </param>
+        /// <param name="path">
+        ///     <para xml:lang="en">
+        ///         Receives the ordered migration sequence when a path is found, or an empty list when no migration is
+        ///         needed or no path exists.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">找到路径时接收按序排列的迁移序列；无需迁移或不存在路径时为空列表。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en"><see langword="true" /> when a valid path exists; otherwise, <see langword="false" />.</para>
+        ///     <para xml:lang="zh-CN">存在有效路径时返回 <see langword="true" />；否则返回 <see langword="false" />。</para>
+        /// </returns>
         internal static bool TryBuildShortestMigrationPath(
             int startVersion,
             int targetVersion,
@@ -306,6 +379,10 @@ namespace STS2RitsuLib.Utils.Persistence.Migration
     ///     <para xml:lang="en">Outcome of a JSON deserialization and optional migration operation.</para>
     ///     <para xml:lang="zh-CN">JSON 反序列化及可选迁移操作的结果。</para>
     /// </summary>
+    /// <typeparam name="T">
+    ///     <para xml:lang="en">Target data type produced by deserialization.</para>
+    ///     <para xml:lang="zh-CN">反序列化生成的目标数据类型。</para>
+    /// </typeparam>
     public class MigrationResult<T>
     {
         /// <summary>

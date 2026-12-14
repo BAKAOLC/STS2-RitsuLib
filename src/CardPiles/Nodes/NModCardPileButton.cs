@@ -16,7 +16,7 @@ namespace STS2RitsuLib.CardPiles.Nodes
     ///         Procedurally built button shared by registered card piles and standalone top-bar actions.
     ///         Top-bar buttons follow the vanilla deck-button presentation, while
     ///         <see cref="ModCardPileUiStyle.BottomLeft" /> and <see cref="ModCardPileUiStyle.BottomRight" />
-    ///         follow <c>NCombatCardPile</c>.
+    ///         follow <see cref="NCombatCardPile" />.
     ///     </para>
     ///     <para xml:lang="en">
     ///         Buttons produced by <see cref="ModCardPileRegistry" /> run in pile mode. They resolve a
@@ -29,7 +29,7 @@ namespace STS2RitsuLib.CardPiles.Nodes
     ///     <para xml:lang="zh-CN">
     ///         注册牌堆和独立顶部栏操作共用的程序化按钮。顶部栏按钮沿用原版牌组按钮的表现形式；
     ///         <see cref="ModCardPileUiStyle.BottomLeft" /> 和 <see cref="ModCardPileUiStyle.BottomRight" />
-    ///         则沿用 <c>NCombatCardPile</c> 的表现形式。
+    ///         则沿用 <see cref="NCombatCardPile" /> 的表现形式。
     ///     </para>
     ///     <para xml:lang="zh-CN">
     ///         <see cref="ModCardPileRegistry" /> 生成的按钮以牌堆模式运行。它们会解析
@@ -130,6 +130,14 @@ namespace STS2RitsuLib.CardPiles.Nodes
         ///     <para xml:lang="en">Creates a pile-mode button bound to <paramref name="definition" />.</para>
         ///     <para xml:lang="zh-CN">创建绑定到 <paramref name="definition" /> 的牌堆模式按钮。</para>
         /// </summary>
+        /// <param name="definition">
+        ///     <para xml:lang="en">Registered card-pile definition that supplies the button's style, icon, and open behavior.</para>
+        ///     <para xml:lang="zh-CN">提供按钮样式、图标与打开行为的已注册牌堆定义。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A newly constructed pile-mode button ready to be initialized for a player.</para>
+        ///     <para xml:lang="zh-CN">新创建的牌堆模式按钮，可在绑定玩家后投入使用。</para>
+        /// </returns>
         public static NModCardPileButton Create(ModCardPileDefinition definition)
         {
             ArgumentNullException.ThrowIfNull(definition);
@@ -159,6 +167,14 @@ namespace STS2RitsuLib.CardPiles.Nodes
         ///         <see cref="Node._Process" /> 中轮询定义中的状态提供器。
         ///     </para>
         /// </summary>
+        /// <param name="actionDefinition">
+        ///     <para xml:lang="en">Registered top-bar button definition supplying callbacks and polled display state.</para>
+        ///     <para xml:lang="zh-CN">提供回调与轮询显示状态的已注册顶部栏按钮定义。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A newly constructed action-mode button ready to be initialized for a player.</para>
+        ///     <para xml:lang="zh-CN">新创建的操作模式按钮，可在绑定玩家后投入使用。</para>
+        /// </returns>
         public static NModCardPileButton CreateAction(ModTopBarButtonDefinition actionDefinition)
         {
             ArgumentNullException.ThrowIfNull(actionDefinition);
@@ -186,6 +202,10 @@ namespace STS2RitsuLib.CardPiles.Nodes
         ///         <see cref="ModCardPile" />；操作模式会初始化回调上下文和显示状态。
         ///     </para>
         /// </summary>
+        /// <param name="player">
+        ///     <para xml:lang="en">Player whose pile or top-bar action context this button represents.</para>
+        ///     <para xml:lang="zh-CN">此按钮所对应的牌堆或顶部栏操作上下文所属的玩家。</para>
+        /// </param>
         public void Initialize(Player player)
         {
             ArgumentNullException.ThrowIfNull(player);
@@ -732,6 +752,15 @@ namespace STS2RitsuLib.CardPiles.Nodes
         ///         未提供该函数或返回负数时隐藏标签；非负数增加时触发数量弹起动画。
         ///     </para>
         /// </summary>
+        /// <param name="force">
+        ///     <para xml:lang="en">
+        ///         When <see langword="true" />, updates the label even if the reported count matches the last known
+        ///         value.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         为 <see langword="true" /> 时，即使返回的数量与上次记录相同也会强制刷新标签。
+        ///     </para>
+        /// </param>
         private void PollActionCount(bool force)
         {
             // The local name keeps repeated action-definition access concise.

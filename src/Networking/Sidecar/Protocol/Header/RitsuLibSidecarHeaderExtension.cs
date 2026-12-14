@@ -34,6 +34,20 @@ namespace STS2RitsuLib.Networking.Sidecar
         ///         <see cref="RitsuLibSidecarDeliverySemantics.Unspecified" />。
         ///     </para>
         /// </summary>
+        /// <param name="extension">
+        ///     <para xml:lang="en">The raw envelope header-extension bytes to inspect.</para>
+        ///     <para xml:lang="zh-CN">要读取的原始信封标头扩展字节。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The decoded <see cref="RitsuLibSidecarDeliverySemantics" /> value, or
+        ///         <see cref="RitsuLibSidecarDeliverySemantics.Unspecified" /> when <paramref name="extension" /> is empty.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         解码得到的 <see cref="RitsuLibSidecarDeliverySemantics" /> 值；<paramref name="extension" /> 为空时返回
+        ///         <see cref="RitsuLibSidecarDeliverySemantics.Unspecified" />。
+        ///     </para>
+        /// </returns>
         public static RitsuLibSidecarDeliverySemantics GetDeliveryOrUnspecified(ReadOnlyMemory<byte> extension)
         {
             return extension.Length == 0

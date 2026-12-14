@@ -15,11 +15,35 @@ namespace STS2RitsuLib.Scaffolding.Content
     ///         arbitrary outline colors use <see cref="ModCardHandOutlineRegistry" />.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         为模组提供基础 <see cref="CardModel" />，支持额外悬浮提示和可选的卡牌资源替换。金色与红色手牌
+    ///         为模组提供基础 <see cref="CardModel" />，支持额外悬停提示和可选的卡牌资源替换。金色与红色手牌
     ///         发光可以通过 <see cref="ModCardHandGlowRegistry" /> 提供；任意描边颜色则使用
     ///         <see cref="ModCardHandOutlineRegistry" />。
     ///     </para>
     /// </summary>
+    /// <param name="baseCost">
+    ///     <para xml:lang="en">The card's canonical energy cost.</para>
+    ///     <para xml:lang="zh-CN">卡牌的基础能量费用。</para>
+    /// </param>
+    /// <param name="type">
+    ///     <para xml:lang="en">The card type (for example, Attack, Skill, or Power).</para>
+    ///     <para xml:lang="zh-CN">卡牌类型（例如攻击、技能或能力）。</para>
+    /// </param>
+    /// <param name="rarity">
+    ///     <para xml:lang="en">The card rarity tier.</para>
+    ///     <para xml:lang="zh-CN">卡牌稀有度。</para>
+    /// </param>
+    /// <param name="target">
+    ///     <para xml:lang="en">The targeting mode required when playing the card.</para>
+    ///     <para xml:lang="zh-CN">打出此卡牌时的目标选择方式。</para>
+    /// </param>
+    /// <param name="showInCardLibrary">
+    ///     <para xml:lang="en">
+    ///         Whether this card appears in the card library. Defaults to <see langword="true" />.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         此卡牌是否显示在卡牌库中；默认为 <see langword="true" />。
+    ///     </para>
+    /// </param>
     public abstract class ModCardTemplate(
         int baseCost,
         CardType type,
@@ -33,8 +57,8 @@ namespace STS2RitsuLib.Scaffolding.Content
             IModCardAncientBannerMaterialOverride
     {
         /// <summary>
-        ///     <para xml:lang="en">Gets additional hover tips for this card.</para>
-        ///     <para xml:lang="zh-CN">获取此卡牌的额外悬浮提示。</para>
+        ///     <para xml:lang="en">Additional hover tips displayed alongside this card.</para>
+        ///     <para xml:lang="zh-CN">随此卡牌一并显示的额外悬停提示。</para>
         /// </summary>
         protected virtual IEnumerable<IHoverTip> AdditionalHoverTips => [];
 
@@ -55,10 +79,11 @@ namespace STS2RitsuLib.Scaffolding.Content
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets the configured main portrait path, or RitsuLib's embedded placeholder when none is configured.
+        ///         The configured main portrait resource path, or RitsuLib's embedded placeholder path when none is
+        ///         configured.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         获取已配置的主卡图路径；未配置时使用 RitsuLib 的内嵌占位图。
+        ///         已配置的主卡图资源路径；未配置时回退为 RitsuLib 内嵌占位图路径。
         ///     </para>
         /// </summary>
         // ReSharper disable once ReturnTypeCanBeNotNullable

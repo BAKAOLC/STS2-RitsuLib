@@ -27,7 +27,7 @@
 
         /// <summary>
         ///     <para xml:lang="en">Local replacement uses the game's backup, temporary-file, flush, and rename path.</para>
-        ///     <para xml:lang="zh-CN">本地替换使用游戏的备份、临时文件、刷新和重命名流程。</para>
+        ///     <para xml:lang="zh-CN">本地替换使用游戏的备份、临时文件、刷盘和重命名流程。</para>
         /// </summary>
         DurableLocalReplacement = 1 << 3,
 
@@ -75,7 +75,7 @@
 
         /// <summary>
         ///     <para xml:lang="en">The live progress state is replaced with the validated committed projection.</para>
-        ///     <para xml:lang="zh-CN">内存中的进度状态会替换为已经验证的提交投影。</para>
+        ///     <para xml:lang="zh-CN">内存中的进度状态会替换为已验证的提交投影。</para>
         /// </summary>
         LiveProgressStateSynchronization = 1 << 11,
 
@@ -114,7 +114,7 @@
         ///     <para xml:lang="en">
         ///         A caller can explicitly accept a freshly captured destination and discard its matching retained journal.
         ///     </para>
-        ///     <para xml:lang="zh-CN">调用方可以显式接受新近捕获的目标，并放弃与之匹配的保留日志。</para>
+        ///     <para xml:lang="zh-CN">调用方可以显式接受最新捕获的目标，并放弃与之匹配的保留日志。</para>
         /// </summary>
         RecoveryJournalDisposition = 1 << 16,
 
@@ -222,8 +222,8 @@
         public required string LocalSha256 { get; init; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the local UTF-8 content length.</para>
-        ///     <para xml:lang="zh-CN">获取本地 UTF-8 内容长度。</para>
+        ///     <para xml:lang="en">Gets the local UTF-8 content length in bytes.</para>
+        ///     <para xml:lang="zh-CN">获取本地 UTF-8 内容的字节长度。</para>
         /// </summary>
         public required long LocalLength { get; init; }
 
@@ -242,10 +242,10 @@
         /// <summary>
         ///     <para xml:lang="en">
         ///         Gets whether the user allows the cloud copy to be synchronized back to this machine. The game still
-        ///         writes local saves to an available cloud backend when this is false.
+        ///         writes local saves to an available cloud backend when this is <see langword="false" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         获取用户是否允许将云端副本同步回本机。即使此值为 false，只要云端后端可用，游戏仍会将本地存档写入云端。
+        ///         获取用户是否允许将云端副本同步回本机。即使此值为 <see langword="false" />，只要云端后端可用，游戏仍会将本地存档写入云端。
         ///     </para>
         /// </summary>
         public required bool CloudSyncEnabled { get; init; }
@@ -257,20 +257,25 @@
         public required bool CloudPersisted { get; init; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the cloud content hash when a persisted remote file was read.</para>
-        ///     <para xml:lang="zh-CN">获取已持久化远端文件成功读回时的内容哈希。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the lowercase SHA-256 hash of the persisted remote file when it was read; otherwise,
+        ///         <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取成功读回已持久化远端文件时的小写 SHA-256 哈希；否则为 <see langword="null" />。</para>
         /// </summary>
         public string? CloudSha256 { get; init; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the cloud UTF-8 content length when available.</para>
-        ///     <para xml:lang="zh-CN">获取可用时的云端 UTF-8 内容长度。</para>
+        ///     <para xml:lang="en">Gets the cloud UTF-8 content length in bytes when available; otherwise, <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">获取可用时的云端 UTF-8 内容字节长度；否则为 <see langword="null" />。</para>
         /// </summary>
         public long? CloudLength { get; init; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the observed cloud last-modified time in UTC ticks when available.</para>
-        ///     <para xml:lang="zh-CN">获取可用时观测到的云端最后修改时间（UTC ticks）。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the observed cloud last-modified time in UTC ticks when available; otherwise, <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取可用时观测到的云端最后修改时间（UTC ticks）；否则为 <see langword="null" />。</para>
         /// </summary>
         public long? CloudLastModifiedUtcTicks { get; init; }
     }
@@ -350,17 +355,20 @@
     public sealed record RawProgressReadResult
     {
         /// <summary>
-        ///     <para xml:lang="en">Gets the read outcome.</para>
-        ///     <para xml:lang="zh-CN">获取读取结果。</para>
+        ///     <para xml:lang="en">Gets the outcome of the snapshot capture attempt.</para>
+        ///     <para xml:lang="zh-CN">获取快照捕获尝试的结果。</para>
         /// </summary>
         public required RawProgressReadOutcome Outcome { get; init; }
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets the snapshot only when <see cref="Outcome" /> is
-        ///         <see cref="RawProgressReadOutcome.Succeeded" />.
+        ///         Gets the captured snapshot when <see cref="Outcome" /> is
+        ///         <see cref="RawProgressReadOutcome.Succeeded" />; otherwise, <see langword="null" />.
         ///     </para>
-        ///     <para xml:lang="zh-CN">仅当 <see cref="Outcome" /> 为 <see cref="RawProgressReadOutcome.Succeeded" /> 时获取快照。</para>
+        ///     <para xml:lang="zh-CN">
+        ///         当 <see cref="Outcome" /> 为 <see cref="RawProgressReadOutcome.Succeeded" /> 时获取捕获的快照；否则为
+        ///         <see langword="null" />。
+        ///     </para>
         /// </summary>
         public RawProgressSnapshot? Snapshot { get; init; }
     }
@@ -394,7 +402,7 @@
         ///         an authorization boundary against code running in the same process.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         获取用于隔离重复提交抑制与恢复日志的稳定调用方标识。该值不得为空，不得包含首尾空白，且必须符合提供方声明的 UTF-8 大小上限。应使用稳定的 manifest 模组
+        ///         获取用于隔离重复提交抑制与恢复日志的稳定调用方标识。该值不得为空，不得包含首尾空白，且必须符合提供方声明的 UTF-8 大小上限。应使用模组清单中的稳定模组
         ///         ID。该值用于协作式命名以避免模组间误操作，并非针对同进程代码的授权边界。
         ///     </para>
         /// </summary>
@@ -431,8 +439,8 @@
         public required string ProposedSha256 { get; init; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the caller-computed proposed UTF-8 content length.</para>
-        ///     <para xml:lang="zh-CN">获取调用方计算的拟提交 UTF-8 内容长度。</para>
+        ///     <para xml:lang="en">Gets the caller-computed proposed UTF-8 content length in bytes.</para>
+        ///     <para xml:lang="zh-CN">获取调用方计算的拟提交 UTF-8 内容字节长度。</para>
         /// </summary>
         public required long ProposedUtf8Length { get; init; }
     }
@@ -490,8 +498,8 @@
         CommittedVerified,
 
         /// <summary>
-        ///     <para xml:lang="en">The active destination no longer matches the expected generation.</para>
-        ///     <para xml:lang="zh-CN">活动目标不再匹配预期代次。</para>
+        ///     <para xml:lang="en">The destination no longer matches the expected generation.</para>
+        ///     <para xml:lang="zh-CN">目标不再匹配预期代次。</para>
         /// </summary>
         GenerationConflict,
 
@@ -545,7 +553,7 @@
 
         /// <summary>
         ///     <para xml:lang="en">Recovery metadata could not be prepared or finalized safely.</para>
-        ///     <para xml:lang="zh-CN">恢复元数据无法被安全准备或结束。</para>
+        ///     <para xml:lang="zh-CN">恢复元数据无法安全准备或完成收尾。</para>
         /// </summary>
         RecoveryRequired,
 
@@ -618,32 +626,41 @@
     public sealed record RawProgressCommitResult
     {
         /// <summary>
-        ///     <para xml:lang="en">Gets the final structured outcome.</para>
-        ///     <para xml:lang="zh-CN">获取最终结构化结果。</para>
+        ///     <para xml:lang="en">Gets the final structured commit outcome.</para>
+        ///     <para xml:lang="zh-CN">获取最终的结构化提交结果。</para>
         /// </summary>
         public required RawProgressCommitOutcome Outcome { get; init; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the verified local read-back hash, when available.</para>
-        ///     <para xml:lang="zh-CN">获取可用时已经验证的本地读回哈希。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the verified local read-back lowercase SHA-256 hash when available; otherwise,
+        ///         <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取可用时已验证的本地读回小写 SHA-256 哈希；否则为 <see langword="null" />。</para>
         /// </summary>
         public string? LocalReadBackSha256 { get; init; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the cloud read-back status.</para>
-        ///     <para xml:lang="zh-CN">获取云端读回状态。</para>
+        ///     <para xml:lang="en">Gets the cloud read-back verification status.</para>
+        ///     <para xml:lang="zh-CN">获取云端读回验证状态。</para>
         /// </summary>
         public required CloudReadBackStatus CloudStatus { get; init; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the cloud read-back hash, when one was obtained.</para>
-        ///     <para xml:lang="zh-CN">获取成功取得时的云端读回哈希。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the cloud read-back lowercase SHA-256 hash when one was obtained; otherwise,
+        ///         <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取成功取得时的云端读回小写 SHA-256 哈希；否则为 <see langword="null" />。</para>
         /// </summary>
         public string? CloudReadBackSha256 { get; init; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the hash of the live known projection, when synchronization was attempted.</para>
-        ///     <para xml:lang="zh-CN">获取尝试同步后内存中已知投影的哈希。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the lowercase SHA-256 hash of the live known projection when synchronization was attempted;
+        ///         otherwise, <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取尝试同步后内存中已知投影的小写 SHA-256 哈希；否则为 <see langword="null" />。</para>
         /// </summary>
         public string? LiveKnownProjectionSha256 { get; init; }
 
@@ -654,8 +671,11 @@
         public required bool UnknownJsonContinuationInstalled { get; init; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the raw hash against which preservation was installed.</para>
-        ///     <para xml:lang="zh-CN">获取安装保留机制时对应的原始哈希。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the raw content hash against which unknown-property preservation was installed; otherwise,
+        ///         <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取安装未知属性保留机制时对应的原始内容哈希；未安装时为 <see langword="null" />。</para>
         /// </summary>
         public string? PreservedRawSha256 { get; init; }
 
@@ -788,7 +808,7 @@
         ///         Gets an opaque token for detecting journal changes before restoration or explicit discard. Callers must
         ///         not parse or derive this value.
         ///     </para>
-        ///     <para xml:lang="zh-CN">获取用于在恢复或显式放弃前检测日志变化的不透明 token。调用方不得解析或推导该值。</para>
+        ///     <para xml:lang="zh-CN">获取用于在恢复或显式放弃前检测日志变化的不透明令牌。调用方不得解析或推导该值。</para>
         /// </summary>
         public required string RecoveryToken { get; init; }
     }
@@ -831,8 +851,8 @@
         public required string OwnerId { get; init; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the enumeration outcome.</para>
-        ///     <para xml:lang="zh-CN">获取枚举结果。</para>
+        ///     <para xml:lang="en">Gets the journal enumeration outcome.</para>
+        ///     <para xml:lang="zh-CN">获取日志枚举结果。</para>
         /// </summary>
         public required RawProgressRecoveryReadOutcome Outcome { get; init; }
 
@@ -872,7 +892,7 @@
 
         /// <summary>
         ///     <para xml:lang="en">Gets the opaque token returned by the latest recovery enumeration.</para>
-        ///     <para xml:lang="zh-CN">获取最近一次恢复枚举返回的不透明 token。</para>
+        ///     <para xml:lang="zh-CN">获取最近一次恢复枚举返回的不透明令牌。</para>
         /// </summary>
         public required string RecoveryToken { get; init; }
 
@@ -903,7 +923,7 @@
 
         /// <summary>
         ///     <para xml:lang="en">The request owner, transaction, token, or generation was malformed.</para>
-        ///     <para xml:lang="zh-CN">请求中的所有者、事务、token 或代次格式错误。</para>
+        ///     <para xml:lang="zh-CN">请求中的所有者、事务、令牌或代次格式错误。</para>
         /// </summary>
         ValidationFailed,
 
@@ -932,8 +952,8 @@
         ActiveProfileChanged,
 
         /// <summary>
-        ///     <para xml:lang="en">The active destination no longer matches the freshly captured generation.</para>
-        ///     <para xml:lang="zh-CN">活动目标不再匹配新近捕获的代次。</para>
+        ///     <para xml:lang="en">The destination no longer matches the freshly captured generation.</para>
+        ///     <para xml:lang="zh-CN">目标不再匹配最新捕获的代次。</para>
         /// </summary>
         GenerationConflict,
 
@@ -963,8 +983,8 @@
     public sealed record RawProgressRecoveryDiscardResult
     {
         /// <summary>
-        ///     <para xml:lang="en">Gets the discard outcome.</para>
-        ///     <para xml:lang="zh-CN">获取放弃结果。</para>
+        ///     <para xml:lang="en">Gets the outcome of the discard operation.</para>
+        ///     <para xml:lang="zh-CN">获取放弃操作的结果。</para>
         /// </summary>
         public required RawProgressRecoveryDiscardOutcome Outcome { get; init; }
 
@@ -1026,7 +1046,7 @@
         ///         restoration.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         仅当日志目标与新近捕获的目标代次仍然匹配时，恢复日志中已验证的原始文档。活动目标会执行内存状态与保留机制验证，非活动目标则保持活动状态隔离；且仅在恢复得到完整验证后删除日志。
+        ///         仅当日志目标与最新捕获的目标代次仍然匹配时，恢复日志中已验证的原始文档。活动目标会执行内存状态与保留机制验证，非活动目标则保持活动状态隔离；且仅在恢复得到完整验证后删除日志。
         ///     </para>
         /// </summary>
         /// <param name="request">
@@ -1061,12 +1081,12 @@
         ///         must still match inside the exclusive window. No journal is removed on a mismatch.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         显式接受当前目标，并在不改变进度数据的情况下移除匹配的保留日志。所有者、不透明 token、日志目标及新近捕获的目标代次必须在独占窗口内仍然匹配；任何不匹配都不会移除日志。
+        ///         显式接受当前目标，并在不改变进度数据的情况下移除匹配的保留日志。所有者、不透明令牌、日志目标及最新捕获的目标代次必须在独占窗口内仍然匹配；任何不匹配都不会移除日志。
         ///     </para>
         /// </summary>
         /// <param name="request">
         ///     <para xml:lang="en">The latest enumerated journal identity and freshly captured destination generation.</para>
-        ///     <para xml:lang="zh-CN">最近枚举得到的日志身份及新近捕获的目标代次。</para>
+        ///     <para xml:lang="zh-CN">最近枚举得到的日志身份及最新捕获的目标代次。</para>
         /// </param>
         /// <param name="cancellationToken">
         ///     <para xml:lang="en">Cancellation observed only before journal removal begins.</para>

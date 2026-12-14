@@ -65,7 +65,7 @@ namespace STS2RitsuLib.CardPiles
 
         /// <summary>
         ///     <para xml:lang="en">Gets the card's zero-based index in the visible pile order.</para>
-        ///     <para xml:lang="zh-CN">获取该卡牌在可见牌堆顺序中的从零开始索引。</para>
+        ///     <para xml:lang="zh-CN">获取该卡牌在可见牌堆顺序中从零开始的索引。</para>
         /// </summary>
         public int Index { get; }
 
@@ -83,9 +83,12 @@ namespace STS2RitsuLib.CardPiles
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets the transform produced by the built-in layout before the custom resolver runs.
+        ///         Gets the transform produced by the built-in layout before
+        ///         <see cref="ModCardPileExtraHandSpec.LayoutResolver" /> runs.
         ///     </para>
-        ///     <para xml:lang="zh-CN">获取自定义解析器运行前由内置布局生成的变换。</para>
+        ///     <para xml:lang="zh-CN">
+        ///         获取在 <see cref="ModCardPileExtraHandSpec.LayoutResolver" /> 运行前由内置布局生成的变换。
+        ///     </para>
         /// </summary>
         public ModExtraHandCardTransform DefaultTransform { get; }
     }

@@ -25,9 +25,22 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
             new(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
-        ///     <para xml:lang="en">Registers or replaces an icon-path provider.</para>
-        ///     <para xml:lang="zh-CN">注册或替换图标路径提供器。</para>
+        ///     <para xml:lang="en">Registers or replaces a badge icon-path provider under the specified key.</para>
+        ///     <para xml:lang="zh-CN">以指定键注册或替换徽章图标路径提供器。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">The non-empty, case-insensitive registration key identifying the provider.</para>
+        ///     <para xml:lang="zh-CN">标识该提供器的非空注册键（不区分大小写）。</para>
+        /// </param>
+        /// <param name="provider">
+        ///     <para xml:lang="en">
+        ///         A delegate that receives a badge ID and returns a replacement icon resource path, or
+        ///         <see langword="null" /> or whitespace to fall through to subsequent providers.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         接收徽章 ID 并返回替换图标资源路径的委托；返回 <see langword="null" /> 或空白字符串时回退到后续提供器。
+        ///     </para>
+        /// </param>
         public static void RegisterIconPathProvider(string key, Func<string, string?> provider)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(key);
@@ -39,9 +52,20 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Removes the provider with the specified registration key.</para>
-        ///     <para xml:lang="zh-CN">移除具有指定注册键的提供器。</para>
+        ///     <para xml:lang="en">Removes the badge icon-path provider registered under the specified key.</para>
+        ///     <para xml:lang="zh-CN">移除以指定键注册的徽章图标路径提供器。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">The non-empty, case-insensitive registration key to remove.</para>
+        ///     <para xml:lang="zh-CN">要移除的非空注册键（不区分大小写）。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if a matching provider was found and removed; otherwise,
+        ///         <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">找到并移除了匹配的提供器时返回 <see langword="true" />；否则返回 <see langword="false" />。</para>
+        /// </returns>
         public static bool UnregisterIconPathProvider(string key)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(key);
@@ -52,8 +76,8 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Removes all registered providers.</para>
-        ///     <para xml:lang="zh-CN">移除所有已注册的提供器。</para>
+        ///     <para xml:lang="en">Removes all registered badge icon-path providers.</para>
+        ///     <para xml:lang="zh-CN">移除所有已注册的徽章图标路径提供器。</para>
         /// </summary>
         public static void Clear()
         {

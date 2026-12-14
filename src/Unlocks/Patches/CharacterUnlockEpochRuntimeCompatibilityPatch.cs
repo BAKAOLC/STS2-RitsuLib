@@ -12,7 +12,7 @@ namespace STS2RitsuLib.Unlocks.Patches
     ///         character.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         模组角色按游戏本体规则推导出的纪元 ID 不可用时，跳过该角色解锁纪元的授予。
+    ///         模组角色按游戏本体规则推导出的历史节点 ID 不可用时，跳过该角色解锁历史节点的授予。
     ///     </para>
     /// </summary>
     internal class CharacterUnlockEpochRuntimeCompatibilityPatch : IPatchMethod

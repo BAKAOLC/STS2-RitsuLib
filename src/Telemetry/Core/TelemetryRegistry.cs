@@ -24,9 +24,51 @@ namespace STS2RitsuLib.Telemetry
         private static DiagnosticsApplicantSnapshotEntry[] _diagnosticsApplicantSnapshot = [];
 
         /// <summary>
-        ///     <para xml:lang="en">Registers or replaces a telemetry applicant.</para>
-        ///     <para xml:lang="zh-CN">注册或替换一个遥测申请方。</para>
+        ///     <para xml:lang="en">
+        ///         Registers or replaces a telemetry applicant keyed case-insensitively by
+        ///         <see cref="TelemetryApplicant.ApplicantId" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         按不区分大小写的 <see cref="TelemetryApplicant.ApplicantId" /> 注册或替换一个遥测申请方。
+        ///     </para>
         /// </summary>
+        /// <param name="applicant">
+        ///     <para xml:lang="en">Applicant declaration to validate, normalize, and register.</para>
+        ///     <para xml:lang="zh-CN">要验证、规范化并注册的遥测申请方声明。</para>
+        /// </param>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en">
+        ///         <paramref name="applicant" />, its <see cref="TelemetryApplicant.Adapter" />, its
+        ///         <see cref="TelemetryApplicant.Requests" /> collection, or a request's
+        ///         <see cref="TelemetryRequest.Description" /> is <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="applicant" />、其 <see cref="TelemetryApplicant.Adapter" />、
+        ///         <see cref="TelemetryApplicant.Requests" /> 集合，或任一申请项的
+        ///         <see cref="TelemetryRequest.Description" /> 为 <see langword="null" />。
+        ///     </para>
+        /// </exception>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en">
+        ///         Required identifier or display-name fields are blank, or <see cref="TelemetryApplicant.Requests" />
+        ///         contains a <see langword="null" /> entry, duplicate request IDs, or a <see langword="null" />
+        ///         subscription collection.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         必需的标识符或显示名称字段为空白，或 <see cref="TelemetryApplicant.Requests" /> 包含
+        ///         <see langword="null" /> 条目、重复的申请项 ID 或 <see langword="null" /> 订阅集合。
+        ///     </para>
+        /// </exception>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     <para xml:lang="en">
+        ///         A declared request specifies <see cref="TelemetryDataCategory.None" /> or an undefined
+        ///         <see cref="TelemetryDataCategory" /> value.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         声明的申请项指定了 <see cref="TelemetryDataCategory.None" /> 或未定义的
+        ///         <see cref="TelemetryDataCategory" /> 值。
+        ///     </para>
+        /// </exception>
         public static void RegisterApplicant(TelemetryApplicant applicant)
         {
             ArgumentNullException.ThrowIfNull(applicant);
@@ -55,9 +97,48 @@ namespace STS2RitsuLib.Telemetry
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Registers or replaces a telemetry contribution provider.</para>
-        ///     <para xml:lang="zh-CN">注册或替换一个遥测数据贡献提供程序。</para>
+        ///     <para xml:lang="en">
+        ///         Registers or replaces a telemetry contribution provider keyed case-insensitively by
+        ///         <see cref="ITelemetryContributionProvider.ContributorModId" /> and
+        ///         <see cref="ITelemetryContributionProvider.ContributionId" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         按不区分大小写的 <see cref="ITelemetryContributionProvider.ContributorModId" /> 与
+        ///         <see cref="ITelemetryContributionProvider.ContributionId" /> 注册或替换遥测数据贡献提供程序。
+        ///     </para>
         /// </summary>
+        /// <param name="provider">
+        ///     <para xml:lang="en">Contribution provider to validate and register.</para>
+        ///     <para xml:lang="zh-CN">要验证并注册的数据贡献提供程序。</para>
+        /// </param>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en"><paramref name="provider" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="provider" /> 为 <see langword="null" />。</para>
+        /// </exception>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en">
+        ///         <see cref="ITelemetryContributionProvider.ContributorModId" /> or
+        ///         <see cref="ITelemetryContributionProvider.ContributionId" /> is <see langword="null" />, empty, or
+        ///         whitespace.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <see cref="ITelemetryContributionProvider.ContributorModId" /> 或
+        ///         <see cref="ITelemetryContributionProvider.ContributionId" /> 为 <see langword="null" />、空字符串或
+        ///         仅含空白字符。
+        ///     </para>
+        /// </exception>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     <para xml:lang="en">
+        ///         <see cref="ITelemetryContributionProvider.Category" /> is <see cref="TelemetryDataCategory.None" /> or
+        ///         undefined, or <see cref="ITelemetryContributionProvider.Visibility" /> is not a defined
+        ///         <see cref="TelemetryContributionVisibility" /> value.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <see cref="ITelemetryContributionProvider.Category" /> 为 <see cref="TelemetryDataCategory.None" />
+        ///         或未定义值，或 <see cref="ITelemetryContributionProvider.Visibility" /> 不是已定义的
+        ///         <see cref="TelemetryContributionVisibility" /> 值。
+        ///     </para>
+        /// </exception>
         public static void RegisterContributionProvider(ITelemetryContributionProvider provider)
         {
             ArgumentNullException.ThrowIfNull(provider);
@@ -98,6 +179,17 @@ namespace STS2RitsuLib.Telemetry
         ///     <para xml:lang="en">Returns a snapshot of the registered telemetry applicants.</para>
         ///     <para xml:lang="zh-CN">返回已注册遥测申请方的快照。</para>
         /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A read-only snapshot of registered <see cref="TelemetryApplicant" /> instances ordered
+        ///         case-insensitively by <see cref="TelemetryApplicant.DisplayName" /> and then
+        ///         <see cref="TelemetryApplicant.ApplicantId" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         已注册的 <see cref="TelemetryApplicant" /> 只读快照，按不区分大小写的
+        ///         <see cref="TelemetryApplicant.DisplayName" /> 及 <see cref="TelemetryApplicant.ApplicantId" /> 排序。
+        ///     </para>
+        /// </returns>
         public static IReadOnlyList<TelemetryApplicant> GetApplicants()
         {
             lock (Sync)
@@ -115,6 +207,18 @@ namespace STS2RitsuLib.Telemetry
         ///     <para xml:lang="en">Returns a snapshot of the registered contribution providers.</para>
         ///     <para xml:lang="zh-CN">返回已注册数据贡献提供程序的快照。</para>
         /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A read-only snapshot of registered <see cref="ITelemetryContributionProvider" /> instances ordered
+        ///         case-insensitively by <see cref="ITelemetryContributionProvider.ContributorModId" /> and then
+        ///         <see cref="ITelemetryContributionProvider.ContributionId" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         已注册的 <see cref="ITelemetryContributionProvider" /> 只读快照，按不区分大小写的
+        ///         <see cref="ITelemetryContributionProvider.ContributorModId" /> 及
+        ///         <see cref="ITelemetryContributionProvider.ContributionId" /> 排序。
+        ///     </para>
+        /// </returns>
         public static IReadOnlyList<ITelemetryContributionProvider> GetContributionProviders()
         {
             lock (Sync)

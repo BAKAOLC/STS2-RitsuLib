@@ -14,8 +14,13 @@ using STS2RitsuLib.Patching.Models;
 namespace STS2RitsuLib.Scaffolding.Content.Patches
 {
     /// <summary>
-    ///     <para xml:lang="en">Scopes character artwork to card rendering without replacing hover tips or card models.</para>
-    ///     <para xml:lang="zh-CN">将角色美术上下文限定于卡牌绘制，不替换悬浮提示或卡牌模型。</para>
+    ///     <para xml:lang="en">
+    ///         Scopes resolved character artwork context to ownerless card previews inside hover tips without
+    ///         replacing hover tips or mutating card models.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         将解析出的角色美术上下文限定于悬停提示中的无归属卡牌预览绘制，不替换悬停提示，也不修改卡牌模型。
+    ///     </para>
     /// </summary>
     internal sealed class HoverTipCardVisualContextPatch : IPatchMethod
     {

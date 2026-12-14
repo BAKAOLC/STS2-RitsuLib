@@ -195,12 +195,16 @@ namespace STS2RitsuLib.Networking.Sidecar
         ///     <para xml:lang="zh-CN">本地并发出站流数量；零表示两个。</para>
         /// </param>
         /// <param name="acknowledgementTimeout">
-        ///     <para xml:lang="en">Wait before retransmitting an unacknowledged window; null selects two seconds.</para>
-        ///     <para xml:lang="zh-CN">重传未确认窗口前的等待时间；空值表示两秒。</para>
+        ///     <para xml:lang="en">
+        ///         Wait before retransmitting an unacknowledged window; <see langword="null" /> selects two seconds.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">重传未确认窗口前的等待时间；<see langword="null" /> 表示两秒。</para>
         /// </param>
         /// <param name="idleTimeout">
-        ///     <para xml:lang="en">Maximum period without valid stream progress; null selects thirty seconds.</para>
-        ///     <para xml:lang="zh-CN">没有有效流进度的最长时间；空值表示三十秒。</para>
+        ///     <para xml:lang="en">
+        ///         Maximum period without valid stream progress; <see langword="null" /> selects thirty seconds.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">没有有效流进度的最长时间；<see langword="null" /> 表示三十秒。</para>
         /// </param>
         /// <param name="maxRetransmissions">
         ///     <para xml:lang="en">Maximum retransmissions for an offer, window, or completion frame.</para>
@@ -477,8 +481,8 @@ namespace STS2RitsuLib.Networking.Sidecar
         ///     <para xml:lang="zh-CN">可选的令牌，用于取消已接受的传输。</para>
         /// </param>
         /// <exception cref="ArgumentNullException">
-        ///     <para xml:lang="en"><paramref name="destination" /> is null.</para>
-        ///     <para xml:lang="zh-CN"><paramref name="destination" /> 为空。</para>
+        ///     <para xml:lang="en"><paramref name="destination" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="destination" /> 为 <see langword="null" />。</para>
         /// </exception>
         /// <exception cref="ArgumentException">
         ///     <para xml:lang="en"><paramref name="destination" /> is not writable.</para>

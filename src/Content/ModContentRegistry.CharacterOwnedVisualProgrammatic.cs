@@ -68,6 +68,18 @@ namespace STS2RitsuLib.Content
         ///         注册 <paramref name="characterEntry" /> 拥有指定遗物时使用的遗物视觉资源。
         ///     </para>
         /// </summary>
+        /// <param name="characterEntry">
+        ///     <para xml:lang="en">The owning character's model <c>Id.Entry</c> key.</para>
+        ///     <para xml:lang="zh-CN">持有该遗物的角色模型 <c>Id.Entry</c> 键。</para>
+        /// </param>
+        /// <param name="relicModelIdEntry">
+        ///     <para xml:lang="en">The target relic's model <c>Id.Entry</c> key.</para>
+        ///     <para xml:lang="zh-CN">目标遗物模型的 <c>Id.Entry</c> 键。</para>
+        /// </param>
+        /// <param name="assets">
+        ///     <para xml:lang="en">The relic visual assets to apply when owned by this character.</para>
+        ///     <para xml:lang="zh-CN">该角色持有此遗物时要应用的遗物视觉资源。</para>
+        /// </param>
         public void RegisterCharacterOwnedRelicVisualOverride(
             string characterEntry,
             string relicModelIdEntry,
@@ -86,7 +98,27 @@ namespace STS2RitsuLib.Content
             RegisterCharacterOwnedVisualProgrammaticLayer(characterEntry, fragment);
         }
 
-        /// <inheritdoc cref="RegisterCharacterOwnedRelicVisualOverride(string,string,RelicAssetProfile)" />
+        /// <summary>
+        ///     <para xml:lang="en">
+        ///         Registers relic visuals used when <typeparamref name="TCharacter" /> owns
+        ///         <typeparamref name="TRelic" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         注册 <typeparamref name="TCharacter" /> 拥有 <typeparamref name="TRelic" /> 时使用的遗物视觉资源。
+        ///     </para>
+        /// </summary>
+        /// <typeparam name="TCharacter">
+        ///     <para xml:lang="en">The owning <see cref="CharacterModel" /> type.</para>
+        ///     <para xml:lang="zh-CN">持有该遗物的 <see cref="CharacterModel" /> 类型。</para>
+        /// </typeparam>
+        /// <typeparam name="TRelic">
+        ///     <para xml:lang="en">The target <see cref="RelicModel" /> type.</para>
+        ///     <para xml:lang="zh-CN">目标 <see cref="RelicModel" /> 类型。</para>
+        /// </typeparam>
+        /// <param name="assets">
+        ///     <para xml:lang="en">The relic visual assets to apply when owned by <typeparamref name="TCharacter" />.</para>
+        ///     <para xml:lang="zh-CN"><typeparamref name="TCharacter" /> 持有此遗物时要应用的遗物视觉资源。</para>
+        /// </param>
         public void RegisterCharacterOwnedRelicVisualOverride<TCharacter, TRelic>(RelicAssetProfile assets)
             where TCharacter : CharacterModel
             where TRelic : RelicModel
@@ -105,6 +137,18 @@ namespace STS2RitsuLib.Content
         ///         注册 <paramref name="characterEntry" /> 拥有指定药水时使用的药水视觉资源。
         ///     </para>
         /// </summary>
+        /// <param name="characterEntry">
+        ///     <para xml:lang="en">The owning character's model <c>Id.Entry</c> key.</para>
+        ///     <para xml:lang="zh-CN">持有该药水的角色模型 <c>Id.Entry</c> 键。</para>
+        /// </param>
+        /// <param name="potionModelIdEntry">
+        ///     <para xml:lang="en">The target potion's model <c>Id.Entry</c> key.</para>
+        ///     <para xml:lang="zh-CN">目标药水模型的 <c>Id.Entry</c> 键。</para>
+        /// </param>
+        /// <param name="assets">
+        ///     <para xml:lang="en">The potion visual assets to apply when owned by this character.</para>
+        ///     <para xml:lang="zh-CN">该角色持有此药水时要应用的药水视觉资源。</para>
+        /// </param>
         public void RegisterCharacterOwnedPotionVisualOverride(
             string characterEntry,
             string potionModelIdEntry,
@@ -123,7 +167,27 @@ namespace STS2RitsuLib.Content
             RegisterCharacterOwnedVisualProgrammaticLayer(characterEntry, fragment);
         }
 
-        /// <inheritdoc cref="RegisterCharacterOwnedPotionVisualOverride(string,string,PotionAssetProfile)" />
+        /// <summary>
+        ///     <para xml:lang="en">
+        ///         Registers potion visuals used when <typeparamref name="TCharacter" /> owns
+        ///         <typeparamref name="TPotion" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         注册 <typeparamref name="TCharacter" /> 拥有 <typeparamref name="TPotion" /> 时使用的药水视觉资源。
+        ///     </para>
+        /// </summary>
+        /// <typeparam name="TCharacter">
+        ///     <para xml:lang="en">The owning <see cref="CharacterModel" /> type.</para>
+        ///     <para xml:lang="zh-CN">持有该药水的 <see cref="CharacterModel" /> 类型。</para>
+        /// </typeparam>
+        /// <typeparam name="TPotion">
+        ///     <para xml:lang="en">The target <see cref="PotionModel" /> type.</para>
+        ///     <para xml:lang="zh-CN">目标 <see cref="PotionModel" /> 类型。</para>
+        /// </typeparam>
+        /// <param name="assets">
+        ///     <para xml:lang="en">The potion visual assets to apply when owned by <typeparamref name="TCharacter" />.</para>
+        ///     <para xml:lang="zh-CN"><typeparamref name="TCharacter" /> 持有此药水时要应用的药水视觉资源。</para>
+        /// </param>
         public void RegisterCharacterOwnedPotionVisualOverride<TCharacter, TPotion>(PotionAssetProfile assets)
             where TCharacter : CharacterModel
             where TPotion : PotionModel
@@ -142,6 +206,18 @@ namespace STS2RitsuLib.Content
         ///         注册 <paramref name="characterEntry" /> 拥有指定卡牌时使用的卡牌视觉资源。
         ///     </para>
         /// </summary>
+        /// <param name="characterEntry">
+        ///     <para xml:lang="en">The owning character's model <c>Id.Entry</c> key.</para>
+        ///     <para xml:lang="zh-CN">持有该卡牌的角色模型 <c>Id.Entry</c> 键。</para>
+        /// </param>
+        /// <param name="cardModelIdEntry">
+        ///     <para xml:lang="en">The target card's model <c>Id.Entry</c> key.</para>
+        ///     <para xml:lang="zh-CN">目标卡牌模型的 <c>Id.Entry</c> 键。</para>
+        /// </param>
+        /// <param name="assets">
+        ///     <para xml:lang="en">The card visual assets to apply when owned by this character.</para>
+        ///     <para xml:lang="zh-CN">该角色持有此卡牌时要应用的卡牌视觉资源。</para>
+        /// </param>
         public void RegisterCharacterOwnedCardVisualOverride(
             string characterEntry,
             string cardModelIdEntry,
@@ -160,7 +236,27 @@ namespace STS2RitsuLib.Content
             RegisterCharacterOwnedVisualProgrammaticLayer(characterEntry, fragment);
         }
 
-        /// <inheritdoc cref="RegisterCharacterOwnedCardVisualOverride(string,string,CardAssetProfile)" />
+        /// <summary>
+        ///     <para xml:lang="en">
+        ///         Registers card visuals used when <typeparamref name="TCharacter" /> owns
+        ///         <typeparamref name="TCard" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         注册 <typeparamref name="TCharacter" /> 拥有 <typeparamref name="TCard" /> 时使用的卡牌视觉资源。
+        ///     </para>
+        /// </summary>
+        /// <typeparam name="TCharacter">
+        ///     <para xml:lang="en">The owning <see cref="CharacterModel" /> type.</para>
+        ///     <para xml:lang="zh-CN">持有该卡牌的 <see cref="CharacterModel" /> 类型。</para>
+        /// </typeparam>
+        /// <typeparam name="TCard">
+        ///     <para xml:lang="en">The target <see cref="CardModel" /> type.</para>
+        ///     <para xml:lang="zh-CN">目标 <see cref="CardModel" /> 类型。</para>
+        /// </typeparam>
+        /// <param name="assets">
+        ///     <para xml:lang="en">The card visual assets to apply when owned by <typeparamref name="TCharacter" />.</para>
+        ///     <para xml:lang="zh-CN"><typeparamref name="TCharacter" /> 持有此卡牌时要应用的卡牌视觉资源。</para>
+        /// </param>
         public void RegisterCharacterOwnedCardVisualOverride<TCharacter, TCard>(CardAssetProfile assets)
             where TCharacter : CharacterModel
             where TCard : CardModel

@@ -7,10 +7,10 @@ namespace STS2RitsuLib.Settings
 {
     /// <summary>
     ///     <para xml:lang="en">
-    ///         A themed expandable-section header with a title, optional subtitle, and selection indicator.
+    ///         A themed expandable-section header button with a title, optional subtitle, and selection indicator.
     ///         Use on the Godot main thread.
     ///     </para>
-    ///     <para xml:lang="zh-CN">带标题、可选副标题和选择标记的主题折叠栏标题控件。请在 Godot 主线程使用。</para>
+    ///     <para xml:lang="zh-CN">带标题、可选副标题和选中指示器的主题折叠栏标题按钮。请在 Godot 主线程使用。</para>
     /// </summary>
     public sealed partial class ModSettingsCollapsibleHeaderButton : ModSettingsGamepadCompatibleButton
     {
@@ -33,24 +33,24 @@ namespace STS2RitsuLib.Settings
         private bool _visualStateApplied;
 
         /// <summary>
-        ///     <para xml:lang="en">Creates and configures the control on the Godot main thread.</para>
-        ///     <para xml:lang="zh-CN">在 Godot 主线程创建并配置此控件。</para>
+        ///     <para xml:lang="en">Creates and configures a collapsible section header button on the Godot main thread.</para>
+        ///     <para xml:lang="zh-CN">在 Godot 主线程创建并配置折叠栏标题按钮。</para>
         /// </summary>
         /// <param name="title">
-        ///     <para xml:lang="en">Non-null title text; an empty title is allowed.</para>
-        ///     <para xml:lang="zh-CN">非 null 的标题文本；允许为空字符串。</para>
+        ///     <para xml:lang="en">The header title text. Cannot be <see langword="null" />, though an empty string is allowed.</para>
+        ///     <para xml:lang="zh-CN">标题文本；不能为 <see langword="null" />，但允许为空字符串。</para>
         /// </param>
         /// <param name="subtitle">
-        ///     <para xml:lang="en">Optional subtitle; blank text hides it.</para>
-        ///     <para xml:lang="zh-CN">可选副标题；空白文本会将其隐藏。</para>
+        ///     <para xml:lang="en">Optional subtitle text shown below the title; <see langword="null" /> or whitespace hides it.</para>
+        ///     <para xml:lang="zh-CN">显示在标题下方的可选副标题；为 <see langword="null" /> 或空白字符串时隐藏。</para>
         /// </param>
         /// <param name="action">
-        ///     <para xml:lang="en">Callback on a header press; exceptions propagate.</para>
-        ///     <para xml:lang="zh-CN">按下标题时的回调；异常会继续传播。</para>
+        ///     <para xml:lang="en">The callback invoked when the header is pressed; exceptions thrown by the callback propagate.</para>
+        ///     <para xml:lang="zh-CN">按下标题时调用的回调；回调抛出的异常会继续向上传播。</para>
         /// </param>
         /// <exception cref="ArgumentNullException">
-        ///     <para xml:lang="en">A required reference argument is null.</para>
-        ///     <para xml:lang="zh-CN">必需的引用参数为 null。</para>
+        ///     <para xml:lang="en"><paramref name="title" /> or <paramref name="action" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="title" /> 或 <paramref name="action" /> 为 <see langword="null" />。</para>
         /// </exception>
         public ModSettingsCollapsibleHeaderButton(string title, string? subtitle, Action action)
         {
@@ -149,8 +149,8 @@ namespace STS2RitsuLib.Settings
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Initializes the control for Godot scene deserialization.</para>
-        ///     <para xml:lang="zh-CN">为 Godot 场景反序列化初始化此控件。</para>
+        ///     <para xml:lang="en">Initializes an unconfigured header button for Godot scene deserialization.</para>
+        ///     <para xml:lang="zh-CN">为 Godot 场景反序列化初始化尚未配置的标题按钮。</para>
         /// </summary>
         public ModSettingsCollapsibleHeaderButton()
         {
@@ -158,16 +158,20 @@ namespace STS2RitsuLib.Settings
 
         /// <summary>
         ///     <para xml:lang="en">Updates the title and optional subtitle and requests layout.</para>
-        ///     <para xml:lang="zh-CN">更新标题及可选副标题，并请求重新布局。</para>
+        ///     <para xml:lang="zh-CN">更新标题与可选副标题，并请求重新布局。</para>
         /// </summary>
         /// <param name="title">
-        ///     <para xml:lang="en">Non-null title text; an empty title is allowed.</para>
-        ///     <para xml:lang="zh-CN">非 null 的标题文本；允许为空字符串。</para>
+        ///     <para xml:lang="en">The header title text. Cannot be <see langword="null" />, though an empty string is allowed.</para>
+        ///     <para xml:lang="zh-CN">标题文本；不能为 <see langword="null" />，但允许为空字符串。</para>
         /// </param>
         /// <param name="subtitle">
-        ///     <para xml:lang="en">Optional subtitle; blank text hides it.</para>
-        ///     <para xml:lang="zh-CN">可选副标题；空白文本会将其隐藏。</para>
+        ///     <para xml:lang="en">Optional subtitle text shown below the title; <see langword="null" /> or whitespace hides it.</para>
+        ///     <para xml:lang="zh-CN">显示在标题下方的可选副标题；为 <see langword="null" /> 或空白字符串时隐藏。</para>
         /// </param>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en"><paramref name="title" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="title" /> 为 <see langword="null" />。</para>
+        /// </exception>
         public void SetTexts(string title, string? subtitle)
         {
             ArgumentNullException.ThrowIfNull(title);
@@ -314,11 +318,14 @@ namespace STS2RitsuLib.Settings
 
         /// <summary>
         ///     <para xml:lang="en">Updates the selection indicator without invoking the pressed callback.</para>
-        ///     <para xml:lang="zh-CN">更新选择标记，不调用按下回调。</para>
+        ///     <para xml:lang="zh-CN">更新选中指示器，而不触发按下回调。</para>
         /// </summary>
         /// <param name="selected">
-        ///     <para xml:lang="en">Whether to show the selected indicator.</para>
-        ///     <para xml:lang="zh-CN">是否显示选择标记。</para>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> to display the selected, expanded indicator; <see langword="false" /> to
+        ///         display the collapsed indicator.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时显示选中展开指示器；为 <see langword="false" /> 时显示折叠指示器。</para>
         /// </param>
         public void SetSelected(bool selected)
         {
@@ -328,14 +335,17 @@ namespace STS2RitsuLib.Settings
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Updates the visual treatment of the section header. It does not disable, free, or alter child
-        ///         controls.
+        ///         Updates the visual state of the section header to reflect whether its content is enabled. This does
+        ///         not disable, free, or alter child controls.
         ///     </para>
-        ///     <para xml:lang="zh-CN">更新折叠栏标题的视觉状态，不禁用、释放或修改子控件。</para>
+        ///     <para xml:lang="zh-CN">更新折叠栏标题的视觉状态以反映内容是否启用；此操作不会禁用、释放或修改子控件。</para>
         /// </summary>
         /// <param name="enabled">
-        ///     <para xml:lang="en">Whether to use the enabled visual state.</para>
-        ///     <para xml:lang="zh-CN">是否使用启用时的视觉状态。</para>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> to use the enabled visual appearance; <see langword="false" /> to use the
+        ///         dimmed disabled appearance.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时使用启用状态的视觉样式；为 <see langword="false" /> 时使用弱化的禁用视觉样式。</para>
         /// </param>
         public void SetContentEnabled(bool enabled)
         {

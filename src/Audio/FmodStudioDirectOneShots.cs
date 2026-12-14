@@ -10,7 +10,7 @@ namespace STS2RitsuLib.Audio
     ///         <see cref="MegaCrit.Sts2.Core.Nodes.Audio.NAudioManager" /> and its game-side routing.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         直接通过 <c>FmodServer</c> 提供触发即弃的一次性播放，不经过
+    ///         直接通过 <c>FmodServer</c> 提供触发即弃的单次播放，不经过
     ///         <see cref="MegaCrit.Sts2.Core.Nodes.Audio.NAudioManager" /> 及其游戏侧路由。
     ///     </para>
     /// </summary>
@@ -30,11 +30,11 @@ namespace STS2RitsuLib.Audio
         private static readonly StringName GetName = new("get_name");
 
         /// <summary>
-        ///     <para xml:lang="en">Attempts to invoke the Godot FMOD addon's path-based one-shot method.</para>
-        ///     <para xml:lang="zh-CN">尝试调用 Godot FMOD 插件按路径播放一次性事件的方法。</para>
+        ///     <para xml:lang="en">Attempts to invoke the Godot FMOD add-on's path-based one-shot method.</para>
+        ///     <para xml:lang="zh-CN">尝试调用 Godot FMOD 插件按路径单次播放事件的方法。</para>
         /// </summary>
         /// <param name="eventPath">
-        ///     <para xml:lang="en">The nonblank FMOD Studio event path.</para>
+        ///     <para xml:lang="en">The non-blank FMOD Studio event path.</para>
         ///     <para xml:lang="zh-CN">非空白的 FMOD Studio 事件路径。</para>
         /// </param>
         /// <returns>
@@ -52,10 +52,10 @@ namespace STS2RitsuLib.Audio
 
         /// <summary>
         ///     <para xml:lang="en">Attempts path-based one-shot playback with a copied dictionary of initial parameter values.</para>
-        ///     <para xml:lang="zh-CN">尝试按路径播放一次性事件，并传入复制后的初始参数值字典。</para>
+        ///     <para xml:lang="zh-CN">尝试按路径单次播放事件，并传入复制后的初始参数值字典。</para>
         /// </summary>
         /// <param name="eventPath">
-        ///     <para xml:lang="en">The nonblank FMOD Studio event path.</para>
+        ///     <para xml:lang="en">The non-blank FMOD Studio event path.</para>
         ///     <para xml:lang="zh-CN">非空白的 FMOD Studio 事件路径。</para>
         /// </param>
         /// <param name="parameters">
@@ -71,8 +71,8 @@ namespace STS2RitsuLib.Audio
         /// </returns>
         /// <exception cref="ArgumentNullException">
         ///     <para xml:lang="en">
-        ///         Thrown when <paramref name="parameters" /> is null and <paramref name="eventPath" /> is
-        ///         nonblank.
+        ///         Thrown when <paramref name="parameters" /> is <see langword="null" /> and
+        ///         <paramref name="eventPath" /> is non-blank.
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         当 <paramref name="eventPath" /> 非空白且 <paramref name="parameters" /> 为
@@ -95,11 +95,11 @@ namespace STS2RitsuLib.Audio
 
         /// <summary>
         ///     <para xml:lang="en">Attempts one-shot playback using a normalized FMOD Studio event GUID.</para>
-        ///     <para xml:lang="zh-CN">尝试使用规范化后的 FMOD Studio 事件 GUID 播放一次性事件。</para>
+        ///     <para xml:lang="zh-CN">尝试使用规范化后的 FMOD Studio 事件 GUID 单次播放事件。</para>
         /// </summary>
         /// <param name="eventGuid">
-        ///     <para xml:lang="en">The event GUID in a format accepted by the FMOD add-on interop layer.</para>
-        ///     <para xml:lang="zh-CN">FMOD 插件互操作层可接受格式的事件 GUID。</para>
+        ///     <para xml:lang="en">The FMOD Studio event GUID to normalize and play.</para>
+        ///     <para xml:lang="zh-CN">要规范化并播放的 FMOD Studio 事件 GUID。</para>
         /// </param>
         /// <returns>
         ///     <para xml:lang="en">
@@ -119,7 +119,7 @@ namespace STS2RitsuLib.Audio
 
         /// <summary>
         ///     <para xml:lang="en">Attempts GUID-based one-shot playback with a copied dictionary of initial parameter values.</para>
-        ///     <para xml:lang="zh-CN">尝试按 GUID 播放一次性事件，并传入复制后的初始参数值字典。</para>
+        ///     <para xml:lang="zh-CN">尝试按 GUID 单次播放事件，并传入复制后的初始参数值字典。</para>
         /// </summary>
         /// <param name="eventGuid">
         ///     <para xml:lang="en">The FMOD Studio event GUID to normalize and resolve.</para>
@@ -138,8 +138,8 @@ namespace STS2RitsuLib.Audio
         /// </returns>
         /// <exception cref="ArgumentNullException">
         ///     <para xml:lang="en">
-        ///         Thrown when <paramref name="parameters" /> is null after the GUID passes validation and the
-        ///         event is not known to be absent.
+        ///         Thrown when <paramref name="parameters" /> is <see langword="null" /> after the GUID passes
+        ///         validation and the event is not known to be absent.
         ///     </para>
         ///     <para xml:lang="zh-CN">当 GUID 通过验证、事件未被确认不存在，且 <paramref name="parameters" /> 为 <see langword="null" /> 时抛出。</para>
         /// </exception>
@@ -169,7 +169,7 @@ namespace STS2RitsuLib.Audio
         ///         Attempts vanilla-aligned one-shot playback for a registered <c>event:/…</c> mapping by
         ///         filtering parameters, applying volume, starting the instance, and scheduling its release.
         ///     </para>
-        ///     <para xml:lang="zh-CN">尝试为已注册的 <c>event:/…</c> 映射执行与原版一致的一次性播放：筛选参数、应用音量、启动实例并安排释放。</para>
+        ///     <para xml:lang="zh-CN">尝试为已注册的 <c>event:/…</c> 映射执行与原版一致的单次播放：筛选参数、应用音量、启动实例并安排释放。</para>
         /// </summary>
         /// <param name="eventPath">
         ///     <para xml:lang="en">
@@ -180,7 +180,7 @@ namespace STS2RitsuLib.Audio
         /// </param>
         /// <param name="linearVolume">
         ///     <para xml:lang="en">The unclamped linear volume applied before playback starts.</para>
-        ///     <para xml:lang="zh-CN">在播放开始前应用的未钳制线性音量。</para>
+        ///     <para xml:lang="zh-CN">在播放开始前应用的未钳制的线性音量。</para>
         /// </param>
         /// <param name="parameters">
         ///     <para xml:lang="en">
@@ -200,7 +200,7 @@ namespace STS2RitsuLib.Audio
         ///     </para>
         /// </returns>
         /// <exception cref="ArgumentNullException">
-        ///     <para xml:lang="en">Thrown when <paramref name="parameters" /> is null.</para>
+        ///     <para xml:lang="en">Thrown when <paramref name="parameters" /> is <see langword="null" />.</para>
         ///     <para xml:lang="zh-CN">当 <paramref name="parameters" /> 为 <see langword="null" /> 时抛出。</para>
         /// </exception>
         public static bool TryFireOneShotForMappedEventPath(string eventPath, float linearVolume,

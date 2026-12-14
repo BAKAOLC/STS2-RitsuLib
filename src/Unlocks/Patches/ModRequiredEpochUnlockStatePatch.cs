@@ -11,7 +11,7 @@ namespace STS2RitsuLib.Unlocks.Patches
     ///         synchronization and run setup serialize it.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         在多人游戏大厅同步和开局设置序列化 <see cref="UnlockState" /> 前，将已获得的 RitsuLib 要求纪元加入其中。
+    ///         在多人游戏大厅同步和开局设置序列化 <see cref="UnlockState" /> 前，将已获得的 RitsuLib 要求历史节点加入其中。
     ///     </para>
     /// </summary>
     internal sealed class ModRequiredEpochUnlockStatePatch : IPatchMethod
@@ -45,7 +45,7 @@ namespace STS2RitsuLib.Unlocks.Patches
     ///     </para>
     ///     <para xml:lang="zh-CN">
     ///         游戏界面直接构造 <see cref="UnlockState" /> 而未调用
-    ///         <see cref="SaveManager.GenerateUnlockStateFromProgress" /> 时，将已获得的要求纪元加入本地主机的大厅状态。
+    ///         <see cref="SaveManager.GenerateUnlockStateFromProgress" /> 时，将已获得的要求历史节点加入本地主机的大厅状态。
     ///     </para>
     /// </summary>
     internal sealed class StartRunLobbyLocalHostUnlockStatePatch : IPatchMethod

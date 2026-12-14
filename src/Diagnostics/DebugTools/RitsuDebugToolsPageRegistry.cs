@@ -18,7 +18,7 @@ namespace STS2RitsuLib.Diagnostics.DebugTools
     ///         when the page is evaluated; request a refresh before relying on later run state.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         页面回调与控件在 Godot 主线程运行。玩家列表是页面求值时取得的不可变快照；如需依赖后续游戏状态，
+    ///         页面回调与控件在 Godot 主线程运行。玩家列表是页面求值时取得的不可变快照；如需依赖后续本局状态，
     ///         应先请求刷新。
     ///     </para>
     /// </remarks>
@@ -40,8 +40,13 @@ namespace STS2RitsuLib.Diagnostics.DebugTools
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the player selected by the developer-tools target control, if available.</para>
-        ///     <para xml:lang="zh-CN">获取开发者工具目标控件当前选中的玩家；当前没有玩家时为 null。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the player selected by the developer-tools target control, or <see langword="null" /> when no
+        ///         player is available.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         获取开发者工具目标控件当前选中的玩家；当前没有可用玩家时为 <see langword="null" />。
+        ///     </para>
         /// </summary>
         public Player? TargetPlayer { get; }
 
@@ -127,11 +132,11 @@ namespace STS2RitsuLib.Diagnostics.DebugTools
         /// </param>
         /// <param name="contentFactory">
         ///     <para xml:lang="en">
-        ///         Creates a new, unattached control whenever the page is rebuilt. Returning null, an invalid control,
-        ///         or a control that already has a parent is rejected by the host.
+        ///         Creates a new, unattached control whenever the page is rebuilt. Returning <see langword="null" />, an
+        ///         invalid control, or a control that already has a parent is rejected by the host.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         页面重建时创建一个新的未挂载控件。返回 null、无效控件或已有父节点的控件会被宿主拒绝。
+        ///         页面重建时创建一个新的未挂载控件。返回 <see langword="null" />、无效控件或已有父节点的控件会被宿主拒绝。
         ///     </para>
         /// </param>
         /// <exception cref="ArgumentException">
@@ -139,8 +144,13 @@ namespace STS2RitsuLib.Diagnostics.DebugTools
         ///     <para xml:lang="zh-CN">当 <paramref name="modId" /> 或 <paramref name="id" /> 为空时抛出。</para>
         /// </exception>
         /// <exception cref="ArgumentNullException">
-        ///     <para xml:lang="en">Thrown when <paramref name="title" /> or <paramref name="contentFactory" /> is null.</para>
-        ///     <para xml:lang="zh-CN">当 <paramref name="title" /> 或 <paramref name="contentFactory" /> 为 null 时抛出。</para>
+        ///     <para xml:lang="en">
+        ///         Thrown when <paramref name="title" /> or <paramref name="contentFactory" /> is
+        ///         <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         当 <paramref name="title" /> 或 <paramref name="contentFactory" /> 为 <see langword="null" /> 时抛出。
+        ///     </para>
         /// </exception>
         public RitsuDebugToolsPageDefinition(
             string modId,
@@ -184,10 +194,11 @@ namespace STS2RitsuLib.Diagnostics.DebugTools
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets the page order. Lower values appear first; values from -100,000 through 100,000 are accepted.
+        ///         Gets the page order. Lower values appear first; values from <c>-100000</c> through <c>100000</c> are
+        ///         accepted.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         获取页面顺序；数值较小的页面排在前面，允许范围为 -100,000 至 100,000。
+        ///         获取页面顺序；数值较小的页面排在前面，允许范围为 <c>-100000</c> 至 <c>100000</c>。
         ///     </para>
         /// </summary>
         public int SortOrder { get; init; }
@@ -207,12 +218,12 @@ namespace STS2RitsuLib.Diagnostics.DebugTools
         /// <summary>
         ///     <para xml:lang="en">
         ///         Gets an optional side-effect-free icon factory. The host accepts an existing texture up to 2,048
-        ///         pixels per axis; null or invalid results use the fallback page icon. The caller retains ownership
-        ///         and must keep returned textures valid while the page remains registered.
+        ///         pixels per axis; <see langword="null" /> or invalid results use the fallback page icon. The caller
+        ///         retains ownership and must keep returned textures valid while the page remains registered.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         获取可选且无副作用的图标工厂。宿主接受单边不超过 2,048 像素的现有纹理；返回 null 或无效结果时
-        ///         使用页面回退图标。调用方仍持有返回纹理，并须在页面保持注册期间确保纹理有效。
+        ///         获取可选且无副作用的图标工厂。宿主接受单边不超过 2048 像素的现有纹理；返回 <see langword="null" />
+        ///         或无效结果时使用页面回退图标。调用方仍持有返回纹理，并须在页面保持注册期间确保纹理有效。
         ///     </para>
         /// </summary>
         public Func<Texture2D?>? IconFactory { get; init; }
@@ -296,8 +307,8 @@ namespace STS2RitsuLib.Diagnostics.DebugTools
         ///     <para xml:lang="zh-CN">当标识文本格式无效、全局 ID 已保留或已存在时抛出。</para>
         /// </exception>
         /// <exception cref="ArgumentNullException">
-        ///     <para xml:lang="en">Thrown when <paramref name="definition" /> is null.</para>
-        ///     <para xml:lang="zh-CN">当 <paramref name="definition" /> 为 null 时抛出。</para>
+        ///     <para xml:lang="en">Thrown when <paramref name="definition" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">当 <paramref name="definition" /> 为 <see langword="null" /> 时抛出。</para>
         /// </exception>
         /// <exception cref="ArgumentOutOfRangeException">
         ///     <para xml:lang="en">
@@ -343,6 +354,14 @@ namespace STS2RitsuLib.Diagnostics.DebugTools
         ///     <para xml:lang="en">Returns an immutable, deterministically ordered snapshot of registered pages.</para>
         ///     <para xml:lang="zh-CN">返回已注册页面的不可变确定顺序快照。</para>
         /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         An immutable list of registered page definitions ordered by sort order, owning mod ID, and page ID.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         按排序值、所属模组 ID 与页面 ID 依次排序的已注册页面定义不可变列表。
+        ///     </para>
+        /// </returns>
         public static IReadOnlyList<RitsuDebugToolsPageDefinition> GetPages()
         {
             lock (SyncRoot)

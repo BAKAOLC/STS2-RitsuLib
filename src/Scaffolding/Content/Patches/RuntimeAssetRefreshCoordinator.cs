@@ -102,12 +102,14 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
         ///     </para>
         /// </summary>
         /// <param name="scope">
-        ///     <para xml:lang="en">The supported categories to refresh; None is a no-op.</para>
-        ///     <para xml:lang="zh-CN">要刷新的受支持类别；None 不执行操作。</para>
+        ///     <para xml:lang="en">
+        ///         The supported categories to refresh; <see cref="RuntimeAssetRefreshScope.None" /> is a no-op.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">要刷新的受支持类别；<see cref="RuntimeAssetRefreshScope.None" /> 不执行操作。</para>
         /// </param>
         /// <exception cref="ArgumentOutOfRangeException">
-        ///     <para xml:lang="en">The scope contains unsupported flags.</para>
-        ///     <para xml:lang="zh-CN">刷新范围包含不受支持的标志位。</para>
+        ///     <para xml:lang="en"><paramref name="scope" /> contains unsupported flags.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="scope" /> 包含不受支持的标志位。</para>
         /// </exception>
         public static void Request(RuntimeAssetRefreshScope scope = RuntimeAssetRefreshScope.AllSafe)
         {
@@ -134,12 +136,15 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
         ///     <para xml:lang="zh-CN">请求重新加载 <paramref name="rule" /> 所匹配卡牌的节点。</para>
         /// </summary>
         /// <param name="rule">
-        ///     <para xml:lang="en">A main-thread predicate selecting the models whose ready nodes should reload.</para>
-        ///     <para xml:lang="zh-CN">在主线程选择应重新加载其就绪节点的模型的条件回调。</para>
+        ///     <para xml:lang="en">
+        ///         Main-thread predicate selecting which <see cref="CardModel" /> instances should reload their ready
+        ///         card nodes.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">在主线程执行、用于筛选需要重新加载就绪卡牌节点的 <see cref="CardModel" /> 的条件回调。</para>
         /// </param>
         /// <exception cref="ArgumentNullException">
-        ///     <para xml:lang="en">The predicate is null.</para>
-        ///     <para xml:lang="zh-CN">条件回调为 null。</para>
+        ///     <para xml:lang="en"><paramref name="rule" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="rule" /> 为 <see langword="null" />。</para>
         /// </exception>
         public static void RequestCardsWhere(Predicate<CardModel> rule)
         {
@@ -152,12 +157,15 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
         ///     <para xml:lang="zh-CN">请求重新加载 <paramref name="rule" /> 所匹配遗物的节点。</para>
         /// </summary>
         /// <param name="rule">
-        ///     <para xml:lang="en">A main-thread predicate selecting the models whose ready nodes should reload.</para>
-        ///     <para xml:lang="zh-CN">在主线程选择应重新加载其就绪节点的模型的条件回调。</para>
+        ///     <para xml:lang="en">
+        ///         Main-thread predicate selecting which <see cref="RelicModel" /> instances should reload their ready
+        ///         relic nodes.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">在主线程执行、用于筛选需要重新加载就绪遗物节点的 <see cref="RelicModel" /> 的条件回调。</para>
         /// </param>
         /// <exception cref="ArgumentNullException">
-        ///     <para xml:lang="en">The predicate is null.</para>
-        ///     <para xml:lang="zh-CN">条件回调为 null。</para>
+        ///     <para xml:lang="en"><paramref name="rule" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="rule" /> 为 <see langword="null" />。</para>
         /// </exception>
         public static void RequestRelicsWhere(Predicate<RelicModel> rule)
         {
@@ -170,12 +178,15 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
         ///     <para xml:lang="zh-CN">请求重新加载 <paramref name="rule" /> 所匹配药水的节点。</para>
         /// </summary>
         /// <param name="rule">
-        ///     <para xml:lang="en">A main-thread predicate selecting the models whose ready nodes should reload.</para>
-        ///     <para xml:lang="zh-CN">在主线程选择应重新加载其就绪节点的模型的条件回调。</para>
+        ///     <para xml:lang="en">
+        ///         Main-thread predicate selecting which <see cref="PotionModel" /> instances should reload their ready
+        ///         potion nodes.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">在主线程执行、用于筛选需要重新加载就绪药水节点的 <see cref="PotionModel" /> 的条件回调。</para>
         /// </param>
         /// <exception cref="ArgumentNullException">
-        ///     <para xml:lang="en">The predicate is null.</para>
-        ///     <para xml:lang="zh-CN">条件回调为 null。</para>
+        ///     <para xml:lang="en"><paramref name="rule" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="rule" /> 为 <see langword="null" />。</para>
         /// </exception>
         public static void RequestPotionsWhere(Predicate<PotionModel> rule)
         {
@@ -188,12 +199,15 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
         ///     <para xml:lang="zh-CN">请求重新加载 <paramref name="rule" /> 所匹配能力的节点。</para>
         /// </summary>
         /// <param name="rule">
-        ///     <para xml:lang="en">A main-thread predicate selecting the models whose ready nodes should reload.</para>
-        ///     <para xml:lang="zh-CN">在主线程选择应重新加载其就绪节点的模型的条件回调。</para>
+        ///     <para xml:lang="en">
+        ///         Main-thread predicate selecting which <see cref="PowerModel" /> instances should reload their ready
+        ///         power nodes.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">在主线程执行、用于筛选需要重新加载就绪能力节点的 <see cref="PowerModel" /> 的条件回调。</para>
         /// </param>
         /// <exception cref="ArgumentNullException">
-        ///     <para xml:lang="en">The predicate is null.</para>
-        ///     <para xml:lang="zh-CN">条件回调为 null。</para>
+        ///     <para xml:lang="en"><paramref name="rule" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="rule" /> 为 <see langword="null" />。</para>
         /// </exception>
         public static void RequestPowersWhere(Predicate<PowerModel> rule)
         {
@@ -206,12 +220,15 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
         ///     <para xml:lang="zh-CN">请求更新 <paramref name="rule" /> 所匹配充能球的节点视觉效果。</para>
         /// </summary>
         /// <param name="rule">
-        ///     <para xml:lang="en">A main-thread predicate selecting the models whose ready nodes should reload.</para>
-        ///     <para xml:lang="zh-CN">在主线程选择应重新加载其就绪节点的模型的条件回调。</para>
+        ///     <para xml:lang="en">
+        ///         Main-thread predicate selecting which <see cref="OrbModel" /> instances should update their ready orb
+        ///         nodes.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">在主线程执行、用于筛选需要更新就绪充能球节点视觉效果的 <see cref="OrbModel" /> 的条件回调。</para>
         /// </param>
         /// <exception cref="ArgumentNullException">
-        ///     <para xml:lang="en">The predicate is null.</para>
-        ///     <para xml:lang="zh-CN">条件回调为 null。</para>
+        ///     <para xml:lang="en"><paramref name="rule" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="rule" /> 为 <see langword="null" />。</para>
         /// </exception>
         public static void RequestOrbsWhere(Predicate<OrbModel> rule)
         {

@@ -33,8 +33,10 @@ namespace STS2RitsuLib.Diagnostics.CardExport
         public float Scale { get; init; }
 
         /// <summary>
-        ///     <para xml:lang="en">The capture mode.</para>
-        ///     <para xml:lang="zh-CN">捕获模式。</para>
+        ///     <para xml:lang="en">
+        ///         Specifies whether exported images include only the card or also its surrounding hover-tip panels.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">指定导出图像是仅包含卡牌本身，还是同时包含其周边的悬停提示面板。</para>
         /// </summary>
         public CardPngExportCaptureMode CaptureMode { get; init; }
 
@@ -51,22 +53,23 @@ namespace STS2RitsuLib.Diagnostics.CardExport
         /// <summary>
         ///     <para xml:lang="en">
         ///         An optional case-insensitive substring filter applied to
-        ///         <see cref="MegaCrit.Sts2.Core.Models.ModelId.Entry" />.
+        ///         <see cref="MegaCrit.Sts2.Core.Models.ModelId.Entry" />; when <see langword="null" /> or empty, no ID
+        ///         filter is applied.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         可选的忽略大小写子字符串筛选条件，应用于
-        ///         <see cref="MegaCrit.Sts2.Core.Models.ModelId.Entry" />。
+        ///         可选的忽略大小写子串筛选条件，应用于 <see cref="MegaCrit.Sts2.Core.Models.ModelId.Entry" />；为
+        ///         <see langword="null" /> 或空字符串时不按 ID 筛选。
         ///     </para>
         /// </summary>
         public string? IdFilterSubstring { get; init; }
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         The maximum number of base cards to export when positive. Upgraded variants do not count toward this
-        ///         limit.
+        ///         The maximum number of base cards to export when positive; <c>0</c> or negative values remove the
+        ///         limit. Upgraded variants do not count toward this limit.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         为正数时表示最多导出的基础卡牌数；升级版本不计入此限制。
+        ///         为正数时表示最多导出的基础卡牌数；为 <c>0</c> 或负数时不限制数量。升级版本不计入此上限。
         ///     </para>
         /// </summary>
         public int MaxBaseCards { get; init; }
@@ -102,6 +105,21 @@ namespace STS2RitsuLib.Diagnostics.CardExport
         ///         创建缩放比例为 <c>1</c>、仅捕获卡牌且包含升级版本的请求。
         ///     </para>
         /// </summary>
+        /// <param name="outputDirectory">
+        ///     <para xml:lang="en">
+        ///         The absolute or Godot <c>user://</c> / <c>res://</c> directory where exported PNG files are written.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">写入导出 PNG 文件的绝对路径或 Godot <c>user://</c>、<c>res://</c> 目录。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A <see cref="CardPngExportRequest" /> initialized with default export settings for
+        ///         <paramref name="outputDirectory" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         针对 <paramref name="outputDirectory" /> 使用默认导出设置初始化的 <see cref="CardPngExportRequest" />。
+        ///     </para>
+        /// </returns>
         public static CardPngExportRequest CreateDefault(string outputDirectory)
         {
             return new()

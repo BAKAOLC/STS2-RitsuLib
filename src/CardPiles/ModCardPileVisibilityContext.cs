@@ -42,24 +42,32 @@ namespace STS2RitsuLib.CardPiles
         public ModCardPileDefinition Definition { get; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the local player associated with the control, when available.</para>
-        ///     <para xml:lang="zh-CN">获取与该控件关联的本地玩家（若可用）。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the local player associated with the control, or <see langword="null" /> when unavailable.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         获取与该控件关联的本地玩家；不可用时为 <see langword="null" />。
+        ///     </para>
         /// </summary>
         public Player? Player { get; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the pile's UI button, when available.</para>
-        ///     <para xml:lang="zh-CN">获取牌堆的界面按钮（若可用）。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the pile's UI button, or <see langword="null" /> when unavailable.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         获取牌堆的界面按钮；不可用时为 <see langword="null" />。
+        ///     </para>
         /// </summary>
         public NModCardPileButton? Button { get; }
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets the runtime pile instance attached by <see cref="NModCardPileButton.Initialize" />, when
-        ///         available.
+        ///         Gets the runtime pile instance attached by <see cref="NModCardPileButton.Initialize" />, or
+        ///         <see langword="null" /> when unavailable.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         获取由 <see cref="NModCardPileButton.Initialize" /> 关联的运行时牌堆实例（若可用）。
+        ///         获取由 <see cref="NModCardPileButton.Initialize" /> 关联的运行时牌堆实例；不可用时为 <see langword="null" />。
         ///     </para>
         /// </summary>
         public ModCardPile? Pile { get; }

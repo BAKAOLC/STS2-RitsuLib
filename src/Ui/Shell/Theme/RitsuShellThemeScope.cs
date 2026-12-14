@@ -15,10 +15,11 @@
     {
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Special theme identifier indicating that this scope follows <see cref="RitsuShellThemeRuntime.Current" />.
+        ///         Special theme identifier (<c>follow-shell</c>) indicating that this scope follows
+        ///         <see cref="RitsuShellThemeRuntime.Current" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         表示当前作用域跟随 <see cref="RitsuShellThemeRuntime.Current" /> 的特殊主题标识符。
+        ///         表示当前作用域跟随 <see cref="RitsuShellThemeRuntime.Current" /> 的特殊主题标识符（<c>follow-shell</c>）。
         ///     </para>
         /// </summary>
         public const string FollowShellThemeId = "follow-shell";
@@ -77,8 +78,14 @@
         public bool IsFollowingShell => Volatile.Read(ref _published)?.IsFollowingShell ?? true;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the normalized identifier of the currently active theme snapshot.</para>
-        ///     <para xml:lang="zh-CN">获取当前活动主题快照的规范化标识符。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the normalized identifier of the currently active theme snapshot, or
+        ///         <see cref="RitsuShellThemeRuntime.ActiveThemeId" /> while following the global shell theme.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         获取当前活动主题快照的规范化标识符；处于跟随全局 Shell 主题模式时返回
+        ///         <see cref="RitsuShellThemeRuntime.ActiveThemeId" />。
+        ///     </para>
         /// </summary>
         public string ActiveThemeId
         {
@@ -93,10 +100,12 @@
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets the current resolved theme snapshot for this scope via a lock-free atomic read.
+        ///         Gets the current resolved theme snapshot for this scope via a lock-free atomic read, or
+        ///         <see cref="RitsuShellThemeRuntime.Current" /> while following the global shell theme.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         通过无锁原子读取获取此作用域当前解析后的主题快照。
+        ///         通过无锁原子读取获取此作用域当前解析的主题快照；处于跟随全局 Shell 主题模式时返回
+        ///         <see cref="RitsuShellThemeRuntime.Current" />。
         ///     </para>
         /// </summary>
         public RitsuShellTheme Current
@@ -128,20 +137,32 @@
         /// <summary>
         ///     <para xml:lang="en">
         ///         Applies a theme identifier to this scope. Pass <see langword="null" />, blank, or
-        ///         <see cref="FollowShellThemeId" /> to follow the global shell theme.
+        ///         <see cref="FollowShellThemeId" /> to follow the global shell theme. If neither the requested theme
+        ///         nor the configured fallback can be built, the scope falls back to following the global shell theme.
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         为此作用域应用指定主题标识符。传入 <see langword="null" />、空白值或
-        ///         <see cref="FollowShellThemeId" /> 可切换为跟随全局 Shell 主题。
+        ///         <see cref="FollowShellThemeId" /> 可切换为跟随全局 Shell 主题；若请求的主题及回退主题均无法构建，
+        ///         则会回退为跟随全局 Shell 主题。
         ///     </para>
         /// </summary>
         /// <param name="themeId">
-        ///     <para xml:lang="en">Requested theme identifier, or <see cref="FollowShellThemeId" />.</para>
-        ///     <para xml:lang="zh-CN">请求的主题标识符，或 <see cref="FollowShellThemeId" />。</para>
+        ///     <para xml:lang="en">
+        ///         Requested theme identifier (optionally qualified with <c>module:</c> or <c>global:</c>), or
+        ///         <see cref="FollowShellThemeId" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         请求的主题标识符（可选附带 <c>module:</c> 或 <c>global:</c> 前缀），或 <see cref="FollowShellThemeId" />。
+        ///     </para>
         /// </param>
         /// <param name="fallbackThemeId">
-        ///     <para xml:lang="en">Optional fallback theme identifier if <paramref name="themeId" /> cannot be resolved.</para>
-        ///     <para xml:lang="zh-CN">当 <paramref name="themeId" /> 无法解析时的可选回退主题标识符。</para>
+        ///     <para xml:lang="en">
+        ///         Optional fallback theme identifier used when <paramref name="themeId" /> cannot be resolved; when
+        ///         nonblank, also updates this scope's remembered fallback.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         当 <paramref name="themeId" /> 无法解析时的可选回退主题标识符；非空白时也会更新此作用域记录的回退主题。
+        ///     </para>
         /// </param>
         public void ApplyThemeId(string? themeId, string? fallbackThemeId = null)
         {
@@ -211,9 +232,21 @@
         ///     </para>
         /// </summary>
         /// <param name="includeGlobalThemes">
-        ///     <para xml:lang="en">When <see langword="true" />, includes non-shadowed global shell themes.</para>
-        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时包含未被遮蔽的全局 Shell 主题。</para>
+        ///     <para xml:lang="en">
+        ///         When <see langword="true" />, appends global shell themes (including any sharing an identifier
+        ///         with a module theme, distinguishable via <see cref="RitsuShellThemeDescriptor.QualifiedId" />).
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         为 <see langword="true" /> 时附加全局 Shell 主题（即使与模块主题同名也会一并返回，可通过
+        ///         <see cref="RitsuShellThemeDescriptor.QualifiedId" /> 区分）。
+        ///     </para>
         /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A read-only list of available theme descriptors with module-scoped themes listed first.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">可用主题描述符的只读列表，其中模块作用域主题排在前面。</para>
+        /// </returns>
         public IReadOnlyList<RitsuShellThemeDescriptor> GetAvailableThemes(bool includeGlobalThemes = true)
         {
             return RitsuShellThemeCatalog.GetModuleThemes(ModuleId, includeGlobalThemes);
@@ -224,9 +257,35 @@
         ///         Tries to resolve the human-readable display name for <paramref name="themeId" /> within this scope.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         尝试在此作用域内解析 <paramref name="themeId" /> 的易读显示名称。
+        ///         尝试在此作用域内解析 <paramref name="themeId" /> 的显示名称。
         ///     </para>
         /// </summary>
+        /// <param name="themeId">
+        ///     <para xml:lang="en">
+        ///         The case-insensitive theme identifier, optionally qualified with <c>module:</c> or <c>global:</c>.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         不区分大小写的主题标识符，可选附带 <c>module:</c> 或 <c>global:</c> 作用域前缀。
+        ///     </para>
+        /// </param>
+        /// <param name="displayName">
+        ///     <para xml:lang="en">
+        ///         Receives the trimmed display name on success, or an empty string if the theme does not exist or
+        ///         defines no display name.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         成功时接收去除首尾空白后的显示名称；主题不存在或未定义显示名称时为空字符串。
+        ///     </para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if a nonblank display name was resolved; otherwise,
+        ///         <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         若解析出非空白显示名称，则为 <see langword="true" />；否则为 <see langword="false" />。
+        ///     </para>
+        /// </returns>
         public bool TryGetThemeDisplayName(string themeId, out string displayName)
         {
             displayName = "";

@@ -38,6 +38,18 @@ namespace STS2RitsuLib.Scaffolding.Visuals.StateMachine.Backends
         ///     <para xml:lang="en">Wraps <paramref name="tree" /> and binds to its state-machine playback object.</para>
         ///     <para xml:lang="zh-CN">包装 <paramref name="tree" />，并绑定其状态机播放对象。</para>
         /// </summary>
+        /// <param name="tree">
+        ///     <para xml:lang="en">
+        ///         The Godot <see cref="AnimationTree" /> whose root is an <see cref="AnimationNodeStateMachine" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         根节点为 <see cref="AnimationNodeStateMachine" /> 的 Godot <see cref="AnimationTree" />。
+        ///     </para>
+        /// </param>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en"><paramref name="tree" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="tree" /> 为 <see langword="null" />。</para>
+        /// </exception>
         /// <exception cref="ArgumentException">
         ///     <para xml:lang="en">
         ///         Thrown when <paramref name="tree" /> is not configured with a valid state-machine root and playback object.

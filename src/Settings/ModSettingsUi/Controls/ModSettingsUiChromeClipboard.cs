@@ -12,6 +12,10 @@ namespace STS2RitsuLib.Settings
     ///         订阅者写入的剪贴板内容。
     ///     </para>
     /// </summary>
+    /// <param name="context">
+    ///     <para xml:lang="en">The page context being copied.</para>
+    ///     <para xml:lang="zh-CN">正在复制的页面上下文。</para>
+    /// </param>
     public sealed class ModSettingsPageCopyEventArgs(ModSettingsPageUiContext context) : EventArgs
     {
         /// <summary>
@@ -47,6 +51,19 @@ namespace STS2RitsuLib.Settings
     ///         若无人处理，默认流程会从 <see cref="ModSettingsPageDataClipboardPayload" /> 恢复 ID 匹配的设置值。
     ///     </para>
     /// </summary>
+    /// <param name="target">
+    ///     <para xml:lang="en">The page receiving the paste.</para>
+    ///     <para xml:lang="zh-CN">接收粘贴的页面。</para>
+    /// </param>
+    /// <param name="payload">
+    ///     <para xml:lang="en">
+    ///         The validated page payload deserialized from the clipboard, or <see langword="null" /> when the
+    ///         clipboard does not contain a compatible envelope.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         从剪贴板反序列化并通过验证的页面载荷；剪贴板不包含兼容信封时为 <see langword="null" />。
+    ///     </para>
+    /// </param>
     public sealed class ModSettingsPagePasteEventArgs(
         ModSettingsPageUiContext target,
         ModSettingsPageDataClipboardPayload? payload)
@@ -77,8 +94,8 @@ namespace STS2RitsuLib.Settings
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets or sets whether this request has been handled. Setting it stops later subscribers and default
-        ///         handling.
+        ///         Gets or sets whether this request has been handled. Setting it to <see langword="true" /> stops later
+        ///         subscribers and default handling.
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         获取或设置该请求是否已处理。设为 <see langword="true" /> 后不再运行后续订阅者和默认逻辑。
@@ -100,12 +117,18 @@ namespace STS2RitsuLib.Settings
 
     /// <summary>
     ///     <para xml:lang="en">
-    ///         Supplies context for a section-copy request.
+    ///         Supplies context for a section-copy request. Setting <see cref="SuppressDefaultClipboardWrite" />
+    ///         prevents the default JSON envelope from replacing a subscriber-provided clipboard value.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         提供节复制请求的上下文。
+    ///         提供节复制请求的上下文。设置 <see cref="SuppressDefaultClipboardWrite" /> 可阻止默认 JSON 信封覆盖
+    ///         订阅者写入的剪贴板内容。
     ///     </para>
     /// </summary>
+    /// <param name="context">
+    ///     <para xml:lang="en">The section context being copied.</para>
+    ///     <para xml:lang="zh-CN">正在复制的节上下文。</para>
+    /// </param>
     public sealed class ModSettingsSectionCopyEventArgs(ModSettingsSectionUiContext context) : EventArgs
     {
         /// <summary>
@@ -121,10 +144,10 @@ namespace STS2RitsuLib.Settings
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets or sets whether the default envelope write is skipped.
+        ///         Gets or sets whether <see cref="ModSettingsUiChromeClipboard" /> skips the default envelope write.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         获取或设置是否跳过默认信封写入。
+        ///         获取或设置 <see cref="ModSettingsUiChromeClipboard" /> 是否跳过默认信封写入。
         ///     </para>
         /// </summary>
         public bool SuppressDefaultClipboardWrite { get; set; }
@@ -140,6 +163,19 @@ namespace STS2RitsuLib.Settings
     ///         若无人处理，默认流程会按条目 ID 恢复设置快照。
     ///     </para>
     /// </summary>
+    /// <param name="target">
+    ///     <para xml:lang="en">The section receiving the paste.</para>
+    ///     <para xml:lang="zh-CN">接收粘贴的节。</para>
+    /// </param>
+    /// <param name="payload">
+    ///     <para xml:lang="en">
+    ///         The validated section payload deserialized from the clipboard, or <see langword="null" /> when the
+    ///         clipboard does not contain a compatible envelope.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         从剪贴板反序列化并通过验证的节载荷；剪贴板不包含兼容信封时为 <see langword="null" />。
+    ///     </para>
+    /// </param>
     public sealed class ModSettingsSectionPasteEventArgs(
         ModSettingsSectionUiContext target,
         ModSettingsSectionDataClipboardPayload? payload)
@@ -170,8 +206,8 @@ namespace STS2RitsuLib.Settings
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets or sets whether this request has been handled. Setting it stops later subscribers and default
-        ///         handling.
+        ///         Gets or sets whether this request has been handled. Setting it to <see langword="true" /> stops later
+        ///         subscribers and default handling.
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         获取或设置该请求是否已处理。设为 <see langword="true" /> 后不再运行后续订阅者和默认逻辑。
@@ -235,10 +271,10 @@ namespace STS2RitsuLib.Settings
         /// <summary>
         ///     <para xml:lang="en">
         ///         Gets or sets whether page paste controls may be enabled for a compatible clipboard payload whose mod
-        ///         and page IDs match the target.
+        ///         and page IDs match the target. Defaults to <see langword="true" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         获取或设置是否可为兼容且模组与页面 ID 均匹配目标的剪贴板载荷启用页面粘贴控件。
+        ///         获取或设置是否可为兼容且模组与页面 ID 均匹配目标的剪贴板载荷启用页面粘贴控件。默认为 <see langword="true" />。
         ///     </para>
         /// </summary>
         public static bool EnablePagePasteUi { get; set; } = true;
@@ -246,10 +282,10 @@ namespace STS2RitsuLib.Settings
         /// <summary>
         ///     <para xml:lang="en">
         ///         Gets or sets whether section paste controls may be enabled for a compatible clipboard payload whose
-        ///         mod, page, and section IDs match the target.
+        ///         mod, page, and section IDs match the target. Defaults to <see langword="true" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         获取或设置是否可为兼容且模组、页面与节 ID 均匹配目标的剪贴板载荷启用节粘贴控件。
+        ///         获取或设置是否可为兼容且模组、页面与节 ID 均匹配目标的剪贴板载荷启用节粘贴控件。默认为 <see langword="true" />。
         ///     </para>
         /// </summary>
         public static bool EnableSectionPasteUi { get; set; } = true;
@@ -437,11 +473,11 @@ namespace STS2RitsuLib.Settings
         /// </param>
         /// <returns>
         ///     <para xml:lang="en">
-        ///         <see langword="true" /> when page paste UI is enabled and a valid payload has matching mod and page
-        ///         IDs; otherwise, <see langword="false" />.
+        ///         <see langword="true" /> when <see cref="EnablePagePasteUi" /> is enabled and the clipboard contains a
+        ///         valid payload whose mod and page IDs match; otherwise, <see langword="false" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         页面粘贴界面已启用且有效载荷的模组与页面 ID 均匹配时为 <see langword="true" />；
+        ///         当 <see cref="EnablePagePasteUi" /> 已启用且剪贴板包含模组与页面 ID 均匹配的有效载荷时为 <see langword="true" />；
         ///         否则为 <see langword="false" />。
         ///     </para>
         /// </returns>
@@ -640,11 +676,11 @@ namespace STS2RitsuLib.Settings
         /// </param>
         /// <returns>
         ///     <para xml:lang="en">
-        ///         <see langword="true" /> when section paste UI is enabled and a valid payload has matching mod, page,
-        ///         and section IDs; otherwise, <see langword="false" />.
+        ///         <see langword="true" /> when <see cref="EnableSectionPasteUi" /> is enabled and the clipboard contains
+        ///         a valid payload whose mod, page, and section IDs match; otherwise, <see langword="false" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         节粘贴界面已启用且有效载荷的模组、页面与节 ID 均匹配时为
+        ///         当 <see cref="EnableSectionPasteUi" /> 已启用且剪贴板包含模组、页面与节 ID 均匹配的有效载荷时为
         ///         <see langword="true" />；否则为 <see langword="false" />。
         ///     </para>
         /// </returns>

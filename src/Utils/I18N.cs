@@ -41,6 +41,31 @@ namespace STS2RitsuLib.Utils
         ///     </para>
         ///     <para xml:lang="zh-CN">此重载会让非英语语言回退到 <c>eng</c>，与游戏 <c>LocTable</c> 的回退行为一致。</para>
         /// </remarks>
+        /// <param name="instanceName">
+        ///     <para xml:lang="en">Optional diagnostic name used in log messages; <see langword="null" /> defaults to <c>I18N</c>.</para>
+        ///     <para xml:lang="zh-CN">日志消息中使用的可选诊断名称；为 <see langword="null" /> 时默认使用 <c>I18N</c>。</para>
+        /// </param>
+        /// <param name="fsFolders">
+        ///     <para xml:lang="en">Optional filesystem directories searched for <c>&lt;lang&gt;.json</c> files, or <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">用于查找 <c>&lt;lang&gt;.json</c> 文件的可选文件系统目录列表，或 <see langword="null" />。</para>
+        /// </param>
+        /// <param name="resourceFolders">
+        ///     <para xml:lang="en">
+        ///         Optional embedded-resource namespace prefixes searched in <paramref name="resourceAssembly" />, or
+        ///         <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">在 <paramref name="resourceAssembly" /> 中查找嵌入资源的可选命名空间前缀列表，或 <see langword="null" />。</para>
+        /// </param>
+        /// <param name="pckFolders">
+        ///     <para xml:lang="en">Optional Godot PCK directories searched for <c>&lt;lang&gt;.json</c> files, or <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">用于查找 <c>&lt;lang&gt;.json</c> 文件的可选 Godot PCK 目录列表，或 <see langword="null" />。</para>
+        /// </param>
+        /// <param name="resourceAssembly">
+        ///     <para xml:lang="en">
+        ///         Assembly containing embedded translation resources; <see langword="null" /> uses the calling assembly.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">包含嵌入翻译资源的程序集；为 <see langword="null" /> 时使用调用方程序集。</para>
+        /// </param>
         [MethodImpl(MethodImplOptions.NoInlining)]
         public I18N(string? instanceName = null,
             string[]? fsFolders = null,
@@ -59,6 +84,38 @@ namespace STS2RitsuLib.Utils
         ///     </para>
         ///     <para xml:lang="zh-CN">创建实例；<paramref name="fallbackLanguage" /> 非空白时将其用作显式回退语言。</para>
         /// </summary>
+        /// <param name="instanceName">
+        ///     <para xml:lang="en">Optional diagnostic name used in log messages; <see langword="null" /> defaults to <c>I18N</c>.</para>
+        ///     <para xml:lang="zh-CN">日志消息中使用的可选诊断名称；为 <see langword="null" /> 时默认使用 <c>I18N</c>。</para>
+        /// </param>
+        /// <param name="fsFolders">
+        ///     <para xml:lang="en">Optional filesystem directories searched for <c>&lt;lang&gt;.json</c> files, or <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">用于查找 <c>&lt;lang&gt;.json</c> 文件的可选文件系统目录列表，或 <see langword="null" />。</para>
+        /// </param>
+        /// <param name="resourceFolders">
+        ///     <para xml:lang="en">
+        ///         Optional embedded-resource namespace prefixes searched in <paramref name="resourceAssembly" />, or
+        ///         <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">在 <paramref name="resourceAssembly" /> 中查找嵌入资源的可选命名空间前缀列表，或 <see langword="null" />。</para>
+        /// </param>
+        /// <param name="pckFolders">
+        ///     <para xml:lang="en">Optional Godot PCK directories searched for <c>&lt;lang&gt;.json</c> files, or <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">用于查找 <c>&lt;lang&gt;.json</c> 文件的可选 Godot PCK 目录列表，或 <see langword="null" />。</para>
+        /// </param>
+        /// <param name="resourceAssembly">
+        ///     <para xml:lang="en">
+        ///         Assembly containing embedded translation resources; <see langword="null" /> uses the calling assembly.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">包含嵌入翻译资源的程序集；为 <see langword="null" /> 时使用调用方程序集。</para>
+        /// </param>
+        /// <param name="fallbackLanguage">
+        ///     <para xml:lang="en">
+        ///         Explicit fallback language code, or <see langword="null" />/whitespace to use the default <c>eng</c>
+        ///         fallback.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">显式回退语言代码；为 <see langword="null" /> 或空白时使用默认的 <c>eng</c> 回退。</para>
+        /// </param>
         [MethodImpl(MethodImplOptions.NoInlining)]
         public I18N(string? instanceName,
             string[]? fsFolders,
@@ -111,28 +168,34 @@ namespace STS2RitsuLib.Utils
         ///     </para>
         /// </summary>
         /// <param name="resourcePack">
-        ///     <para xml:lang="en">Caller-owned pack that must outlive this I18N instance; I18N never disposes it.</para>
-        ///     <para xml:lang="zh-CN">由调用方持有的资源包，其生命周期必须覆盖此 I18N 实例；I18N 不会释放它。</para>
+        ///     <para xml:lang="en">
+        ///         Caller-owned pack that must outlive this <see cref="I18N" /> instance; <see cref="I18N" /> never
+        ///         disposes it.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">由调用方持有的资源包，其生命周期必须覆盖此 <see cref="I18N" /> 实例；<see cref="I18N" /> 不会释放它。</para>
         /// </param>
         /// <param name="folder">
-        ///     <para xml:lang="en">Relative directory containing files such as eng.json; empty selects the pack root.</para>
-        ///     <para xml:lang="zh-CN">包含 eng.json 等文件的相对目录；空字符串表示资源包根目录。</para>
+        ///     <para xml:lang="en">Relative directory containing files such as <c>eng.json</c>; empty selects the pack root.</para>
+        ///     <para xml:lang="zh-CN">包含 <c>eng.json</c> 等文件的相对目录；空字符串表示资源包根目录。</para>
         /// </param>
         /// <param name="instanceName">
-        ///     <para xml:lang="en">Diagnostic name; null uses I18N.</para>
-        ///     <para xml:lang="zh-CN">日志中的实例名称；null 使用 I18N。</para>
+        ///     <para xml:lang="en">Diagnostic name used in log messages; <see langword="null" /> defaults to <c>I18N</c>.</para>
+        ///     <para xml:lang="zh-CN">日志中的实例名称；为 <see langword="null" /> 时默认使用 <c>I18N</c>。</para>
         /// </param>
         /// <param name="fallbackLanguage">
         ///     <para xml:lang="en">Optional fallback language; blank uses the normal English fallback.</para>
         ///     <para xml:lang="zh-CN">可选回退语言；空白时使用常规英语回退。</para>
         /// </param>
         /// <returns>
-        ///     <para xml:lang="en">A new caller-owned localization instance; cached translations refresh on locale change or ForceReload.</para>
-        ///     <para xml:lang="zh-CN">由调用方持有的新本地化实例；缓存翻译在语言变更或 ForceReload 时刷新。</para>
+        ///     <para xml:lang="en">
+        ///         A new caller-owned localization instance; cached translations refresh on locale change or
+        ///         <see cref="ForceReload" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">由调用方持有的新本地化实例；缓存翻译在语言变更或调用 <see cref="ForceReload" /> 时刷新。</para>
         /// </returns>
         /// <exception cref="ArgumentNullException">
-        ///     <para xml:lang="en">The resource pack or folder is null.</para>
-        ///     <para xml:lang="zh-CN">资源包或目录为 null。</para>
+        ///     <para xml:lang="en"><paramref name="resourcePack" /> or <paramref name="folder" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="resourcePack" /> 或 <paramref name="folder" /> 为 <see langword="null" />。</para>
         /// </exception>
         /// <exception cref="ArgumentException">
         ///     <para xml:lang="en">The folder is not a valid resource-relative path.</para>
@@ -175,6 +238,10 @@ namespace STS2RitsuLib.Utils
         ///     </para>
         ///     <para xml:lang="zh-CN">枚举使用快照副本，避免迭代期间重新加载翻译造成集合已修改异常。</para>
         /// </remarks>
+        /// <returns>
+        ///     <para xml:lang="en">An enumerator over a snapshot of the current merged translation entries.</para>
+        ///     <para xml:lang="zh-CN">遍历当前已合并翻译条目快照的枚举器。</para>
+        /// </returns>
         public IEnumerator<KeyValuePair<string, string>> GetEnumerator()
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
@@ -204,6 +271,18 @@ namespace STS2RitsuLib.Utils
         ///     <para xml:lang="en">Returns the translation for <paramref name="key" /> or <paramref name="fallback" /> if missing.</para>
         ///     <para xml:lang="zh-CN">返回 <paramref name="key" /> 的翻译；缺失时返回 <paramref name="fallback" />。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Case-insensitive translation key to look up.</para>
+        ///     <para xml:lang="zh-CN">要查找的不区分大小写翻译键。</para>
+        /// </param>
+        /// <param name="fallback">
+        ///     <para xml:lang="en">Fallback text returned when <paramref name="key" /> is not present.</para>
+        ///     <para xml:lang="zh-CN">当 <paramref name="key" /> 不存在时返回的回退文本。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The localized string for <paramref name="key" />, or <paramref name="fallback" /> if absent.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="key" /> 对应的本地化文本；若不存在则返回 <paramref name="fallback" />。</para>
+        /// </returns>
         public string Get(string key, string fallback)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
@@ -211,9 +290,24 @@ namespace STS2RitsuLib.Utils
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Returns true and outputs the translation when <paramref name="key" /> exists.</para>
-        ///     <para xml:lang="zh-CN">当 <paramref name="key" /> 存在时返回 true 并输出翻译。</para>
+        ///     <para xml:lang="en">Attempts to look up the translation for <paramref name="key" /> in the current merged dictionary.</para>
+        ///     <para xml:lang="zh-CN">尝试在当前合并字典中查找 <paramref name="key" /> 对应的翻译。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Case-insensitive translation key to look up.</para>
+        ///     <para xml:lang="zh-CN">要查找的不区分大小写翻译键。</para>
+        /// </param>
+        /// <param name="value">
+        ///     <para xml:lang="en">
+        ///         When this method returns <see langword="true" />, receives the translated text; otherwise,
+        ///         <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">此方法返回 <see langword="true" /> 时接收对应的翻译文本；否则为 <see langword="null" />。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en"><see langword="true" /> when <paramref name="key" /> exists; otherwise, <see langword="false" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="key" /> 存在时返回 <see langword="true" />，否则返回 <see langword="false" />。</para>
+        /// </returns>
         public bool TryGet(string key, out string value)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
@@ -221,9 +315,20 @@ namespace STS2RitsuLib.Utils
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Returns true when <paramref name="key" /> exists in the current merged dictionary.</para>
-        ///     <para xml:lang="zh-CN">当 <paramref name="key" /> 存在于当前合并字典中时返回 true。</para>
+        ///     <para xml:lang="en">Determines whether <paramref name="key" /> exists in the current merged dictionary.</para>
+        ///     <para xml:lang="zh-CN">判断 <paramref name="key" /> 是否存在于当前合并字典中。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Case-insensitive translation key to test.</para>
+        ///     <para xml:lang="zh-CN">要检查的不区分大小写翻译键。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> when <paramref name="key" /> is present in either the current language or its
+        ///         fallback; otherwise, <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN"><paramref name="key" /> 存在于当前语言或回退语言中时返回 <see langword="true" />，否则返回 <see langword="false" />。</para>
+        /// </returns>
         public bool ContainsKey(string key)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
@@ -232,11 +337,22 @@ namespace STS2RitsuLib.Utils
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Returns true when <paramref name="key" /> exists in the current language before fallback
+        ///         Determines whether <paramref name="key" /> exists in the current language before fallback
         ///         language entries are considered.
         ///     </para>
-        ///     <para xml:lang="zh-CN">在考虑回退语言条目前，如果 <paramref name="key" /> 已存在于当前语言中，则返回 true。</para>
+        ///     <para xml:lang="zh-CN">判断在考虑回退语言条目前，<paramref name="key" /> 是否已存在于当前语言中。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Case-insensitive translation key to test.</para>
+        ///     <para xml:lang="zh-CN">要检查的不区分大小写翻译键。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> when <paramref name="key" /> was loaded from the primary language; otherwise,
+        ///         <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN"><paramref name="key" /> 由主语言加载时返回 <see langword="true" />，否则返回 <see langword="false" />。</para>
+        /// </returns>
         public bool ContainsLocalKey(string key)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
@@ -247,6 +363,10 @@ namespace STS2RitsuLib.Utils
         ///     <para xml:lang="en">Returns a stable snapshot view of the current merged translations.</para>
         ///     <para xml:lang="zh-CN">返回当前合并翻译的稳定快照视图。</para>
         /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en">A read-only dictionary representing the currently loaded merged translations.</para>
+        ///     <para xml:lang="zh-CN">表示当前已加载合并翻译的只读字典视图。</para>
+        /// </returns>
         public IReadOnlyDictionary<string, string> Snapshot()
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
@@ -259,15 +379,19 @@ namespace STS2RitsuLib.Utils
         /// </summary>
         /// <param name="prefix">
         ///     <para xml:lang="en">
-        ///         When non-empty, limits results to keys beginning with this prefix using ordinal
+        ///         When non-blank, limits results to keys beginning with this prefix using ordinal
         ///         case-insensitive comparison.
         ///     </para>
-        ///     <para xml:lang="zh-CN">非空时，仅返回以此输入前缀开头的键，比较时按序号忽略大小写。</para>
+        ///     <para xml:lang="zh-CN">非空白时，仅返回以此输入前缀开头的键，比较时按序号忽略大小写。</para>
         /// </param>
         /// <param name="orderByKey">
-        ///     <para xml:lang="en">When true, keys are ordered with ordinal ignore case.</para>
-        ///     <para xml:lang="zh-CN">为 true 时，按键名以序号忽略大小写排序。</para>
+        ///     <para xml:lang="en">When <see langword="true" />, keys are ordered with ordinal case-insensitive comparison.</para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时，按键名以序号忽略大小写排序。</para>
         /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Matching translation keys from the current merged dictionary.</para>
+        ///     <para xml:lang="zh-CN">当前合并字典中符合条件的翻译键序列。</para>
+        /// </returns>
         public IEnumerable<string> EnumerateKeys(string? prefix = null, bool orderByKey = true)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
@@ -286,6 +410,14 @@ namespace STS2RitsuLib.Utils
         ///     <para xml:lang="en">Returns all keys from the current merged dictionary as a new list, optionally sorted.</para>
         ///     <para xml:lang="zh-CN">将当前合并字典中的全部键作为新列表返回，并可选择排序。</para>
         /// </summary>
+        /// <param name="orderByKey">
+        ///     <para xml:lang="en">When <see langword="true" />, sorts the returned keys using ordinal case-insensitive order.</para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时，按序号忽略大小写对返回的键进行排序。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A new list containing all keys in the current merged dictionary.</para>
+        ///     <para xml:lang="zh-CN">包含当前合并字典中全部键的新列表。</para>
+        /// </returns>
         public IReadOnlyList<string> GetAllKeys(bool orderByKey = true)
         {
             return [.. EnumerateKeys(null, orderByKey)];
@@ -295,6 +427,17 @@ namespace STS2RitsuLib.Utils
         ///     <para xml:lang="en">Returns known language codes discoverable from configured sources.</para>
         ///     <para xml:lang="zh-CN">返回可从已配置来源中发现的已知语言代码。</para>
         /// </summary>
+        /// <param name="useCache">
+        ///     <para xml:lang="en">
+        ///         When <see langword="true" />, returns the cached discovery list if already populated; when
+        ///         <see langword="false" />, rescans all configured sources.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时复用已缓存的发现列表；为 <see langword="false" /> 时重新扫描所有已配置来源。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Sorted distinct normalized language codes discovered across configured sources.</para>
+        ///     <para xml:lang="zh-CN">从已配置来源发现的去重排序规范化语言代码列表。</para>
+        /// </returns>
         public IReadOnlyList<string> EnumerateAvailableLanguages(bool useCache = true)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
@@ -725,6 +868,10 @@ namespace STS2RitsuLib.Utils
         ///         无法取得或为空白时回退到 <c>eng</c>。
         ///     </para>
         /// </remarks>
+        /// <returns>
+        ///     <para xml:lang="en">Normalized language code for the active game locale, defaulting to <c>eng</c>.</para>
+        ///     <para xml:lang="zh-CN">当前游戏区域对应的规范化语言代码，默认回退为 <c>eng</c>。</para>
+        /// </returns>
         public static string ResolveCurrentLanguageCode()
         {
             string? language = null;
@@ -760,15 +907,23 @@ namespace STS2RitsuLib.Utils
         /// <remarks>
         ///     <para xml:lang="en">
         ///         Examples include <c>zh-CN</c> to <c>zhs</c>, <c>en-US</c> to <c>eng</c>, and <c>ja-JP</c> to
-        ///         <c>jpn</c>. Unrecognized values are lower-cased with <c>-</c> replaced by <c>_</c>; null or
-        ///         whitespace values fall back to <c>eng</c>.
+        ///         <c>jpn</c>. Unrecognized values are lower-cased with <c>-</c> replaced by <c>_</c>;
+        ///         <see langword="null" /> or whitespace values fall back to <c>eng</c>.
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         例如，<c>zh-CN</c> 会变为 <c>zhs</c>，<c>en-US</c> 会变为 <c>eng</c>，<c>ja-JP</c> 会变为
-        ///         <c>jpn</c>。无法识别的值会转为小写并将 <c>-</c> 替换为 <c>_</c>；null 或空白值会回退到
+        ///         <c>jpn</c>。无法识别的值会转为小写并将 <c>-</c> 替换为 <c>_</c>；<see langword="null" /> 或空白值会回退到
         ///         <c>eng</c>。
         ///     </para>
         /// </remarks>
+        /// <param name="language">
+        ///     <para xml:lang="en">Raw locale or language identifier to normalize, or <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">要规范化的原始区域或语言标识符，或 <see langword="null" />。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Normalized RitsuLib language code, defaulting to <c>eng</c> when blank.</para>
+        ///     <para xml:lang="zh-CN">规范化后的 RitsuLib 语言代码；输入空白时默认为 <c>eng</c>。</para>
+        /// </returns>
         public static string NormalizeLanguageCode(string? language)
         {
             if (string.IsNullOrWhiteSpace(language)) return "eng";

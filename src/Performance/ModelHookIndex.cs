@@ -14,8 +14,15 @@ using STS2RitsuLib.Utils.HarmonyIl;
 namespace STS2RitsuLib.Performance
 {
     /// <summary>
-    ///     Dynamically sized, ceiling-free bitmask covering virtual hook slots declared on <see cref="AbstractModel" />.
-    ///     Single-hook masks carry zero heap allocations and check intersection in O(1).
+    ///     <para xml:lang="en">
+    ///         Represents a dynamically sized, ceiling-free bitmask covering virtual hook slots declared on
+    ///         <see cref="AbstractModel" />. Single-hook masks require zero heap allocations and check intersection in
+    ///         <c>O(1)</c> time.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         表示覆盖 <see cref="AbstractModel" /> 上所声明虚钩子槽位的动态尺寸无上限位掩码。单钩子掩码无需堆分配，并可在
+    ///         <c>O(1)</c> 时间内完成交集判定。
+    ///     </para>
     /// </summary>
     internal readonly struct HookBitMask : IEquatable<HookBitMask>
     {
@@ -270,8 +277,14 @@ namespace STS2RitsuLib.Performance
     }
 
     /// <summary>
-    ///     Query-specific listener classification, detour invalidation, and scoped card-pile filtering
-    ///     for <see cref="MegaCrit.Sts2.Core.Hooks.Hook" /> and <see cref="ModelHookListenerDispatcher" />.
+    ///     <para xml:lang="en">
+    ///         Provides query-specific listener classification, detour invalidation, and scoped card-pile filtering
+    ///         for <see cref="MegaCrit.Sts2.Core.Hooks.Hook" /> and <see cref="ModelHookListenerDispatcher" />.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         为 <see cref="MegaCrit.Sts2.Core.Hooks.Hook" /> 和 <see cref="ModelHookListenerDispatcher" />
+    ///         提供按查询区分的监听者分类、重路由失效检测与作用域牌堆筛选。
+    ///     </para>
     /// </summary>
     internal static class ModelHookIndex
     {

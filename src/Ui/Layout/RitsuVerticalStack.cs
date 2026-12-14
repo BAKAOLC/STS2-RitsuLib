@@ -49,10 +49,10 @@ namespace STS2RitsuLib.Ui.Layout
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets or sets the nonnegative pixel spacing between visible children. Negative values throw
-        ///         ArgumentOutOfRangeException.
+        ///         Nonnegative pixel spacing between visible children. Assigning a negative value throws
+        ///         <see cref="ArgumentOutOfRangeException" />.
         ///     </para>
-        ///     <para xml:lang="zh-CN">获取或设置可见子控件间的非负像素间距。负值抛出 ArgumentOutOfRangeException。</para>
+        ///     <para xml:lang="zh-CN">可见子控件间的非负像素间距。设置负值会抛出 <see cref="ArgumentOutOfRangeException" />。</para>
         /// </summary>
         public int Separation
         {
@@ -179,12 +179,18 @@ namespace STS2RitsuLib.Ui.Layout
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Requests layouts for this control and its relevant ancestors.</para>
-        ///     <para xml:lang="zh-CN">为此控件及相关祖先节点请求重新布局。</para>
+        ///     <para xml:lang="en">
+        ///         Requests layout refreshes for <paramref name="node" /> and its enclosing
+        ///         <see cref="RitsuVerticalStack" /> and <see cref="RitsuFixedWidthScrollContent" /> ancestors.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         为 <paramref name="node" /> 及其外层 <see cref="RitsuVerticalStack" /> 和
+        ///         <see cref="RitsuFixedWidthScrollContent" /> 祖先节点请求重新布局。
+        ///     </para>
         /// </summary>
         /// <param name="node">
-        ///     <para xml:lang="en">Non-null starting control.</para>
-        ///     <para xml:lang="zh-CN">非 null 的起始控件。</para>
+        ///     <para xml:lang="en">Starting control from which ancestor layout refreshes are propagated.</para>
+        ///     <para xml:lang="zh-CN">开始向上传播布局刷新的起始控件。</para>
         /// </param>
         public static void RequestAncestorLayouts(Control node)
         {

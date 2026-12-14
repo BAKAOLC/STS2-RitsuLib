@@ -138,6 +138,33 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     <para xml:lang="en">Creates a Harmony transpiler that inserts <paramref name="payload" /> at return sites.</para>
         ///     <para xml:lang="zh-CN">创建一个在返回点插入 <paramref name="payload" /> 的 Harmony 转译器。</para>
         /// </summary>
+        /// <param name="payload">
+        ///     <para xml:lang="en">Instructions cloned and inserted before each selected return site.</para>
+        ///     <para xml:lang="zh-CN">要克隆并插入到每个选定返回点之前的指令序列。</para>
+        /// </param>
+        /// <param name="operation">
+        ///     <para xml:lang="en">Human-readable operation label used in rewrite and validation diagnostics.</para>
+        ///     <para xml:lang="zh-CN">用于改写与验证诊断的可读操作名称。</para>
+        /// </param>
+        /// <param name="mode">
+        ///     <para xml:lang="en">Strategy selecting which <see cref="OpCodes.Ret" /> instructions receive the payload.</para>
+        ///     <para xml:lang="zh-CN">选择在哪些 <see cref="OpCodes.Ret" /> 指令前插入载荷的策略。</para>
+        /// </param>
+        /// <param name="moveLabelsAndBlocksToInserted">
+        ///     <para xml:lang="en">
+        ///         When <see langword="true" />, moves labels and exception block markers from the target return
+        ///         instruction onto the first inserted instruction.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时，将目标返回指令上的标签与异常块标记迁移到第一条插入指令上。</para>
+        /// </param>
+        /// <param name="validateOutput">
+        ///     <para xml:lang="en">When <see langword="true" />, validates the rewritten instruction list before returning it.</para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时，在返回前验证改写后的指令列表。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A handle owning the generated transpiler method and its payload registration.</para>
+        ///     <para xml:lang="zh-CN">持有生成式转译器方法及其载荷注册生命周期的句柄。</para>
+        /// </returns>
         public static HarmonyIlPayloadTranspilerHandle CreateReturnInsertion(
             IEnumerable<CodeInstruction> payload,
             string operation = "Harmony IL payload return insertion",
@@ -177,6 +204,49 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///         并保留返回的句柄直至补丁被移除。
         ///     </para>
         /// </remarks>
+        /// <param name="id">
+        ///     <para xml:lang="en">Unique identifier for the dynamic patch.</para>
+        ///     <para xml:lang="zh-CN">动态补丁的唯一标识符。</para>
+        /// </param>
+        /// <param name="originalMethod">
+        ///     <para xml:lang="en">Target method to transpile.</para>
+        ///     <para xml:lang="zh-CN">要应用转译器的目标方法。</para>
+        /// </param>
+        /// <param name="payload">
+        ///     <para xml:lang="en">Instructions cloned and inserted before each selected return site.</para>
+        ///     <para xml:lang="zh-CN">要克隆并插入到每个选定返回点之前的指令序列。</para>
+        /// </param>
+        /// <param name="description">
+        ///     <para xml:lang="en">Optional human-readable patch description, or <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">可选的可读补丁描述，或 <see langword="null" />。</para>
+        /// </param>
+        /// <param name="isCritical">
+        ///     <para xml:lang="en">Whether failure to apply this patch is treated as critical by the patcher.</para>
+        ///     <para xml:lang="zh-CN">此补丁应用失败时是否由补丁器视为关键错误。</para>
+        /// </param>
+        /// <param name="operation">
+        ///     <para xml:lang="en">Human-readable operation label used in rewrite and validation diagnostics.</para>
+        ///     <para xml:lang="zh-CN">用于改写与验证诊断的可读操作名称。</para>
+        /// </param>
+        /// <param name="mode">
+        ///     <para xml:lang="en">Strategy selecting which <see cref="OpCodes.Ret" /> instructions receive the payload.</para>
+        ///     <para xml:lang="zh-CN">选择在哪些 <see cref="OpCodes.Ret" /> 指令前插入载荷的策略。</para>
+        /// </param>
+        /// <param name="moveLabelsAndBlocksToInserted">
+        ///     <para xml:lang="en">
+        ///         When <see langword="true" />, moves labels and exception block markers from the target return
+        ///         instruction onto the first inserted instruction.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时，将目标返回指令上的标签与异常块标记迁移到第一条插入指令上。</para>
+        /// </param>
+        /// <param name="validateOutput">
+        ///     <para xml:lang="en">When <see langword="true" />, validates the rewritten instruction list before returning it.</para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时，在返回前验证改写后的指令列表。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A <see cref="DynamicPatchInfo" /> configured with the generated return-insertion transpiler.</para>
+        ///     <para xml:lang="zh-CN">配置了生成式返回点插入转译器的 <see cref="DynamicPatchInfo" /> 实例。</para>
+        /// </returns>
         public static DynamicPatchInfo CreateReturnInsertionPatch(
             string id,
             MethodBase originalMethod,
@@ -212,6 +282,41 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     <para xml:lang="en">Applies a generated return-insertion transpiler directly to <paramref name="originalMethod" />.</para>
         ///     <para xml:lang="zh-CN">将生成式返回点插入转译器直接应用到 <paramref name="originalMethod" />。</para>
         /// </summary>
+        /// <param name="harmony">
+        ///     <para xml:lang="en">Harmony instance used to apply the transpiler patch.</para>
+        ///     <para xml:lang="zh-CN">用于应用转译器补丁的 Harmony 实例。</para>
+        /// </param>
+        /// <param name="originalMethod">
+        ///     <para xml:lang="en">Target method to transpile.</para>
+        ///     <para xml:lang="zh-CN">要应用转译器的目标方法。</para>
+        /// </param>
+        /// <param name="payload">
+        ///     <para xml:lang="en">Instructions cloned and inserted before each selected return site.</para>
+        ///     <para xml:lang="zh-CN">要克隆并插入到每个选定返回点之前的指令序列。</para>
+        /// </param>
+        /// <param name="operation">
+        ///     <para xml:lang="en">Human-readable operation label used in rewrite and validation diagnostics.</para>
+        ///     <para xml:lang="zh-CN">用于改写与验证诊断的可读操作名称。</para>
+        /// </param>
+        /// <param name="mode">
+        ///     <para xml:lang="en">Strategy selecting which <see cref="OpCodes.Ret" /> instructions receive the payload.</para>
+        ///     <para xml:lang="zh-CN">选择在哪些 <see cref="OpCodes.Ret" /> 指令前插入载荷的策略。</para>
+        /// </param>
+        /// <param name="moveLabelsAndBlocksToInserted">
+        ///     <para xml:lang="en">
+        ///         When <see langword="true" />, moves labels and exception block markers from the target return
+        ///         instruction onto the first inserted instruction.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时，将目标返回指令上的标签与异常块标记迁移到第一条插入指令上。</para>
+        /// </param>
+        /// <param name="validateOutput">
+        ///     <para xml:lang="en">When <see langword="true" />, validates the rewritten instruction list before returning it.</para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时，在返回前验证改写后的指令列表。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A handle owning the applied transpiler's payload registration until the patch is removed.</para>
+        ///     <para xml:lang="zh-CN">在补丁移除前持有已应用转译器载荷注册的句柄。</para>
+        /// </returns>
         public static HarmonyIlPayloadTranspilerHandle PatchReturnInsertion(
             Harmony harmony,
             MethodBase originalMethod,

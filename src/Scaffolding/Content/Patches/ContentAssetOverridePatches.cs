@@ -541,130 +541,192 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
     }
 
     /// <summary>
-    ///     <para xml:lang="en">Defines optional card artwork paths and materials used by RitsuLib patches.</para>
-    ///     <para xml:lang="zh-CN">定义由 RitsuLib 补丁使用的可选卡牌美术资源路径和材质。</para>
+    ///     <para xml:lang="en">
+    ///         Defines optional card artwork paths, materials, overlay scenes, and visual-layout overrides applied
+    ///         by RitsuLib.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         定义由 RitsuLib 应用的可选卡牌美术路径、材质、覆盖层场景与视觉布局覆盖。
+    ///     </para>
     /// </summary>
     public interface IModCardAssetOverrides
     {
         /// <summary>
-        ///     <para xml:lang="en">Gets the card asset profile used by the default property implementations.</para>
-        ///     <para xml:lang="zh-CN">获取默认属性实现使用的卡牌资源配置。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the card asset profile supplying default values for the optional override properties.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取为各可选覆盖属性提供默认值的卡牌资源配置。</para>
         /// </summary>
         CardAssetProfile AssetProfile { get; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the main card portrait path override.</para>
-        ///     <para xml:lang="zh-CN">获取主要卡图路径覆盖。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the main card portrait texture path override, or <see langword="null" /> to use the base-game
+        ///         portrait.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取主卡图纹理路径覆盖；为 <see langword="null" /> 时使用原版卡图。</para>
         /// </summary>
         string? CustomPortraitPath { get; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the beta or alternate card portrait path override.</para>
-        ///     <para xml:lang="zh-CN">获取测试版或备用卡图路径覆盖。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the beta or alternate card portrait texture path override, or <see langword="null" /> to use
+        ///         the default fallback.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取测试版或备用卡图纹理路径覆盖；为 <see langword="null" /> 时使用默认回退。</para>
         /// </summary>
         string? CustomBetaPortraitPath { get; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the card portrait <see cref="Material" /> resource-path override.</para>
-        ///     <para xml:lang="zh-CN">获取卡图 <see cref="Material" /> 资源路径覆盖。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the card portrait <see cref="Material" /> resource path override, or <see langword="null" />
+        ///         to leave it unset.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取卡图 <see cref="Material" /> 资源路径覆盖；为 <see langword="null" /> 时不设置覆盖。</para>
         /// </summary>
         string? CustomPortraitMaterialPath => AssetProfile.PortraitMaterialPath;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the card frame texture-path override.</para>
-        ///     <para xml:lang="zh-CN">获取卡牌边框纹理路径覆盖。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the card frame texture path override, or <see langword="null" /> to use the default frame.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取卡牌边框纹理路径覆盖；为 <see langword="null" /> 时使用默认边框。</para>
         /// </summary>
         string? CustomFramePath { get; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the portrait-border texture-path override.</para>
-        ///     <para xml:lang="zh-CN">获取卡图边框纹理路径覆盖。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the portrait-border texture path override, or <see langword="null" /> to use the default border.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取卡图边框纹理路径覆盖；为 <see langword="null" /> 时使用默认边框。</para>
         /// </summary>
         string? CustomPortraitBorderPath { get; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the small energy-icon texture-path override.</para>
-        ///     <para xml:lang="zh-CN">获取小型能量图标纹理路径覆盖。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the small card energy-icon texture path override, or <see langword="null" /> to use the pool
+        ///         default.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取卡牌小型能量图标纹理路径覆盖；为 <see langword="null" /> 时使用牌池默认图标。</para>
         /// </summary>
         string? CustomEnergyIconPath { get; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the Ancient-card border texture-path override.</para>
-        ///     <para xml:lang="zh-CN">获取先古卡牌边框纹理路径覆盖。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the Ancient-card border texture path override, or <see langword="null" /> to use the default
+        ///         border.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取先古卡牌边框纹理路径覆盖；为 <see langword="null" /> 时使用默认边框。</para>
         /// </summary>
         string? CustomAncientBorderPath => AssetProfile.AncientBorderPath;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the Ancient-card text-background texture-path override.</para>
-        ///     <para xml:lang="zh-CN">获取先古卡牌文本背景纹理路径覆盖。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the Ancient-card text-background texture path override, or <see langword="null" /> to use the
+        ///         default background.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取先古卡牌文本背景纹理路径覆盖；为 <see langword="null" /> 时使用默认背景。</para>
         /// </summary>
         string? CustomAncientTextBgPath => AssetProfile.AncientTextBgPath;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the Ancient-card title-banner texture-path override.</para>
-        ///     <para xml:lang="zh-CN">获取先古卡牌标题横幅纹理路径覆盖。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the Ancient-card title-banner texture path override, or <see langword="null" /> to use the
+        ///         default banner.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取先古卡牌标题横幅纹理路径覆盖；为 <see langword="null" /> 时使用默认横幅。</para>
         /// </summary>
         string? CustomAncientBannerPath => AssetProfile.AncientBannerPath;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the optional visual-layout override.</para>
-        ///     <para xml:lang="zh-CN">获取可选的视觉布局覆盖。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the visual-layout override applied when rendering the card; values other than
+        ///         <see cref="CardVisualStyle.Default" /> replace the default rarity-based layout selection.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         获取渲染卡牌时应用的视觉布局覆盖；不为 <see cref="CardVisualStyle.Default" /> 时替代默认基于稀有度的布局选择。
+        ///     </para>
         /// </summary>
         CardVisualStyle CustomVisualStyle => AssetProfile.VisualStyle;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the frame <see cref="Material" /> resource-path override.</para>
-        ///     <para xml:lang="zh-CN">获取边框 <see cref="Material" /> 资源路径覆盖。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the card frame <see cref="Material" /> resource path override, or <see langword="null" /> to
+        ///         leave it unset.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取卡牌边框 <see cref="Material" /> 资源路径覆盖；为 <see langword="null" /> 时不设置覆盖。</para>
         /// </summary>
         string? CustomFrameMaterialPath { get; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the portrait-border <see cref="Material" /> resource-path override.</para>
-        ///     <para xml:lang="zh-CN">获取卡图边框 <see cref="Material" /> 资源路径覆盖。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the portrait-border <see cref="Material" /> resource path override, or <see langword="null" />
+        ///         to leave it unset.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取卡图边框 <see cref="Material" /> 资源路径覆盖；为 <see langword="null" /> 时不设置覆盖。</para>
         /// </summary>
         string? CustomPortraitBorderMaterialPath => AssetProfile.PortraitBorderMaterialPath;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the energy-icon <see cref="Material" /> resource-path override.</para>
-        ///     <para xml:lang="zh-CN">获取能量图标 <see cref="Material" /> 资源路径覆盖。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the energy-icon <see cref="Material" /> resource path override, or <see langword="null" /> to
+        ///         leave it unset.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取能量图标 <see cref="Material" /> 资源路径覆盖；为 <see langword="null" /> 时不设置覆盖。</para>
         /// </summary>
         string? CustomEnergyIconMaterialPath => AssetProfile.EnergyIconMaterialPath;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the Ancient-card border <see cref="Material" /> resource-path override.</para>
-        ///     <para xml:lang="zh-CN">获取先古卡牌边框 <see cref="Material" /> 资源路径覆盖。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the Ancient-card border <see cref="Material" /> resource path override, or
+        ///         <see langword="null" /> to leave it unset.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取先古卡牌边框 <see cref="Material" /> 资源路径覆盖；为 <see langword="null" /> 时不设置覆盖。</para>
         /// </summary>
         string? CustomAncientBorderMaterialPath => AssetProfile.AncientBorderMaterialPath;
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets the Ancient-card text-background <see cref="Material" /> resource-path override.
+        ///         Gets the Ancient-card text-background <see cref="Material" /> resource path override, or
+        ///         <see langword="null" /> to leave it unset.
         ///     </para>
-        ///     <para xml:lang="zh-CN">获取先古卡牌文本背景 <see cref="Material" /> 资源路径覆盖。</para>
+        ///     <para xml:lang="zh-CN">获取先古卡牌文本背景 <see cref="Material" /> 资源路径覆盖；为 <see langword="null" /> 时不设置覆盖。</para>
         /// </summary>
         string? CustomAncientTextBgMaterialPath => AssetProfile.AncientTextBgMaterialPath;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the Ancient-card title-banner <see cref="Material" /> resource-path override.</para>
-        ///     <para xml:lang="zh-CN">获取先古卡牌标题横幅 <see cref="Material" /> 资源路径覆盖。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the Ancient-card title-banner <see cref="Material" /> resource path override, or
+        ///         <see langword="null" /> to leave it unset.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取先古卡牌标题横幅 <see cref="Material" /> 资源路径覆盖；为 <see langword="null" /> 时不设置覆盖。</para>
         /// </summary>
         string? CustomAncientBannerMaterialPath => AssetProfile.AncientBannerMaterialPath;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the built-in overlay <see cref="PackedScene" /> path override.</para>
-        ///     <para xml:lang="zh-CN">获取内置覆盖层 <see cref="PackedScene" /> 路径覆盖。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the built-in card overlay <see cref="PackedScene" /> path override, or <see langword="null" />
+        ///         to use the default overlay.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取内置卡牌覆盖层 <see cref="PackedScene" /> 路径覆盖；为 <see langword="null" /> 时使用默认覆盖层。</para>
         /// </summary>
         string? CustomOverlayScenePath { get; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the title-banner texture-path override.</para>
-        ///     <para xml:lang="zh-CN">获取标题横幅纹理路径覆盖。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the card title-banner texture path override, or <see langword="null" /> to use the default
+        ///         banner.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取卡牌标题横幅纹理路径覆盖；为 <see langword="null" /> 时使用默认横幅。</para>
         /// </summary>
         string? CustomBannerTexturePath { get; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the title-banner material-path override.</para>
-        ///     <para xml:lang="zh-CN">获取标题横幅材质路径覆盖。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the card title-banner <see cref="Material" /> resource path override, or
+        ///         <see langword="null" /> to leave it unset.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取卡牌标题横幅 <see cref="Material" /> 资源路径覆盖；为 <see langword="null" /> 时不设置覆盖。</para>
         /// </summary>
         string? CustomBannerMaterialPath { get; }
     }
@@ -700,14 +762,15 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
     }
 
     /// <summary>
-    ///     <para xml:lang="en">Defines an optional direct portrait-border material override for cards.</para>
-    ///     <para xml:lang="zh-CN">为卡牌定义可选的直接卡图边框材质覆盖。</para>
+    ///     <para xml:lang="en">Defines an optional direct portrait-border <see cref="Material" /> override for cards.</para>
+    ///     <para xml:lang="zh-CN">为卡牌定义可选的直接卡图边框 <see cref="Material" /> 覆盖。</para>
     /// </summary>
     public interface IModCardPortraitBorderMaterialOverride
     {
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets the direct portrait-border material, or <see langword="null" /> to continue with later layers.
+        ///         Gets the direct portrait-border material, or <see langword="null" /> to continue with later
+        ///         override layers.
         ///     </para>
         ///     <para xml:lang="zh-CN">获取直接卡图边框材质；返回 <see langword="null" /> 时继续处理后续覆盖层。</para>
         /// </summary>
@@ -715,14 +778,15 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
     }
 
     /// <summary>
-    ///     <para xml:lang="en">Defines an optional direct energy-icon material override for cards.</para>
-    ///     <para xml:lang="zh-CN">为卡牌定义可选的直接能量图标材质覆盖。</para>
+    ///     <para xml:lang="en">Defines an optional direct energy-icon <see cref="Material" /> override for cards.</para>
+    ///     <para xml:lang="zh-CN">为卡牌定义可选的直接能量图标 <see cref="Material" /> 覆盖。</para>
     /// </summary>
     public interface IModCardEnergyIconMaterialOverride
     {
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets the direct energy-icon material, or <see langword="null" /> to continue with later layers.
+        ///         Gets the direct energy-icon material, or <see langword="null" /> to continue with later override
+        ///         layers.
         ///     </para>
         ///     <para xml:lang="zh-CN">获取直接能量图标材质；返回 <see langword="null" /> 时继续处理后续覆盖层。</para>
         /// </summary>
@@ -730,14 +794,15 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
     }
 
     /// <summary>
-    ///     <para xml:lang="en">Defines an optional direct Ancient-card border material override.</para>
-    ///     <para xml:lang="zh-CN">定义可选的直接先古卡牌边框材质覆盖。</para>
+    ///     <para xml:lang="en">Defines an optional direct Ancient-card border <see cref="Material" /> override.</para>
+    ///     <para xml:lang="zh-CN">定义可选的直接先古卡牌边框 <see cref="Material" /> 覆盖。</para>
     /// </summary>
     public interface IModCardAncientBorderMaterialOverride
     {
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets the direct Ancient-card border material, or <see langword="null" /> to continue with later layers.
+        ///         Gets the direct Ancient-card border material, or <see langword="null" /> to continue with later
+        ///         override layers.
         ///     </para>
         ///     <para xml:lang="zh-CN">获取直接先古卡牌边框材质；返回 <see langword="null" /> 时继续处理后续覆盖层。</para>
         /// </summary>
@@ -745,14 +810,15 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
     }
 
     /// <summary>
-    ///     <para xml:lang="en">Defines an optional direct Ancient-card text-background material override.</para>
-    ///     <para xml:lang="zh-CN">定义可选的直接先古卡牌文本背景材质覆盖。</para>
+    ///     <para xml:lang="en">Defines an optional direct Ancient-card text-background <see cref="Material" /> override.</para>
+    ///     <para xml:lang="zh-CN">定义可选的直接先古卡牌文本背景 <see cref="Material" /> 覆盖。</para>
     /// </summary>
     public interface IModCardAncientTextBgMaterialOverride
     {
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets the direct Ancient-card text-background material, or <see langword="null" /> to continue.
+        ///         Gets the direct Ancient-card text-background material, or <see langword="null" /> to continue with
+        ///         later override layers.
         ///     </para>
         ///     <para xml:lang="zh-CN">获取直接先古卡牌文本背景材质；返回 <see langword="null" /> 时继续处理后续覆盖层。</para>
         /// </summary>
@@ -760,14 +826,15 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
     }
 
     /// <summary>
-    ///     <para xml:lang="en">Defines an optional direct Ancient-card title-banner material override.</para>
-    ///     <para xml:lang="zh-CN">定义可选的直接先古卡牌标题横幅材质覆盖。</para>
+    ///     <para xml:lang="en">Defines an optional direct Ancient-card title-banner <see cref="Material" /> override.</para>
+    ///     <para xml:lang="zh-CN">定义可选的直接先古卡牌标题横幅 <see cref="Material" /> 覆盖。</para>
     /// </summary>
     public interface IModCardAncientBannerMaterialOverride
     {
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets the direct Ancient-card title-banner material, or <see langword="null" /> to continue.
+        ///         Gets the direct Ancient-card title-banner material, or <see langword="null" /> to continue with
+        ///         later override layers.
         ///     </para>
         ///     <para xml:lang="zh-CN">获取直接先古卡牌标题横幅材质；返回 <see langword="null" /> 时继续处理后续覆盖层。</para>
         /// </summary>
@@ -782,7 +849,8 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
     {
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets the direct title-banner material, or <see langword="null" /> to continue with later layers.
+        ///         Gets the direct title-banner material, or <see langword="null" /> to continue with later override
+        ///         layers.
         ///     </para>
         ///     <para xml:lang="zh-CN">获取直接标题横幅材质；返回 <see langword="null" /> 时继续处理后续覆盖层。</para>
         /// </summary>
@@ -790,190 +858,221 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
     }
 
     /// <summary>
-    ///     <para xml:lang="en">Allows a card pool to supply its card-frame <see cref="Material" /> directly.</para>
-    ///     <para xml:lang="zh-CN">允许卡池直接提供其卡牌边框 <see cref="Material" />。</para>
+    ///     <para xml:lang="en">Allows a <see cref="CardPoolModel" /> to supply its card-frame <see cref="Material" /> directly.</para>
+    ///     <para xml:lang="zh-CN">允许 <see cref="CardPoolModel" /> 直接提供其卡牌边框 <see cref="Material" />。</para>
     /// </summary>
     public interface IModCardPoolFrameMaterial
     {
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets the card-frame material, or <see langword="null" /> to use the path-based default.
+        ///         Gets the card-frame <see cref="Material" />, or <see langword="null" /> to use the path-based default.
         ///     </para>
-        ///     <para xml:lang="zh-CN">获取卡牌边框材质；返回 <see langword="null" /> 时使用基于路径的默认值。</para>
+        ///     <para xml:lang="zh-CN">获取卡牌边框 <see cref="Material" />；返回 <see langword="null" /> 时使用基于路径的默认值。</para>
         /// </summary>
         Material? PoolFrameMaterial { get; }
     }
 
     /// <summary>
-    ///     <para xml:lang="en">Defines optional card-pool presentation overrides.</para>
-    ///     <para xml:lang="zh-CN">定义可选的卡池表现覆盖。</para>
+    ///     <para xml:lang="en">Defines optional presentation overrides for a <see cref="CardPoolModel" />.</para>
+    ///     <para xml:lang="zh-CN">定义 <see cref="CardPoolModel" /> 的可选表现覆盖。</para>
     /// </summary>
     public interface IModCardPoolAssetOverrides
     {
         /// <summary>
-        ///     <para xml:lang="en">Gets the card-pool asset profile.</para>
-        ///     <para xml:lang="zh-CN">获取卡池资源配置。</para>
+        ///     <para xml:lang="en">Gets the card-pool asset profile supplying optional presentation overrides.</para>
+        ///     <para xml:lang="zh-CN">获取提供可选表现覆盖的牌池资源配置。</para>
         /// </summary>
         CardPoolAssetProfile AssetProfile { get; }
     }
 
     /// <summary>
-    ///     <para xml:lang="en">Defines an optional deck-view style override for a card pool.</para>
-    ///     <para xml:lang="zh-CN">定义卡池的可选牌组查看界面样式覆盖。</para>
+    ///     <para xml:lang="en">Defines an optional deck-view screen style override for a <see cref="CardPoolModel" />.</para>
+    ///     <para xml:lang="zh-CN">定义 <see cref="CardPoolModel" /> 的可选牌组查看界面样式覆盖。</para>
     /// </summary>
     public interface IModCardPoolDeckViewStyle
     {
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets the deck-view style, or <see langword="null" /> to retain base-game behavior.
+        ///         Gets the deck-view screen style, or <see langword="null" /> to retain base-game styling.
         ///     </para>
-        ///     <para xml:lang="zh-CN">获取牌组查看界面样式；返回 <see langword="null" /> 时保留原版行为。</para>
+        ///     <para xml:lang="zh-CN">获取牌组查看界面样式；返回 <see langword="null" /> 时保留原版样式。</para>
         /// </summary>
         CardPoolDeckViewStyle? DeckViewStyle { get; }
     }
 
     /// <summary>
-    ///     <para xml:lang="en">Defines optional relic icon-path overrides.</para>
-    ///     <para xml:lang="zh-CN">定义可选的遗物图标路径覆盖。</para>
+    ///     <para xml:lang="en">Defines optional icon path overrides for a <see cref="RelicModel" />.</para>
+    ///     <para xml:lang="zh-CN">定义 <see cref="RelicModel" /> 的可选图标路径覆盖。</para>
     /// </summary>
     public interface IModRelicAssetOverrides
     {
         /// <summary>
-        ///     <para xml:lang="en">Gets the relic asset profile.</para>
-        ///     <para xml:lang="zh-CN">获取遗物资源配置。</para>
+        ///     <para xml:lang="en">Gets the relic asset profile supplying default values for the icon override properties.</para>
+        ///     <para xml:lang="zh-CN">获取为各图标覆盖属性提供默认值的遗物资源配置。</para>
         /// </summary>
         RelicAssetProfile AssetProfile { get; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the primary relic icon-path override.</para>
-        ///     <para xml:lang="zh-CN">获取遗物主图标路径覆盖。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the primary relic icon path override, or <see langword="null" /> to use the default icon.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取遗物主图标路径覆盖；为 <see langword="null" /> 时使用默认图标。</para>
         /// </summary>
         string? CustomIconPath { get; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the relic outline-icon path override.</para>
-        ///     <para xml:lang="zh-CN">获取遗物轮廓图标路径覆盖。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the relic outline-icon path override, or <see langword="null" /> to use the default outline icon.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取遗物轮廓图标路径覆盖；为 <see langword="null" /> 时使用默认轮廓图标。</para>
         /// </summary>
         string? CustomIconOutlinePath { get; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the large relic artwork path override.</para>
-        ///     <para xml:lang="zh-CN">获取遗物大图路径覆盖。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the large relic artwork path override, or <see langword="null" /> to use the default large icon.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取遗物大图标纹理路径覆盖；为 <see langword="null" /> 时使用默认大图标。</para>
         /// </summary>
         string? CustomBigIconPath { get; }
     }
 
     /// <summary>
-    ///     <para xml:lang="en">Defines optional power icon-path overrides.</para>
-    ///     <para xml:lang="zh-CN">定义可选的能力图标路径覆盖。</para>
+    ///     <para xml:lang="en">Defines optional icon path overrides for a <see cref="PowerModel" />.</para>
+    ///     <para xml:lang="zh-CN">定义 <see cref="PowerModel" /> 的可选图标路径覆盖。</para>
     /// </summary>
     public interface IModPowerAssetOverrides
     {
         /// <summary>
-        ///     <para xml:lang="en">Gets the power asset profile.</para>
-        ///     <para xml:lang="zh-CN">获取能力资源配置。</para>
+        ///     <para xml:lang="en">Gets the power asset profile supplying default values for the icon override properties.</para>
+        ///     <para xml:lang="zh-CN">获取为各图标覆盖属性提供默认值的能力资源配置。</para>
         /// </summary>
         PowerAssetProfile AssetProfile { get; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the standard icon-path override.</para>
-        ///     <para xml:lang="zh-CN">获取标准图标路径覆盖。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the standard power icon path override, or <see langword="null" /> to use the default icon.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取能力标准图标路径覆盖；为 <see langword="null" /> 时使用默认图标。</para>
         /// </summary>
         string? CustomIconPath { get; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the large icon-path override.</para>
-        ///     <para xml:lang="zh-CN">获取大图标路径覆盖。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the large power icon path override, or <see langword="null" /> to use the default large icon.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取能力大图标路径覆盖；为 <see langword="null" /> 时使用默认大图标。</para>
         /// </summary>
         string? CustomBigIconPath { get; }
     }
 
     /// <summary>
-    ///     <para xml:lang="en">Defines optional orb icon and combat-visual scene-path overrides.</para>
-    ///     <para xml:lang="zh-CN">定义可选的充能球图标和战斗视觉场景路径覆盖。</para>
+    ///     <para xml:lang="en">Defines optional icon and combat-visual scene path overrides for an <see cref="OrbModel" />.</para>
+    ///     <para xml:lang="zh-CN">定义 <see cref="OrbModel" /> 的可选图标和战斗视觉场景路径覆盖。</para>
     /// </summary>
     public interface IModOrbAssetOverrides
     {
         /// <summary>
-        ///     <para xml:lang="en">Gets the orb asset profile.</para>
-        ///     <para xml:lang="zh-CN">获取充能球资源配置。</para>
+        ///     <para xml:lang="en">Gets the orb asset profile supplying default values for the override properties.</para>
+        ///     <para xml:lang="zh-CN">获取为各覆盖属性提供默认值的充能球资源配置。</para>
         /// </summary>
         OrbAssetProfile AssetProfile { get; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the orb icon texture-path override.</para>
-        ///     <para xml:lang="zh-CN">获取充能球图标纹理路径覆盖。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the orb icon texture path override, or <see langword="null" /> to use the default icon.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取充能球图标纹理路径覆盖；为 <see langword="null" /> 时使用默认图标。</para>
         /// </summary>
         string? CustomIconPath { get; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the orb combat-visual scene-path override.</para>
-        ///     <para xml:lang="zh-CN">获取充能球战斗视觉场景路径覆盖。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the orb combat-visual scene path override, or <see langword="null" /> to use the default visuals.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取充能球战斗视觉场景路径覆盖；为 <see langword="null" /> 时使用默认视觉场景。</para>
         /// </summary>
         string? CustomVisualsScenePath { get; }
     }
 
     /// <summary>
     ///     <para xml:lang="en">
-    ///         Defines optional act asset overrides. Most mods can use <see cref="ModActTemplate" /> instead of
-    ///         implementing this interface directly.
+    ///         Defines optional asset overrides for an <see cref="ActModel" />. Most mods can subclass
+    ///         <see cref="ModActTemplate" /> instead of implementing this interface directly.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         定义可选的章节资源覆盖。大多数模组可以使用 <see cref="ModActTemplate" />，无需直接实现此接口。
+    ///         定义 <see cref="ActModel" /> 的可选资源覆盖。大多数模组可直接继承 <see cref="ModActTemplate" />，无需手动实现此接口。
     ///     </para>
     /// </summary>
     public interface IModActAssetOverrides
     {
         /// <summary>
-        ///     <para xml:lang="en">Gets the act asset profile.</para>
-        ///     <para xml:lang="zh-CN">获取章节资源配置。</para>
+        ///     <para xml:lang="en">Gets the act asset profile supplying default values for the override properties.</para>
+        ///     <para xml:lang="zh-CN">获取为各覆盖属性提供默认值的阶段资源配置。</para>
         /// </summary>
         ActAssetProfile AssetProfile => ActAssetProfile.Empty;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the main act background scene-path override.</para>
-        ///     <para xml:lang="zh-CN">获取章节主背景场景路径覆盖。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the main act background scene path override, or <see langword="null" /> to use the default scene.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取阶段主背景场景路径覆盖；为 <see langword="null" /> 时使用默认场景。</para>
         /// </summary>
         string? CustomBackgroundScenePath => AssetProfile.BackgroundScenePath;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the rest-site background scene-path override.</para>
-        ///     <para xml:lang="zh-CN">获取休息处背景场景路径覆盖。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the rest-site background scene path override, or <see langword="null" /> to use the default scene.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取休息处背景场景路径覆盖；为 <see langword="null" /> 时使用默认场景。</para>
         /// </summary>
         string? CustomRestSiteBackgroundPath => AssetProfile.RestSiteBackgroundPath;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the map's top-layer background image-path override.</para>
-        ///     <para xml:lang="zh-CN">获取地图顶层背景图像路径覆盖。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the map's top-layer background image path override, or <see langword="null" /> to use the
+        ///         default image.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取阶段地图顶层背景图像路径覆盖；为 <see langword="null" /> 时使用默认图像。</para>
         /// </summary>
         string? CustomMapTopBgPath => AssetProfile.MapTopBgPath;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the map's middle-layer background image-path override.</para>
-        ///     <para xml:lang="zh-CN">获取地图中层背景图像路径覆盖。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the map's middle-layer background image path override, or <see langword="null" /> to use the
+        ///         default image.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取阶段地图中层背景图像路径覆盖；为 <see langword="null" /> 时使用默认图像。</para>
         /// </summary>
         string? CustomMapMidBgPath => AssetProfile.MapMidBgPath;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the map's bottom-layer background image-path override.</para>
-        ///     <para xml:lang="zh-CN">获取地图底层背景图像路径覆盖。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the map's bottom-layer background image path override, or <see langword="null" /> to use the
+        ///         default image.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取阶段地图底层背景图像路径覆盖；为 <see langword="null" /> 时使用默认图像。</para>
         /// </summary>
         string? CustomMapBotBgPath => AssetProfile.MapBotBgPath;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the treasure-chest Spine resource-path override.</para>
-        ///     <para xml:lang="zh-CN">获取宝箱 Spine 资源路径覆盖。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the treasure-chest Spine resource path override, or <see langword="null" /> to use the default
+        ///         resource.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取宝箱 Spine 资源路径覆盖；为 <see langword="null" /> 时使用默认资源。</para>
         /// </summary>
         string? CustomChestSpineResourcePath => AssetProfile.ChestSpineResourcePath;
 
         /// <summary>
         ///     <para xml:lang="en">
         ///         Gets an optional <c>res://</c> directory containing combat-background parallax layers named with
-        ///         the base game's <c>_bg_</c> and <c>_fg_</c> conventions.
+        ///         the base game's <c>_bg_</c> and <c>_fg_</c> conventions, or <see langword="null" /> to use the
+        ///         default layers.
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         获取可选的 <c>res://</c> 战斗背景视差图层目录，其中的文件采用原版游戏的 <c>_bg_</c> 和
-        ///         <c>_fg_</c> 命名约定。
+        ///         <c>_fg_</c> 命名约定；为 <see langword="null" /> 时使用默认图层。
         ///     </para>
         /// </summary>
         string? CustomBackgroundLayersDirectoryPath => AssetProfile.BackgroundLayersDirectoryPath;
@@ -992,99 +1091,133 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
     public interface IModEventAssetOverrides
     {
         /// <summary>
-        ///     <para xml:lang="en">Gets the event asset profile.</para>
-        ///     <para xml:lang="zh-CN">获取事件资源配置。</para>
+        ///     <para xml:lang="en">Gets the event asset profile supplying default values for the override properties.</para>
+        ///     <para xml:lang="zh-CN">获取为各覆盖属性提供默认值的事件资源配置。</para>
         /// </summary>
         EventAssetProfile AssetProfile => EventAssetProfile.Empty;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the full event-layout <see cref="PackedScene" /> path override.</para>
-        ///     <para xml:lang="zh-CN">获取完整事件布局 <see cref="PackedScene" /> 路径覆盖。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the full event-layout <see cref="PackedScene" /> path override, or <see langword="null" /> to
+        ///         use the default layout scene.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取完整事件布局 <see cref="PackedScene" /> 路径覆盖；为 <see langword="null" /> 时使用默认布局场景。</para>
         /// </summary>
         string? CustomLayoutScenePath => AssetProfile.LayoutScenePath;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the initial portrait texture-path override.</para>
-        ///     <para xml:lang="zh-CN">获取初始立绘纹理路径覆盖。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the initial event portrait texture path override, or <see langword="null" /> to use the default
+        ///         portrait.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取初始事件立绘纹理路径覆盖；为 <see langword="null" /> 时使用默认立绘。</para>
         /// </summary>
         string? CustomInitialPortraitPath => AssetProfile.InitialPortraitPath;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the background <see cref="PackedScene" /> path override.</para>
-        ///     <para xml:lang="zh-CN">获取背景 <see cref="PackedScene" /> 路径覆盖。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the event background <see cref="PackedScene" /> path override, or <see langword="null" /> to
+        ///         use the default background scene.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取事件背景 <see cref="PackedScene" /> 路径覆盖；为 <see langword="null" /> 时使用默认背景场景。</para>
         /// </summary>
         string? CustomBackgroundScenePath => AssetProfile.BackgroundScenePath;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the VFX <see cref="PackedScene" /> path override.</para>
-        ///     <para xml:lang="zh-CN">获取 VFX <see cref="PackedScene" /> 路径覆盖。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the event VFX <see cref="PackedScene" /> path override, or <see langword="null" /> to use the
+        ///         default VFX scene.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取事件 VFX <see cref="PackedScene" /> 路径覆盖；为 <see langword="null" /> 时使用默认 VFX 场景。</para>
         /// </summary>
         string? CustomVfxScenePath => AssetProfile.VfxScenePath;
     }
 
     /// <summary>
     ///     <para xml:lang="en">
-    ///         Extends event asset overrides with Ancient map-node, run-history, and procedural-stage presentation.
+    ///         Extends <see cref="IModEventAssetOverrides" /> with Ancient map-node, run-history, and
+    ///         procedural-stage presentation overrides.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         扩展事件资源覆盖，增加先古地图节点、游戏历史和程序化舞台表现。
+    ///         扩展 <see cref="IModEventAssetOverrides" />，补充先古之民地图节点、历史记录和程序化舞台表现覆盖。
     ///     </para>
     /// </summary>
     public interface IModAncientEventAssetOverrides : IModEventAssetOverrides
     {
         /// <summary>
-        ///     <para xml:lang="en">Gets the Ancient-event presentation profile.</para>
-        ///     <para xml:lang="zh-CN">获取先古事件表现资源配置。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the Ancient-event presentation asset profile supplying default values for the presentation
+        ///         override properties.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取为各表现覆盖属性提供默认值的先古之民事件表现资源配置。</para>
         /// </summary>
         AncientEventPresentationAssetProfile AncientPresentationAssetProfile =>
             AncientEventPresentationAssetProfile.Empty;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the map-node icon-path override.</para>
-        ///     <para xml:lang="zh-CN">获取地图节点图标路径覆盖。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the map-node icon texture path override, or <see langword="null" /> to use the default icon.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取地图节点图标纹理路径覆盖；为 <see langword="null" /> 时使用默认图标。</para>
         /// </summary>
         string? CustomMapIconPath => AncientPresentationAssetProfile?.MapIconPath;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the map-node outline-icon path override.</para>
-        ///     <para xml:lang="zh-CN">获取地图节点轮廓图标路径覆盖。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the map-node outline-icon texture path override, or <see langword="null" /> to use the default
+        ///         outline icon.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取地图节点轮廓图标纹理路径覆盖；为 <see langword="null" /> 时使用默认轮廓图标。</para>
         /// </summary>
         string? CustomMapIconOutlinePath => AncientPresentationAssetProfile?.MapIconOutlinePath;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the run-history icon-path override.</para>
-        ///     <para xml:lang="zh-CN">获取游戏历史图标路径覆盖。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the run-history icon texture path override, or <see langword="null" /> to use the default icon.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取历史记录图标纹理路径覆盖；为 <see langword="null" /> 时使用默认图标。</para>
         /// </summary>
         string? CustomRunHistoryIconPath => AncientPresentationAssetProfile?.RunHistoryIconPath;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the run-history outline-icon path override.</para>
-        ///     <para xml:lang="zh-CN">获取游戏历史轮廓图标路径覆盖。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the run-history outline-icon texture path override, or <see langword="null" /> to use the
+        ///         default outline icon.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取历史记录轮廓图标纹理路径覆盖；为 <see langword="null" /> 时使用默认轮廓图标。</para>
         /// </summary>
         string? CustomRunHistoryIconOutlinePath => AncientPresentationAssetProfile?.RunHistoryIconOutlinePath;
     }
 
     /// <summary>
-    ///     <para xml:lang="en">Defines optional epoch timeline portrait-path overrides.</para>
-    ///     <para xml:lang="zh-CN">定义可选的时代时间线肖像路径覆盖。</para>
+    ///     <para xml:lang="en">Defines optional timeline portrait path overrides for an epoch.</para>
+    ///     <para xml:lang="zh-CN">定义历史节点的可选时间线肖像路径覆盖。</para>
     /// </summary>
     public interface IModEpochAssetOverrides
     {
         /// <summary>
-        ///     <para xml:lang="en">Gets the epoch asset profile.</para>
-        ///     <para xml:lang="zh-CN">获取时代资源配置。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the epoch asset profile supplying default values for the portrait path overrides.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取为各肖像路径覆盖提供默认值的历史节点资源配置。</para>
         /// </summary>
         EpochAssetProfile AssetProfile => EpochAssetProfile.Empty;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the packed timeline-portrait path override.</para>
-        ///     <para xml:lang="zh-CN">获取打包时间线肖像路径覆盖。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the packed timeline-portrait path override, or <see langword="null" /> to use the default
+        ///         portrait.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取打包时间线肖像路径覆盖；为 <see langword="null" /> 时使用默认肖像。</para>
         /// </summary>
         string? CustomPackedPortraitPath => AssetProfile.PackedPortraitPath;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the large portrait texture-path override.</para>
-        ///     <para xml:lang="zh-CN">获取大型肖像纹理路径覆盖。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the large epoch portrait texture path override, or <see langword="null" /> to use the default
+        ///         large portrait.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取历史节点大型肖像纹理路径覆盖；为 <see langword="null" /> 时使用默认大型肖像。</para>
         /// </summary>
         string? CustomBigPortraitPath => AssetProfile.BigPortraitPath;
     }
@@ -1469,7 +1602,7 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
 
     /// <summary>
     ///     <para xml:lang="en">Applies external and interface overrides to an act's main background scene path.</para>
-    ///     <para xml:lang="zh-CN">将外部和接口覆盖应用到章节主背景场景路径。</para>
+    ///     <para xml:lang="zh-CN">将外部和接口覆盖应用到阶段主背景场景路径。</para>
     /// </summary>
     internal class ActBackgroundScenePathPatch : IPatchMethod
     {
@@ -1507,7 +1640,7 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
 
     /// <summary>
     ///     <para xml:lang="en">Applies external and interface overrides to an act's rest-site background path.</para>
-    ///     <para xml:lang="zh-CN">将外部和接口覆盖应用到章节休息处背景路径。</para>
+    ///     <para xml:lang="zh-CN">将外部和接口覆盖应用到阶段休息处背景路径。</para>
     /// </summary>
     internal class ActRestSiteBackgroundPathPatch : IPatchMethod
     {
@@ -1545,7 +1678,7 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
 
     /// <summary>
     ///     <para xml:lang="en">Applies custom overrides to an act map's top, middle, and bottom background layers.</para>
-    ///     <para xml:lang="zh-CN">将自定义覆盖应用到章节地图的顶层、中层和底层背景。</para>
+    ///     <para xml:lang="zh-CN">将自定义覆盖应用到阶段地图的顶层、中层和底层背景。</para>
     /// </summary>
     internal class ActMapBackgroundPathPatch : IPatchMethod
     {
@@ -1617,7 +1750,7 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
 
     /// <summary>
     ///     <para xml:lang="en">Applies custom overrides to an act map's middle background layer.</para>
-    ///     <para xml:lang="zh-CN">将自定义覆盖应用到章节地图的中层背景。</para>
+    ///     <para xml:lang="zh-CN">将自定义覆盖应用到阶段地图的中层背景。</para>
     /// </summary>
     internal class ActMapMidBackgroundPathPatch : IPatchMethod
     {
@@ -1638,7 +1771,7 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
 
     /// <summary>
     ///     <para xml:lang="en">Applies custom overrides to an act map's bottom background layer.</para>
-    ///     <para xml:lang="zh-CN">将自定义覆盖应用到章节地图的底层背景。</para>
+    ///     <para xml:lang="zh-CN">将自定义覆盖应用到阶段地图的底层背景。</para>
     /// </summary>
     internal class ActMapBottomBackgroundPathPatch : IPatchMethod
     {
@@ -2086,7 +2219,7 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
 
     /// <summary>
     ///     <para xml:lang="en">Applies custom Ancient-event map-node icon textures.</para>
-    ///     <para xml:lang="zh-CN">应用自定义先古事件地图节点图标纹理。</para>
+    ///     <para xml:lang="zh-CN">应用自定义先古之民事件地图节点图标纹理。</para>
     /// </summary>
     internal class AncientMapIconTexturePatch : IPatchMethod
     {
@@ -2148,7 +2281,7 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
 
     /// <summary>
     ///     <para xml:lang="en">Applies custom Ancient-event map-node outline-icon textures.</para>
-    ///     <para xml:lang="zh-CN">应用自定义先古事件地图节点轮廓图标纹理。</para>
+    ///     <para xml:lang="zh-CN">应用自定义先古之民事件地图节点轮廓图标纹理。</para>
     /// </summary>
     internal class AncientMapIconOutlineTexturePatch : IPatchMethod
     {
@@ -2169,7 +2302,7 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
 
     /// <summary>
     ///     <para xml:lang="en">Applies custom Ancient-event run-history icon textures.</para>
-    ///     <para xml:lang="zh-CN">应用自定义先古事件游戏历史图标纹理。</para>
+    ///     <para xml:lang="zh-CN">应用自定义先古之民事件历史记录图标纹理。</para>
     /// </summary>
     internal class AncientRunHistoryIconTexturePatch : IPatchMethod
     {
@@ -2231,7 +2364,7 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
 
     /// <summary>
     ///     <para xml:lang="en">Applies custom Ancient-event run-history outline-icon textures.</para>
-    ///     <para xml:lang="zh-CN">应用自定义先古事件游戏历史轮廓图标纹理。</para>
+    ///     <para xml:lang="zh-CN">应用自定义先古之民事件历史记录轮廓图标纹理。</para>
     /// </summary>
     internal class AncientRunHistoryIconOutlineTexturePatch : IPatchMethod
     {
@@ -2317,20 +2450,23 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
     }
 
     /// <summary>
-    ///     <para xml:lang="en">Defines an optional affliction overlay scene-path override.</para>
-    ///     <para xml:lang="zh-CN">定义可选的侵蚀覆盖层场景路径覆盖。</para>
+    ///     <para xml:lang="en">Defines an optional overlay scene path override for an <see cref="AfflictionModel" />.</para>
+    ///     <para xml:lang="zh-CN">定义 <see cref="AfflictionModel" /> 的可选覆盖层场景路径覆盖。</para>
     /// </summary>
     public interface IModAfflictionAssetOverrides
     {
         /// <summary>
-        ///     <para xml:lang="en">Gets the affliction asset profile.</para>
-        ///     <para xml:lang="zh-CN">获取侵蚀资源配置。</para>
+        ///     <para xml:lang="en">Gets the affliction asset profile supplying the default overlay path.</para>
+        ///     <para xml:lang="zh-CN">获取提供默认覆盖层路径的侵蚀资源配置。</para>
         /// </summary>
         AfflictionAssetProfile AssetProfile => AfflictionAssetProfile.Empty;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the overlay <see cref="PackedScene" /> path override.</para>
-        ///     <para xml:lang="zh-CN">获取覆盖层 <see cref="PackedScene" /> 路径覆盖。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the overlay <see cref="PackedScene" /> path override, or <see langword="null" /> to use the
+        ///         default overlay.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取覆盖层 <see cref="PackedScene" /> 路径覆盖；为 <see langword="null" /> 时使用默认覆盖层。</para>
         /// </summary>
         string? CustomOverlayScenePath => AssetProfile.OverlayScenePath;
     }
@@ -2510,20 +2646,22 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
     }
 
     /// <summary>
-    ///     <para xml:lang="en">Defines an optional enchantment icon-path override.</para>
-    ///     <para xml:lang="zh-CN">定义可选的附魔图标路径覆盖。</para>
+    ///     <para xml:lang="en">Defines an optional icon path override for an <see cref="EnchantmentModel" />.</para>
+    ///     <para xml:lang="zh-CN">定义 <see cref="EnchantmentModel" /> 的可选图标路径覆盖。</para>
     /// </summary>
     public interface IModEnchantmentAssetOverrides
     {
         /// <summary>
-        ///     <para xml:lang="en">Gets the enchantment asset profile.</para>
-        ///     <para xml:lang="zh-CN">获取附魔资源配置。</para>
+        ///     <para xml:lang="en">Gets the enchantment asset profile supplying the default icon path.</para>
+        ///     <para xml:lang="zh-CN">获取提供默认图标路径的附魔资源配置。</para>
         /// </summary>
         EnchantmentAssetProfile AssetProfile => EnchantmentAssetProfile.Empty;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the intended icon-path override.</para>
-        ///     <para xml:lang="zh-CN">获取预期图标路径覆盖。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the intended icon texture path override, or <see langword="null" /> to use the default icon.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取预期图标纹理路径覆盖；为 <see langword="null" /> 时使用默认图标。</para>
         /// </summary>
         string? CustomIconPath => AssetProfile.IconPath;
     }
@@ -2606,21 +2744,25 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
     public interface IModTextEnergyIconPool
     {
         /// <summary>
-        ///     <para xml:lang="en">Gets the custom rich-text energy-icon image path.</para>
-        ///     <para xml:lang="zh-CN">获取自定义富文本能量图标的图像路径。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the custom rich-text energy-icon image path, or <see langword="null" /> to use the base-game
+        ///         sprite-font pattern.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取自定义富文本能量图标的图像路径；为 <see langword="null" /> 时使用原版游戏的精灵字体路径模式。</para>
         /// </summary>
         string? TextEnergyIconPath { get; }
 
         /// <summary>
         ///     <para xml:lang="en">
         ///         Gets the optional logical width and height of the custom text energy icon, in unscaled UI pixels.
-        ///         The default is null, preserving the imported texture size. Both dimensions must be between 1 and
-        ///         16384; invalid values are logged and ignored. Only a non-empty <see cref="TextEnergyIconPath" />
-        ///         is affected. Source pixels and large energy icons remain unchanged; both drawing and text measurement
-        ///         use the configured size, which is then scaled normally with its parent UI.
+        ///         The default is <see langword="null" />, preserving the imported texture size. Both dimensions must
+        ///         be between 1 and 16384; invalid values are logged and ignored. Only a non-empty
+        ///         <see cref="TextEnergyIconPath" /> is affected. Source pixels and large energy icons remain
+        ///         unchanged; both drawing and text measurement use the configured size, which is then scaled normally
+        ///         with its parent UI.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         获取自定义文字能量图标的可选逻辑宽高，单位为未缩放的界面像素。默认为 null，沿用导入纹理尺寸。
+        ///         获取自定义富文本能量图标的可选逻辑宽高，单位为未缩放的界面像素。默认为 <see langword="null" />，沿用导入纹理尺寸。
         ///         宽高均须为 1 至 16384；非法值会记录日志并被忽略。仅对非空的 <see cref="TextEnergyIconPath" /> 生效。
         ///         原始像素和大型能量图标保持不变；绘制和文本测量均采用配置尺寸，并随父界面正常缩放。
         ///     </para>
@@ -2633,7 +2775,7 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         在模型初始化后与图标路径一同读取，并缓存至进程结束；应返回稳定值。
-        ///         共用能量颜色名称的池沿用现有的首个映射规则。已有实现无需补充此成员。
+        ///         共用能量颜色名称的牌池沿用现有的首个映射规则。已有实现无需补充此成员。
         ///     </para>
         /// </remarks>
         Vector2I? TextEnergyIconSize => null;

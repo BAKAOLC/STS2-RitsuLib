@@ -7,8 +7,12 @@ using MegaCrit.Sts2.Core.Timeline;
 namespace STS2RitsuLib.Lifecycle.Patches
 {
     /// <summary>
-    ///     <para xml:lang="en">Publishes Epoch acquisition and reveal lifecycle events from <see cref="SaveManager" />.</para>
-    ///     <para xml:lang="zh-CN">从 <see cref="SaveManager" /> 发布纪元获得与显示生命周期事件。</para>
+    ///     <para xml:lang="en">
+    ///         Publishes <see cref="EpochObtainedEvent" /> when <see cref="SaveManager" /> grants an Epoch.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         在 <see cref="SaveManager" /> 授予历史节点时发布 <see cref="EpochObtainedEvent" />。
+    ///     </para>
     /// </summary>
     internal sealed class EpochObtainedLifecyclePatch : IPatchMethod
     {
@@ -29,6 +33,14 @@ namespace STS2RitsuLib.Lifecycle.Patches
         }
     }
 
+    /// <summary>
+    ///     <para xml:lang="en">
+    ///         Publishes <see cref="EpochRevealedEvent" /> when <see cref="SaveManager" /> reveals an Epoch.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         在 <see cref="SaveManager" /> 揭示历史节点时发布 <see cref="EpochRevealedEvent" />。
+    ///     </para>
+    /// </summary>
     internal sealed class EpochRevealedLifecyclePatch : IPatchMethod
     {
         public static string PatchId => "epoch_lifecycle_reveal_epoch";
@@ -50,12 +62,11 @@ namespace STS2RitsuLib.Lifecycle.Patches
 
     /// <summary>
     ///     <para xml:lang="en">
-    ///         Publishes a lifecycle event after the legacy unlock counter advances or, on game API 0.110.0 and later,
-    ///         after the save manager attempts to grant the next score-based epoch.
+    ///         Publishes <see cref="UnlockIncrementedEvent" /> after the legacy unlock counter advances or, on game API
+    ///         0.110.0 and later, after the save manager attempts to grant the next score-based Epoch.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         在旧版解锁计数推进后发布生命周期事件；从游戏 API 0.110.0 起，则在存档管理器尝试授予
-    ///         下一个基于分数的纪元后发布。
+    ///         在旧版解锁计数推进后发布 <see cref="UnlockIncrementedEvent" />；从游戏 API 0.110.0 起，则在存档管理器尝试授予下一个基于分数的历史节点后发布。
     ///     </para>
     /// </summary>
     internal class UnlockIncrementLifecyclePatch : IPatchMethod

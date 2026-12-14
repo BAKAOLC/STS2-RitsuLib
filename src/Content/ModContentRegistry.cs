@@ -43,7 +43,7 @@ namespace STS2RitsuLib.Content
     ///         overrides used by the patched <see cref="ModelDb" /> identity system.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         提供按模组隔离的注册表，用于注册池模型、独立模型、章节作用域内容，以及供修补后的
+    ///         提供按模组隔离的注册表，用于注册池模型、独立模型、阶段作用域内容，以及供修补后的
     ///         <see cref="ModelDb" /> 身份系统使用的稳定公共条目覆盖。
     ///     </para>
     /// </summary>
@@ -94,29 +94,46 @@ namespace STS2RitsuLib.Content
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the mod ID associated with this registry instance.</para>
-        ///     <para xml:lang="zh-CN">获取与此注册表实例关联的模组 ID。</para>
+        ///     <para xml:lang="en">Mod ID associated with this registry instance.</para>
+        ///     <para xml:lang="zh-CN">与此注册表实例关联的模组 ID。</para>
         /// </summary>
         public string ModId { get; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets whether registrations have been frozen globally.</para>
-        ///     <para xml:lang="zh-CN">获取注册是否已在全局冻结。</para>
+        ///     <para xml:lang="en">Indicates whether content registrations have been frozen globally.</para>
+        ///     <para xml:lang="zh-CN">指示内容注册是否已在全局冻结。</para>
         /// </summary>
         public static bool IsFrozen { get; private set; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the current <see cref="ContentRegistrationState" />.</para>
-        ///     <para xml:lang="zh-CN">获取当前的 <see cref="ContentRegistrationState" />。</para>
+        ///     <para xml:lang="en">Current global <see cref="ContentRegistrationState" />.</para>
+        ///     <para xml:lang="zh-CN">当前的全局 <see cref="ContentRegistrationState" />。</para>
         /// </summary>
         public static ContentRegistrationState State => IsFrozen
             ? ContentRegistrationState.Frozen
             : ContentRegistrationState.Open;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the ID of the mod that registered <paramref name="modelType" />, if any.</para>
-        ///     <para xml:lang="zh-CN">获取注册 <paramref name="modelType" /> 的模组 ID（如有）。</para>
+        ///     <para xml:lang="en">
+        ///         Attempts to retrieve the ID of the mod that registered <paramref name="modelType" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">尝试获取注册 <paramref name="modelType" /> 的模组 ID。</para>
         /// </summary>
+        /// <param name="modelType">
+        ///     <para xml:lang="en">The registered model or template CLR type to query.</para>
+        ///     <para xml:lang="zh-CN">要查询的已注册模型或模板 CLR 类型。</para>
+        /// </param>
+        /// <param name="modId">
+        ///     <para xml:lang="en">
+        ///         When this method returns <see langword="true" />, receives the owning mod ID; otherwise,
+        ///         <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">当此方法返回 <see langword="true" /> 时接收所属模组 ID；否则为 <see langword="null" />。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en"><see langword="true" /> if an owner mod is recorded; otherwise, <see langword="false" />.</para>
+        ///     <para xml:lang="zh-CN">已记录所属模组时返回 <see langword="true" />；否则返回 <see langword="false" />。</para>
+        /// </returns>
         public static bool TryGetOwnerModId(Type modelType, out string modId)
         {
             ArgumentNullException.ThrowIfNull(modelType);
@@ -129,13 +146,28 @@ namespace STS2RitsuLib.Content
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets the stable public entry for a RitsuLib-registered model type, using either its explicit override or
-        ///         the generated default.
+        ///         Attempts to retrieve the stable public entry for a RitsuLib-registered model type, using either its
+        ///         explicit override or the generated default.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         获取由 RitsuLib 注册的模型类型所对应的稳定公共条目；该值可以是显式覆盖值或自动生成的默认值。
+        ///         尝试获取由 RitsuLib 注册的模型类型所对应的稳定公共条目；该值可以是显式覆盖值或自动生成的默认值。
         ///     </para>
         /// </summary>
+        /// <param name="modelType">
+        ///     <para xml:lang="en">The registered model CLR type to query.</para>
+        ///     <para xml:lang="zh-CN">要查询的已注册模型 CLR 类型。</para>
+        /// </param>
+        /// <param name="entry">
+        ///     <para xml:lang="en">
+        ///         When this method returns <see langword="true" />, receives the resolved public entry; otherwise,
+        ///         an empty string.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">当此方法返回 <see langword="true" /> 时接收解析后的公共条目；否则为空字符串。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en"><see langword="true" /> if <paramref name="modelType" /> is registered with RitsuLib; otherwise, <see langword="false" />.</para>
+        ///     <para xml:lang="zh-CN">当 <paramref name="modelType" /> 已通过 RitsuLib 注册时返回 <see langword="true" />；否则返回 <see langword="false" />。</para>
+        /// </returns>
         public static bool TryGetFixedPublicEntry(Type modelType, out string entry)
         {
             ArgumentNullException.ThrowIfNull(modelType);
@@ -169,6 +201,18 @@ namespace STS2RitsuLib.Content
         ///         <c>MOD_CATEGORY_TYPENAME</c> 条目。
         ///     </para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">The owning mod ID.</para>
+        ///     <para xml:lang="zh-CN">所属模组 ID。</para>
+        /// </param>
+        /// <param name="modelType">
+        ///     <para xml:lang="en">The model CLR type whose category and name are normalized.</para>
+        ///     <para xml:lang="zh-CN">用于规范化分类名与类型名的模型 CLR 类型。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The normalized <c>MOD_CATEGORY_TYPENAME</c> public entry string.</para>
+        ///     <para xml:lang="zh-CN">规范化后的 <c>MOD_CATEGORY_TYPENAME</c> 公共条目字符串。</para>
+        /// </returns>
         public static string GetFixedPublicEntry(string modId, Type modelType)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(modId);
@@ -193,6 +237,22 @@ namespace STS2RitsuLib.Content
         ///         <c>ToUpperInvariant</c> 转换为大写。
         ///     </para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">The owning mod ID.</para>
+        ///     <para xml:lang="zh-CN">所属模组 ID。</para>
+        /// </param>
+        /// <param name="typeStem">
+        ///     <para xml:lang="en">The middle category or type segment (trimmed and converted to invariant uppercase).</para>
+        ///     <para xml:lang="zh-CN">中间的分类或类型段（仅去除首尾空白并转换为固定区域性大写）。</para>
+        /// </param>
+        /// <param name="nameStem">
+        ///     <para xml:lang="en">The local identifier stem normalized with <see cref="NormalizePublicStem" />.</para>
+        ///     <para xml:lang="zh-CN">通过 <see cref="NormalizePublicStem" /> 规范化的局部标识符词干。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The compound ID in <c>{normalizedModId}_{TYPE}_{normalizedName}</c> format.</para>
+        ///     <para xml:lang="zh-CN"><c>{normalizedModId}_{TYPE}_{normalizedName}</c> 格式的复合 ID。</para>
+        /// </returns>
         public static string GetCompoundId(string modId, string typeStem, string nameStem)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(modId);
@@ -221,6 +281,18 @@ namespace STS2RitsuLib.Content
         ///         <paramref name="localKeywordStem" /> 引用同一关键词。
         ///     </para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">The owning mod ID.</para>
+        ///     <para xml:lang="zh-CN">所属模组 ID。</para>
+        /// </param>
+        /// <param name="localKeywordStem">
+        ///     <para xml:lang="en">The local keyword stem within the mod.</para>
+        ///     <para xml:lang="zh-CN">模组内的局部关键词词干。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The qualified keyword ID in <c>{normalizedModId}_KEYWORD_{normalizedStem}</c> format.</para>
+        ///     <para xml:lang="zh-CN"><c>{normalizedModId}_KEYWORD_{normalizedStem}</c> 格式的限定关键词 ID。</para>
+        /// </returns>
         public static string GetQualifiedKeywordId(string modId, string localKeywordStem)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(modId);
@@ -236,7 +308,7 @@ namespace STS2RitsuLib.Content
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         按照 RitsuLib 的 <c>MODID_CATEGORY_TYPENAME</c> 公共条目约定，构建由三个大写段以下划线
-        ///         分隔的模组作用域牌组 ID。
+        ///         分隔的模组作用域牌堆 ID。
         ///     </para>
         /// </summary>
         /// <remarks>
@@ -252,6 +324,18 @@ namespace STS2RitsuLib.Content
         ///         <c>.title</c>、<c>.description</c> 和 <c>.empty</c> 后缀。
         ///     </para>
         /// </remarks>
+        /// <param name="modId">
+        ///     <para xml:lang="en">The owning mod ID.</para>
+        ///     <para xml:lang="zh-CN">所属模组 ID。</para>
+        /// </param>
+        /// <param name="localPileStem">
+        ///     <para xml:lang="en">The local card-pile stem within the mod.</para>
+        ///     <para xml:lang="zh-CN">模组内的局部牌堆词干。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The qualified card-pile ID in <c>{normalizedModId}_CARDPILE_{normalizedStem}</c> format.</para>
+        ///     <para xml:lang="zh-CN"><c>{normalizedModId}_CARDPILE_{normalizedStem}</c> 格式的限定牌堆 ID。</para>
+        /// </returns>
         public static string GetQualifiedCardPileId(string modId, string localPileStem)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(modId);
@@ -270,6 +354,18 @@ namespace STS2RitsuLib.Content
         ///         <see cref="MegaCrit.Sts2.Core.Entities.Cards.CardTag" /> ID。
         ///     </para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">The owning mod ID.</para>
+        ///     <para xml:lang="zh-CN">所属模组 ID。</para>
+        /// </param>
+        /// <param name="localTagStem">
+        ///     <para xml:lang="en">The local card-tag stem within the mod.</para>
+        ///     <para xml:lang="zh-CN">模组内的局部卡牌标签词干。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The qualified card-tag ID in <c>{normalizedModId}_CARDTAG_{normalizedStem}</c> format.</para>
+        ///     <para xml:lang="zh-CN"><c>{normalizedModId}_CARDTAG_{normalizedStem}</c> 格式的限定卡牌标签 ID。</para>
+        /// </returns>
         public static string GetQualifiedCardTagId(string modId, string localTagStem)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(modId);
@@ -282,6 +378,18 @@ namespace STS2RitsuLib.Content
         ///     <para xml:lang="en">Builds a mod-scoped reward ID using the <c>MODID_REWARD_TYPENAME</c> convention.</para>
         ///     <para xml:lang="zh-CN">按照 <c>MODID_REWARD_TYPENAME</c> 约定构建模组作用域的奖励 ID。</para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">The owning mod ID.</para>
+        ///     <para xml:lang="zh-CN">所属模组 ID。</para>
+        /// </param>
+        /// <param name="localRewardStem">
+        ///     <para xml:lang="en">The local reward stem within the mod.</para>
+        ///     <para xml:lang="zh-CN">模组内的局部奖励词干。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The qualified reward ID in <c>{normalizedModId}_REWARD_{normalizedStem}</c> format.</para>
+        ///     <para xml:lang="zh-CN"><c>{normalizedModId}_REWARD_{normalizedStem}</c> 格式的限定奖励 ID。</para>
+        /// </returns>
         public static string GetQualifiedRewardId(string modId, string localRewardStem)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(modId);
@@ -300,6 +408,18 @@ namespace STS2RitsuLib.Content
         ///         <see cref="MegaCrit.Sts2.Core.Entities.Cards.TargetType" /> ID。
         ///     </para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">The owning mod ID.</para>
+        ///     <para xml:lang="zh-CN">所属模组 ID。</para>
+        /// </param>
+        /// <param name="localTargetTypeStem">
+        ///     <para xml:lang="en">The local target-type stem within the mod.</para>
+        ///     <para xml:lang="zh-CN">模组内的局部目标类型词干。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The qualified target-type ID in <c>{normalizedModId}_TARGETTYPE_{normalizedStem}</c> format.</para>
+        ///     <para xml:lang="zh-CN"><c>{normalizedModId}_TARGETTYPE_{normalizedStem}</c> 格式的限定目标类型 ID。</para>
+        /// </returns>
         public static string GetQualifiedTargetTypeId(string modId, string localTargetTypeStem)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(modId);
@@ -316,6 +436,18 @@ namespace STS2RitsuLib.Content
         ///         按照 <c>MODID_MODELCAPABILITY_TYPENAME</c> 约定构建模组作用域的模型能力 ID。
         ///     </para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">The owning mod ID.</para>
+        ///     <para xml:lang="zh-CN">所属模组 ID。</para>
+        /// </param>
+        /// <param name="localCapabilityStem">
+        ///     <para xml:lang="en">The local model-capability stem within the mod.</para>
+        ///     <para xml:lang="zh-CN">模组内的局部模型能力词干。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The qualified model-capability ID in <c>{normalizedModId}_MODELCAPABILITY_{normalizedStem}</c> format.</para>
+        ///     <para xml:lang="zh-CN"><c>{normalizedModId}_MODELCAPABILITY_{normalizedStem}</c> 格式的限定模型能力 ID。</para>
+        /// </returns>
         public static string GetQualifiedModelCapabilityId(string modId, string localCapabilityStem)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(modId);
@@ -334,6 +466,18 @@ namespace STS2RitsuLib.Content
         ///         返回值用作 <c>static_hover_tips.json</c> 中标题和描述键的词干。
         ///     </para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">The owning mod ID.</para>
+        ///     <para xml:lang="zh-CN">所属模组 ID。</para>
+        /// </param>
+        /// <param name="localButtonStem">
+        ///     <para xml:lang="en">The local top-bar-button stem within the mod.</para>
+        ///     <para xml:lang="zh-CN">模组内的局部顶部栏按钮词干。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The qualified top-bar-button ID in <c>{normalizedModId}_TOPBARBUTTON_{normalizedStem}</c> format.</para>
+        ///     <para xml:lang="zh-CN"><c>{normalizedModId}_TOPBARBUTTON_{normalizedStem}</c> 格式的限定顶部栏按钮 ID。</para>
+        /// </returns>
         public static string GetQualifiedTopBarButtonId(string modId, string localButtonStem)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(modId);
@@ -350,6 +494,18 @@ namespace STS2RitsuLib.Content
         ///         按照 <c>MODID_RIGHTCLICK_TYPENAME</c> 约定构建模组作用域的右键绑定 ID。
         ///     </para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">The owning mod ID.</para>
+        ///     <para xml:lang="zh-CN">所属模组 ID。</para>
+        /// </param>
+        /// <param name="localRightClickStem">
+        ///     <para xml:lang="en">The local right-click binding stem within the mod.</para>
+        ///     <para xml:lang="zh-CN">模组内的局部右键绑定词干。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The qualified right-click binding ID in <c>{normalizedModId}_RIGHTCLICK_{normalizedStem}</c> format.</para>
+        ///     <para xml:lang="zh-CN"><c>{normalizedModId}_RIGHTCLICK_{normalizedStem}</c> 格式的限定右键绑定 ID。</para>
+        /// </returns>
         public static string GetQualifiedRightClickId(string modId, string localRightClickStem)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(modId);
@@ -362,6 +518,14 @@ namespace STS2RitsuLib.Content
         ///     <para xml:lang="en">Gets the registry for <paramref name="modId" />, creating it on first use.</para>
         ///     <para xml:lang="zh-CN">获取 <paramref name="modId" /> 的注册表；首次使用时会创建该实例。</para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">The owning mod ID (matched case-insensitively).</para>
+        ///     <para xml:lang="zh-CN">所属模组 ID（不区分大小写匹配）。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The <see cref="ModContentRegistry" /> instance scoped to <paramref name="modId" />.</para>
+        ///     <para xml:lang="zh-CN">限定于 <paramref name="modId" /> 的 <see cref="ModContentRegistry" /> 实例。</para>
+        /// </returns>
         public static ModContentRegistry For(string modId)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(modId);
@@ -384,6 +548,14 @@ namespace STS2RitsuLib.Content
         ///     </para>
         ///     <para xml:lang="zh-CN">使用默认公共条目，将 <typeparamref name="TCard" /> 注册到 <typeparamref name="TPool" />。</para>
         /// </summary>
+        /// <typeparam name="TPool">
+        ///     <para xml:lang="en">Concrete <see cref="CardPoolModel" /> type receiving the card.</para>
+        ///     <para xml:lang="zh-CN">接收该卡牌的具体 <see cref="CardPoolModel" /> 类型。</para>
+        /// </typeparam>
+        /// <typeparam name="TCard">
+        ///     <para xml:lang="en">Concrete <see cref="CardModel" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体 <see cref="CardModel" /> 类型。</para>
+        /// </typeparam>
         public void RegisterCard<TPool, TCard>()
             where TPool : CardPoolModel
             where TCard : CardModel
@@ -398,6 +570,14 @@ namespace STS2RitsuLib.Content
         ///     </para>
         ///     <para xml:lang="zh-CN">使用默认公共条目，将 <paramref name="cardType" /> 注册到 <paramref name="poolType" />。</para>
         /// </summary>
+        /// <param name="poolType">
+        ///     <para xml:lang="en">Concrete <see cref="CardPoolModel" /> type receiving the card.</para>
+        ///     <para xml:lang="zh-CN">接收该卡牌的具体 <see cref="CardPoolModel" /> 类型。</para>
+        /// </param>
+        /// <param name="cardType">
+        ///     <para xml:lang="en">Concrete <see cref="CardModel" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体 <see cref="CardModel" /> 类型。</para>
+        /// </param>
         public void RegisterCard(Type poolType, Type cardType)
         {
             RegisterCard(poolType, cardType, default);
@@ -413,6 +593,18 @@ namespace STS2RitsuLib.Content
         ///         <typeparamref name="TPool" />。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TPool">
+        ///     <para xml:lang="en">Concrete <see cref="CardPoolModel" /> type receiving the card.</para>
+        ///     <para xml:lang="zh-CN">接收该卡牌的具体 <see cref="CardPoolModel" /> 类型。</para>
+        /// </typeparam>
+        /// <typeparam name="TCard">
+        ///     <para xml:lang="en">Concrete <see cref="CardModel" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体 <see cref="CardModel" /> 类型。</para>
+        /// </typeparam>
+        /// <param name="publicEntry">
+        ///     <para xml:lang="en">Public entry options defining the card's stable <see cref="ModelDb" /> ID.</para>
+        ///     <para xml:lang="zh-CN">定义该卡牌稳定 <see cref="ModelDb" /> ID 的公共条目选项。</para>
+        /// </param>
         public void RegisterCard<TPool, TCard>(ModelPublicEntryOptions publicEntry)
             where TPool : CardPoolModel
             where TCard : CardModel
@@ -430,6 +622,18 @@ namespace STS2RitsuLib.Content
         ///         <paramref name="poolType" />。
         ///     </para>
         /// </summary>
+        /// <param name="poolType">
+        ///     <para xml:lang="en">Concrete <see cref="CardPoolModel" /> type receiving the card.</para>
+        ///     <para xml:lang="zh-CN">接收该卡牌的具体 <see cref="CardPoolModel" /> 类型。</para>
+        /// </param>
+        /// <param name="cardType">
+        ///     <para xml:lang="en">Concrete <see cref="CardModel" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体 <see cref="CardModel" /> 类型。</para>
+        /// </param>
+        /// <param name="publicEntry">
+        ///     <para xml:lang="en">Public entry options defining the card's stable <see cref="ModelDb" /> ID.</para>
+        ///     <para xml:lang="zh-CN">定义该卡牌稳定 <see cref="ModelDb" /> ID 的公共条目选项。</para>
+        /// </param>
         public void RegisterCard(Type poolType, Type cardType, ModelPublicEntryOptions publicEntry)
         {
             RegisterPoolModel(
@@ -448,6 +652,14 @@ namespace STS2RitsuLib.Content
         ///     </para>
         ///     <para xml:lang="zh-CN">使用默认公共条目，将 <typeparamref name="TRelic" /> 注册到 <typeparamref name="TPool" />。</para>
         /// </summary>
+        /// <typeparam name="TPool">
+        ///     <para xml:lang="en">Concrete <see cref="RelicPoolModel" /> type receiving the relic.</para>
+        ///     <para xml:lang="zh-CN">接收该遗物的具体 <see cref="RelicPoolModel" /> 类型。</para>
+        /// </typeparam>
+        /// <typeparam name="TRelic">
+        ///     <para xml:lang="en">Concrete <see cref="RelicModel" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体 <see cref="RelicModel" /> 类型。</para>
+        /// </typeparam>
         public void RegisterRelic<TPool, TRelic>()
             where TPool : RelicPoolModel
             where TRelic : RelicModel
@@ -462,6 +674,14 @@ namespace STS2RitsuLib.Content
         ///     </para>
         ///     <para xml:lang="zh-CN">使用默认公共条目，将 <paramref name="relicType" /> 注册到 <paramref name="poolType" />。</para>
         /// </summary>
+        /// <param name="poolType">
+        ///     <para xml:lang="en">Concrete <see cref="RelicPoolModel" /> type receiving the relic.</para>
+        ///     <para xml:lang="zh-CN">接收该遗物的具体 <see cref="RelicPoolModel" /> 类型。</para>
+        /// </param>
+        /// <param name="relicType">
+        ///     <para xml:lang="en">Concrete <see cref="RelicModel" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体 <see cref="RelicModel" /> 类型。</para>
+        /// </param>
         public void RegisterRelic(Type poolType, Type relicType)
         {
             RegisterRelic(poolType, relicType, default);
@@ -477,6 +697,18 @@ namespace STS2RitsuLib.Content
         ///         <typeparamref name="TPool" />。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TPool">
+        ///     <para xml:lang="en">Concrete <see cref="RelicPoolModel" /> type receiving the relic.</para>
+        ///     <para xml:lang="zh-CN">接收该遗物的具体 <see cref="RelicPoolModel" /> 类型。</para>
+        /// </typeparam>
+        /// <typeparam name="TRelic">
+        ///     <para xml:lang="en">Concrete <see cref="RelicModel" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体 <see cref="RelicModel" /> 类型。</para>
+        /// </typeparam>
+        /// <param name="publicEntry">
+        ///     <para xml:lang="en">Public entry options defining the relic's stable <see cref="ModelDb" /> ID.</para>
+        ///     <para xml:lang="zh-CN">定义该遗物稳定 <see cref="ModelDb" /> ID 的公共条目选项。</para>
+        /// </param>
         public void RegisterRelic<TPool, TRelic>(ModelPublicEntryOptions publicEntry)
             where TPool : RelicPoolModel
             where TRelic : RelicModel
@@ -494,6 +726,18 @@ namespace STS2RitsuLib.Content
         ///         <paramref name="poolType" />。
         ///     </para>
         /// </summary>
+        /// <param name="poolType">
+        ///     <para xml:lang="en">Concrete <see cref="RelicPoolModel" /> type receiving the relic.</para>
+        ///     <para xml:lang="zh-CN">接收该遗物的具体 <see cref="RelicPoolModel" /> 类型。</para>
+        /// </param>
+        /// <param name="relicType">
+        ///     <para xml:lang="en">Concrete <see cref="RelicModel" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体 <see cref="RelicModel" /> 类型。</para>
+        /// </param>
+        /// <param name="publicEntry">
+        ///     <para xml:lang="en">Public entry options defining the relic's stable <see cref="ModelDb" /> ID.</para>
+        ///     <para xml:lang="zh-CN">定义该遗物稳定 <see cref="ModelDb" /> ID 的公共条目选项。</para>
+        /// </param>
         public void RegisterRelic(Type poolType, Type relicType, ModelPublicEntryOptions publicEntry)
         {
             RegisterPoolModel(
@@ -512,6 +756,14 @@ namespace STS2RitsuLib.Content
         ///     </para>
         ///     <para xml:lang="zh-CN">使用默认公共条目，将 <typeparamref name="TPotion" /> 注册到 <typeparamref name="TPool" />。</para>
         /// </summary>
+        /// <typeparam name="TPool">
+        ///     <para xml:lang="en">Concrete <see cref="PotionPoolModel" /> type receiving the potion.</para>
+        ///     <para xml:lang="zh-CN">接收该药水的具体 <see cref="PotionPoolModel" /> 类型。</para>
+        /// </typeparam>
+        /// <typeparam name="TPotion">
+        ///     <para xml:lang="en">Concrete <see cref="PotionModel" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体 <see cref="PotionModel" /> 类型。</para>
+        /// </typeparam>
         public void RegisterPotion<TPool, TPotion>()
             where TPool : PotionPoolModel
             where TPotion : PotionModel
@@ -526,6 +778,14 @@ namespace STS2RitsuLib.Content
         ///     </para>
         ///     <para xml:lang="zh-CN">使用默认公共条目，将 <paramref name="potionType" /> 注册到 <paramref name="poolType" />。</para>
         /// </summary>
+        /// <param name="poolType">
+        ///     <para xml:lang="en">Concrete <see cref="PotionPoolModel" /> type receiving the potion.</para>
+        ///     <para xml:lang="zh-CN">接收该药水的具体 <see cref="PotionPoolModel" /> 类型。</para>
+        /// </param>
+        /// <param name="potionType">
+        ///     <para xml:lang="en">Concrete <see cref="PotionModel" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体 <see cref="PotionModel" /> 类型。</para>
+        /// </param>
         public void RegisterPotion(Type poolType, Type potionType)
         {
             RegisterPotion(poolType, potionType, default);
@@ -541,6 +801,18 @@ namespace STS2RitsuLib.Content
         ///         <typeparamref name="TPool" />。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TPool">
+        ///     <para xml:lang="en">Concrete <see cref="PotionPoolModel" /> type receiving the potion.</para>
+        ///     <para xml:lang="zh-CN">接收该药水的具体 <see cref="PotionPoolModel" /> 类型。</para>
+        /// </typeparam>
+        /// <typeparam name="TPotion">
+        ///     <para xml:lang="en">Concrete <see cref="PotionModel" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体 <see cref="PotionModel" /> 类型。</para>
+        /// </typeparam>
+        /// <param name="publicEntry">
+        ///     <para xml:lang="en">Public entry options defining the potion's stable <see cref="ModelDb" /> ID.</para>
+        ///     <para xml:lang="zh-CN">定义该药水稳定 <see cref="ModelDb" /> ID 的公共条目选项。</para>
+        /// </param>
         public void RegisterPotion<TPool, TPotion>(ModelPublicEntryOptions publicEntry)
             where TPool : PotionPoolModel
             where TPotion : PotionModel
@@ -558,6 +830,18 @@ namespace STS2RitsuLib.Content
         ///         <paramref name="poolType" />。
         ///     </para>
         /// </summary>
+        /// <param name="poolType">
+        ///     <para xml:lang="en">Concrete <see cref="PotionPoolModel" /> type receiving the potion.</para>
+        ///     <para xml:lang="zh-CN">接收该药水的具体 <see cref="PotionPoolModel" /> 类型。</para>
+        /// </param>
+        /// <param name="potionType">
+        ///     <para xml:lang="en">Concrete <see cref="PotionModel" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体 <see cref="PotionModel" /> 类型。</para>
+        /// </param>
+        /// <param name="publicEntry">
+        ///     <para xml:lang="en">Public entry options defining the potion's stable <see cref="ModelDb" /> ID.</para>
+        ///     <para xml:lang="zh-CN">定义该药水稳定 <see cref="ModelDb" /> ID 的公共条目选项。</para>
+        /// </param>
         public void RegisterPotion(Type poolType, Type potionType, ModelPublicEntryOptions publicEntry)
         {
             RegisterPoolModel(
@@ -579,6 +863,10 @@ namespace STS2RitsuLib.Content
         ///         自定义池登记归属。已有池归属会被保留。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TCharacter">
+        ///     <para xml:lang="en">Concrete <see cref="CharacterModel" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体 <see cref="CharacterModel" /> 类型。</para>
+        /// </typeparam>
         public void RegisterCharacter<TCharacter>() where TCharacter : CharacterModel
         {
             RegisterCharacter(typeof(TCharacter));
@@ -588,17 +876,21 @@ namespace STS2RitsuLib.Content
         ///     <para xml:lang="en">
         ///         Registers <paramref name="characterType" /> for inclusion in
         ///         <see cref="ModelDb.AllCharacters" />. Custom pools declared by its closed
-        ///         <c>ModCharacterTemplate&lt;TCardPool, TRelicPool, TPotionPool&gt;</c> base are assigned stable IDs
+        ///         <see cref="ModCharacterTemplate{TCardPool, TRelicPool, TPotionPool}" /> base are assigned stable IDs
         ///         during registration when they belong to this mod and have no existing owner. This does not add them
         ///         to shared pools. Registration does not construct models or evaluate their pool getters.
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         注册 <paramref name="characterType" />，使其纳入 <see cref="ModelDb.AllCharacters" />。
-        ///         对闭合的 <c>ModCharacterTemplate&lt;TCardPool, TRelicPool, TPotionPool&gt;</c> 基类声明的自定义池，
+        ///         对闭合的 <see cref="ModCharacterTemplate{TCardPool, TRelicPool, TPotionPool}" /> 基类声明的自定义池，
         ///         若其属于本模组且尚无归属，则在注册阶段分配稳定 ID。此操作不会将它们加入共享池，
         ///         也不会构造模型或执行池属性的 getter。
         ///     </para>
         /// </summary>
+        /// <param name="characterType">
+        ///     <para xml:lang="en">Concrete <see cref="CharacterModel" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体 <see cref="CharacterModel" /> 类型。</para>
+        /// </param>
         public void RegisterCharacter(Type characterType)
         {
             EnsureModelType(characterType, typeof(CharacterModel), nameof(characterType));
@@ -649,6 +941,18 @@ namespace STS2RitsuLib.Content
         ///         <see cref="CharacterModel" /> 为键的注册。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TCharacter">
+        ///     <para xml:lang="en">Target <see cref="CharacterModel" /> type (must be a concrete character type, not <see cref="CharacterModel" /> itself).</para>
+        ///     <para xml:lang="zh-CN">目标 <see cref="CharacterModel" /> 类型（须为具体角色类型，不能为 <see cref="CharacterModel" /> 本身）。</para>
+        /// </typeparam>
+        /// <typeparam name="TCard">
+        ///     <para xml:lang="en">Concrete <see cref="CardModel" /> type to add to the starting deck.</para>
+        ///     <para xml:lang="zh-CN">要添加到初始牌组的具体 <see cref="CardModel" /> 类型。</para>
+        /// </typeparam>
+        /// <param name="count">
+        ///     <para xml:lang="en">Positive number of copies to add.</para>
+        ///     <para xml:lang="zh-CN">要添加的卡牌份数（须为正整数）。</para>
+        /// </param>
         public void RegisterCharacterStarterCard<TCharacter, TCard>(int count = 1)
             where TCharacter : CharacterModel
             where TCard : CardModel
@@ -659,13 +963,29 @@ namespace STS2RitsuLib.Content
         /// <summary>
         ///     <para xml:lang="en">
         ///         Adds copies of <typeparamref name="TCard" /> to the starting deck of <typeparamref name="TCharacter" />
-        ///         using the specified public-entry rules.
+        ///         with an explicit sort order.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         按照指定的公共条目规则，向 <typeparamref name="TCharacter" /> 的初始牌组添加指定数量的
+        ///         按指定排序优先级向 <typeparamref name="TCharacter" /> 的初始牌组添加指定数量的
         ///         <typeparamref name="TCard" />。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TCharacter">
+        ///     <para xml:lang="en">Target <see cref="CharacterModel" /> type.</para>
+        ///     <para xml:lang="zh-CN">目标 <see cref="CharacterModel" /> 类型。</para>
+        /// </typeparam>
+        /// <typeparam name="TCard">
+        ///     <para xml:lang="en">Concrete <see cref="CardModel" /> type to add to the starting deck.</para>
+        ///     <para xml:lang="zh-CN">要添加到初始牌组的具体 <see cref="CardModel" /> 类型。</para>
+        /// </typeparam>
+        /// <param name="count">
+        ///     <para xml:lang="en">Positive number of copies to add.</para>
+        ///     <para xml:lang="zh-CN">要添加的卡牌份数（须为正整数）。</para>
+        /// </param>
+        /// <param name="order">
+        ///     <para xml:lang="en">Ascending sort order for appended starter cards; ties preserve registration order.</para>
+        ///     <para xml:lang="zh-CN">追加初始卡牌的升序排序值；值相同时保留注册顺序。</para>
+        /// </param>
         public void RegisterCharacterStarterCard<TCharacter, TCard>(int count, int order)
             where TCharacter : CharacterModel
             where TCard : CardModel
@@ -680,6 +1000,18 @@ namespace STS2RitsuLib.Content
         ///     </para>
         ///     <para xml:lang="zh-CN">向 <paramref name="characterType" /> 的初始牌组添加指定数量的 <paramref name="cardType" />。</para>
         /// </summary>
+        /// <param name="characterType">
+        ///     <para xml:lang="en">Concrete <see cref="CharacterModel" /> type receiving the starter cards.</para>
+        ///     <para xml:lang="zh-CN">接收初始卡牌的具体 <see cref="CharacterModel" /> 类型。</para>
+        /// </param>
+        /// <param name="cardType">
+        ///     <para xml:lang="en">Concrete <see cref="CardModel" /> type to add to the starting deck.</para>
+        ///     <para xml:lang="zh-CN">要添加到初始牌组的具体 <see cref="CardModel" /> 类型。</para>
+        /// </param>
+        /// <param name="count">
+        ///     <para xml:lang="en">Positive number of copies to add.</para>
+        ///     <para xml:lang="zh-CN">要添加的卡牌份数（须为正整数）。</para>
+        /// </param>
         public void RegisterCharacterStarterCard(Type characterType, Type cardType, int count = 1)
         {
             RegisterCharacterStarterCard(characterType, cardType, count, 0);
@@ -688,10 +1020,26 @@ namespace STS2RitsuLib.Content
         /// <summary>
         ///     <para xml:lang="en">
         ///         Adds copies of <paramref name="cardType" /> to the starting deck of
-        ///         <paramref name="characterType" /> using the specified public-entry rules.
+        ///         <paramref name="characterType" /> with an explicit sort order.
         ///     </para>
-        ///     <para xml:lang="zh-CN">按照指定的公共条目规则，向 <paramref name="characterType" /> 的初始牌组添加指定数量的 <paramref name="cardType" />。</para>
+        ///     <para xml:lang="zh-CN">按指定排序优先级向 <paramref name="characterType" /> 的初始牌组添加指定数量的 <paramref name="cardType" />。</para>
         /// </summary>
+        /// <param name="characterType">
+        ///     <para xml:lang="en">Concrete <see cref="CharacterModel" /> type receiving the starter cards.</para>
+        ///     <para xml:lang="zh-CN">接收初始卡牌的具体 <see cref="CharacterModel" /> 类型。</para>
+        /// </param>
+        /// <param name="cardType">
+        ///     <para xml:lang="en">Concrete <see cref="CardModel" /> type to add to the starting deck.</para>
+        ///     <para xml:lang="zh-CN">要添加到初始牌组的具体 <see cref="CardModel" /> 类型。</para>
+        /// </param>
+        /// <param name="count">
+        ///     <para xml:lang="en">Positive number of copies to add.</para>
+        ///     <para xml:lang="zh-CN">要添加的卡牌份数（须为正整数）。</para>
+        /// </param>
+        /// <param name="order">
+        ///     <para xml:lang="en">Ascending sort order for appended starter cards; ties preserve registration order.</para>
+        ///     <para xml:lang="zh-CN">追加初始卡牌的升序排序值；值相同时保留注册顺序。</para>
+        /// </param>
         public void RegisterCharacterStarterCard(Type characterType, Type cardType, int count, int order)
         {
             RegisterCharacterStarterModel(characterType, cardType, typeof(CardModel),
@@ -706,6 +1054,18 @@ namespace STS2RitsuLib.Content
         ///     </para>
         ///     <para xml:lang="zh-CN">向 <typeparamref name="TCharacter" /> 的初始遗物添加指定数量的 <typeparamref name="TRelic" />。</para>
         /// </summary>
+        /// <typeparam name="TCharacter">
+        ///     <para xml:lang="en">Target <see cref="CharacterModel" /> type.</para>
+        ///     <para xml:lang="zh-CN">目标 <see cref="CharacterModel" /> 类型。</para>
+        /// </typeparam>
+        /// <typeparam name="TRelic">
+        ///     <para xml:lang="en">Concrete <see cref="RelicModel" /> type to add to the starting relics.</para>
+        ///     <para xml:lang="zh-CN">要添加到初始遗物的具体 <see cref="RelicModel" /> 类型。</para>
+        /// </typeparam>
+        /// <param name="count">
+        ///     <para xml:lang="en">Positive number of copies to add.</para>
+        ///     <para xml:lang="zh-CN">要添加的遗物份数（须为正整数）。</para>
+        /// </param>
         public void RegisterCharacterStarterRelic<TCharacter, TRelic>(int count = 1)
             where TCharacter : CharacterModel
             where TRelic : RelicModel
@@ -716,13 +1076,29 @@ namespace STS2RitsuLib.Content
         /// <summary>
         ///     <para xml:lang="en">
         ///         Adds copies of <typeparamref name="TRelic" /> to the starting relics of
-        ///         <typeparamref name="TCharacter" /> using the specified public-entry rules.
+        ///         <typeparamref name="TCharacter" /> with an explicit sort order.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         按照指定的公共条目规则，向 <typeparamref name="TCharacter" /> 的初始遗物添加指定数量的 <typeparamref name="TRelic" />
-        ///         。
+        ///         按指定排序优先级向 <typeparamref name="TCharacter" /> 的初始遗物添加指定数量的
+        ///         <typeparamref name="TRelic" />。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TCharacter">
+        ///     <para xml:lang="en">Target <see cref="CharacterModel" /> type.</para>
+        ///     <para xml:lang="zh-CN">目标 <see cref="CharacterModel" /> 类型。</para>
+        /// </typeparam>
+        /// <typeparam name="TRelic">
+        ///     <para xml:lang="en">Concrete <see cref="RelicModel" /> type to add to the starting relics.</para>
+        ///     <para xml:lang="zh-CN">要添加到初始遗物的具体 <see cref="RelicModel" /> 类型。</para>
+        /// </typeparam>
+        /// <param name="count">
+        ///     <para xml:lang="en">Positive number of copies to add.</para>
+        ///     <para xml:lang="zh-CN">要添加的遗物份数（须为正整数）。</para>
+        /// </param>
+        /// <param name="order">
+        ///     <para xml:lang="en">Ascending sort order for appended starter relics; ties preserve registration order.</para>
+        ///     <para xml:lang="zh-CN">追加初始遗物的升序排序值；值相同时保留注册顺序。</para>
+        /// </param>
         public void RegisterCharacterStarterRelic<TCharacter, TRelic>(int count, int order)
             where TCharacter : CharacterModel
             where TRelic : RelicModel
@@ -737,6 +1113,18 @@ namespace STS2RitsuLib.Content
         ///     </para>
         ///     <para xml:lang="zh-CN">向 <paramref name="characterType" /> 的初始遗物添加指定数量的 <paramref name="relicType" />。</para>
         /// </summary>
+        /// <param name="characterType">
+        ///     <para xml:lang="en">Concrete <see cref="CharacterModel" /> type receiving the starter relics.</para>
+        ///     <para xml:lang="zh-CN">接收初始遗物的具体 <see cref="CharacterModel" /> 类型。</para>
+        /// </param>
+        /// <param name="relicType">
+        ///     <para xml:lang="en">Concrete <see cref="RelicModel" /> type to add to the starting relics.</para>
+        ///     <para xml:lang="zh-CN">要添加到初始遗物的具体 <see cref="RelicModel" /> 类型。</para>
+        /// </param>
+        /// <param name="count">
+        ///     <para xml:lang="en">Positive number of copies to add.</para>
+        ///     <para xml:lang="zh-CN">要添加的遗物份数（须为正整数）。</para>
+        /// </param>
         public void RegisterCharacterStarterRelic(Type characterType, Type relicType, int count = 1)
         {
             RegisterCharacterStarterRelic(characterType, relicType, count, 0);
@@ -745,10 +1133,26 @@ namespace STS2RitsuLib.Content
         /// <summary>
         ///     <para xml:lang="en">
         ///         Adds copies of <paramref name="relicType" /> to the starting relics of
-        ///         <paramref name="characterType" /> using the specified public-entry rules.
+        ///         <paramref name="characterType" /> with an explicit sort order.
         ///     </para>
-        ///     <para xml:lang="zh-CN">按照指定的公共条目规则，向 <paramref name="characterType" /> 的初始遗物添加指定数量的 <paramref name="relicType" />。</para>
+        ///     <para xml:lang="zh-CN">按指定排序优先级向 <paramref name="characterType" /> 的初始遗物添加指定数量的 <paramref name="relicType" />。</para>
         /// </summary>
+        /// <param name="characterType">
+        ///     <para xml:lang="en">Concrete <see cref="CharacterModel" /> type receiving the starter relics.</para>
+        ///     <para xml:lang="zh-CN">接收初始遗物的具体 <see cref="CharacterModel" /> 类型。</para>
+        /// </param>
+        /// <param name="relicType">
+        ///     <para xml:lang="en">Concrete <see cref="RelicModel" /> type to add to the starting relics.</para>
+        ///     <para xml:lang="zh-CN">要添加到初始遗物的具体 <see cref="RelicModel" /> 类型。</para>
+        /// </param>
+        /// <param name="count">
+        ///     <para xml:lang="en">Positive number of copies to add.</para>
+        ///     <para xml:lang="zh-CN">要添加的遗物份数（须为正整数）。</para>
+        /// </param>
+        /// <param name="order">
+        ///     <para xml:lang="en">Ascending sort order for appended starter relics; ties preserve registration order.</para>
+        ///     <para xml:lang="zh-CN">追加初始遗物的升序排序值；值相同时保留注册顺序。</para>
+        /// </param>
         public void RegisterCharacterStarterRelic(Type characterType, Type relicType, int count, int order)
         {
             RegisterCharacterStarterModel(characterType, relicType, typeof(RelicModel),
@@ -762,6 +1166,18 @@ namespace STS2RitsuLib.Content
         ///     </para>
         ///     <para xml:lang="zh-CN">向 <typeparamref name="TCharacter" /> 的初始药水添加指定数量的 <typeparamref name="TPotion" />。</para>
         /// </summary>
+        /// <typeparam name="TCharacter">
+        ///     <para xml:lang="en">Target <see cref="CharacterModel" /> type.</para>
+        ///     <para xml:lang="zh-CN">目标 <see cref="CharacterModel" /> 类型。</para>
+        /// </typeparam>
+        /// <typeparam name="TPotion">
+        ///     <para xml:lang="en">Concrete <see cref="PotionModel" /> type to add to the starting potions.</para>
+        ///     <para xml:lang="zh-CN">要添加到初始药水的具体 <see cref="PotionModel" /> 类型。</para>
+        /// </typeparam>
+        /// <param name="count">
+        ///     <para xml:lang="en">Positive number of copies to add.</para>
+        ///     <para xml:lang="zh-CN">要添加的药水份数（须为正整数）。</para>
+        /// </param>
         public void RegisterCharacterStarterPotion<TCharacter, TPotion>(int count = 1)
             where TCharacter : CharacterModel
             where TPotion : PotionModel
@@ -772,13 +1188,29 @@ namespace STS2RitsuLib.Content
         /// <summary>
         ///     <para xml:lang="en">
         ///         Adds copies of <typeparamref name="TPotion" /> to the starting potions of
-        ///         <typeparamref name="TCharacter" /> using the specified public-entry rules.
+        ///         <typeparamref name="TCharacter" /> with an explicit sort order.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         按照指定的公共条目规则，向 <typeparamref name="TCharacter" /> 的初始药水添加指定数量的
+        ///         按指定排序优先级向 <typeparamref name="TCharacter" /> 的初始药水添加指定数量的
         ///         <typeparamref name="TPotion" />。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TCharacter">
+        ///     <para xml:lang="en">Target <see cref="CharacterModel" /> type.</para>
+        ///     <para xml:lang="zh-CN">目标 <see cref="CharacterModel" /> 类型。</para>
+        /// </typeparam>
+        /// <typeparam name="TPotion">
+        ///     <para xml:lang="en">Concrete <see cref="PotionModel" /> type to add to the starting potions.</para>
+        ///     <para xml:lang="zh-CN">要添加到初始药水的具体 <see cref="PotionModel" /> 类型。</para>
+        /// </typeparam>
+        /// <param name="count">
+        ///     <para xml:lang="en">Positive number of copies to add.</para>
+        ///     <para xml:lang="zh-CN">要添加的药水份数（须为正整数）。</para>
+        /// </param>
+        /// <param name="order">
+        ///     <para xml:lang="en">Ascending sort order for appended starter potions; ties preserve registration order.</para>
+        ///     <para xml:lang="zh-CN">追加初始药水的升序排序值；值相同时保留注册顺序。</para>
+        /// </param>
         public void RegisterCharacterStarterPotion<TCharacter, TPotion>(int count, int order)
             where TCharacter : CharacterModel
             where TPotion : PotionModel
@@ -793,6 +1225,18 @@ namespace STS2RitsuLib.Content
         ///     </para>
         ///     <para xml:lang="zh-CN">向 <paramref name="characterType" /> 的初始药水添加指定数量的 <paramref name="potionType" />。</para>
         /// </summary>
+        /// <param name="characterType">
+        ///     <para xml:lang="en">Concrete <see cref="CharacterModel" /> type receiving the starter potions.</para>
+        ///     <para xml:lang="zh-CN">接收初始药水的具体 <see cref="CharacterModel" /> 类型。</para>
+        /// </param>
+        /// <param name="potionType">
+        ///     <para xml:lang="en">Concrete <see cref="PotionModel" /> type to add to the starting potions.</para>
+        ///     <para xml:lang="zh-CN">要添加到初始药水的具体 <see cref="PotionModel" /> 类型。</para>
+        /// </param>
+        /// <param name="count">
+        ///     <para xml:lang="en">Positive number of copies to add.</para>
+        ///     <para xml:lang="zh-CN">要添加的药水份数（须为正整数）。</para>
+        /// </param>
         public void RegisterCharacterStarterPotion(Type characterType, Type potionType, int count = 1)
         {
             RegisterCharacterStarterPotion(characterType, potionType, count, 0);
@@ -801,10 +1245,26 @@ namespace STS2RitsuLib.Content
         /// <summary>
         ///     <para xml:lang="en">
         ///         Adds copies of <paramref name="potionType" /> to the starting potions of
-        ///         <paramref name="characterType" /> using the specified public-entry rules.
+        ///         <paramref name="characterType" /> with an explicit sort order.
         ///     </para>
-        ///     <para xml:lang="zh-CN">按照指定的公共条目规则，向 <paramref name="characterType" /> 的初始药水添加指定数量的 <paramref name="potionType" />。</para>
+        ///     <para xml:lang="zh-CN">按指定排序优先级向 <paramref name="characterType" /> 的初始药水添加指定数量的 <paramref name="potionType" />。</para>
         /// </summary>
+        /// <param name="characterType">
+        ///     <para xml:lang="en">Concrete <see cref="CharacterModel" /> type receiving the starter potions.</para>
+        ///     <para xml:lang="zh-CN">接收初始药水的具体 <see cref="CharacterModel" /> 类型。</para>
+        /// </param>
+        /// <param name="potionType">
+        ///     <para xml:lang="en">Concrete <see cref="PotionModel" /> type to add to the starting potions.</para>
+        ///     <para xml:lang="zh-CN">要添加到初始药水的具体 <see cref="PotionModel" /> 类型。</para>
+        /// </param>
+        /// <param name="count">
+        ///     <para xml:lang="en">Positive number of copies to add.</para>
+        ///     <para xml:lang="zh-CN">要添加的药水份数（须为正整数）。</para>
+        /// </param>
+        /// <param name="order">
+        ///     <para xml:lang="en">Ascending sort order for appended starter potions; ties preserve registration order.</para>
+        ///     <para xml:lang="zh-CN">追加初始药水的升序排序值；值相同时保留注册顺序。</para>
+        /// </param>
         public void RegisterCharacterStarterPotion(Type characterType, Type potionType, int count, int order)
         {
             RegisterCharacterStarterModel(characterType, potionType, typeof(PotionModel),
@@ -817,10 +1277,14 @@ namespace STS2RitsuLib.Content
         ///         vanilla randomized act list; implement <see cref="IModActRandomListPolicy" /> to opt in.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         注册模组章节模型，使其纳入 <see cref="ModelDb.Acts" />。此操作不会将该章节加入原版随机章节列表；
+        ///         注册模组阶段模型，使其纳入 <see cref="ModelDb.Acts" />。此操作不会将该阶段加入原版随机阶段列表；
         ///         如需加入，请实现 <see cref="IModActRandomListPolicy" />。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TAct">
+        ///     <para xml:lang="en">Concrete <see cref="ActModel" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体 <see cref="ActModel" /> 类型。</para>
+        /// </typeparam>
         public void RegisterAct<TAct>() where TAct : ActModel
         {
             RegisterAct(typeof(TAct));
@@ -832,10 +1296,14 @@ namespace STS2RitsuLib.Content
         ///         to the vanilla randomized act list; implement <see cref="IModActRandomListPolicy" /> to opt in.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         注册 <paramref name="actType" />，使其纳入 <see cref="ModelDb.Acts" />。此操作不会将该章节加入
-        ///         原版随机章节列表；如需加入，请实现 <see cref="IModActRandomListPolicy" />。
+        ///         注册 <paramref name="actType" />，使其纳入 <see cref="ModelDb.Acts" />。此操作不会将该阶段加入
+        ///         原版随机阶段列表；如需加入，请实现 <see cref="IModActRandomListPolicy" />。
         ///     </para>
         /// </summary>
+        /// <param name="actType">
+        ///     <para xml:lang="en">Concrete <see cref="ActModel" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体 <see cref="ActModel" /> 类型。</para>
+        /// </param>
         public void RegisterAct(Type actType)
         {
             RegisterStandaloneModel(RegisteredActs, actType, typeof(ActModel), "act");
@@ -850,6 +1318,10 @@ namespace STS2RitsuLib.Content
         ///         注册模组怪物模型，用于身份跟踪、动态注入，并将其纳入修补后的 <c>ModelDb.Monsters</c> 列表。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TMonster">
+        ///     <para xml:lang="en">Concrete <see cref="MonsterModel" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体 <see cref="MonsterModel" /> 类型。</para>
+        /// </typeparam>
         public void RegisterMonster<TMonster>() where TMonster : MonsterModel
         {
             RegisterMonster(typeof(TMonster));
@@ -859,6 +1331,10 @@ namespace STS2RitsuLib.Content
         ///     <para xml:lang="en">Registers <paramref name="monsterType" /> for identity tracking and patched monster injection.</para>
         ///     <para xml:lang="zh-CN">注册 <paramref name="monsterType" />，用于身份跟踪和修补后的怪物注入。</para>
         /// </summary>
+        /// <param name="monsterType">
+        ///     <para xml:lang="en">Concrete <see cref="MonsterModel" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体 <see cref="MonsterModel" /> 类型。</para>
+        /// </param>
         public void RegisterMonster(Type monsterType)
         {
             RegisterStandaloneModel(RegisteredMonsters, monsterType, typeof(MonsterModel), "monster");
@@ -868,6 +1344,10 @@ namespace STS2RitsuLib.Content
         ///     <para xml:lang="en">Registers a mod power model for inclusion in <see cref="ModelDb.AllPowers" />.</para>
         ///     <para xml:lang="zh-CN">注册模组能力模型，使其纳入 <see cref="ModelDb.AllPowers" />。</para>
         /// </summary>
+        /// <typeparam name="TPower">
+        ///     <para xml:lang="en">Concrete <see cref="PowerModel" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体 <see cref="PowerModel" /> 类型。</para>
+        /// </typeparam>
         public void RegisterPower<TPower>() where TPower : PowerModel
         {
             RegisterPower(typeof(TPower));
@@ -877,6 +1357,10 @@ namespace STS2RitsuLib.Content
         ///     <para xml:lang="en">Registers <paramref name="powerType" /> for inclusion in <see cref="ModelDb.AllPowers" />.</para>
         ///     <para xml:lang="zh-CN">注册 <paramref name="powerType" />，使其纳入 <see cref="ModelDb.AllPowers" />。</para>
         /// </summary>
+        /// <param name="powerType">
+        ///     <para xml:lang="en">Concrete <see cref="PowerModel" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体 <see cref="PowerModel" /> 类型。</para>
+        /// </param>
         public void RegisterPower(Type powerType)
         {
             RegisterStandaloneModel(RegisteredPowers, powerType, typeof(PowerModel), "power");
@@ -886,6 +1370,10 @@ namespace STS2RitsuLib.Content
         ///     <para xml:lang="en">Registers a mod orb model for inclusion in <see cref="ModelDb.Orbs" />.</para>
         ///     <para xml:lang="zh-CN">注册模组充能球模型，使其纳入 <see cref="ModelDb.Orbs" />。</para>
         /// </summary>
+        /// <typeparam name="TOrb">
+        ///     <para xml:lang="en">Concrete <see cref="OrbModel" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体 <see cref="OrbModel" /> 类型。</para>
+        /// </typeparam>
         public void RegisterOrb<TOrb>() where TOrb : OrbModel
         {
             RegisterOrb(typeof(TOrb));
@@ -895,6 +1383,10 @@ namespace STS2RitsuLib.Content
         ///     <para xml:lang="en">Registers <paramref name="orbType" /> for inclusion in <see cref="ModelDb.Orbs" />.</para>
         ///     <para xml:lang="zh-CN">注册 <paramref name="orbType" />，使其纳入 <see cref="ModelDb.Orbs" />。</para>
         /// </summary>
+        /// <param name="orbType">
+        ///     <para xml:lang="en">Concrete <see cref="OrbModel" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体 <see cref="OrbModel" /> 类型。</para>
+        /// </param>
         public void RegisterOrb(Type orbType)
         {
             RegisterStandaloneModel(RegisteredOrbs, orbType, typeof(OrbModel), "orb");
@@ -904,6 +1396,10 @@ namespace STS2RitsuLib.Content
         ///     <para xml:lang="en">Registers a model-backed capability for use with <see cref="ModelCapabilities" />.</para>
         ///     <para xml:lang="zh-CN">注册基于模型的能力，供 <see cref="ModelCapabilities" /> 使用。</para>
         /// </summary>
+        /// <typeparam name="TCapability">
+        ///     <para xml:lang="en">Concrete <see cref="ModelCapability" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体 <see cref="ModelCapability" /> 类型。</para>
+        /// </typeparam>
         public void RegisterModelCapability<TCapability>() where TCapability : ModelCapability
         {
             RegisterModelCapability<TCapability>(default);
@@ -913,6 +1409,14 @@ namespace STS2RitsuLib.Content
         ///     <para xml:lang="en">Registers a model-backed capability using <paramref name="publicEntry" />.</para>
         ///     <para xml:lang="zh-CN">使用 <paramref name="publicEntry" /> 注册基于模型的能力。</para>
         /// </summary>
+        /// <typeparam name="TCapability">
+        ///     <para xml:lang="en">Concrete <see cref="ModelCapability" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体 <see cref="ModelCapability" /> 类型。</para>
+        /// </typeparam>
+        /// <param name="publicEntry">
+        ///     <para xml:lang="en">Public entry options defining the capability's stable <see cref="ModelDb" /> ID.</para>
+        ///     <para xml:lang="zh-CN">定义该能力稳定 <see cref="ModelDb" /> ID 的公共条目选项。</para>
+        /// </param>
         public void RegisterModelCapability<TCapability>(ModelPublicEntryOptions publicEntry)
             where TCapability : ModelCapability
         {
@@ -923,6 +1427,10 @@ namespace STS2RitsuLib.Content
         ///     <para xml:lang="en">Registers <paramref name="capabilityType" /> as a model-backed capability.</para>
         ///     <para xml:lang="zh-CN">将 <paramref name="capabilityType" /> 注册为基于模型的能力。</para>
         /// </summary>
+        /// <param name="capabilityType">
+        ///     <para xml:lang="en">Concrete <see cref="ModelCapability" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体 <see cref="ModelCapability" /> 类型。</para>
+        /// </param>
         public void RegisterModelCapability(Type capabilityType)
         {
             RegisterModelCapability(capabilityType, default);
@@ -935,6 +1443,14 @@ namespace STS2RitsuLib.Content
         ///     </para>
         ///     <para xml:lang="zh-CN">使用 <paramref name="publicEntry" /> 将 <paramref name="capabilityType" /> 注册为基于模型的能力。</para>
         /// </summary>
+        /// <param name="capabilityType">
+        ///     <para xml:lang="en">Concrete <see cref="ModelCapability" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体 <see cref="ModelCapability" /> 类型。</para>
+        /// </param>
+        /// <param name="publicEntry">
+        ///     <para xml:lang="en">Public entry options defining the capability's stable <see cref="ModelDb" /> ID.</para>
+        ///     <para xml:lang="zh-CN">定义该能力稳定 <see cref="ModelDb" /> ID 的公共条目选项。</para>
+        /// </param>
         public void RegisterModelCapability(Type capabilityType, ModelPublicEntryOptions publicEntry)
         {
             EnsureModelType(capabilityType, typeof(ModelCapability), nameof(capabilityType));
@@ -965,6 +1481,22 @@ namespace STS2RitsuLib.Content
         ///     <para xml:lang="en">Configures the default capabilities for matching <paramref name="modelType" /> instances.</para>
         ///     <para xml:lang="zh-CN">配置匹配 <paramref name="modelType" /> 实例的默认能力集合。</para>
         /// </summary>
+        /// <param name="modelType">
+        ///     <para xml:lang="en">Closed abstract or concrete <see cref="AbstractModel" /> type; applies to all assignable model instances.</para>
+        ///     <para xml:lang="zh-CN">封闭的抽象或具体 <see cref="AbstractModel" /> 类型；适用于所有可赋值的模型实例。</para>
+        /// </param>
+        /// <param name="modifierId">
+        ///     <para xml:lang="en">Unique modifier identifier within this mod.</para>
+        ///     <para xml:lang="zh-CN">本模组内唯一的修改器标识符。</para>
+        /// </param>
+        /// <param name="modifier">
+        ///     <para xml:lang="en">Callback that mutates the default <see cref="ModelCapabilityList" /> for each matching model instance.</para>
+        ///     <para xml:lang="zh-CN">为每个匹配的模型实例修改默认 <see cref="ModelCapabilityList" /> 的回调。</para>
+        /// </param>
+        /// <param name="order">
+        ///     <para xml:lang="en">Ascending execution order; ties preserve registration order.</para>
+        ///     <para xml:lang="zh-CN">升序执行顺序；值相同时保留注册顺序。</para>
+        /// </param>
         public void ConfigureDefaultModelCapabilities(
             Type modelType,
             string modifierId,
@@ -984,6 +1516,22 @@ namespace STS2RitsuLib.Content
         ///     <para xml:lang="en">Configures the default capabilities for matching <typeparamref name="TModel" /> instances.</para>
         ///     <para xml:lang="zh-CN">配置匹配 <typeparamref name="TModel" /> 实例的默认能力集合。</para>
         /// </summary>
+        /// <typeparam name="TModel">
+        ///     <para xml:lang="en">Closed abstract or concrete <see cref="AbstractModel" /> type; applies to all assignable model instances.</para>
+        ///     <para xml:lang="zh-CN">封闭的抽象或具体 <see cref="AbstractModel" /> 类型；适用于所有可赋值的模型实例。</para>
+        /// </typeparam>
+        /// <param name="modifierId">
+        ///     <para xml:lang="en">Unique modifier identifier within this mod.</para>
+        ///     <para xml:lang="zh-CN">本模组内唯一的修改器标识符。</para>
+        /// </param>
+        /// <param name="modifier">
+        ///     <para xml:lang="en">Callback that mutates the default <see cref="ModelCapabilityList" /> for each matching model instance.</para>
+        ///     <para xml:lang="zh-CN">为每个匹配的模型实例修改默认 <see cref="ModelCapabilityList" /> 的回调。</para>
+        /// </param>
+        /// <param name="order">
+        ///     <para xml:lang="en">Ascending execution order; ties preserve registration order.</para>
+        ///     <para xml:lang="zh-CN">升序执行顺序；值相同时保留注册顺序。</para>
+        /// </param>
         public void ConfigureDefaultModelCapabilities<TModel>(
             string modifierId,
             Action<TModel, ModelCapabilityList> modifier,
@@ -1009,6 +1557,10 @@ namespace STS2RitsuLib.Content
         ///         <see cref="ModelDb.DebugEnchantments" /> 列表。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TEnchantment">
+        ///     <para xml:lang="en">Concrete <see cref="EnchantmentModel" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体 <see cref="EnchantmentModel" /> 类型。</para>
+        /// </typeparam>
         public void RegisterEnchantment<TEnchantment>() where TEnchantment : EnchantmentModel
         {
             RegisterEnchantment(typeof(TEnchantment));
@@ -1018,6 +1570,10 @@ namespace STS2RitsuLib.Content
         ///     <para xml:lang="en">Registers <paramref name="enchantmentType" /> for patched enchantment injection.</para>
         ///     <para xml:lang="zh-CN">注册 <paramref name="enchantmentType" />，用于修补后的附魔注入。</para>
         /// </summary>
+        /// <param name="enchantmentType">
+        ///     <para xml:lang="en">Concrete <see cref="EnchantmentModel" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体 <see cref="EnchantmentModel" /> 类型。</para>
+        /// </param>
         public void RegisterEnchantment(Type enchantmentType)
         {
             RegisterStandaloneModel(RegisteredEnchantments, enchantmentType, typeof(EnchantmentModel),
@@ -1034,6 +1590,10 @@ namespace STS2RitsuLib.Content
         ///         <see cref="ModelDb.DebugAfflictions" /> 列表。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TAffliction">
+        ///     <para xml:lang="en">Concrete <see cref="AfflictionModel" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体 <see cref="AfflictionModel" /> 类型。</para>
+        /// </typeparam>
         public void RegisterAffliction<TAffliction>() where TAffliction : AfflictionModel
         {
             RegisterAffliction(typeof(TAffliction));
@@ -1043,6 +1603,10 @@ namespace STS2RitsuLib.Content
         ///     <para xml:lang="en">Registers <paramref name="afflictionType" /> for patched affliction injection.</para>
         ///     <para xml:lang="zh-CN">注册 <paramref name="afflictionType" />，用于修补后的苦痛注入。</para>
         /// </summary>
+        /// <param name="afflictionType">
+        ///     <para xml:lang="en">Concrete <see cref="AfflictionModel" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体 <see cref="AfflictionModel" /> 类型。</para>
+        /// </param>
         public void RegisterAffliction(Type afflictionType)
         {
             RegisterStandaloneModel(RegisteredAfflictions, afflictionType, typeof(AfflictionModel), "affliction");
@@ -1058,6 +1622,10 @@ namespace STS2RitsuLib.Content
         ///         <see cref="ModelDb.Achievements" /> 列表。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TAchievement">
+        ///     <para xml:lang="en">Concrete <see cref="AchievementModel" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体 <see cref="AchievementModel" /> 类型。</para>
+        /// </typeparam>
         public void RegisterAchievement<TAchievement>() where TAchievement : AchievementModel
         {
             RegisterAchievement(typeof(TAchievement));
@@ -1067,6 +1635,10 @@ namespace STS2RitsuLib.Content
         ///     <para xml:lang="en">Registers <paramref name="achievementType" /> for patched achievement injection.</para>
         ///     <para xml:lang="zh-CN">注册 <paramref name="achievementType" />，用于修补后的成就注入。</para>
         /// </summary>
+        /// <param name="achievementType">
+        ///     <para xml:lang="en">Concrete <see cref="AchievementModel" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体 <see cref="AchievementModel" /> 类型。</para>
+        /// </param>
         public void RegisterAchievement(Type achievementType)
         {
             RegisterStandaloneModel(RegisteredAchievements, achievementType, typeof(AchievementModel),
@@ -1117,8 +1689,8 @@ namespace STS2RitsuLib.Content
         ///     <para xml:lang="zh-CN">由当前模组拥有的封闭具体 <see cref="RegisteredSingletonModel" /> 类型。</para>
         /// </param>
         /// <exception cref="ArgumentNullException">
-        ///     <para xml:lang="en"><paramref name="singletonType" /> is null.</para>
-        ///     <para xml:lang="zh-CN"><paramref name="singletonType" /> 为 null。</para>
+        ///     <para xml:lang="en"><paramref name="singletonType" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="singletonType" /> 为 <see langword="null" />。</para>
         /// </exception>
         /// <exception cref="ArgumentException">
         ///     <para xml:lang="en">The type is not a closed concrete subtype of the required singleton family.</para>
@@ -1155,6 +1727,10 @@ namespace STS2RitsuLib.Content
         ///     <para xml:lang="en">Registers a custom badge template type.</para>
         ///     <para xml:lang="zh-CN">注册自定义徽章模板类型。</para>
         /// </summary>
+        /// <typeparam name="TBadge">
+        ///     <para xml:lang="en">Concrete <see cref="ModBadgeTemplate" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体 <see cref="ModBadgeTemplate" /> 类型。</para>
+        /// </typeparam>
         public void RegisterBadge<TBadge>() where TBadge : ModBadgeTemplate
         {
             RegisterBadge(typeof(TBadge));
@@ -1164,6 +1740,10 @@ namespace STS2RitsuLib.Content
         ///     <para xml:lang="en">Registers a custom badge template type.</para>
         ///     <para xml:lang="zh-CN">注册自定义徽章模板类型。</para>
         /// </summary>
+        /// <param name="badgeType">
+        ///     <para xml:lang="en">Concrete <see cref="ModBadgeTemplate" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体 <see cref="ModBadgeTemplate" /> 类型。</para>
+        /// </param>
         public void RegisterBadge(Type badgeType)
         {
             EnsureBadgeType(badgeType, nameof(badgeType));
@@ -1189,6 +1769,10 @@ namespace STS2RitsuLib.Content
         ///     </para>
         ///     <para xml:lang="zh-CN">将模组修正项注册为正面每日修正项，使其纳入修补后的 <see cref="ModelDb.GoodModifiers" /> 列表。</para>
         /// </summary>
+        /// <typeparam name="TModifier">
+        ///     <para xml:lang="en">Concrete <see cref="ModifierModel" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体 <see cref="ModifierModel" /> 类型。</para>
+        /// </typeparam>
         public void RegisterGoodModifier<TModifier>() where TModifier : ModifierModel
         {
             RegisterGoodModifier(typeof(TModifier));
@@ -1198,6 +1782,10 @@ namespace STS2RitsuLib.Content
         ///     <para xml:lang="en">Registers <paramref name="modifierType" /> as a good daily modifier.</para>
         ///     <para xml:lang="zh-CN">将 <paramref name="modifierType" /> 注册为正面每日修正项。</para>
         /// </summary>
+        /// <param name="modifierType">
+        ///     <para xml:lang="en">Concrete <see cref="ModifierModel" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体 <see cref="ModifierModel" /> 类型。</para>
+        /// </param>
         public void RegisterGoodModifier(Type modifierType)
         {
             RegisterGoodModifier(modifierType, 0);
@@ -1207,6 +1795,17 @@ namespace STS2RitsuLib.Content
         ///     <para xml:lang="en">Registers a mod modifier as a good daily modifier with explicit list placement.</para>
         ///     <para xml:lang="zh-CN">将模组修正项注册为正面每日修正项，并指定其列表位置。</para>
         /// </summary>
+        /// <typeparam name="TModifier">
+        ///     <para xml:lang="en">Concrete <see cref="ModifierModel" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体 <see cref="ModifierModel" /> 类型。</para>
+        /// </typeparam>
+        /// <param name="modifierListSortOrder">
+        ///     <para xml:lang="en">
+        ///         List placement sort order. Negative values insert before vanilla modifiers and non-negative values
+        ///         insert after, sorted ascending within each segment.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">列表位置排序值；负值插入原版修正项之前，非负值插入之后，各段内按升序排列。</para>
+        /// </param>
         public void RegisterGoodModifier<TModifier>(int modifierListSortOrder) where TModifier : ModifierModel
         {
             RegisterGoodModifier(typeof(TModifier), modifierListSortOrder);
@@ -1219,6 +1818,17 @@ namespace STS2RitsuLib.Content
         ///     </para>
         ///     <para xml:lang="zh-CN">将 <paramref name="modifierType" /> 注册为正面每日修正项，并指定其列表位置。</para>
         /// </summary>
+        /// <param name="modifierType">
+        ///     <para xml:lang="en">Concrete <see cref="ModifierModel" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体 <see cref="ModifierModel" /> 类型。</para>
+        /// </param>
+        /// <param name="modifierListSortOrder">
+        ///     <para xml:lang="en">
+        ///         List placement sort order. Negative values insert before vanilla modifiers and non-negative values
+        ///         insert after, sorted ascending within each segment.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">列表位置排序值；负值插入原版修正项之前，非负值插入之后，各段内按升序排列。</para>
+        /// </param>
         public void RegisterGoodModifier(Type modifierType, int modifierListSortOrder)
         {
             RegisterModifier(RegisteredGoodModifiers, modifierType, modifierListSortOrder, "good modifier");
@@ -1231,6 +1841,10 @@ namespace STS2RitsuLib.Content
         ///     </para>
         ///     <para xml:lang="zh-CN">将模组修正项注册为负面每日修正项，使其纳入修补后的 <see cref="ModelDb.BadModifiers" /> 列表。</para>
         /// </summary>
+        /// <typeparam name="TModifier">
+        ///     <para xml:lang="en">Concrete <see cref="ModifierModel" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体 <see cref="ModifierModel" /> 类型。</para>
+        /// </typeparam>
         public void RegisterBadModifier<TModifier>() where TModifier : ModifierModel
         {
             RegisterBadModifier(typeof(TModifier));
@@ -1240,6 +1854,10 @@ namespace STS2RitsuLib.Content
         ///     <para xml:lang="en">Registers <paramref name="modifierType" /> as a bad daily modifier.</para>
         ///     <para xml:lang="zh-CN">将 <paramref name="modifierType" /> 注册为负面每日修正项。</para>
         /// </summary>
+        /// <param name="modifierType">
+        ///     <para xml:lang="en">Concrete <see cref="ModifierModel" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体 <see cref="ModifierModel" /> 类型。</para>
+        /// </param>
         public void RegisterBadModifier(Type modifierType)
         {
             RegisterBadModifier(modifierType, 0);
@@ -1249,6 +1867,17 @@ namespace STS2RitsuLib.Content
         ///     <para xml:lang="en">Registers a mod modifier as a bad daily modifier with explicit list placement.</para>
         ///     <para xml:lang="zh-CN">将模组修正项注册为负面每日修正项，并指定其列表位置。</para>
         /// </summary>
+        /// <typeparam name="TModifier">
+        ///     <para xml:lang="en">Concrete <see cref="ModifierModel" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体 <see cref="ModifierModel" /> 类型。</para>
+        /// </typeparam>
+        /// <param name="modifierListSortOrder">
+        ///     <para xml:lang="en">
+        ///         List placement sort order. Negative values insert before vanilla modifiers and non-negative values
+        ///         insert after, sorted ascending within each segment.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">列表位置排序值；负值插入原版修正项之前，非负值插入之后，各段内按升序排列。</para>
+        /// </param>
         public void RegisterBadModifier<TModifier>(int modifierListSortOrder) where TModifier : ModifierModel
         {
             RegisterBadModifier(typeof(TModifier), modifierListSortOrder);
@@ -1261,6 +1890,17 @@ namespace STS2RitsuLib.Content
         ///     </para>
         ///     <para xml:lang="zh-CN">将 <paramref name="modifierType" /> 注册为负面每日修正项，并指定其列表位置。</para>
         /// </summary>
+        /// <param name="modifierType">
+        ///     <para xml:lang="en">Concrete <see cref="ModifierModel" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体 <see cref="ModifierModel" /> 类型。</para>
+        /// </param>
+        /// <param name="modifierListSortOrder">
+        ///     <para xml:lang="en">
+        ///         List placement sort order. Negative values insert before vanilla modifiers and non-negative values
+        ///         insert after, sorted ascending within each segment.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">列表位置排序值；负值插入原版修正项之前，非负值插入之后，各段内按升序排列。</para>
+        /// </param>
         public void RegisterBadModifier(Type modifierType, int modifierListSortOrder)
         {
             RegisterModifier(RegisteredBadModifiers, modifierType, modifierListSortOrder, "bad modifier");
@@ -1273,6 +1913,10 @@ namespace STS2RitsuLib.Content
         ///     </para>
         ///     <para xml:lang="zh-CN">注册互斥修正项组，使其纳入修补后的 <see cref="ModelDb.MutuallyExclusiveModifiers" /> 列表。</para>
         /// </summary>
+        /// <param name="modifierTypes">
+        ///     <para xml:lang="en">At least two distinct concrete <see cref="ModifierModel" /> types that cannot appear together.</para>
+        ///     <para xml:lang="zh-CN">至少两个互不相同的具体 <see cref="ModifierModel" /> 类型，它们不能同时出现。</para>
+        /// </param>
         public void RegisterMutuallyExclusiveModifierGroup(params Type[] modifierTypes)
         {
             RegisterMutuallyExclusiveModifierGroup((IReadOnlyList<Type>)modifierTypes);
@@ -1285,6 +1929,10 @@ namespace STS2RitsuLib.Content
         ///     </para>
         ///     <para xml:lang="zh-CN">注册互斥修正项组，使其纳入修补后的 <see cref="ModelDb.MutuallyExclusiveModifiers" /> 列表。</para>
         /// </summary>
+        /// <param name="modifierTypes">
+        ///     <para xml:lang="en">At least two distinct concrete <see cref="ModifierModel" /> types that cannot appear together.</para>
+        ///     <para xml:lang="zh-CN">至少两个互不相同的具体 <see cref="ModifierModel" /> 类型，它们不能同时出现。</para>
+        /// </param>
         public void RegisterMutuallyExclusiveModifierGroup(IReadOnlyList<Type> modifierTypes)
         {
             ArgumentNullException.ThrowIfNull(modifierTypes);
@@ -1326,6 +1974,10 @@ namespace STS2RitsuLib.Content
         ///     <para xml:lang="en">Registers a shared card-pool model for inclusion in <see cref="ModelDb.AllSharedCardPools" />.</para>
         ///     <para xml:lang="zh-CN">注册共享卡牌池模型，使其纳入 <see cref="ModelDb.AllSharedCardPools" />。</para>
         /// </summary>
+        /// <typeparam name="TPool">
+        ///     <para xml:lang="en">Concrete <see cref="CardPoolModel" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体 <see cref="CardPoolModel" /> 类型。</para>
+        /// </typeparam>
         public void RegisterSharedCardPool<TPool>() where TPool : CardPoolModel
         {
             RegisterSharedCardPool(typeof(TPool));
@@ -1338,6 +1990,10 @@ namespace STS2RitsuLib.Content
         ///     </para>
         ///     <para xml:lang="zh-CN">注册 <paramref name="poolType" />，使其纳入 <see cref="ModelDb.AllSharedCardPools" />。</para>
         /// </summary>
+        /// <param name="poolType">
+        ///     <para xml:lang="en">Concrete <see cref="CardPoolModel" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体 <see cref="CardPoolModel" /> 类型。</para>
+        /// </param>
         public void RegisterSharedCardPool(Type poolType)
         {
             RegisterStandaloneModel(RegisteredSharedCardPools, poolType, typeof(CardPoolModel),
@@ -1351,6 +2007,10 @@ namespace STS2RitsuLib.Content
         ///     </para>
         ///     <para xml:lang="zh-CN">注册共享遗物池模型，使其纳入修补后的 <see cref="ModelDb.AllRelicPools" /> 列表。</para>
         /// </summary>
+        /// <typeparam name="TPool">
+        ///     <para xml:lang="en">Concrete <see cref="RelicPoolModel" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体 <see cref="RelicPoolModel" /> 类型。</para>
+        /// </typeparam>
         public void RegisterSharedRelicPool<TPool>() where TPool : RelicPoolModel
         {
             RegisterSharedRelicPool(typeof(TPool));
@@ -1363,6 +2023,10 @@ namespace STS2RitsuLib.Content
         ///     </para>
         ///     <para xml:lang="zh-CN">注册 <paramref name="poolType" />，使其纳入修补后的 <see cref="ModelDb.AllRelicPools" /> 列表。</para>
         /// </summary>
+        /// <param name="poolType">
+        ///     <para xml:lang="en">Concrete <see cref="RelicPoolModel" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体 <see cref="RelicPoolModel" /> 类型。</para>
+        /// </param>
         public void RegisterSharedRelicPool(Type poolType)
         {
             RegisterStandaloneModel(RegisteredSharedRelicPools, poolType, typeof(RelicPoolModel),
@@ -1376,6 +2040,10 @@ namespace STS2RitsuLib.Content
         ///     </para>
         ///     <para xml:lang="zh-CN">注册共享药水池模型，使其纳入修补后的 <see cref="ModelDb.AllPotionPools" /> 列表。</para>
         /// </summary>
+        /// <typeparam name="TPool">
+        ///     <para xml:lang="en">Concrete <see cref="PotionPoolModel" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体 <see cref="PotionPoolModel" /> 类型。</para>
+        /// </typeparam>
         public void RegisterSharedPotionPool<TPool>() where TPool : PotionPoolModel
         {
             RegisterSharedPotionPool(typeof(TPool));
@@ -1388,6 +2056,10 @@ namespace STS2RitsuLib.Content
         ///     </para>
         ///     <para xml:lang="zh-CN">注册 <paramref name="poolType" />，使其纳入修补后的 <see cref="ModelDb.AllPotionPools" /> 列表。</para>
         /// </summary>
+        /// <param name="poolType">
+        ///     <para xml:lang="en">Concrete <see cref="PotionPoolModel" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体 <see cref="PotionPoolModel" /> 类型。</para>
+        /// </param>
         public void RegisterSharedPotionPool(Type poolType)
         {
             RegisterStandaloneModel(RegisteredSharedPotionPools, poolType, typeof(PotionPoolModel),
@@ -1398,6 +2070,10 @@ namespace STS2RitsuLib.Content
         ///     <para xml:lang="en">Registers a shared event model for inclusion in shared-event enumerations.</para>
         ///     <para xml:lang="zh-CN">注册共享事件模型，使其纳入共享事件枚举。</para>
         /// </summary>
+        /// <typeparam name="TEvent">
+        ///     <para xml:lang="en">Concrete <see cref="EventModel" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体 <see cref="EventModel" /> 类型。</para>
+        /// </typeparam>
         public void RegisterSharedEvent<TEvent>() where TEvent : EventModel
         {
             RegisterSharedEvent(typeof(TEvent));
@@ -1407,6 +2083,10 @@ namespace STS2RitsuLib.Content
         ///     <para xml:lang="en">Registers <paramref name="eventType" /> for inclusion in shared-event enumerations.</para>
         ///     <para xml:lang="zh-CN">注册 <paramref name="eventType" />，使其纳入共享事件枚举。</para>
         /// </summary>
+        /// <param name="eventType">
+        ///     <para xml:lang="en">Concrete <see cref="EventModel" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体 <see cref="EventModel" /> 类型。</para>
+        /// </param>
         public void RegisterSharedEvent(Type eventType)
         {
             RegisterStandaloneModel(RegisteredSharedEvents, eventType, typeof(EventModel), "shared event");
@@ -1416,6 +2096,14 @@ namespace STS2RitsuLib.Content
         ///     <para xml:lang="en">Registers an encounter model scoped to <typeparamref name="TAct" />.</para>
         ///     <para xml:lang="zh-CN">注册作用域限定为 <typeparamref name="TAct" /> 的遭遇模型。</para>
         /// </summary>
+        /// <typeparam name="TAct">
+        ///     <para xml:lang="en">Concrete <see cref="ActModel" /> type that owns the encounter.</para>
+        ///     <para xml:lang="zh-CN">所属的具体 <see cref="ActModel" /> 类型。</para>
+        /// </typeparam>
+        /// <typeparam name="TEncounter">
+        ///     <para xml:lang="en">Concrete <see cref="EncounterModel" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体 <see cref="EncounterModel" /> 类型。</para>
+        /// </typeparam>
         public void RegisterActEncounter<TAct, TEncounter>()
             where TAct : ActModel
             where TEncounter : EncounterModel
@@ -1427,6 +2115,14 @@ namespace STS2RitsuLib.Content
         ///     <para xml:lang="en">Registers <paramref name="encounterType" /> scoped to <paramref name="actType" />.</para>
         ///     <para xml:lang="zh-CN">注册作用域限定为 <paramref name="actType" /> 的 <paramref name="encounterType" />。</para>
         /// </summary>
+        /// <param name="actType">
+        ///     <para xml:lang="en">Concrete <see cref="ActModel" /> type that owns the encounter.</para>
+        ///     <para xml:lang="zh-CN">所属的具体 <see cref="ActModel" /> 类型。</para>
+        /// </param>
+        /// <param name="encounterType">
+        ///     <para xml:lang="en">Concrete <see cref="EncounterModel" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体 <see cref="EncounterModel" /> 类型。</para>
+        /// </param>
         public void RegisterActEncounter(Type actType, Type encounterType)
         {
             RegisterScopedModel(RegisteredActEncounters, actType, encounterType, typeof(ActModel),
@@ -1440,11 +2136,15 @@ namespace STS2RitsuLib.Content
         ///         <see cref="RegisterActEncounter{TAct,TEncounter}" /> for an encounter belonging to only one act.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         注册全局遭遇，并将其追加到每个章节的 <see cref="ActModel.GenerateAllEncounters" /> 结果中，
-        ///         位于原版和章节作用域模组遭遇之后。若遭遇仅属于一个章节，请使用
+        ///         注册全局遭遇，并将其追加到每个阶段的 <see cref="ActModel.GenerateAllEncounters" /> 结果中，
+        ///         位于原版和阶段作用域模组遭遇之后。若遭遇仅属于一个阶段，请使用
         ///         <see cref="RegisterActEncounter{TAct,TEncounter}" />。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TEncounter">
+        ///     <para xml:lang="en">Concrete <see cref="EncounterModel" /> type to register globally.</para>
+        ///     <para xml:lang="zh-CN">要全局注册的具体 <see cref="EncounterModel" /> 类型。</para>
+        /// </typeparam>
         public void RegisterGlobalEncounter<TEncounter>() where TEncounter : EncounterModel
         {
             RegisterGlobalEncounter(typeof(TEncounter));
@@ -1454,6 +2154,10 @@ namespace STS2RitsuLib.Content
         ///     <para xml:lang="en">Registers <paramref name="encounterType" /> as a global encounter.</para>
         ///     <para xml:lang="zh-CN">将 <paramref name="encounterType" /> 注册为全局遭遇。</para>
         /// </summary>
+        /// <param name="encounterType">
+        ///     <para xml:lang="en">Concrete <see cref="EncounterModel" /> type to register globally.</para>
+        ///     <para xml:lang="zh-CN">要全局注册的具体 <see cref="EncounterModel" /> 类型。</para>
+        /// </param>
         public void RegisterGlobalEncounter(Type encounterType)
         {
             RegisterStandaloneModel(RegisteredGlobalEncounters, encounterType, typeof(EncounterModel),
@@ -1464,6 +2168,14 @@ namespace STS2RitsuLib.Content
         ///     <para xml:lang="en">Registers an event model scoped to <typeparamref name="TAct" />.</para>
         ///     <para xml:lang="zh-CN">注册作用域限定为 <typeparamref name="TAct" /> 的事件模型。</para>
         /// </summary>
+        /// <typeparam name="TAct">
+        ///     <para xml:lang="en">Concrete <see cref="ActModel" /> type that owns the event.</para>
+        ///     <para xml:lang="zh-CN">所属的具体 <see cref="ActModel" /> 类型。</para>
+        /// </typeparam>
+        /// <typeparam name="TEvent">
+        ///     <para xml:lang="en">Concrete <see cref="EventModel" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体 <see cref="EventModel" /> 类型。</para>
+        /// </typeparam>
         public void RegisterActEvent<TAct, TEvent>()
             where TAct : ActModel
             where TEvent : EventModel
@@ -1475,6 +2187,14 @@ namespace STS2RitsuLib.Content
         ///     <para xml:lang="en">Registers <paramref name="eventType" /> scoped to <paramref name="actType" />.</para>
         ///     <para xml:lang="zh-CN">注册作用域限定为 <paramref name="actType" /> 的 <paramref name="eventType" />。</para>
         /// </summary>
+        /// <param name="actType">
+        ///     <para xml:lang="en">Concrete <see cref="ActModel" /> type that owns the event.</para>
+        ///     <para xml:lang="zh-CN">所属的具体 <see cref="ActModel" /> 类型。</para>
+        /// </param>
+        /// <param name="eventType">
+        ///     <para xml:lang="en">Concrete <see cref="EventModel" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体 <see cref="EventModel" /> 类型。</para>
+        /// </param>
         public void RegisterActEvent(Type actType, Type eventType)
         {
             RegisterScopedModel(RegisteredActEvents, actType, eventType, typeof(ActModel), typeof(EventModel),
@@ -1485,6 +2205,10 @@ namespace STS2RitsuLib.Content
         ///     <para xml:lang="en">Registers a shared ancient event model for inclusion in ancient-event enumerations.</para>
         ///     <para xml:lang="zh-CN">注册共享先古之民事件模型，使其纳入先古之民事件枚举。</para>
         /// </summary>
+        /// <typeparam name="TAncient">
+        ///     <para xml:lang="en">Concrete <see cref="AncientEventModel" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体先古之民事件模型 <see cref="AncientEventModel" /> 类型。</para>
+        /// </typeparam>
         public void RegisterSharedAncient<TAncient>() where TAncient : AncientEventModel
         {
             RegisterSharedAncient(typeof(TAncient));
@@ -1494,6 +2218,10 @@ namespace STS2RitsuLib.Content
         ///     <para xml:lang="en">Registers <paramref name="ancientType" /> for inclusion in ancient-event enumerations.</para>
         ///     <para xml:lang="zh-CN">注册 <paramref name="ancientType" />，使其纳入先古之民事件枚举。</para>
         /// </summary>
+        /// <param name="ancientType">
+        ///     <para xml:lang="en">Concrete <see cref="AncientEventModel" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体先古之民事件模型 <see cref="AncientEventModel" /> 类型。</para>
+        /// </param>
         public void RegisterSharedAncient(Type ancientType)
         {
             RegisterStandaloneModel(RegisteredSharedAncients, ancientType, typeof(AncientEventModel),
@@ -1504,6 +2232,14 @@ namespace STS2RitsuLib.Content
         ///     <para xml:lang="en">Registers an ancient event model scoped to <typeparamref name="TAct" />.</para>
         ///     <para xml:lang="zh-CN">注册作用域限定为 <typeparamref name="TAct" /> 的先古之民事件模型。</para>
         /// </summary>
+        /// <typeparam name="TAct">
+        ///     <para xml:lang="en">Concrete <see cref="ActModel" /> type that owns the ancient event.</para>
+        ///     <para xml:lang="zh-CN">所属的具体 <see cref="ActModel" /> 类型。</para>
+        /// </typeparam>
+        /// <typeparam name="TAncient">
+        ///     <para xml:lang="en">Concrete <see cref="AncientEventModel" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体先古之民事件模型 <see cref="AncientEventModel" /> 类型。</para>
+        /// </typeparam>
         public void RegisterActAncient<TAct, TAncient>()
             where TAct : ActModel
             where TAncient : AncientEventModel
@@ -1515,6 +2251,14 @@ namespace STS2RitsuLib.Content
         ///     <para xml:lang="en">Registers <paramref name="ancientType" /> scoped to <paramref name="actType" />.</para>
         ///     <para xml:lang="zh-CN">注册作用域限定为 <paramref name="actType" /> 的 <paramref name="ancientType" />。</para>
         /// </summary>
+        /// <param name="actType">
+        ///     <para xml:lang="en">Concrete <see cref="ActModel" /> type that owns the ancient event.</para>
+        ///     <para xml:lang="zh-CN">所属的具体 <see cref="ActModel" /> 类型。</para>
+        /// </param>
+        /// <param name="ancientType">
+        ///     <para xml:lang="en">Concrete <see cref="AncientEventModel" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体先古之民事件模型 <see cref="AncientEventModel" /> 类型。</para>
+        /// </param>
         public void RegisterActAncient(Type actType, Type ancientType)
         {
             RegisterScopedModel(RegisteredActAncients, actType, ancientType, typeof(ActModel),
@@ -1673,6 +2417,10 @@ namespace STS2RitsuLib.Content
         ///         获取已注册模型类型的快照，其中包含所有者、已解析 ID 和公共条目诊断信息。
         ///     </para>
         /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en">An array of snapshots ordered by owning mod ID and model type name.</para>
+        ///     <para xml:lang="zh-CN">按所属模组 ID 与模型类型名排序的已注册类型快照数组。</para>
+        /// </returns>
         public static ModContentRegisteredTypeSnapshot[] GetRegisteredTypeSnapshots()
         {
             lock (SyncRoot)
@@ -2284,6 +3032,14 @@ namespace STS2RitsuLib.Content
         ///         合并连续下划线，并将结果转换为大写。
         ///     </para>
         /// </summary>
+        /// <param name="value">
+        ///     <para xml:lang="en">The raw string segment to normalize.</para>
+        ///     <para xml:lang="zh-CN">要规范化的原始字符串段。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The normalized uppercase underscore-delimited stem.</para>
+        ///     <para xml:lang="zh-CN">规范化后的大写下划线分隔词干。</para>
+        /// </returns>
         public static string NormalizePublicStem(string value)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(value);
@@ -2406,6 +3162,30 @@ namespace STS2RitsuLib.Content
             ///     <para xml:lang="en">Creates a registered-model-type snapshot.</para>
             ///     <para xml:lang="zh-CN">创建已注册模型类型的快照。</para>
             /// </summary>
+            /// <param name="modId">
+            ///     <para xml:lang="en">The owning mod ID recorded at registration time.</para>
+            ///     <para xml:lang="zh-CN">注册时记录的所属模组 ID。</para>
+            /// </param>
+            /// <param name="modelType">
+            ///     <para xml:lang="en">The registered model's CLR type.</para>
+            ///     <para xml:lang="zh-CN">已注册模型的 CLR 类型。</para>
+            /// </param>
+            /// <param name="modelDbId">
+            ///     <para xml:lang="en">The resolved runtime <see cref="ModelDb" /> ID, or <see langword="null" /> if unavailable.</para>
+            ///     <para xml:lang="zh-CN">运行时解析的 <see cref="ModelDb" /> ID；不可用时为 <see langword="null" />。</para>
+            /// </param>
+            /// <param name="expectedPublicEntry">
+            ///     <para xml:lang="en">The expected fixed public entry under current registry rules, or <see langword="null" /> if not applicable.</para>
+            ///     <para xml:lang="zh-CN">按当前注册表规则确定的预期固定公共条目；不适用时为 <see langword="null" />。</para>
+            /// </param>
+            /// <param name="hasExplicitPublicEntryOverride">
+            ///     <para xml:lang="en">Whether <paramref name="expectedPublicEntry" /> originates from an explicit override.</para>
+            ///     <para xml:lang="zh-CN"><paramref name="expectedPublicEntry" /> 是否来自显式覆盖。</para>
+            /// </param>
+            /// <param name="typeNamePublicEntry">
+            ///     <para xml:lang="en">The type-name-derived <c>CATEGORY_TYPENAME</c> public entry, or <see langword="null" /> if unresolvable.</para>
+            ///     <para xml:lang="zh-CN">由类型名派生的 <c>CATEGORY_TYPENAME</c> 公共条目；无法解析时为 <see langword="null" />。</para>
+            /// </param>
             public ModContentRegisteredTypeSnapshot(
                 string modId,
                 Type modelType,
@@ -2423,38 +3203,44 @@ namespace STS2RitsuLib.Content
             }
 
             /// <summary>
-            ///     <para xml:lang="en">Gets the owning mod ID recorded at registration time.</para>
-            ///     <para xml:lang="zh-CN">获取注册时记录的所属模组 ID。</para>
+            ///     <para xml:lang="en">Owning mod ID recorded at registration time.</para>
+            ///     <para xml:lang="zh-CN">注册时记录的所属模组 ID。</para>
             /// </summary>
             public string ModId { get; }
 
             /// <summary>
-            ///     <para xml:lang="en">Gets the registered model's CLR type.</para>
-            ///     <para xml:lang="zh-CN">获取已注册模型的 CLR 类型。</para>
+            ///     <para xml:lang="en">Registered model's CLR type.</para>
+            ///     <para xml:lang="zh-CN">已注册模型的 CLR 类型。</para>
             /// </summary>
             public Type ModelType { get; }
 
             /// <summary>
-            ///     <para xml:lang="en">Gets the resolved runtime <c>ModelDb</c> ID, if currently available.</para>
-            ///     <para xml:lang="zh-CN">获取运行时解析的 <c>ModelDb</c> ID（如当前可用）。</para>
+            ///     <para xml:lang="en">
+            ///         Resolved runtime <see cref="ModelDb" /> ID, or <see langword="null" /> if currently unavailable.
+            ///     </para>
+            ///     <para xml:lang="zh-CN">运行时解析的 <see cref="ModelDb" /> ID；当前不可用时为 <see langword="null" />。</para>
             /// </summary>
             public ModelId? ModelDbId { get; }
 
             /// <summary>
-            ///     <para xml:lang="en">Gets the fixed public entry expected under the current registry rules.</para>
-            ///     <para xml:lang="zh-CN">获取按当前注册表规则确定的预期固定公共条目。</para>
+            ///     <para xml:lang="en">Fixed public entry expected under the current registry rules, or <see langword="null" /> if not applicable.</para>
+            ///     <para xml:lang="zh-CN">按当前注册表规则确定的预期固定公共条目；不适用时为 <see langword="null" />。</para>
             /// </summary>
             public string? ExpectedPublicEntry { get; }
 
             /// <summary>
-            ///     <para xml:lang="en">Gets whether the expected entry comes from an explicit override.</para>
-            ///     <para xml:lang="zh-CN">获取预期条目是否来自显式覆盖。</para>
+            ///     <para xml:lang="en">Indicates whether <see cref="ExpectedPublicEntry" /> comes from an explicit override.</para>
+            ///     <para xml:lang="zh-CN">指示 <see cref="ExpectedPublicEntry" /> 是否来自显式覆盖。</para>
             /// </summary>
             public bool HasExplicitPublicEntryOverride { get; }
 
             /// <summary>
-            ///     <para xml:lang="en">Gets the type-name-derived <c>CATEGORY_TYPENAME</c> public entry, if resolvable.</para>
-            ///     <para xml:lang="zh-CN">获取由类型名派生的 <c>CATEGORY_TYPENAME</c> 公共条目（如可解析）。</para>
+            ///     <para xml:lang="en">
+            ///         Type-name-derived <c>CATEGORY_TYPENAME</c> public entry, or <see langword="null" /> if unresolvable.
+            ///     </para>
+            ///     <para xml:lang="zh-CN">
+            ///         由类型名派生的 <c>CATEGORY_TYPENAME</c> 公共条目；无法解析时为 <see langword="null" />。
+            ///     </para>
             /// </summary>
             public string? TypeNamePublicEntry { get; }
         }

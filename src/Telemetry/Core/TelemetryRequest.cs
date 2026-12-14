@@ -32,8 +32,14 @@ namespace STS2RitsuLib.Telemetry
         public required string Description { get; init; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets an optional localized explanation shown before consent.</para>
-        ///     <para xml:lang="zh-CN">获取授权前向用户显示的可选本地化说明。</para>
+        ///     <para xml:lang="en">
+        ///         Gets an optional localized explanation shown before consent, or <see langword="null" /> to fall back
+        ///         to <see cref="Description" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         获取授权前向用户显示的可选本地化说明；为 <see langword="null" /> 时回退使用
+        ///         <see cref="Description" />。
+        ///     </para>
         /// </summary>
         public ModSettingsText? DescriptionText { get; init; }
 
@@ -134,8 +140,8 @@ namespace STS2RitsuLib.Telemetry
         ///     <para xml:lang="zh-CN">包含所提供采集筛选器的新申请项。</para>
         /// </returns>
         /// <exception cref="ArgumentNullException">
-        ///     <para xml:lang="en"><paramref name="captureFilter" /> is null.</para>
-        ///     <para xml:lang="zh-CN"><paramref name="captureFilter" /> 为 null。</para>
+        ///     <para xml:lang="en"><paramref name="captureFilter" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="captureFilter" /> 为 <see langword="null" />。</para>
         /// </exception>
         public TelemetryRequest WithCaptureFilter(Func<TelemetryCaptureContext, bool> captureFilter)
         {
@@ -155,6 +161,24 @@ namespace STS2RitsuLib.Telemetry
         ///     <para xml:lang="en">Creates the built-in basic-usage request.</para>
         ///     <para xml:lang="zh-CN">创建内置的基础使用信息申请项。</para>
         /// </summary>
+        /// <param name="description">
+        ///     <para xml:lang="en">Human-readable consent description.</para>
+        ///     <para xml:lang="zh-CN">向用户显示的授权说明。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A <see cref="TelemetryRequest" /> configured with request ID <c>basic_usage</c> and category
+        ///         <see cref="TelemetryDataCategory.BasicUsage" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         申请项 ID 为 <c>basic_usage</c>、类别为 <see cref="TelemetryDataCategory.BasicUsage" /> 的
+        ///         <see cref="TelemetryRequest" />。
+        ///     </para>
+        /// </returns>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en"><paramref name="description" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="description" /> 为 <see langword="null" />。</para>
+        /// </exception>
         public static TelemetryRequest BasicUsage(string description)
         {
             ArgumentNullException.ThrowIfNull(description);
@@ -167,9 +191,27 @@ namespace STS2RitsuLib.Telemetry
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Creates the built-in basic-usage request.</para>
-        ///     <para xml:lang="zh-CN">创建内置的基础使用信息申请项。</para>
+        ///     <para xml:lang="en">Creates the built-in basic-usage request with a localized description.</para>
+        ///     <para xml:lang="zh-CN">创建带本地化说明的内置基础使用信息申请项。</para>
         /// </summary>
+        /// <param name="description">
+        ///     <para xml:lang="en">Localized consent description.</para>
+        ///     <para xml:lang="zh-CN">本地化授权说明。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A <see cref="TelemetryRequest" /> configured with request ID <c>basic_usage</c> and category
+        ///         <see cref="TelemetryDataCategory.BasicUsage" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         申请项 ID 为 <c>basic_usage</c>、类别为 <see cref="TelemetryDataCategory.BasicUsage" /> 的
+        ///         <see cref="TelemetryRequest" />。
+        ///     </para>
+        /// </returns>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en"><paramref name="description" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="description" /> 为 <see langword="null" />。</para>
+        /// </exception>
         public static TelemetryRequest BasicUsage(ModSettingsText description)
         {
             ArgumentNullException.ThrowIfNull(description);
@@ -186,6 +228,24 @@ namespace STS2RitsuLib.Telemetry
         ///     <para xml:lang="en">Creates the built-in loaded-mod inventory request.</para>
         ///     <para xml:lang="zh-CN">创建内置的已加载模组清单申请项。</para>
         /// </summary>
+        /// <param name="description">
+        ///     <para xml:lang="en">Human-readable consent description.</para>
+        ///     <para xml:lang="zh-CN">向用户显示的授权说明。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A <see cref="TelemetryRequest" /> configured with request ID <c>mod_inventory</c> and category
+        ///         <see cref="TelemetryDataCategory.ModInventory" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         申请项 ID 为 <c>mod_inventory</c>、类别为 <see cref="TelemetryDataCategory.ModInventory" /> 的
+        ///         <see cref="TelemetryRequest" />。
+        ///     </para>
+        /// </returns>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en"><paramref name="description" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="description" /> 为 <see langword="null" />。</para>
+        /// </exception>
         public static TelemetryRequest ModInventory(string description)
         {
             ArgumentNullException.ThrowIfNull(description);
@@ -198,9 +258,27 @@ namespace STS2RitsuLib.Telemetry
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Creates the built-in loaded-mod inventory request.</para>
-        ///     <para xml:lang="zh-CN">创建内置的已加载模组清单申请项。</para>
+        ///     <para xml:lang="en">Creates the built-in loaded-mod inventory request with a localized description.</para>
+        ///     <para xml:lang="zh-CN">创建带本地化说明的内置已加载模组清单申请项。</para>
         /// </summary>
+        /// <param name="description">
+        ///     <para xml:lang="en">Localized consent description.</para>
+        ///     <para xml:lang="zh-CN">本地化授权说明。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A <see cref="TelemetryRequest" /> configured with request ID <c>mod_inventory</c> and category
+        ///         <see cref="TelemetryDataCategory.ModInventory" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         申请项 ID 为 <c>mod_inventory</c>、类别为 <see cref="TelemetryDataCategory.ModInventory" /> 的
+        ///         <see cref="TelemetryRequest" />。
+        ///     </para>
+        /// </returns>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en"><paramref name="description" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="description" /> 为 <see langword="null" />。</para>
+        /// </exception>
         public static TelemetryRequest ModInventory(ModSettingsText description)
         {
             ArgumentNullException.ThrowIfNull(description);
@@ -217,6 +295,28 @@ namespace STS2RitsuLib.Telemetry
         ///     <para xml:lang="en">Creates the built-in run-history request.</para>
         ///     <para xml:lang="zh-CN">创建内置的游戏历史记录申请项。</para>
         /// </summary>
+        /// <param name="description">
+        ///     <para xml:lang="en">Human-readable consent description.</para>
+        ///     <para xml:lang="zh-CN">向用户显示的授权说明。</para>
+        /// </param>
+        /// <param name="sharedContributionSubscriptions">
+        ///     <para xml:lang="en">Optional private or explicitly authorized shared contribution subscriptions.</para>
+        ///     <para xml:lang="zh-CN">可选的私有数据贡献或已明确授权的共享数据贡献订阅。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A <see cref="TelemetryRequest" /> configured with request ID <c>run_history</c> and category
+        ///         <see cref="TelemetryDataCategory.RunHistory" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         申请项 ID 为 <c>run_history</c>、类别为 <see cref="TelemetryDataCategory.RunHistory" /> 的
+        ///         <see cref="TelemetryRequest" />。
+        ///     </para>
+        /// </returns>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en"><paramref name="description" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="description" /> 为 <see langword="null" />。</para>
+        /// </exception>
         public static TelemetryRequest RunHistory(
             string description,
             IReadOnlyList<string>? sharedContributionSubscriptions = null)
@@ -232,9 +332,31 @@ namespace STS2RitsuLib.Telemetry
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Creates the built-in run-history request.</para>
-        ///     <para xml:lang="zh-CN">创建内置的游戏历史记录申请项。</para>
+        ///     <para xml:lang="en">Creates the built-in run-history request with a localized description.</para>
+        ///     <para xml:lang="zh-CN">创建带本地化说明的内置游戏历史记录申请项。</para>
         /// </summary>
+        /// <param name="description">
+        ///     <para xml:lang="en">Localized consent description.</para>
+        ///     <para xml:lang="zh-CN">本地化授权说明。</para>
+        /// </param>
+        /// <param name="sharedContributionSubscriptions">
+        ///     <para xml:lang="en">Optional private or explicitly authorized shared contribution subscriptions.</para>
+        ///     <para xml:lang="zh-CN">可选的私有数据贡献或已明确授权的共享数据贡献订阅。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A <see cref="TelemetryRequest" /> configured with request ID <c>run_history</c> and category
+        ///         <see cref="TelemetryDataCategory.RunHistory" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         申请项 ID 为 <c>run_history</c>、类别为 <see cref="TelemetryDataCategory.RunHistory" /> 的
+        ///         <see cref="TelemetryRequest" />。
+        ///     </para>
+        /// </returns>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en"><paramref name="description" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="description" /> 为 <see langword="null" />。</para>
+        /// </exception>
         public static TelemetryRequest RunHistory(
             ModSettingsText description,
             IReadOnlyList<string>? sharedContributionSubscriptions = null)
@@ -256,6 +378,31 @@ namespace STS2RitsuLib.Telemetry
         ///     </para>
         ///     <para xml:lang="zh-CN">创建带旧版强类型采集谓词的游戏历史记录申请项。</para>
         /// </summary>
+        /// <param name="description">
+        ///     <para xml:lang="en">Human-readable consent description.</para>
+        ///     <para xml:lang="zh-CN">向用户显示的授权说明。</para>
+        /// </param>
+        /// <param name="sharedContributionSubscriptions">
+        ///     <para xml:lang="en">Optional private or explicitly authorized shared contribution subscriptions.</para>
+        ///     <para xml:lang="zh-CN">可选的私有数据贡献或已明确授权的共享数据贡献订阅。</para>
+        /// </param>
+        /// <param name="captureFilter">
+        ///     <para xml:lang="en">
+        ///         Optional legacy predicate invoked with the <see cref="RunEndedEvent" />, or <see langword="null" />
+        ///         to capture without filtering.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         接收 <see cref="RunEndedEvent" /> 的可选旧版谓词；为 <see langword="null" /> 时不进行筛选。
+        ///     </para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A run-history telemetry request.</para>
+        ///     <para xml:lang="zh-CN">游戏历史记录遥测申请项。</para>
+        /// </returns>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en"><paramref name="description" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="description" /> 为 <see langword="null" />。</para>
+        /// </exception>
         [Obsolete("Use RunHistoryFiltered with TelemetryCaptureContext.SourceData.")]
         public static TelemetryRequest RunHistory(
             string description,
@@ -276,10 +423,35 @@ namespace STS2RitsuLib.Telemetry
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Creates a run-history request with the legacy strongly typed capture predicate.
+        ///         Creates a localized run-history request with the legacy strongly typed capture predicate.
         ///     </para>
-        ///     <para xml:lang="zh-CN">创建带旧版强类型采集谓词的游戏历史记录申请项。</para>
+        ///     <para xml:lang="zh-CN">创建带本地化说明和旧版强类型采集谓词的游戏历史记录申请项。</para>
         /// </summary>
+        /// <param name="description">
+        ///     <para xml:lang="en">Localized consent description.</para>
+        ///     <para xml:lang="zh-CN">本地化授权说明。</para>
+        /// </param>
+        /// <param name="sharedContributionSubscriptions">
+        ///     <para xml:lang="en">Optional private or explicitly authorized shared contribution subscriptions.</para>
+        ///     <para xml:lang="zh-CN">可选的私有数据贡献或已明确授权的共享数据贡献订阅。</para>
+        /// </param>
+        /// <param name="captureFilter">
+        ///     <para xml:lang="en">
+        ///         Optional legacy predicate invoked with the <see cref="RunEndedEvent" />, or <see langword="null" />
+        ///         to capture without filtering.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         接收 <see cref="RunEndedEvent" /> 的可选旧版谓词；为 <see langword="null" /> 时不进行筛选。
+        ///     </para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A localized run-history telemetry request.</para>
+        ///     <para xml:lang="zh-CN">本地化的游戏历史记录遥测申请项。</para>
+        /// </returns>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en"><paramref name="description" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="description" /> 为 <see langword="null" />。</para>
+        /// </exception>
         [Obsolete("Use RunHistoryFiltered with TelemetryCaptureContext.SourceData.")]
         public static TelemetryRequest RunHistory(
             ModSettingsText description,
@@ -304,7 +476,7 @@ namespace STS2RitsuLib.Telemetry
         ///         <see cref="TelemetryCaptureContext.SourceData" /> is a <see cref="RunEndedEvent" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         创建使用通用事件采集筛选器的游戏历史记录申请项。自动采集局终记录时，
+        ///         创建使用通用事件采集筛选器的游戏历史记录申请项。自动采集单局结束记录时，
         ///         <see cref="TelemetryCaptureContext.SourceData" /> 为 <see cref="RunEndedEvent" />。
         ///     </para>
         /// </summary>
@@ -325,8 +497,12 @@ namespace STS2RitsuLib.Telemetry
         ///     <para xml:lang="zh-CN">带筛选器的游戏历史记录遥测申请项。</para>
         /// </returns>
         /// <exception cref="ArgumentNullException">
-        ///     <para xml:lang="en"><paramref name="description" /> or <paramref name="captureFilter" /> is null.</para>
-        ///     <para xml:lang="zh-CN"><paramref name="description" /> 或 <paramref name="captureFilter" /> 为 null。</para>
+        ///     <para xml:lang="en">
+        ///         <paramref name="description" /> or <paramref name="captureFilter" /> is <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="description" /> 或 <paramref name="captureFilter" /> 为 <see langword="null" />。
+        ///     </para>
         /// </exception>
         public static TelemetryRequest RunHistoryFiltered(
             string description,
@@ -344,7 +520,7 @@ namespace STS2RitsuLib.Telemetry
         ///         completion, <see cref="TelemetryCaptureContext.SourceData" /> is a <see cref="RunEndedEvent" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         创建使用通用事件采集筛选器的本地化游戏历史记录申请项。自动采集局终记录时，
+        ///         创建使用通用事件采集筛选器的本地化游戏历史记录申请项。自动采集单局结束记录时，
         ///         <see cref="TelemetryCaptureContext.SourceData" /> 为 <see cref="RunEndedEvent" />。
         ///     </para>
         /// </summary>
@@ -365,8 +541,12 @@ namespace STS2RitsuLib.Telemetry
         ///     <para xml:lang="zh-CN">带筛选器的本地化游戏历史记录遥测申请项。</para>
         /// </returns>
         /// <exception cref="ArgumentNullException">
-        ///     <para xml:lang="en"><paramref name="description" /> or <paramref name="captureFilter" /> is null.</para>
-        ///     <para xml:lang="zh-CN"><paramref name="description" /> 或 <paramref name="captureFilter" /> 为 null。</para>
+        ///     <para xml:lang="en">
+        ///         <paramref name="description" /> or <paramref name="captureFilter" /> is <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="description" /> 或 <paramref name="captureFilter" /> 为 <see langword="null" />。
+        ///     </para>
         /// </exception>
         public static TelemetryRequest RunHistoryFiltered(
             ModSettingsText description,
@@ -382,6 +562,28 @@ namespace STS2RitsuLib.Telemetry
         ///     <para xml:lang="en">Creates the built-in diagnostics request.</para>
         ///     <para xml:lang="zh-CN">创建内置的诊断信息申请项。</para>
         /// </summary>
+        /// <param name="description">
+        ///     <para xml:lang="en">Human-readable consent description.</para>
+        ///     <para xml:lang="zh-CN">向用户显示的授权说明。</para>
+        /// </param>
+        /// <param name="sharedContributionSubscriptions">
+        ///     <para xml:lang="en">Optional private or explicitly authorized shared contribution subscriptions.</para>
+        ///     <para xml:lang="zh-CN">可选的私有数据贡献或已明确授权的共享数据贡献订阅。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A <see cref="TelemetryRequest" /> configured with request ID <c>diagnostics</c> and category
+        ///         <see cref="TelemetryDataCategory.Diagnostics" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         申请项 ID 为 <c>diagnostics</c>、类别为 <see cref="TelemetryDataCategory.Diagnostics" /> 的
+        ///         <see cref="TelemetryRequest" />。
+        ///     </para>
+        /// </returns>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en"><paramref name="description" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="description" /> 为 <see langword="null" />。</para>
+        /// </exception>
         public static TelemetryRequest Diagnostics(
             string description,
             IReadOnlyList<string>? sharedContributionSubscriptions = null)
@@ -423,8 +625,12 @@ namespace STS2RitsuLib.Telemetry
         ///     <para xml:lang="zh-CN">包含所提供筛选器的诊断遥测申请项。</para>
         /// </returns>
         /// <exception cref="ArgumentNullException">
-        ///     <para xml:lang="en"><paramref name="description" /> or <paramref name="captureFilter" /> is null.</para>
-        ///     <para xml:lang="zh-CN"><paramref name="description" /> 或 <paramref name="captureFilter" /> 为 null。</para>
+        ///     <para xml:lang="en">
+        ///         <paramref name="description" /> or <paramref name="captureFilter" /> is <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="description" /> 或 <paramref name="captureFilter" /> 为 <see langword="null" />。
+        ///     </para>
         /// </exception>
         public static TelemetryRequest Diagnostics(
             string description,
@@ -444,9 +650,31 @@ namespace STS2RitsuLib.Telemetry
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Creates the built-in diagnostics request.</para>
-        ///     <para xml:lang="zh-CN">创建内置的诊断信息申请项。</para>
+        ///     <para xml:lang="en">Creates the built-in diagnostics request with a localized description.</para>
+        ///     <para xml:lang="zh-CN">创建带本地化说明的内置诊断信息申请项。</para>
         /// </summary>
+        /// <param name="description">
+        ///     <para xml:lang="en">Localized consent description.</para>
+        ///     <para xml:lang="zh-CN">本地化授权说明。</para>
+        /// </param>
+        /// <param name="sharedContributionSubscriptions">
+        ///     <para xml:lang="en">Optional private or explicitly authorized shared contribution subscriptions.</para>
+        ///     <para xml:lang="zh-CN">可选的私有数据贡献或已明确授权的共享数据贡献订阅。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A <see cref="TelemetryRequest" /> configured with request ID <c>diagnostics</c> and category
+        ///         <see cref="TelemetryDataCategory.Diagnostics" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         申请项 ID 为 <c>diagnostics</c>、类别为 <see cref="TelemetryDataCategory.Diagnostics" /> 的
+        ///         <see cref="TelemetryRequest" />。
+        ///     </para>
+        /// </returns>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en"><paramref name="description" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="description" /> 为 <see langword="null" />。</para>
+        /// </exception>
         public static TelemetryRequest Diagnostics(
             ModSettingsText description,
             IReadOnlyList<string>? sharedContributionSubscriptions = null)
@@ -490,8 +718,12 @@ namespace STS2RitsuLib.Telemetry
         ///     <para xml:lang="zh-CN">包含所提供筛选器的诊断遥测申请项。</para>
         /// </returns>
         /// <exception cref="ArgumentNullException">
-        ///     <para xml:lang="en"><paramref name="description" /> or <paramref name="captureFilter" /> is null.</para>
-        ///     <para xml:lang="zh-CN"><paramref name="description" /> 或 <paramref name="captureFilter" /> 为 null。</para>
+        ///     <para xml:lang="en">
+        ///         <paramref name="description" /> or <paramref name="captureFilter" /> is <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="description" /> 或 <paramref name="captureFilter" /> 为 <see langword="null" />。
+        ///     </para>
         /// </exception>
         public static TelemetryRequest Diagnostics(
             ModSettingsText description,
@@ -534,8 +766,8 @@ namespace STS2RitsuLib.Telemetry
         ///     <para xml:lang="zh-CN">需要单独授权的状态分歧遥测申请项。</para>
         /// </returns>
         /// <exception cref="ArgumentNullException">
-        ///     <para xml:lang="en"><paramref name="description" /> is null.</para>
-        ///     <para xml:lang="zh-CN"><paramref name="description" /> 为 null。</para>
+        ///     <para xml:lang="en"><paramref name="description" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="description" /> 为 <see langword="null" />。</para>
         /// </exception>
         public static TelemetryRequest StateDivergence(
             string description,
@@ -574,8 +806,8 @@ namespace STS2RitsuLib.Telemetry
         ///     <para xml:lang="zh-CN">需要单独授权的状态分歧遥测申请项。</para>
         /// </returns>
         /// <exception cref="ArgumentNullException">
-        ///     <para xml:lang="en"><paramref name="description" /> is null.</para>
-        ///     <para xml:lang="zh-CN"><paramref name="description" /> 为 null。</para>
+        ///     <para xml:lang="en"><paramref name="description" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="description" /> 为 <see langword="null" />。</para>
         /// </exception>
         public static TelemetryRequest StateDivergence(
             ModSettingsText description,
@@ -596,6 +828,36 @@ namespace STS2RitsuLib.Telemetry
         ///     <para xml:lang="en">Creates an applicant-defined custom request.</para>
         ///     <para xml:lang="zh-CN">创建由申请方定义的自定义申请项。</para>
         /// </summary>
+        /// <param name="requestId">
+        ///     <para xml:lang="en">Non-empty stable request ID unique within the applicant.</para>
+        ///     <para xml:lang="zh-CN">在申请方内部唯一的非空稳定申请项 ID。</para>
+        /// </param>
+        /// <param name="description">
+        ///     <para xml:lang="en">Human-readable consent description.</para>
+        ///     <para xml:lang="zh-CN">向用户显示的授权说明。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A <see cref="TelemetryRequest" /> configured with <paramref name="requestId" /> and category
+        ///         <see cref="TelemetryDataCategory.Custom" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         使用 <paramref name="requestId" /> 且类别为 <see cref="TelemetryDataCategory.Custom" /> 的
+        ///         <see cref="TelemetryRequest" />。
+        ///     </para>
+        /// </returns>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en">
+        ///         <paramref name="requestId" /> is <see langword="null" />, empty, or whitespace.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="requestId" /> 为 <see langword="null" />、空字符串或仅含空白字符。
+        ///     </para>
+        /// </exception>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en"><paramref name="description" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="description" /> 为 <see langword="null" />。</para>
+        /// </exception>
         public static TelemetryRequest Custom(string requestId, string description)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(requestId);
@@ -609,9 +871,39 @@ namespace STS2RitsuLib.Telemetry
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Creates an applicant-defined custom request.</para>
-        ///     <para xml:lang="zh-CN">创建由申请方定义的自定义申请项。</para>
+        ///     <para xml:lang="en">Creates an applicant-defined custom request with a localized description.</para>
+        ///     <para xml:lang="zh-CN">创建带本地化说明的申请方自定义申请项。</para>
         /// </summary>
+        /// <param name="requestId">
+        ///     <para xml:lang="en">Non-empty stable request ID unique within the applicant.</para>
+        ///     <para xml:lang="zh-CN">在申请方内部唯一的非空稳定申请项 ID。</para>
+        /// </param>
+        /// <param name="description">
+        ///     <para xml:lang="en">Localized consent description.</para>
+        ///     <para xml:lang="zh-CN">本地化授权说明。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A <see cref="TelemetryRequest" /> configured with <paramref name="requestId" /> and category
+        ///         <see cref="TelemetryDataCategory.Custom" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         使用 <paramref name="requestId" /> 且类别为 <see cref="TelemetryDataCategory.Custom" /> 的
+        ///         <see cref="TelemetryRequest" />。
+        ///     </para>
+        /// </returns>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en">
+        ///         <paramref name="requestId" /> is <see langword="null" />, empty, or whitespace.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="requestId" /> 为 <see langword="null" />、空字符串或仅含空白字符。
+        ///     </para>
+        /// </exception>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en"><paramref name="description" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="description" /> 为 <see langword="null" />。</para>
+        /// </exception>
         public static TelemetryRequest Custom(string requestId, ModSettingsText description)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(requestId);

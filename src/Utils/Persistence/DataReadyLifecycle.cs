@@ -128,6 +128,14 @@ namespace STS2RitsuLib.Utils.Persistence
         ///     </para>
         ///     <para xml:lang="zh-CN">使指定档案失效；如果它是当前已就绪的活动档案，则发布 <see cref="ProfileDataInvalidatedEvent" />。</para>
         /// </summary>
+        /// <param name="profileId">
+        ///     <para xml:lang="en">Identifier of the invalidated profile; negative values are ignored.</para>
+        ///     <para xml:lang="zh-CN">已失效档案的标识符；负值会被忽略。</para>
+        /// </param>
+        /// <param name="reason">
+        ///     <para xml:lang="en">Short diagnostic reason carried in the published <see cref="ProfileDataInvalidatedEvent" />.</para>
+        ///     <para xml:lang="zh-CN">随发布的 <see cref="ProfileDataInvalidatedEvent" /> 携带的简短诊断原因。</para>
+        /// </param>
         public static void NotifyProfileInvalidated(int profileId, string reason)
         {
             if (profileId < 0)

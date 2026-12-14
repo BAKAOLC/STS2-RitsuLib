@@ -19,7 +19,7 @@ namespace STS2RitsuLib.Unlocks.Patches
     ///         <see cref="ProgressSaveManager.UpdateAfterCombatWon" />.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         提供共用的精英纪元解锁逻辑，并检测游戏是提供 <c>CheckFifteenElitesDefeatedEpoch</c>，还是在
+    ///         提供共用的精英历史节点解锁逻辑，并检测游戏是提供 <c>CheckFifteenElitesDefeatedEpoch</c>，还是在
     ///         <see cref="ProgressSaveManager.UpdateAfterCombatWon" /> 内执行该检查。
     ///     </para>
     /// </summary>
@@ -39,9 +39,17 @@ namespace STS2RitsuLib.Unlocks.Patches
         ///         available in every supported build. Nonstandard game modes do not grant epochs.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         在不依赖所有受支持版本都提供同一辅助方法的前提下，应用游戏的局内纪元限制。非标准游戏模式不会授予纪元。
+        ///         在不依赖所有受支持版本都提供同一辅助方法的前提下，应用游戏的单局内历史节点限制。非标准游戏模式不会授予历史节点。
         ///     </para>
         /// </summary>
+        /// <param name="localPlayer">
+        ///     <para xml:lang="en">Local player whose run game mode is checked.</para>
+        ///     <para xml:lang="zh-CN">要检查单局游戏模式的本地玩家。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en"><see langword="true" /> if mid-run epoch grants are disabled for the current run; otherwise, <see langword="false" />.</para>
+        ///     <para xml:lang="zh-CN">若当前单局禁用了局内历史节点授予则为 <see langword="true" />；否则为 <see langword="false" />。</para>
+        /// </returns>
         internal static bool AreMidRunEpochsLockedFor(Player localPlayer)
         {
             ArgumentNullException.ThrowIfNull(localPlayer);
@@ -54,9 +62,17 @@ namespace STS2RitsuLib.Unlocks.Patches
         ///         <see cref="CharacterModel" /> types.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         应用模组角色已注册的精英纪元规则，取代会拒绝未知 <see cref="CharacterModel" /> 类型的游戏本体逻辑。
+        ///         应用模组角色已注册的精英历史节点规则，取代会拒绝未知 <see cref="CharacterModel" /> 类型的游戏本体逻辑。
         ///     </para>
         /// </summary>
+        /// <param name="progressSaveManager">
+        ///     <para xml:lang="en">Progress save manager storing encounter statistics.</para>
+        ///     <para xml:lang="zh-CN">保存遭遇战统计数据的进度存档管理器。</para>
+        /// </param>
+        /// <param name="localPlayer">
+        ///     <para xml:lang="en">Local player whose character's elite-victory rule is evaluated.</para>
+        ///     <para xml:lang="zh-CN">要评估精英战胜利规则的角色所属本地玩家。</para>
+        /// </param>
         internal static void TryHandleModEliteEpoch(ProgressSaveManager progressSaveManager, Player localPlayer)
         {
             ArgumentNullException.ThrowIfNull(progressSaveManager);

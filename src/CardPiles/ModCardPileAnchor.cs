@@ -6,7 +6,7 @@ namespace STS2RitsuLib.CardPiles
     ///     <para xml:lang="en">
     ///         Identifies the layout slot used by a mod card-pile control or its position fallback.
     ///     </para>
-    ///     <para xml:lang="zh-CN">标识模组卡牌牌堆控件或其位置回退所使用的布局槽位。</para>
+    ///     <para xml:lang="zh-CN">标识模组牌堆控件或其位置回退所使用的布局槽位。</para>
     /// </summary>
     public enum ModCardPileAnchorKind
     {
@@ -91,11 +91,11 @@ namespace STS2RitsuLib.CardPiles
     ///     <para xml:lang="en">
     ///         Describes a card-pile control's layout slot, offset, and optional custom authoring point.
     ///     </para>
-    ///     <para xml:lang="zh-CN">描述卡牌牌堆控件的布局槽位、偏移和可选自定义定位点。</para>
+    ///     <para xml:lang="zh-CN">描述牌堆控件的布局槽位、偏移与可选自定义定位点。</para>
     /// </summary>
     /// <param name="Kind">
     ///     <para xml:lang="en">The layout slot used by the card-pile control.</para>
-    ///     <para xml:lang="zh-CN">卡牌牌堆控件使用的布局槽位。</para>
+    ///     <para xml:lang="zh-CN">牌堆控件使用的布局槽位。</para>
     /// </param>
     /// <param name="Offset">
     ///     <para xml:lang="en">
@@ -120,9 +120,9 @@ namespace STS2RitsuLib.CardPiles
     ///         corner, <c>(0.5, 0.5)</c> for the center, and <c>(1, 1)</c> for the lower-right corner.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         使用 <see cref="ModCardPileAnchorKind.Custom" /> 时，放在 <paramref name="CustomPosition" />
-    ///         处的名义控件尺寸分量比例。常用值包括表示左上角的 <c>(0, 0)</c>、表示中心的
-    ///         <c>(0.5, 0.5)</c> 和表示右下角的 <c>(1, 1)</c>。
+    ///         使用 <see cref="ModCardPileAnchorKind.Custom" /> 时，控件名义尺寸中对齐到
+    ///         <paramref name="CustomPosition" /> 的分量比例。常用值包括表示左上角的 <c>(0, 0)</c>、表示中心的
+    ///         <c>(0.5, 0.5)</c> 与表示右下角的 <c>(1, 1)</c>。
     ///     </para>
     /// </param>
     public readonly record struct ModCardPileAnchor(
@@ -139,7 +139,7 @@ namespace STS2RitsuLib.CardPiles
         /// </summary>
         /// <param name="kind">
         ///     <para xml:lang="en">The layout slot used by the card-pile control.</para>
-        ///     <para xml:lang="zh-CN">卡牌牌堆控件使用的布局槽位。</para>
+        ///     <para xml:lang="zh-CN">牌堆控件使用的布局槽位。</para>
         /// </param>
         /// <param name="offset">
         ///     <para xml:lang="en">The additional local offset.</para>
@@ -158,7 +158,7 @@ namespace STS2RitsuLib.CardPiles
         /// </summary>
         /// <param name="kind">
         ///     <para xml:lang="en">The layout slot used by the card-pile control.</para>
-        ///     <para xml:lang="zh-CN">卡牌牌堆控件使用的布局槽位。</para>
+        ///     <para xml:lang="zh-CN">牌堆控件使用的布局槽位。</para>
         /// </param>
         /// <param name="offset">
         ///     <para xml:lang="en">The additional local offset.</para>
@@ -179,7 +179,7 @@ namespace STS2RitsuLib.CardPiles
         /// </summary>
         /// <param name="kind">
         ///     <para xml:lang="en">The layout slot used by the card-pile control.</para>
-        ///     <para xml:lang="zh-CN">卡牌牌堆控件使用的布局槽位。</para>
+        ///     <para xml:lang="zh-CN">牌堆控件使用的布局槽位。</para>
         /// </param>
         /// <param name="offset">
         ///     <para xml:lang="en">The additional local offset.</para>
@@ -238,8 +238,10 @@ namespace STS2RitsuLib.CardPiles
         ///     <para xml:lang="zh-CN">父控件局部坐标系中的左上角位置。</para>
         /// </param>
         /// <returns>
-        ///     <para xml:lang="en">The custom anchor.</para>
-        ///     <para xml:lang="zh-CN">自定义锚点。</para>
+        ///     <para xml:lang="en">
+        ///         A custom anchor whose upper-left corner sits at <paramref name="upperLeftPosition" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">左上角位于 <paramref name="upperLeftPosition" /> 的自定义锚点。</para>
         /// </returns>
         public static ModCardPileAnchor AtPosition(Vector2 upperLeftPosition)
         {
@@ -252,7 +254,7 @@ namespace STS2RitsuLib.CardPiles
         ///         size at <paramref name="authoringPoint" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         创建自定义锚点，将名义控件尺寸的 <paramref name="chromePivotFraction" /> 比例位置放在
+        ///         创建自定义锚点，将控件名义尺寸的 <paramref name="chromePivotFraction" /> 比例位置对齐到
         ///         <paramref name="authoringPoint" />。
         ///     </para>
         /// </summary>
@@ -262,11 +264,16 @@ namespace STS2RitsuLib.CardPiles
         /// </param>
         /// <param name="chromePivotFraction">
         ///     <para xml:lang="en">The component-wise fraction of the nominal control size at the authoring point.</para>
-        ///     <para xml:lang="zh-CN">定位点对应的名义控件尺寸分量比例。</para>
+        ///     <para xml:lang="zh-CN">对齐到定位点的控件名义尺寸分量比例。</para>
         /// </param>
         /// <returns>
-        ///     <para xml:lang="en">The custom anchor.</para>
-        ///     <para xml:lang="zh-CN">自定义锚点。</para>
+        ///     <para xml:lang="en">
+        ///         A custom anchor aligned to <paramref name="authoringPoint" /> using
+        ///         <paramref name="chromePivotFraction" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         按 <paramref name="chromePivotFraction" /> 对齐到 <paramref name="authoringPoint" /> 的自定义锚点。
+        ///     </para>
         /// </returns>
         public static ModCardPileAnchor AtPivot(Vector2 authoringPoint, Vector2 chromePivotFraction)
         {
@@ -284,8 +291,8 @@ namespace STS2RitsuLib.CardPiles
         ///     <para xml:lang="zh-CN">父控件局部坐标系中的中心位置。</para>
         /// </param>
         /// <returns>
-        ///     <para xml:lang="en">The custom anchor.</para>
-        ///     <para xml:lang="zh-CN">自定义锚点。</para>
+        ///     <para xml:lang="en">A custom anchor centered at <paramref name="centerPosition" />.</para>
+        ///     <para xml:lang="zh-CN">中心位于 <paramref name="centerPosition" /> 的自定义锚点。</para>
         /// </returns>
         public static ModCardPileAnchor AtCenter(Vector2 centerPosition)
         {

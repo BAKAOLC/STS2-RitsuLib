@@ -30,6 +30,25 @@ namespace STS2RitsuLib.Diagnostics.DevConsole
         ///         在 <paramref name="inner" /> 基础上添加模型条目 ID 的本地化标题和已启用搜索扩展匹配。
         ///     </para>
         /// </summary>
+        /// <param name="inner">
+        ///     <para xml:lang="en">
+        ///         An optional base matcher receiving <c>(candidate, partial)</c>, or <see langword="null" /> to use
+        ///         case-insensitive prefix matching.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         可选的基础匹配器（接收候选项与已输入前缀）；传入 <see langword="null" /> 时使用忽略大小写的前缀匹配。
+        ///     </para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A predicate that accepts a candidate when <paramref name="inner" /> matches or its localized model
+        ///         title matches the partial input.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         当 <paramref name="inner" /> 匹配或候选项的本地化模型标题匹配已输入前缀时返回
+        ///         <see langword="true" /> 的匹配谓词。
+        ///     </para>
+        /// </returns>
         public static Func<string, string, bool> WithLocalizedModelTitleMatch(
             Func<string, string, bool>? inner = null)
         {
@@ -48,13 +67,17 @@ namespace STS2RitsuLib.Diagnostics.DevConsole
         /// <summary>
         ///     <para xml:lang="en">
         ///         Decorates completion candidates with localized suffix labels and recomputes
-        ///         <see cref="MegaCrit.Sts2.Core.DevConsole.CompletionResult.CommonPrefix" /> from undecorated IDs.
+        ///         <see cref="CompletionResult.CommonPrefix" /> from undecorated IDs.
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         为补全候选项添加本地化后缀标签，并根据未装饰的 ID 重新计算
-        ///         <see cref="MegaCrit.Sts2.Core.DevConsole.CompletionResult.CommonPrefix" />。
+        ///         <see cref="CompletionResult.CommonPrefix" />。
         ///     </para>
         /// </summary>
+        /// <param name="result">
+        ///     <para xml:lang="en">The completion result whose candidates and common prefix are updated in place.</para>
+        ///     <para xml:lang="zh-CN">将就地更新候选项与公共前缀的补全结果。</para>
+        /// </param>
         public static void ApplyLocalizedDisplayLabels(
             ref CompletionResult result)
         {
@@ -85,6 +108,25 @@ namespace STS2RitsuLib.Diagnostics.DevConsole
         ///         在 <paramref name="inner" /> 基础上添加本地化牌堆标题和已启用搜索扩展匹配。
         ///     </para>
         /// </summary>
+        /// <param name="inner">
+        ///     <para xml:lang="en">
+        ///         An optional base matcher receiving <c>(candidate, partial)</c>, or <see langword="null" /> to use
+        ///         case-insensitive prefix matching.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         可选的基础匹配器（接收候选项与已输入前缀）；传入 <see langword="null" /> 时使用忽略大小写的前缀匹配。
+        ///     </para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A predicate that accepts a candidate when <paramref name="inner" /> matches or its localized pile
+        ///         title matches the partial input.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         当 <paramref name="inner" /> 匹配或候选项的本地化牌堆标题匹配已输入前缀时返回
+        ///         <see langword="true" /> 的匹配谓词。
+        ///     </para>
+        /// </returns>
         public static Func<string, string, bool> WithLocalizedPileTitleMatch(
             Func<string, string, bool>? inner = null)
         {
@@ -106,9 +148,28 @@ namespace STS2RitsuLib.Diagnostics.DevConsole
         ///         search-expansion matching, and unambiguous local-ID matching.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         在 <paramref name="inner" /> 基础上添加次要资源的本地化标题、已启用搜索扩展和无歧义本地 ID 匹配。
+        ///         在 <paramref name="inner" /> 基础上添加次级资源的本地化标题、已启用搜索扩展和无歧义本地 ID 匹配。
         ///     </para>
         /// </summary>
+        /// <param name="inner">
+        ///     <para xml:lang="en">
+        ///         An optional base matcher receiving <c>(candidate, partial)</c>, or <see langword="null" /> to use
+        ///         case-insensitive prefix matching.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         可选的基础匹配器（接收候选项与已输入前缀）；传入 <see langword="null" /> 时使用忽略大小写的前缀匹配。
+        ///     </para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A predicate that accepts a candidate when <paramref name="inner" /> matches or the candidate matches a
+        ///         registered secondary resource's localized title or unambiguous local ID.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         当 <paramref name="inner" /> 匹配或候选项匹配已注册次级资源的本地化标题或无歧义本地 ID 时返回
+        ///         <see langword="true" /> 的匹配谓词。
+        ///     </para>
+        /// </returns>
         public static Func<string, string, bool> WithSecondaryResourceLocalizedTitleMatch(
             Func<string, string, bool>? inner = null)
         {
@@ -132,6 +193,34 @@ namespace STS2RitsuLib.Diagnostics.DevConsole
         ///         在 <paramref name="inner" /> 基础上，为已解析的先古之民事件 ID 添加本地化选项和已启用搜索扩展匹配。
         ///     </para>
         /// </summary>
+        /// <param name="inner">
+        ///     <para xml:lang="en">
+        ///         An optional base matcher receiving <c>(candidate, partial)</c>, or <see langword="null" /> to use
+        ///         case-insensitive prefix matching.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         可选的基础匹配器（接收候选项与已输入前缀）；传入 <see langword="null" /> 时使用忽略大小写的前缀匹配。
+        ///     </para>
+        /// </param>
+        /// <param name="ancientEntryId">
+        ///     <para xml:lang="en">
+        ///         The entry ID of the ancient event whose choices are being completed; when <see langword="null" /> or
+        ///         whitespace, localized choice matching is skipped.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         正在补全选项的先古之民事件条目 ID；为 <see langword="null" /> 或空白时跳过本地化选项匹配。
+        ///     </para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A predicate that accepts a candidate when <paramref name="inner" /> matches or the choice's localized
+        ///         option or relic title matches the partial input.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         当 <paramref name="inner" /> 匹配或该选项的本地化选项或遗物标题匹配已输入前缀时返回
+        ///         <see langword="true" /> 的匹配谓词。
+        ///     </para>
+        /// </returns>
         public static Func<string, string, bool> WithAncientChoiceLocalizedMatch(
             Func<string, string, bool>? inner,
             string? ancientEntryId)
@@ -161,6 +250,14 @@ namespace STS2RitsuLib.Diagnostics.DevConsole
         ///         为 <c>ancient</c> 的选项候选项添加本地化选项或遗物标题。
         ///     </para>
         /// </summary>
+        /// <param name="result">
+        ///     <para xml:lang="en">The completion result whose candidates and common prefix are updated in place.</para>
+        ///     <para xml:lang="zh-CN">将就地更新候选项与公共前缀的补全结果。</para>
+        /// </param>
+        /// <param name="ancientEntryId">
+        ///     <para xml:lang="en">The entry ID of the ancient event owning the choices.</para>
+        ///     <para xml:lang="zh-CN">这些选项所属先古之民事件的条目 ID。</para>
+        /// </param>
         public static void ApplyAncientChoiceDisplayLabels(
             ref CompletionResult result,
             string ancientEntryId)
@@ -185,6 +282,10 @@ namespace STS2RitsuLib.Diagnostics.DevConsole
         ///     <para xml:lang="en">Decorates pile-argument candidates with localized suffix labels.</para>
         ///     <para xml:lang="zh-CN">为牌堆参数候选项添加本地化后缀标签。</para>
         /// </summary>
+        /// <param name="result">
+        ///     <para xml:lang="en">The completion result whose candidates and common prefix are updated in place.</para>
+        ///     <para xml:lang="zh-CN">将就地更新候选项与公共前缀的补全结果。</para>
+        /// </param>
         public static void ApplyPileDisplayLabels(ref CompletionResult result)
         {
             if (result.Candidates.Count == 0)
@@ -211,9 +312,13 @@ namespace STS2RitsuLib.Diagnostics.DevConsole
         ///         Decorates secondary-resource ID candidates with localized suffix labels.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         为次要资源 ID 候选项添加本地化后缀标签。
+        ///         为次级资源 ID 候选项添加本地化后缀标签。
         ///     </para>
         /// </summary>
+        /// <param name="result">
+        ///     <para xml:lang="en">The completion result whose candidates and common prefix are updated in place.</para>
+        ///     <para xml:lang="zh-CN">将就地更新候选项与公共前缀的补全结果。</para>
+        /// </param>
         public static void ApplySecondaryResourceDisplayLabels(ref CompletionResult result)
         {
             if (result.Candidates.Count == 0)

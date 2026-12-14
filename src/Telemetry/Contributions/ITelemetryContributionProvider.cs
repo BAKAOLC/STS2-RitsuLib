@@ -47,6 +47,24 @@ namespace STS2RitsuLib.Telemetry
         ///         来源的明确授权。
         ///     </para>
         /// </summary>
+        /// <param name="context">
+        ///     <para xml:lang="en">
+        ///         Context describing the receiving applicant, request, event name, and any assembled base payload.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         描述接收申请方、申请项、事件名称及已组装基础负载的上下文信息。
+        ///     </para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A <see cref="JsonNode" /> payload to attach for this contribution, or <see langword="null" /> to omit
+        ///         the contribution from the event.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         要为此数据贡献附加的 <see cref="JsonNode" /> 负载；若当前事件不包含此数据贡献，则返回
+        ///         <see langword="null" />。
+        ///     </para>
+        /// </returns>
         JsonNode? Build(TelemetryContributionContext context);
     }
 
@@ -57,8 +75,8 @@ namespace STS2RitsuLib.Telemetry
     public sealed class TelemetryContributionContext
     {
         /// <summary>
-        ///     <para xml:lang="en">Gets the applicant that will receive the event.</para>
-        ///     <para xml:lang="zh-CN">获取将接收该事件的申请方。</para>
+        ///     <para xml:lang="en">Gets the ID of the applicant that will receive the event.</para>
+        ///     <para xml:lang="zh-CN">获取将接收该事件的申请方 ID。</para>
         /// </summary>
         public required string ApplicantId { get; init; }
 
@@ -75,8 +93,13 @@ namespace STS2RitsuLib.Telemetry
         public required string EventName { get; init; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the shared base payload already assembled for the event, if any.</para>
-        ///     <para xml:lang="zh-CN">获取已为该事件组装的共享基础负载（如果有）。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the shared base payload already assembled for the event, or <see langword="null" /> if none
+        ///         exists.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         获取已为该事件组装的共享基础负载；不存在时为 <see langword="null" />。
+        ///     </para>
         /// </summary>
         public JsonNode? BasePayload { get; init; }
     }

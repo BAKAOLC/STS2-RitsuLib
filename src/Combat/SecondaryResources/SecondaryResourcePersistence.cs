@@ -67,14 +67,38 @@ namespace STS2RitsuLib.Combat.SecondaryResources
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Creates a serializable snapshot. Run-scoped resources are always included; combat-scoped resources
-        ///         are included only when <paramref name="includeCombatScoped" /> is <see langword="true" />.
+        ///         Creates a serializable snapshot of persistent secondary-resource amounts for all players in the combat.
+        ///         Run-scoped resources are always included; combat-scoped resources are included only when
+        ///         <paramref name="includeCombatScoped" /> is <see langword="true" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         创建可序列化快照。始终包含一局游戏范围的资源；仅当 <paramref name="includeCombatScoped" /> 为
-        ///         <see langword="true" /> 时包含战斗范围资源。
+        ///         为战斗中所有玩家创建可序列化的持久化次级资源数量快照。始终包含本局范围的资源；仅当
+        ///         <paramref name="includeCombatScoped" /> 为 <see langword="true" /> 时包含战斗范围的资源。
         ///     </para>
         /// </summary>
+        /// <param name="combatState">
+        ///     <para xml:lang="en">The combat state whose players are captured into the snapshot.</para>
+        ///     <para xml:lang="zh-CN">要捕获玩家资源状态的战斗状态。</para>
+        /// </param>
+        /// <param name="includeCombatScoped">
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> to also capture <see cref="SecondaryResourcePersistencePolicy.Combat" />
+        ///         resources; <see langword="false" /> to capture only <see cref="SecondaryResourcePersistencePolicy.Run" />
+        ///         resources.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         为 <see langword="true" /> 时同时捕获 <see cref="SecondaryResourcePersistencePolicy.Combat" />
+        ///         范围的资源；为 <see langword="false" /> 时仅捕获 <see cref="SecondaryResourcePersistencePolicy.Run" />
+        ///         范围的资源。
+        ///     </para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A serializable snapshot containing the captured amounts, or an empty snapshot if no secondary resources
+        ///         are registered.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">包含已捕获数量的可序列化快照；若未注册任何次级资源，则返回空快照。</para>
+        /// </returns>
         public static SecondaryResourceRunSaveState CreateSnapshot(
             CombatStateLike combatState,
             bool includeCombatScoped)
@@ -92,9 +116,19 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Restores registered run- and combat-scoped values into a combat.</para>
-        ///     <para xml:lang="zh-CN">将已注册的一局游戏范围与战斗范围资源值恢复到一场战斗中。</para>
+        ///     <para xml:lang="en">
+        ///         Restores registered run- and combat-scoped secondary-resource values from a snapshot into a combat.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">将快照中已注册的本局范围与战斗范围次级资源值恢复到战斗中。</para>
         /// </summary>
+        /// <param name="combatState">
+        ///     <para xml:lang="en">The target combat state whose matching players receive the restored values.</para>
+        ///     <para xml:lang="zh-CN">接收恢复数值的目标战斗状态。</para>
+        /// </param>
+        /// <param name="snapshot">
+        ///     <para xml:lang="en">The saved snapshot containing player resource amounts to restore.</para>
+        ///     <para xml:lang="zh-CN">包含待恢复玩家资源数量的已保存快照。</para>
+        /// </param>
         public static void RestoreSnapshot(CombatStateLike combatState, SecondaryResourceRunSaveState snapshot)
         {
             ArgumentNullException.ThrowIfNull(combatState);
@@ -180,14 +214,18 @@ namespace STS2RitsuLib.Combat.SecondaryResources
     public sealed class SecondaryResourceRunSaveState
     {
         /// <summary>
-        ///     <para xml:lang="en">Gets or sets amounts indexed first by player network ID, then by resource ID.</para>
-        ///     <para xml:lang="zh-CN">获取或设置先按玩家网络 ID、再按资源 ID 索引的数量。</para>
+        ///     <para xml:lang="en">
+        ///         Saved resource amounts indexed first by player network ID and then by resource ID.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">已保存的资源数量映射，外层按玩家网络 ID 索引，内层按资源 ID 索引。</para>
         /// </summary>
         public Dictionary<ulong, Dictionary<string, int>> PlayerAmounts { get; set; } = [];
 
         /// <summary>
-        ///     <para xml:lang="en">Gets whether no resource amounts are stored.</para>
-        ///     <para xml:lang="zh-CN">获取是否未存储任何资源数量。</para>
+        ///     <para xml:lang="en">
+        ///         Indicates whether the snapshot contains no stored resource amounts for any player.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">指示快照中是否未为任何玩家存储资源数量。</para>
         /// </summary>
         public bool IsEmpty => PlayerAmounts.Count == 0 ||
                                PlayerAmounts.Values.All(static amounts => amounts.Count == 0);

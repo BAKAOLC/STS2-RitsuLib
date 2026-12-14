@@ -10,8 +10,8 @@ namespace STS2RitsuLib.Interop
     ///         <see cref="AssemblyInteropAttribute" />.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         处理带有 <see cref="ModInteropAttribute" /> 或 <see cref="AssemblyInteropAttribute" />
-    ///         标记之存根的内置贡献器。
+    ///         内置贡献器：处理标记了 <see cref="ModInteropAttribute" /> 或
+    ///         <see cref="AssemblyInteropAttribute" /> 的互操作存根。
     ///     </para>
     /// </summary>
     public sealed class ModInteropTypeDiscoveryContributor : IModTypeDiscoveryContributor

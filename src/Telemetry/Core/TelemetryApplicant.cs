@@ -30,17 +30,24 @@ namespace STS2RitsuLib.Telemetry
         public required string OwnerModId { get; init; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the human-readable name shown in the telemetry settings UI.</para>
-        ///     <para xml:lang="zh-CN">获取遥测设置界面中显示的可读名称。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the fallback human-readable name shown in consent prompts and the telemetry settings UI when
+        ///         <see cref="DisplayNameText" /> is not set.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         获取在未设置 <see cref="DisplayNameText" /> 时于授权提示和遥测设置界面中显示的回退可读名称。
+        ///     </para>
         /// </summary>
         public required string DisplayName { get; init; }
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets an optional localized display name for the consent prompt and settings UI.
+        ///         Gets an optional localized display name that overrides <see cref="DisplayName" /> in consent prompts
+        ///         and the settings UI, or <see langword="null" /> to use <see cref="DisplayName" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         获取用于授权提示和设置界面的可选本地化显示名称。
+        ///         获取在授权提示和设置界面中优先于 <see cref="DisplayName" /> 显示的可选本地化名称；为
+        ///         <see langword="null" /> 时回退使用 <see cref="DisplayName" />。
         ///     </para>
         /// </summary>
         public ModSettingsText? DisplayNameText { get; init; }
@@ -52,8 +59,10 @@ namespace STS2RitsuLib.Telemetry
         public required ITelemetryAdapter Adapter { get; init; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the data requests presented to the user for consent.</para>
-        ///     <para xml:lang="zh-CN">获取向用户展示以请求授权的数据申请项。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the data requests presented to the user for consent. Defaults to an empty list.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取向用户展示以请求授权的数据申请项列表，默认为空列表。</para>
         /// </summary>
         public IReadOnlyList<TelemetryRequest> Requests { get; init; } = [];
 

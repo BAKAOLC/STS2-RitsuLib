@@ -7,7 +7,7 @@ namespace STS2RitsuLib.Settings
 {
     /// <summary>
     ///     <para xml:lang="en">A color editor with a swatch picker and an editable serialized value field.</para>
-    ///     <para xml:lang="zh-CN">带色样选择器和可编辑序列化值字段的颜色编辑器。</para>
+    ///     <para xml:lang="zh-CN">带色块选择器与可编辑序列化颜色字段的颜色编辑器。</para>
     /// </summary>
     public sealed partial class ModSettingsColorControl : HBoxContainer, IModSettingsTransientPopupOwner
     {
@@ -30,12 +30,12 @@ namespace STS2RitsuLib.Settings
         ///     <para xml:lang="zh-CN">创建启用 Alpha 编辑、禁用 HDR 强度编辑的颜色编辑器。</para>
         /// </summary>
         /// <param name="initialValue">
-        ///     <para xml:lang="en">The initial serialized color; null or empty leaves the value unset.</para>
-        ///     <para xml:lang="zh-CN">初始序列化颜色；为 <see langword="null" /> 或空时保持未设置状态。</para>
+        ///     <para xml:lang="en">The initial serialized color; <see langword="null" />, empty, or whitespace text leaves the value unset.</para>
+        ///     <para xml:lang="zh-CN">初始序列化颜色文本；为 <see langword="null" />、空或空白字符串时保持未设置状态。</para>
         /// </param>
         /// <param name="onChanged">
-        ///     <para xml:lang="en">The callback invoked after the user commits a color or clears the value.</para>
-        ///     <para xml:lang="zh-CN">用户提交颜色或清除值后调用的回调。</para>
+        ///     <para xml:lang="en">The callback invoked after the user commits a color or clears the value to <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">用户提交颜色或将值清空为 <see langword="null" /> 后调用的回调。</para>
         /// </param>
         public ModSettingsColorControl(string? initialValue, Action<string?> onChanged)
             // ReSharper disable once RedundantArgumentDefaultValue
@@ -49,22 +49,22 @@ namespace STS2RitsuLib.Settings
         /// </summary>
         /// <param name="initialValue">
         ///     <para xml:lang="en">
-        ///         The initial hex, Godot HTML, or BaseLib-compatible component string; null or empty leaves the
-        ///         value unset.
+        ///         The initial hex, Godot HTML, or BaseLib-compatible component string; <see langword="null" />, empty,
+        ///         or whitespace text leaves the value unset.
         ///     </para>
-        ///     <para xml:lang="zh-CN">初始十六进制、Godot HTML 或 BaseLib 兼容分量字符串；为 <see langword="null" /> 或空时保持未设置状态。</para>
+        ///     <para xml:lang="zh-CN">初始十六进制、Godot HTML 或 BaseLib 兼容的四分量颜色字符串；为 <see langword="null" />、空或空白字符串时保持未设置状态。</para>
         /// </param>
         /// <param name="onChanged">
-        ///     <para xml:lang="en">The callback invoked after the user commits a color or clears the value.</para>
-        ///     <para xml:lang="zh-CN">用户提交颜色或清除值后调用的回调。</para>
+        ///     <para xml:lang="en">The callback invoked after the user commits a color or clears the value to <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">用户提交颜色或将值清空为 <see langword="null" /> 后调用的回调。</para>
         /// </param>
         /// <param name="editAlpha">
-        ///     <para xml:lang="en">Whether the picker allows editing the alpha channel.</para>
-        ///     <para xml:lang="zh-CN">颜色选择器是否允许编辑 Alpha 通道。</para>
+        ///     <para xml:lang="en"><see langword="true" /> to allow editing the alpha channel; <see langword="false" /> to preserve the existing alpha channel while editing.</para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时允许编辑 Alpha 通道；为 <see langword="false" /> 时在编辑期间保留现有 Alpha 值。</para>
         /// </param>
         /// <param name="editIntensity">
-        ///     <para xml:lang="en">Whether the picker allows HDR intensity values outside the standard color range.</para>
-        ///     <para xml:lang="zh-CN">颜色选择器是否允许使用超出标准颜色范围的 HDR 强度值。</para>
+        ///     <para xml:lang="en"><see langword="true" /> to allow HDR intensity values outside the standard <c>0</c> to <c>1</c> component range; otherwise <see langword="false" />.</para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时允许使用超出标准 <c>0</c> 至 <c>1</c> 分量范围的 HDR 强度值；否则为 <see langword="false" />。</para>
         /// </param>
         public ModSettingsColorControl(
             string? initialValue,
@@ -133,7 +133,7 @@ namespace STS2RitsuLib.Settings
 
         /// <summary>
         ///     <para xml:lang="en">Gets the serialized value shown by the editor, or an empty string while unset.</para>
-        ///     <para xml:lang="zh-CN">获取编辑器显示的序列化值；未设置时为空字符串。</para>
+        ///     <para xml:lang="zh-CN">获取编辑器当前显示的序列化颜色文本；未设置时为空字符串。</para>
         /// </summary>
         public string ValueText => _hexEdit?.Text ?? _lastCommitted;
 
@@ -148,19 +148,19 @@ namespace STS2RitsuLib.Settings
         ///         Serializes a standard-range color as <c>#RRGGBBAA</c>, or an HDR color as a BaseLib-compatible
         ///         invariant component list.
         ///     </para>
-        ///     <para xml:lang="zh-CN">将标准范围颜色序列化为 <c>#RRGGBBAA</c>，将 HDR 颜色序列化为 BaseLib 兼容的固定区域性分量列表。</para>
+        ///     <para xml:lang="zh-CN">将标准范围颜色序列化为 <c>#RRGGBBAA</c>，将超出标准范围的 HDR 颜色序列化为 BaseLib 兼容的固定区域性分量列表（<c>[r, g, b, a]</c>）。</para>
         /// </summary>
         /// <param name="color">
         ///     <para xml:lang="en">The finite color to serialize.</para>
         ///     <para xml:lang="zh-CN">要序列化的有限颜色值。</para>
         /// </param>
         /// <returns>
-        ///     <para xml:lang="en">The settings-storage representation.</para>
-        ///     <para xml:lang="zh-CN">用于设置存储的字符串表示。</para>
+        ///     <para xml:lang="en">The serialized color string for settings storage.</para>
+        ///     <para xml:lang="zh-CN">用于设置存储的序列化颜色字符串。</para>
         /// </returns>
         /// <exception cref="ArgumentOutOfRangeException">
-        ///     <para xml:lang="en">Thrown when any color component is not finite.</para>
-        ///     <para xml:lang="zh-CN">任一颜色分量不是有限值时抛出。</para>
+        ///     <para xml:lang="en">Any component of <paramref name="color" /> is not finite.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="color" /> 的任一分量不是有限值。</para>
         /// </exception>
         public static string FormatStoredColorString(Color color)
         {
@@ -168,23 +168,23 @@ namespace STS2RitsuLib.Settings
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Tries to parse hex, Godot HTML, or a BaseLib-compatible invariant four-component color string.</para>
+        ///     <para xml:lang="en">Tries to parse a hex, Godot HTML, or BaseLib-compatible invariant four-component color string.</para>
         ///     <para xml:lang="zh-CN">尝试解析十六进制、Godot HTML 或 BaseLib 兼容的固定区域性四分量颜色字符串。</para>
         /// </summary>
         /// <param name="text">
-        ///     <para xml:lang="en">The serialized color text.</para>
-        ///     <para xml:lang="zh-CN">序列化的颜色文本。</para>
+        ///     <para xml:lang="en">The serialized color text to parse.</para>
+        ///     <para xml:lang="zh-CN">要解析的序列化颜色文本。</para>
         /// </param>
         /// <param name="color">
-        ///     <para xml:lang="en">Receives the parsed finite color on success.</para>
-        ///     <para xml:lang="zh-CN">成功时接收解析得到的有限颜色。</para>
+        ///     <para xml:lang="en">When this method returns <see langword="true" />, receives the parsed finite color; otherwise receives the default <see cref="Color" /> value.</para>
+        ///     <para xml:lang="zh-CN">方法返回 <see langword="true" /> 时接收解析得到的有限颜色；否则为默认的 <see cref="Color" /> 值。</para>
         /// </param>
         /// <returns>
         ///     <para xml:lang="en">
-        ///         <see langword="true" /> when the text contains a supported finite color; otherwise
+        ///         <see langword="true" /> when <paramref name="text" /> contains a supported finite color; otherwise
         ///         <see langword="false" />.
         ///     </para>
-        ///     <para xml:lang="zh-CN">文本包含受支持的有限颜色时为 <see langword="true" />；否则为 <see langword="false" />。</para>
+        ///     <para xml:lang="zh-CN"><paramref name="text" /> 包含受支持的有限颜色时为 <see langword="true" />；否则为 <see langword="false" />。</para>
         /// </returns>
         public static bool TryDeserializeColorForSettings(string? text, out Color color)
         {
@@ -234,8 +234,8 @@ namespace STS2RitsuLib.Settings
         ///     <para xml:lang="zh-CN">解析并显示一个值而不调用变更回调；文本无效时恢复当前显示。</para>
         /// </summary>
         /// <param name="value">
-        ///     <para xml:lang="en">The supported serialized color, or null or empty to display the unset state.</para>
-        ///     <para xml:lang="zh-CN">受支持的序列化颜色；为 <see langword="null" /> 或空时显示未设置状态。</para>
+        ///     <para xml:lang="en">The supported serialized color text, or <see langword="null" />, empty, or whitespace text to display the unset state.</para>
+        ///     <para xml:lang="zh-CN">受支持的序列化颜色文本；为 <see langword="null" />、空或空白字符串时显示未设置状态。</para>
         /// </param>
         public void SetValue(string? value)
         {

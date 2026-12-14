@@ -14,18 +14,60 @@ using STS2RitsuLib.Utils;
 namespace STS2RitsuLib.Combat.SecondaryResources
 {
     /// <summary>
-    ///     <para xml:lang="en">Describes a hover-tip request for one secondary-resource display.</para>
-    ///     <para xml:lang="zh-CN">描述一个次级资源显示节点的悬浮提示请求。</para>
+    ///     <para xml:lang="en">Describes a hover-tip request for a secondary-resource display.</para>
+    ///     <para xml:lang="zh-CN">描述次级资源显示节点的悬停提示请求。</para>
     /// </summary>
+    /// <param name="Definition">
+    ///     <para xml:lang="en">The secondary-resource definition to display.</para>
+    ///     <para xml:lang="zh-CN">要显示的次级资源定义。</para>
+    /// </param>
+    /// <param name="Amount">
+    ///     <para xml:lang="en">The current amount supplied to the hover tip's localization variables.</para>
+    ///     <para xml:lang="zh-CN">提供给悬停提示本地化变量的当前数量。</para>
+    /// </param>
+    /// <param name="MaxAmount">
+    ///     <para xml:lang="en">
+    ///         The optional maximum amount supplied to the hover tip's localization variables, or
+    ///         <see langword="null" /> when the resource has no maximum.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         提供给悬停提示本地化变量的可选最大数量；资源没有上限时为 <see langword="null" />。
+    ///     </para>
+    /// </param>
     public readonly record struct SecondaryResourceHoverTipRequest(
         SecondaryResourceDefinition Definition,
         int Amount = 1,
         int? MaxAmount = null);
 
     /// <summary>
-    ///     <para xml:lang="en">Provides placement data for a secondary-resource hover tip.</para>
-    ///     <para xml:lang="zh-CN">提供次级资源悬浮提示的放置数据。</para>
+    ///     <para xml:lang="en">Provides layout and resource context used to position a secondary-resource hover tip.</para>
+    ///     <para xml:lang="zh-CN">提供用于定位次级资源悬停提示的布局与资源上下文。</para>
     /// </summary>
+    /// <param name="Owner">
+    ///     <para xml:lang="en">The display control that owns the hover tip.</para>
+    ///     <para xml:lang="zh-CN">拥有该悬停提示的显示控件。</para>
+    /// </param>
+    /// <param name="TipSet">
+    ///     <para xml:lang="en">The created hover-tip set node being positioned.</para>
+    ///     <para xml:lang="zh-CN">正在定位的已创建悬停提示集合节点。</para>
+    /// </param>
+    /// <param name="Definition">
+    ///     <para xml:lang="en">The secondary-resource definition represented by the hover tip.</para>
+    ///     <para xml:lang="zh-CN">该悬停提示表示的次级资源定义。</para>
+    /// </param>
+    /// <param name="Amount">
+    ///     <para xml:lang="en">The current resource amount shown in the hover tip.</para>
+    ///     <para xml:lang="zh-CN">悬停提示中显示的当前资源数量。</para>
+    /// </param>
+    /// <param name="MaxAmount">
+    ///     <para xml:lang="en">
+    ///         The optional maximum resource amount shown in the hover tip, or <see langword="null" /> when the
+    ///         resource has no maximum.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         悬停提示中显示的可选最大资源数量；资源没有上限时为 <see langword="null" />。
+    ///     </para>
+    /// </param>
     public readonly record struct SecondaryResourceHoverTipPlacementContext(
         Control Owner,
         NHoverTipSet TipSet,
@@ -35,34 +77,36 @@ namespace STS2RitsuLib.Combat.SecondaryResources
 
     /// <summary>
     ///     <para xml:lang="en">Configures hover-tip behavior for secondary-resource displays.</para>
-    ///     <para xml:lang="zh-CN">配置次级资源显示节点的悬浮提示行为。</para>
+    ///     <para xml:lang="zh-CN">配置次级资源显示节点的悬停提示行为。</para>
     /// </summary>
     public sealed record SecondaryResourceHoverTipStyle
     {
         private const float DefaultGap = 20f;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets whether the display shows a hover tip.</para>
-        ///     <para xml:lang="zh-CN">获取显示节点是否显示悬浮提示。</para>
+        ///     <para xml:lang="en">Gets whether the display shows a hover tip on pointer hover.</para>
+        ///     <para xml:lang="zh-CN">获取指针悬停在显示节点上时是否显示悬停提示。</para>
         /// </summary>
         public bool Enabled { get; init; } = true;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the resolver for the hover tip's screen-space top-left position.</para>
-        ///     <para xml:lang="zh-CN">获取用于解析悬浮提示左上角屏幕空间位置的函数。</para>
+        ///     <para xml:lang="en">Gets the resolver that computes the hover tip's screen-space top-left position.</para>
+        ///     <para xml:lang="zh-CN">获取用于计算悬停提示左上角屏幕空间位置的函数。</para>
         /// </summary>
         public Func<SecondaryResourceHoverTipPlacementContext, Vector2> ResolveGlobalPosition { get; init; } =
             ResolveAboveOwner;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the screen-space offset added after position resolution.</para>
-        ///     <para xml:lang="zh-CN">获取位置解析完成后追加的屏幕空间偏移。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the additional screen-space offset added after <see cref="ResolveGlobalPosition" /> runs.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取在 <see cref="ResolveGlobalPosition" /> 计算完成后额外叠加的屏幕空间偏移。</para>
         /// </summary>
         public Vector2 ScreenOffset { get; init; }
 
         /// <summary>
         ///     <para xml:lang="en">Gets the shared default hover-tip style.</para>
-        ///     <para xml:lang="zh-CN">获取共享的默认悬浮提示样式。</para>
+        ///     <para xml:lang="zh-CN">获取共享的默认悬停提示样式。</para>
         /// </summary>
         public static SecondaryResourceHoverTipStyle Default { get; } = new();
 
@@ -81,7 +125,7 @@ namespace STS2RitsuLib.Combat.SecondaryResources
 
     /// <summary>
     ///     <para xml:lang="en">Configures the appearance and hover tip of a secondary-resource icon.</para>
-    ///     <para xml:lang="zh-CN">配置次级资源图标的外观与悬浮提示。</para>
+    ///     <para xml:lang="zh-CN">配置次级资源图标的外观与悬停提示。</para>
     /// </summary>
     public sealed record SecondaryResourceIconStyle
     {
@@ -112,7 +156,7 @@ namespace STS2RitsuLib.Combat.SecondaryResources
 
         /// <summary>
         ///     <para xml:lang="en">Gets the optional hover-tip style; <see langword="null" /> disables hover tips.</para>
-        ///     <para xml:lang="zh-CN">获取可选的悬浮提示样式；为 <see langword="null" /> 时禁用悬浮提示。</para>
+        ///     <para xml:lang="zh-CN">获取可选的悬停提示样式；为 <see langword="null" /> 时禁用悬停提示。</para>
         /// </summary>
         public SecondaryResourceHoverTipStyle? HoverTip { get; init; } =
             SecondaryResourceHoverTipStyle.Default;
@@ -143,8 +187,8 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         public IReadOnlyList<SecondaryResourceCounterGainEffect> Effects { get; init; } = [];
 
         /// <summary>
-        ///     <para xml:lang="en">Gets feedback with no effects.</para>
-        ///     <para xml:lang="zh-CN">获取不包含任何效果的反馈。</para>
+        ///     <para xml:lang="en">Gets a shared feedback configuration with no effects.</para>
+        ///     <para xml:lang="zh-CN">获取不包含任何效果的共享反馈配置。</para>
         /// </summary>
         public static SecondaryResourceCounterGainFeedback None { get; } = new();
 
@@ -159,8 +203,8 @@ namespace STS2RitsuLib.Combat.SecondaryResources
             SecondaryResourceCounterGainEffects.StarCounterLikeBurst());
 
         /// <summary>
-        ///     <para xml:lang="en">Gets energy-counter-style gain feedback using the game's energy particle scenes.</para>
-        ///     <para xml:lang="zh-CN">获取使用游戏能量粒子场景的能量计数器式增加反馈。</para>
+        ///     <para xml:lang="en">Gets Energy-counter-style gain feedback using the base game's energy particle scenes.</para>
+        ///     <para xml:lang="zh-CN">获取使用原版能量粒子场景的能量计数器式增加反馈。</para>
         /// </summary>
         public static SecondaryResourceCounterGainFeedback EnergyCounterLike { get; } = From(
             SecondaryResourceCounterGainEffects.EnergyCounterLikeParticles(
@@ -171,6 +215,18 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     <para xml:lang="en">Creates gain feedback from the supplied non-null effects.</para>
         ///     <para xml:lang="zh-CN">根据提供的非空效果创建增加反馈。</para>
         /// </summary>
+        /// <param name="effects">
+        ///     <para xml:lang="en">The ordered effects to play on gain; <see langword="null" /> entries are ignored.</para>
+        ///     <para xml:lang="zh-CN">数量增加时按顺序播放的效果；<see langword="null" /> 条目会被忽略。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A new <see cref="SecondaryResourceCounterGainFeedback" /> containing the non-null effects.</para>
+        ///     <para xml:lang="zh-CN">包含所有非空效果的新 <see cref="SecondaryResourceCounterGainFeedback" /> 实例。</para>
+        /// </returns>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en"><paramref name="effects" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="effects" /> 为 <see langword="null" />。</para>
+        /// </exception>
         public static SecondaryResourceCounterGainFeedback From(params SecondaryResourceCounterGainEffect[] effects)
         {
             ArgumentNullException.ThrowIfNull(effects);
@@ -188,9 +244,21 @@ namespace STS2RitsuLib.Combat.SecondaryResources
     public abstract record SecondaryResourceCounterGainEffect;
 
     /// <summary>
-    ///     <para xml:lang="en">Flashes the icon with the game's HSV brightness shader.</para>
+    ///     <para xml:lang="en">Flashes the resource icon using the game's HSV brightness shader.</para>
     ///     <para xml:lang="zh-CN">使用游戏的 HSV 亮度着色器使图标闪烁。</para>
     /// </summary>
+    /// <param name="BrightnessFrom">
+    ///     <para xml:lang="en">The initial HSV shader brightness value at the start of the flash.</para>
+    ///     <para xml:lang="zh-CN">闪烁开始时的初始 HSV 着色器亮度值。</para>
+    /// </param>
+    /// <param name="BrightnessTo">
+    ///     <para xml:lang="en">The target HSV shader brightness value at the end of the flash.</para>
+    ///     <para xml:lang="zh-CN">闪烁结束时的目标 HSV 着色器亮度值。</para>
+    /// </param>
+    /// <param name="DurationSeconds">
+    ///     <para xml:lang="en">The flash tween duration in seconds.</para>
+    ///     <para xml:lang="zh-CN">闪烁补间动画的持续时间（秒）。</para>
+    /// </param>
     public sealed record SecondaryResourceCounterIconBrightnessFlashEffect(
         float BrightnessFrom = 2f,
         float BrightnessTo = 1f,
@@ -200,14 +268,45 @@ namespace STS2RitsuLib.Combat.SecondaryResources
     ///     <para xml:lang="en">Creates a one-shot Stars-counter-style burst from the current resource icon.</para>
     ///     <para xml:lang="zh-CN">根据当前资源图标创建一次性的辉星计数器式爆发效果。</para>
     /// </summary>
+    /// <param name="Color">
+    ///     <para xml:lang="en">The tint color applied to the burst particles.</para>
+    ///     <para xml:lang="zh-CN">应用于爆发粒子的着色颜色。</para>
+    /// </param>
+    /// <param name="DurationSeconds">
+    ///     <para xml:lang="en">The lifetime of the one-shot burst effect in seconds.</para>
+    ///     <para xml:lang="zh-CN">一次性爆发效果的持续时间（秒）。</para>
+    /// </param>
     public sealed record SecondaryResourceCounterStarCounterLikeBurstEffect(
         Color Color,
         double DurationSeconds = 1.0) : SecondaryResourceCounterGainEffect;
 
     /// <summary>
-    ///     <para xml:lang="en">Uses the game's energy-effect scenes as energy-counter-style particles.</para>
+    ///     <para xml:lang="en">Uses the game's energy-effect scenes as Energy-counter-style particles.</para>
     ///     <para xml:lang="zh-CN">使用游戏的能量特效场景生成能量计数器式粒子效果。</para>
     /// </summary>
+    /// <param name="BackScenePath">
+    ///     <para xml:lang="en">The Godot resource path to the particle scene placed behind the counter icon.</para>
+    ///     <para xml:lang="zh-CN">置于计数器图标后方的粒子场景 Godot 资源路径。</para>
+    /// </param>
+    /// <param name="FrontScenePath">
+    ///     <para xml:lang="en">
+    ///         The Godot resource path to the particle scene placed in front of the icon and behind the amount label.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">置于计数器图标前方且位于数量标签后方的粒子场景 Godot 资源路径。</para>
+    /// </param>
+    /// <param name="Offset">
+    ///     <para xml:lang="en">The position offset relative to the rendered icon center.</para>
+    ///     <para xml:lang="zh-CN">相对于图标实际渲染中心的位置偏移。</para>
+    /// </param>
+    /// <param name="Scale">
+    ///     <para xml:lang="en">
+    ///         The optional explicit particle scale, or <see langword="null" /> to scale automatically from the
+    ///         rendered icon size.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         可选的显式粒子缩放比例；为 <see langword="null" /> 时根据图标实际渲染尺寸自动缩放。
+    ///     </para>
+    /// </param>
     public sealed record SecondaryResourceCounterEnergyCounterLikeParticlesEffect(
         string BackScenePath,
         string FrontScenePath,
@@ -218,6 +317,27 @@ namespace STS2RitsuLib.Combat.SecondaryResources
     ///     <para xml:lang="en">Instantiates a caller-supplied scene as a one-shot gain effect.</para>
     ///     <para xml:lang="zh-CN">将调用方提供的场景实例化为一次性的增加效果。</para>
     /// </summary>
+    /// <param name="ScenePath">
+    ///     <para xml:lang="en">The Godot resource path to the <see cref="Node2D" /> scene instantiated on each gain.</para>
+    ///     <para xml:lang="zh-CN">每次数量增加时实例化的 <see cref="Node2D" /> 场景 Godot 资源路径。</para>
+    /// </param>
+    /// <param name="Offset">
+    ///     <para xml:lang="en">The position offset relative to the rendered icon center.</para>
+    ///     <para xml:lang="zh-CN">相对于图标实际渲染中心的位置偏移。</para>
+    /// </param>
+    /// <param name="Scale">
+    ///     <para xml:lang="en">
+    ///         The optional explicit scale applied to the instantiated node, or <see langword="null" /> to keep the
+    ///         scene's authored scale.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         应用于实例化节点的可选显式缩放比例；为 <see langword="null" /> 时保留场景原始缩放。
+    ///     </para>
+    /// </param>
+    /// <param name="BehindCounter">
+    ///     <para xml:lang="en"><see langword="true" /> to place the burst behind the counter; <see langword="false" /> to place it in front.</para>
+    ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时将爆发效果置于计数器后方；为 <see langword="false" /> 时置于前方。</para>
+    /// </param>
     public sealed record SecondaryResourceCounterSceneBurstEffect(
         string ScenePath,
         Vector2 Offset = default,
@@ -234,6 +354,26 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     <para xml:lang="en">Creates an icon-brightness flash effect.</para>
         ///     <para xml:lang="zh-CN">创建图标亮度闪烁效果。</para>
         /// </summary>
+        /// <param name="brightnessFrom">
+        ///     <para xml:lang="en">The initial HSV shader brightness value at the start of the flash.</para>
+        ///     <para xml:lang="zh-CN">闪烁开始时的初始 HSV 着色器亮度值。</para>
+        /// </param>
+        /// <param name="brightnessTo">
+        ///     <para xml:lang="en">The target HSV shader brightness value at the end of the flash.</para>
+        ///     <para xml:lang="zh-CN">闪烁结束时的目标 HSV 着色器亮度值。</para>
+        /// </param>
+        /// <param name="durationSeconds">
+        ///     <para xml:lang="en">The non-negative flash duration in seconds.</para>
+        ///     <para xml:lang="zh-CN">非负的闪烁持续时间（秒）。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A new <see cref="SecondaryResourceCounterIconBrightnessFlashEffect" />.</para>
+        ///     <para xml:lang="zh-CN">新的 <see cref="SecondaryResourceCounterIconBrightnessFlashEffect" /> 实例。</para>
+        /// </returns>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     <para xml:lang="en"><paramref name="durationSeconds" /> is negative.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="durationSeconds" /> 为负数。</para>
+        /// </exception>
         public static SecondaryResourceCounterIconBrightnessFlashEffect IconBrightnessFlash(
             float brightnessFrom = 2f,
             float brightnessTo = 1f,
@@ -247,6 +387,24 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     <para xml:lang="en">Creates a Stars-counter-style burst from the current resource icon.</para>
         ///     <para xml:lang="zh-CN">根据当前资源图标创建辉星计数器式爆发效果。</para>
         /// </summary>
+        /// <param name="color">
+        ///     <para xml:lang="en">
+        ///         The optional burst tint color, or <see langword="null" /> to use the default pale-blue Stars tint.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">可选的爆发着色颜色；为 <see langword="null" /> 时使用默认的淡蓝色辉星色调。</para>
+        /// </param>
+        /// <param name="durationSeconds">
+        ///     <para xml:lang="en">The non-negative burst duration in seconds.</para>
+        ///     <para xml:lang="zh-CN">非负的爆发持续时间（秒）。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A new <see cref="SecondaryResourceCounterStarCounterLikeBurstEffect" />.</para>
+        ///     <para xml:lang="zh-CN">新的 <see cref="SecondaryResourceCounterStarCounterLikeBurstEffect" /> 实例。</para>
+        /// </returns>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     <para xml:lang="en"><paramref name="durationSeconds" /> is negative.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="durationSeconds" /> 为负数。</para>
+        /// </exception>
         public static SecondaryResourceCounterStarCounterLikeBurstEffect StarCounterLikeBurst(
             Color? color = null,
             double durationSeconds = 1.0)
@@ -257,9 +415,40 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Creates an energy-counter-style effect from the game's energy particle scenes.</para>
+        ///     <para xml:lang="en">Creates an Energy-counter-style effect from the game's energy particle scenes.</para>
         ///     <para xml:lang="zh-CN">使用游戏的能量粒子场景创建能量计数器式效果。</para>
         /// </summary>
+        /// <param name="backScenePath">
+        ///     <para xml:lang="en">The Godot resource path to the particle scene placed behind the counter icon.</para>
+        ///     <para xml:lang="zh-CN">置于计数器图标后方的粒子场景 Godot 资源路径。</para>
+        /// </param>
+        /// <param name="frontScenePath">
+        ///     <para xml:lang="en">
+        ///         The Godot resource path to the particle scene placed in front of the icon and behind the amount label.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">置于计数器图标前方且位于数量标签后方的粒子场景 Godot 资源路径。</para>
+        /// </param>
+        /// <param name="offset">
+        ///     <para xml:lang="en">The position offset relative to the rendered icon center.</para>
+        ///     <para xml:lang="zh-CN">相对于图标实际渲染中心的位置偏移。</para>
+        /// </param>
+        /// <param name="scale">
+        ///     <para xml:lang="en">
+        ///         The optional explicit particle scale, or <see langword="null" /> to scale automatically from the
+        ///         rendered icon size.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         可选的显式粒子缩放比例；为 <see langword="null" /> 时根据图标实际渲染尺寸自动缩放。
+        ///     </para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A new <see cref="SecondaryResourceCounterEnergyCounterLikeParticlesEffect" />.</para>
+        ///     <para xml:lang="zh-CN">新的 <see cref="SecondaryResourceCounterEnergyCounterLikeParticlesEffect" /> 实例。</para>
+        /// </returns>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en"><paramref name="backScenePath" /> or <paramref name="frontScenePath" /> is empty or whitespace.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="backScenePath" /> 或 <paramref name="frontScenePath" /> 为空或仅包含空白字符。</para>
+        /// </exception>
         public static SecondaryResourceCounterEnergyCounterLikeParticlesEffect EnergyCounterLikeParticles(
             string backScenePath,
             string frontScenePath,
@@ -276,6 +465,35 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     <para xml:lang="en">Creates a burst effect from a caller-supplied scene.</para>
         ///     <para xml:lang="zh-CN">使用调用方提供的场景创建爆发效果。</para>
         /// </summary>
+        /// <param name="scenePath">
+        ///     <para xml:lang="en">The Godot resource path to the <see cref="Node2D" /> scene instantiated on each gain.</para>
+        ///     <para xml:lang="zh-CN">每次数量增加时实例化的 <see cref="Node2D" /> 场景 Godot 资源路径。</para>
+        /// </param>
+        /// <param name="offset">
+        ///     <para xml:lang="en">The position offset relative to the rendered icon center.</para>
+        ///     <para xml:lang="zh-CN">相对于图标实际渲染中心的位置偏移。</para>
+        /// </param>
+        /// <param name="scale">
+        ///     <para xml:lang="en">
+        ///         The optional explicit scale applied to the instantiated node, or <see langword="null" /> to keep the
+        ///         scene's authored scale.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         应用于实例化节点的可选显式缩放比例；为 <see langword="null" /> 时保留场景原始缩放。
+        ///     </para>
+        /// </param>
+        /// <param name="behindCounter">
+        ///     <para xml:lang="en"><see langword="true" /> to place the burst behind the counter; <see langword="false" /> to place it in front.</para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时将爆发效果置于计数器后方；为 <see langword="false" /> 时置于前方。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A new <see cref="SecondaryResourceCounterSceneBurstEffect" />.</para>
+        ///     <para xml:lang="zh-CN">新的 <see cref="SecondaryResourceCounterSceneBurstEffect" /> 实例。</para>
+        /// </returns>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en"><paramref name="scenePath" /> is empty or whitespace.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="scenePath" /> 为空或仅包含空白字符。</para>
+        /// </exception>
         public static SecondaryResourceCounterSceneBurstEffect SceneBurst(
             string scenePath,
             Vector2 offset = default,
@@ -324,7 +542,7 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         public Color PositiveColor { get; init; } = StsColors.cream;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the amount-label color for a nonpositive resource amount.</para>
+        ///     <para xml:lang="en">Gets the amount-label color for a non-positive resource amount.</para>
         ///     <para xml:lang="zh-CN">获取资源数量小于或等于零时的数量标签颜色。</para>
         /// </summary>
         public Color ZeroColor { get; init; } = StsColors.red;
@@ -348,8 +566,8 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         public bool AnimateAmountGain { get; init; } = true;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the smoothing time for an animated amount increase.</para>
-        ///     <para xml:lang="zh-CN">获取数量增加动画的平滑时间。</para>
+        ///     <para xml:lang="en">Gets the smoothing time in seconds for an animated amount increase.</para>
+        ///     <para xml:lang="zh-CN">获取数量增加动画的平滑时间（秒）。</para>
         /// </summary>
         public float AmountGainSmoothTime { get; init; } = 0.1f;
 
@@ -380,8 +598,14 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         public SecondaryResourceCounterGainFeedback? GainFeedback { get; init; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets an optional formatter for the current and maximum amount.</para>
-        ///     <para xml:lang="zh-CN">获取用于格式化当前数量及最大数量的可选函数。</para>
+        ///     <para xml:lang="en">
+        ///         Gets an optional formatter that converts the current and maximum amounts to display text. When
+        ///         <see langword="null" />, displays <c>amount/maxAmount</c> if capped or <c>amount</c> otherwise.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         获取将当前数量和最大数量转换为显示文本的可选格式化函数；为 <see langword="null" /> 时，有上限则显示
+        ///         <c>amount/maxAmount</c>，无上限则仅显示 <c>amount</c>。
+        ///     </para>
         /// </summary>
         public Func<int, int?, string>? FormatAmount { get; init; }
 
@@ -400,7 +624,7 @@ namespace STS2RitsuLib.Combat.SecondaryResources
 
     /// <summary>
     ///     <para xml:lang="en">Displays one secondary resource with an icon, amount label, and hover tip.</para>
-    ///     <para xml:lang="zh-CN">使用图标、数量标签及悬浮提示显示一种次级资源。</para>
+    ///     <para xml:lang="zh-CN">使用图标、数量标签与悬停提示显示一种次级资源。</para>
     /// </summary>
     public partial class NSecondaryResourceCounter : Control
     {
@@ -455,6 +679,18 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     <para xml:lang="en">Creates and configures a counter for <paramref name="definition" />.</para>
         ///     <para xml:lang="zh-CN">为 <paramref name="definition" /> 创建并配置计数器。</para>
         /// </summary>
+        /// <param name="definition">
+        ///     <para xml:lang="en">The secondary-resource definition displayed by the counter.</para>
+        ///     <para xml:lang="zh-CN">计数器显示的次级资源定义。</para>
+        /// </param>
+        /// <param name="style">
+        ///     <para xml:lang="en">The optional visual style, or <see langword="null" /> to use <see cref="SecondaryResourceCounterStyle.Default" />.</para>
+        ///     <para xml:lang="zh-CN">可选的视觉样式；为 <see langword="null" /> 时使用 <see cref="SecondaryResourceCounterStyle.Default" />。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A newly configured <see cref="NSecondaryResourceCounter" /> instance.</para>
+        ///     <para xml:lang="zh-CN">新配置好的 <see cref="NSecondaryResourceCounter" /> 实例。</para>
+        /// </returns>
         public static NSecondaryResourceCounter Create(
             SecondaryResourceDefinition definition,
             SecondaryResourceCounterStyle? style = null)
@@ -471,6 +707,14 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     </para>
         ///     <para xml:lang="zh-CN">配置资源定义及样式；继续使用当前定义时会保留计数器的显示状态。</para>
         /// </summary>
+        /// <param name="definition">
+        ///     <para xml:lang="en">The secondary-resource definition to display.</para>
+        ///     <para xml:lang="zh-CN">要显示的次级资源定义。</para>
+        /// </param>
+        /// <param name="style">
+        ///     <para xml:lang="en">The optional visual style, or <see langword="null" /> to use <see cref="SecondaryResourceCounterStyle.Default" />.</para>
+        ///     <para xml:lang="zh-CN">可选的视觉样式；为 <see langword="null" /> 时使用 <see cref="SecondaryResourceCounterStyle.Default" />。</para>
+        /// </param>
         public void Configure(SecondaryResourceDefinition definition, SecondaryResourceCounterStyle? style = null)
         {
             ArgumentNullException.ThrowIfNull(definition);
@@ -512,6 +756,14 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     <para xml:lang="en">Binds the counter to a player for automatic or manual refresh.</para>
         ///     <para xml:lang="zh-CN">将计数器绑定到一名玩家，以便自动或手动刷新。</para>
         /// </summary>
+        /// <param name="player">
+        ///     <para xml:lang="en">The player to bind to, or <see langword="null" /> to unbind and hide the counter.</para>
+        ///     <para xml:lang="zh-CN">要绑定的玩家；为 <see langword="null" /> 时解除绑定并隐藏计数器。</para>
+        /// </param>
+        /// <param name="autoRefresh">
+        ///     <para xml:lang="en"><see langword="true" /> to refresh automatically when the player's resource state changes; otherwise, <see langword="false" />.</para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时在玩家资源状态变化后自动刷新；否则为 <see langword="false" />。</para>
+        /// </param>
         public void Bind(Player? player, bool autoRefresh = true)
         {
             if (!ReferenceEquals(_boundPlayer, player))
@@ -539,6 +791,10 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     <para xml:lang="en">Refreshes the displayed amount and visibility from <paramref name="player" />.</para>
         ///     <para xml:lang="zh-CN">根据 <paramref name="player" /> 刷新显示数量及可见性。</para>
         /// </summary>
+        /// <param name="player">
+        ///     <para xml:lang="en">The player whose resource state is queried, or <see langword="null" /> to hide the counter.</para>
+        ///     <para xml:lang="zh-CN">要查询资源状态的玩家；为 <see langword="null" /> 时隐藏计数器。</para>
+        /// </param>
         public void Refresh(Player? player)
         {
             if (_definition == null || player == null)
@@ -558,6 +814,14 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     <para xml:lang="en">Sets the displayed current and maximum amounts directly.</para>
         ///     <para xml:lang="zh-CN">直接设置显示的当前数量及最大数量。</para>
         /// </summary>
+        /// <param name="amount">
+        ///     <para xml:lang="en">The current resource amount to display.</para>
+        ///     <para xml:lang="zh-CN">要显示的当前资源数量。</para>
+        /// </param>
+        /// <param name="maxAmount">
+        ///     <para xml:lang="en">The optional maximum resource amount to display, or <see langword="null" /> when uncapped.</para>
+        ///     <para xml:lang="zh-CN">要显示的可选最大资源数量；无上限时为 <see langword="null" />。</para>
+        /// </param>
         public void SetAmount(int amount, int? maxAmount = null)
         {
             var oldAmount = _amount;
@@ -693,7 +957,7 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     <para xml:lang="en">
         ///         Releases state subscriptions, gain effects, and the active hover tip when leaving the scene tree.
         ///     </para>
-        ///     <para xml:lang="zh-CN">离开场景树时释放状态订阅、增加效果及当前悬浮提示。</para>
+        ///     <para xml:lang="zh-CN">离开场景树时释放状态订阅、增加效果及当前悬停提示。</para>
         /// </summary>
         public override void _ExitTree()
         {
@@ -908,7 +1172,7 @@ namespace STS2RitsuLib.Combat.SecondaryResources
 
     /// <summary>
     ///     <para xml:lang="en">Displays a secondary-resource icon with optional built-in hover-tip behavior.</para>
-    ///     <para xml:lang="zh-CN">显示次级资源图标，并可选启用内置悬浮提示行为。</para>
+    ///     <para xml:lang="zh-CN">显示次级资源图标，并可选启用内置悬停提示行为。</para>
     /// </summary>
     public partial class NSecondaryResourceIcon : Control
     {
@@ -921,8 +1185,8 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         private TextureRect _texture = null!;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the texture currently loaded for the icon.</para>
-        ///     <para xml:lang="zh-CN">获取图标当前加载的贴图。</para>
+        ///     <para xml:lang="en">Gets the texture currently loaded for the icon, or <see langword="null" /> if none is loaded.</para>
+        ///     <para xml:lang="zh-CN">获取图标当前加载的贴图；未加载贴图时为 <see langword="null" />。</para>
         /// </summary>
         public Texture2D? Texture => _texture?.Texture;
 
@@ -930,6 +1194,26 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     <para xml:lang="en">Creates and configures a secondary-resource icon.</para>
         ///     <para xml:lang="zh-CN">创建并配置次级资源图标。</para>
         /// </summary>
+        /// <param name="definition">
+        ///     <para xml:lang="en">The secondary-resource definition to display.</para>
+        ///     <para xml:lang="zh-CN">要显示的次级资源定义。</para>
+        /// </param>
+        /// <param name="style">
+        ///     <para xml:lang="en">The optional icon style, or <see langword="null" /> to use <see cref="SecondaryResourceIconStyle.Default" />.</para>
+        ///     <para xml:lang="zh-CN">可选的图标样式；为 <see langword="null" /> 时使用 <see cref="SecondaryResourceIconStyle.Default" />。</para>
+        /// </param>
+        /// <param name="amount">
+        ///     <para xml:lang="en">The initial current amount passed to the hover tip.</para>
+        ///     <para xml:lang="zh-CN">传递给悬停提示的初始当前数量。</para>
+        /// </param>
+        /// <param name="maxAmount">
+        ///     <para xml:lang="en">The optional initial maximum amount passed to the hover tip.</para>
+        ///     <para xml:lang="zh-CN">传递给悬停提示的可选初始最大数量。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A newly configured <see cref="NSecondaryResourceIcon" /> instance.</para>
+        ///     <para xml:lang="zh-CN">新配置好的 <see cref="NSecondaryResourceIcon" /> 实例。</para>
+        /// </returns>
         public static NSecondaryResourceIcon Create(
             SecondaryResourceDefinition definition,
             SecondaryResourceIconStyle? style = null,
@@ -944,8 +1228,16 @@ namespace STS2RitsuLib.Combat.SecondaryResources
 
         /// <summary>
         ///     <para xml:lang="en">Configures the resource definition, visual style, and hover-tip binding.</para>
-        ///     <para xml:lang="zh-CN">配置资源定义、视觉样式及悬浮提示绑定。</para>
+        ///     <para xml:lang="zh-CN">配置资源定义、视觉样式及悬停提示绑定。</para>
         /// </summary>
+        /// <param name="definition">
+        ///     <para xml:lang="en">The secondary-resource definition to display.</para>
+        ///     <para xml:lang="zh-CN">要显示的次级资源定义。</para>
+        /// </param>
+        /// <param name="style">
+        ///     <para xml:lang="en">The optional icon style, or <see langword="null" /> to use <see cref="SecondaryResourceIconStyle.Default" />.</para>
+        ///     <para xml:lang="zh-CN">可选的图标样式；为 <see langword="null" /> 时使用 <see cref="SecondaryResourceIconStyle.Default" />。</para>
+        /// </param>
         public void Configure(SecondaryResourceDefinition definition, SecondaryResourceIconStyle? style = null)
         {
             ArgumentNullException.ThrowIfNull(definition);
@@ -963,8 +1255,16 @@ namespace STS2RitsuLib.Combat.SecondaryResources
 
         /// <summary>
         ///     <para xml:lang="en">Updates the current and maximum amounts shown by this icon's hover tip.</para>
-        ///     <para xml:lang="zh-CN">更新该图标悬浮提示显示的当前数量及最大数量。</para>
+        ///     <para xml:lang="zh-CN">更新该图标悬停提示显示的当前数量及最大数量。</para>
         /// </summary>
+        /// <param name="amount">
+        ///     <para xml:lang="en">The current resource amount for the hover tip.</para>
+        ///     <para xml:lang="zh-CN">供悬停提示使用的当前资源数量。</para>
+        /// </param>
+        /// <param name="maxAmount">
+        ///     <para xml:lang="en">The optional maximum resource amount for the hover tip, or <see langword="null" /> when uncapped.</para>
+        ///     <para xml:lang="zh-CN">供悬停提示使用的可选最大资源数量；无上限时为 <see langword="null" />。</para>
+        /// </param>
         public void SetAmount(int amount, int? maxAmount = null)
         {
             _amount = amount;
@@ -976,6 +1276,10 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     <para xml:lang="en">Returns the texture's rendered rectangle relative to this icon node.</para>
         ///     <para xml:lang="zh-CN">返回贴图相对于该图标节点的实际渲染矩形。</para>
         /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en">A <see cref="Rect2" /> describing the icon texture's rendered position and size in local coordinates.</para>
+        ///     <para xml:lang="zh-CN">描述图标贴图在本地坐标系中实际渲染位置和尺寸的 <see cref="Rect2" />。</para>
+        /// </returns>
         public Rect2 GetRenderedTextureRect()
         {
             if (_texture?.Texture == null)
@@ -1024,6 +1328,10 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     <para xml:lang="en">Sets the HSV brightness parameter used by gain feedback.</para>
         ///     <para xml:lang="zh-CN">设置增加反馈使用的 HSV 亮度参数。</para>
         /// </summary>
+        /// <param name="value">
+        ///     <para xml:lang="en">The shader brightness value (<c>v</c> parameter).</para>
+        ///     <para xml:lang="zh-CN">着色器亮度值（<c>v</c> 参数）。</para>
+        /// </param>
         public void SetShaderBrightness(float value)
         {
             if (!IsNodeReady())
@@ -1266,7 +1574,7 @@ namespace STS2RitsuLib.Combat.SecondaryResources
     ///         resource counters.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         使次级资源 <see cref="Control" /> 具备与游戏资源计数器一致的指针悬浮行为。
+    ///         使次级资源 <see cref="Control" /> 具备与游戏资源计数器一致的指针悬停行为。
     ///     </para>
     /// </summary>
     public partial class SecondaryResourceHoverTipBinder : Node
@@ -1280,7 +1588,7 @@ namespace STS2RitsuLib.Combat.SecondaryResources
 
         /// <summary>
         ///     <para xml:lang="en">Creates a hover-tip binder.</para>
-        ///     <para xml:lang="zh-CN">创建悬浮提示绑定器。</para>
+        ///     <para xml:lang="zh-CN">创建悬停提示绑定器。</para>
         /// </summary>
         public SecondaryResourceHoverTipBinder()
         {
@@ -1290,8 +1598,24 @@ namespace STS2RitsuLib.Combat.SecondaryResources
 
         /// <summary>
         ///     <para xml:lang="en">Binds a request-driven secondary-resource hover tip to a display control.</para>
-        ///     <para xml:lang="zh-CN">将由请求驱动的次级资源悬浮提示绑定到显示控件。</para>
+        ///     <para xml:lang="zh-CN">将由请求驱动的次级资源悬停提示绑定到显示控件。</para>
         /// </summary>
+        /// <param name="owner">
+        ///     <para xml:lang="en">The control that receives pointer hover signals and owns the binder as a child node.</para>
+        ///     <para xml:lang="zh-CN">接收指针悬停信号并将绑定器作为子节点持有的控件。</para>
+        /// </param>
+        /// <param name="requestFactory">
+        ///     <para xml:lang="en">A delegate returning the hover-tip request to display, or <see langword="null" /> to suppress display.</para>
+        ///     <para xml:lang="zh-CN">返回待显示悬停提示请求的委托；返回 <see langword="null" /> 时隐藏或跳过显示。</para>
+        /// </param>
+        /// <param name="style">
+        ///     <para xml:lang="en">The optional hover-tip style, or <see langword="null" /> to use <see cref="SecondaryResourceHoverTipStyle.Default" />.</para>
+        ///     <para xml:lang="zh-CN">可选的悬停提示样式；为 <see langword="null" /> 时使用 <see cref="SecondaryResourceHoverTipStyle.Default" />。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The newly attached <see cref="SecondaryResourceHoverTipBinder" /> node.</para>
+        ///     <para xml:lang="zh-CN">新附加的 <see cref="SecondaryResourceHoverTipBinder" /> 节点。</para>
+        /// </returns>
         public static SecondaryResourceHoverTipBinder Bind(
             Control owner,
             Func<SecondaryResourceHoverTipRequest?> requestFactory,
@@ -1314,8 +1638,32 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     <para xml:lang="en">
         ///         Binds a fixed resource definition with providers for its current and maximum amounts.
         ///     </para>
-        ///     <para xml:lang="zh-CN">使用固定资源定义以及当前数量和最大数量提供函数绑定悬浮提示。</para>
+        ///     <para xml:lang="zh-CN">使用固定资源定义以及当前数量和最大数量提供函数绑定悬停提示。</para>
         /// </summary>
+        /// <param name="owner">
+        ///     <para xml:lang="en">The control that receives pointer hover signals and owns the binder as a child node.</para>
+        ///     <para xml:lang="zh-CN">接收指针悬停信号并将绑定器作为子节点持有的控件。</para>
+        /// </param>
+        /// <param name="definition">
+        ///     <para xml:lang="en">The secondary-resource definition to display.</para>
+        ///     <para xml:lang="zh-CN">要显示的次级资源定义。</para>
+        /// </param>
+        /// <param name="amount">
+        ///     <para xml:lang="en">A delegate providing the current resource amount.</para>
+        ///     <para xml:lang="zh-CN">提供当前资源数量的委托。</para>
+        /// </param>
+        /// <param name="maxAmount">
+        ///     <para xml:lang="en">An optional delegate providing the maximum resource amount.</para>
+        ///     <para xml:lang="zh-CN">提供最大资源数量的可选委托。</para>
+        /// </param>
+        /// <param name="style">
+        ///     <para xml:lang="en">The optional hover-tip style, or <see langword="null" /> to use <see cref="SecondaryResourceHoverTipStyle.Default" />.</para>
+        ///     <para xml:lang="zh-CN">可选的悬停提示样式；为 <see langword="null" /> 时使用 <see cref="SecondaryResourceHoverTipStyle.Default" />。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The newly attached <see cref="SecondaryResourceHoverTipBinder" /> node.</para>
+        ///     <para xml:lang="zh-CN">新附加的 <see cref="SecondaryResourceHoverTipBinder" /> 节点。</para>
+        /// </returns>
         public static SecondaryResourceHoverTipBinder Bind(
             Control owner,
             SecondaryResourceDefinition definition,
@@ -1334,8 +1682,16 @@ namespace STS2RitsuLib.Combat.SecondaryResources
 
         /// <summary>
         ///     <para xml:lang="en">Updates the request factory and style, refreshing a tip already shown.</para>
-        ///     <para xml:lang="zh-CN">更新请求工厂及样式，并刷新已显示的提示。</para>
+        ///     <para xml:lang="zh-CN">更新请求工厂及样式，并在悬停提示已显示时刷新它。</para>
         /// </summary>
+        /// <param name="requestFactory">
+        ///     <para xml:lang="en">A delegate returning the hover-tip request to display, or <see langword="null" /> to hide it.</para>
+        ///     <para xml:lang="zh-CN">返回待显示悬停提示请求的委托；返回 <see langword="null" /> 时隐藏提示。</para>
+        /// </param>
+        /// <param name="style">
+        ///     <para xml:lang="en">The optional hover-tip style, or <see langword="null" /> to use <see cref="SecondaryResourceHoverTipStyle.Default" />.</para>
+        ///     <para xml:lang="zh-CN">可选的悬停提示样式；为 <see langword="null" /> 时使用 <see cref="SecondaryResourceHoverTipStyle.Default" />。</para>
+        /// </param>
         public void Configure(
             Func<SecondaryResourceHoverTipRequest?> requestFactory,
             SecondaryResourceHoverTipStyle? style = null)
@@ -1364,7 +1720,7 @@ namespace STS2RitsuLib.Combat.SecondaryResources
 
         /// <summary>
         ///     <para xml:lang="en">Shows the current hover tip when the request factory returns a request.</para>
-        ///     <para xml:lang="zh-CN">请求工厂返回有效请求时显示当前悬浮提示。</para>
+        ///     <para xml:lang="zh-CN">在请求工厂返回有效请求时显示当前悬停提示。</para>
         /// </summary>
         public void Show()
         {
@@ -1388,7 +1744,7 @@ namespace STS2RitsuLib.Combat.SecondaryResources
 
         /// <summary>
         ///     <para xml:lang="en">Removes the active hover tip owned by this binder's control.</para>
-        ///     <para xml:lang="zh-CN">移除此绑定器所属控件当前拥有的悬浮提示。</para>
+        ///     <para xml:lang="zh-CN">移除此绑定器所属控件当前拥有的悬停提示。</para>
         /// </summary>
         public void Hide()
         {
@@ -1399,7 +1755,7 @@ namespace STS2RitsuLib.Combat.SecondaryResources
 
         /// <summary>
         ///     <para xml:lang="en">Recreates the hover tip from current request data when it is already visible.</para>
-        ///     <para xml:lang="zh-CN">悬浮提示已显示时，根据当前请求数据重新创建提示。</para>
+        ///     <para xml:lang="zh-CN">悬停提示已显示时，根据当前请求数据重新创建该提示。</para>
         /// </summary>
         public void Refresh()
         {
@@ -1472,6 +1828,10 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     <para xml:lang="en">Applies the style to the layout and its existing counters.</para>
         ///     <para xml:lang="zh-CN">将样式应用于布局及已有计数器。</para>
         /// </summary>
+        /// <param name="style">
+        ///     <para xml:lang="en">The optional counter style, or <see langword="null" /> to use <see cref="SecondaryResourceCounterStyle.Default" />.</para>
+        ///     <para xml:lang="zh-CN">可选的计数器样式；为 <see langword="null" /> 时使用 <see cref="SecondaryResourceCounterStyle.Default" />。</para>
+        /// </param>
         public void Configure(SecondaryResourceCounterStyle? style = null)
         {
             _style = style ?? SecondaryResourceCounterStyle.Default;
@@ -1486,6 +1846,18 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     </para>
         ///     <para xml:lang="zh-CN">将该布局绑定到一名玩家及一组资源定义，以便自动或手动刷新。</para>
         /// </summary>
+        /// <param name="player">
+        ///     <para xml:lang="en">The player to bind to, or <see langword="null" /> to unbind and hide the row.</para>
+        ///     <para xml:lang="zh-CN">要绑定的玩家；为 <see langword="null" /> 时解除绑定并隐藏该行。</para>
+        /// </param>
+        /// <param name="definitions">
+        ///     <para xml:lang="en">The ordered list of resource definitions tracked by this row.</para>
+        ///     <para xml:lang="zh-CN">由该行跟踪的有序资源定义列表。</para>
+        /// </param>
+        /// <param name="autoRefresh">
+        ///     <para xml:lang="en"><see langword="true" /> to refresh automatically when the player's resource state changes; otherwise, <see langword="false" />.</para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时在玩家资源状态变化后自动刷新；否则为 <see langword="false" />。</para>
+        /// </param>
         public void Bind(
             Player? player,
             IReadOnlyList<SecondaryResourceDefinition> definitions,
@@ -1506,6 +1878,14 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     </para>
         ///     <para xml:lang="zh-CN">根据提供的定义刷新可见计数器，并对其去重及排序。</para>
         /// </summary>
+        /// <param name="player">
+        ///     <para xml:lang="en">The player whose resource state is displayed, or <see langword="null" /> to hide all counters.</para>
+        ///     <para xml:lang="zh-CN">要显示其资源状态的玩家；为 <see langword="null" /> 时隐藏所有计数器。</para>
+        /// </param>
+        /// <param name="visibleDefinitions">
+        ///     <para xml:lang="en">The resource definitions to display in order; duplicate resource IDs are ignored.</para>
+        ///     <para xml:lang="zh-CN">按顺序显示的资源定义列表；重复的资源 ID 会被忽略。</para>
+        /// </param>
         public void Refresh(Player? player, IReadOnlyList<SecondaryResourceDefinition> visibleDefinitions)
         {
             ArgumentNullException.ThrowIfNull(visibleDefinitions);
@@ -1623,7 +2003,7 @@ namespace STS2RitsuLib.Combat.SecondaryResources
 
     /// <summary>
     ///     <para xml:lang="en">Creates and displays hover tips for secondary resources.</para>
-    ///     <para xml:lang="zh-CN">创建并显示次级资源的悬浮提示。</para>
+    ///     <para xml:lang="zh-CN">创建并显示次级资源的悬停提示。</para>
     /// </summary>
     public static class SecondaryResourceHoverTipFactory
     {
@@ -1636,8 +2016,24 @@ namespace STS2RitsuLib.Combat.SecondaryResources
 
         /// <summary>
         ///     <para xml:lang="en">Creates a hover tip for a secondary resource at the supplied amounts.</para>
-        ///     <para xml:lang="zh-CN">根据提供的数量为次级资源创建悬浮提示。</para>
+        ///     <para xml:lang="zh-CN">根据提供的数量为次级资源创建悬停提示。</para>
         /// </summary>
+        /// <param name="definition">
+        ///     <para xml:lang="en">The secondary-resource definition to describe.</para>
+        ///     <para xml:lang="zh-CN">要描述的次级资源定义。</para>
+        /// </param>
+        /// <param name="amount">
+        ///     <para xml:lang="en">The current resource amount passed to localized title and description variables.</para>
+        ///     <para xml:lang="zh-CN">传递给本地化标题和说明变量的当前资源数量。</para>
+        /// </param>
+        /// <param name="maxAmount">
+        ///     <para xml:lang="en">The optional maximum resource amount passed to localization variables, or <see langword="null" /> when uncapped.</para>
+        ///     <para xml:lang="zh-CN">传递给本地化变量的可选最大资源数量；无上限时为 <see langword="null" />。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A <see cref="HoverTip" /> tagged with the resource's full ID.</para>
+        ///     <para xml:lang="zh-CN">带有该资源完整 ID 标记的 <see cref="HoverTip" />。</para>
+        /// </returns>
         public static HoverTip Create(
             SecondaryResourceDefinition definition,
             int amount,
@@ -1662,8 +2058,32 @@ namespace STS2RitsuLib.Combat.SecondaryResources
 
         /// <summary>
         ///     <para xml:lang="en">Creates, positions, and shows a secondary-resource hover tip for its owning control.</para>
-        ///     <para xml:lang="zh-CN">为所属控件创建、定位并显示次级资源悬浮提示。</para>
+        ///     <para xml:lang="zh-CN">为所属控件创建、定位并显示次级资源悬停提示。</para>
         /// </summary>
+        /// <param name="owner">
+        ///     <para xml:lang="en">The control that owns the displayed hover tip.</para>
+        ///     <para xml:lang="zh-CN">拥有所显示悬停提示的控件。</para>
+        /// </param>
+        /// <param name="definition">
+        ///     <para xml:lang="en">The secondary-resource definition to describe.</para>
+        ///     <para xml:lang="zh-CN">要描述的次级资源定义。</para>
+        /// </param>
+        /// <param name="amount">
+        ///     <para xml:lang="en">The current resource amount passed to localization variables.</para>
+        ///     <para xml:lang="zh-CN">传递给本地化变量的当前资源数量。</para>
+        /// </param>
+        /// <param name="maxAmount">
+        ///     <para xml:lang="en">The optional maximum resource amount passed to localization variables, or <see langword="null" /> when uncapped.</para>
+        ///     <para xml:lang="zh-CN">传递给本地化变量的可选最大资源数量；无上限时为 <see langword="null" />。</para>
+        /// </param>
+        /// <param name="style">
+        ///     <para xml:lang="en">The optional hover-tip style, or <see langword="null" /> to use <see cref="SecondaryResourceHoverTipStyle.Default" />.</para>
+        ///     <para xml:lang="zh-CN">可选的悬停提示样式；为 <see langword="null" /> 时使用 <see cref="SecondaryResourceHoverTipStyle.Default" />。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The shown <see cref="NHoverTipSet" />, or <see langword="null" /> when hover tips are disabled or creation fails.</para>
+        ///     <para xml:lang="zh-CN">已显示的 <see cref="NHoverTipSet" />；当悬停提示被禁用或创建失败时返回 <see langword="null" />。</para>
+        /// </returns>
         public static NHoverTipSet? Show(
             Control owner,
             SecondaryResourceDefinition definition,

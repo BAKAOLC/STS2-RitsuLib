@@ -41,6 +41,22 @@ namespace STS2RitsuLib.Combat.SecondaryResources
     ///     <para xml:lang="en">Describes one secondary-resource payment use attached to a card.</para>
     ///     <para xml:lang="zh-CN">描述附加到卡牌上的一项次级资源支付条款。</para>
     /// </summary>
+    /// <param name="Id">
+    ///     <para xml:lang="en">The stable identifier for this payment use on the card.</para>
+    ///     <para xml:lang="zh-CN">卡牌上该支付条款的稳定标识符。</para>
+    /// </param>
+    /// <param name="ResourceId">
+    ///     <para xml:lang="en">The registered secondary-resource identifier consumed by this use.</para>
+    ///     <para xml:lang="zh-CN">该支付条款消耗的已注册次级资源标识符。</para>
+    /// </param>
+    /// <param name="Cost">
+    ///     <para xml:lang="en">The effective cost descriptor for this payment use.</para>
+    ///     <para xml:lang="zh-CN">该支付条款当前生效的费用描述。</para>
+    /// </param>
+    /// <param name="Kind">
+    ///     <para xml:lang="en">The payment role that determines how this use is planned and enforced.</para>
+    ///     <para xml:lang="zh-CN">决定该条款如何规划与校验的支付用途。</para>
+    /// </param>
     public sealed record SecondaryResourcePlayUse(
         string Id,
         string ResourceId,
@@ -48,35 +64,35 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         SecondaryResourceUseKind Kind)
     {
         /// <summary>
-        ///     <para xml:lang="en">Gets the duration of the active layer that produced this descriptor.</para>
-        ///     <para xml:lang="zh-CN">获取生成该描述的当前生效层的持续时间。</para>
+        ///     <para xml:lang="en">Duration of the active layer that produced this descriptor.</para>
+        ///     <para xml:lang="zh-CN">生成该描述的当前生效层的持续时间。</para>
         /// </summary>
         public SecondaryResourceCostDuration Duration { get; init; } = SecondaryResourceCostDuration.Permanent;
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets the persistent baseline cost used for display-color comparison, or the active cost when no
+        ///         Persistent baseline cost used for display-color comparison, or the active cost when no
         ///         persistent layer exists.
         ///     </para>
-        ///     <para xml:lang="zh-CN">获取用于比较显示颜色的持续生效基础费用；没有持续生效层时则为当前费用。</para>
+        ///     <para xml:lang="zh-CN">用于比较显示颜色的持续生效基础费用；没有持续生效层时则为当前费用。</para>
         /// </summary>
         public SecondaryResourceCost BaseCost { get; init; } = Cost;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the optional insufficient-payment policy for this required payment use.</para>
-        ///     <para xml:lang="zh-CN">获取该必需支付条款专用的可选资源不足支付策略。</para>
+        ///     <para xml:lang="en">Optional insufficient-payment policy for this required payment use.</para>
+        ///     <para xml:lang="zh-CN">该必需支付条款专用的可选资源不足支付策略。</para>
         /// </summary>
         public SecondaryResourceInsufficientPayment? InsufficientPayment { get; init; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the optional maximum number of repeatable extra-payment units.</para>
-        ///     <para xml:lang="zh-CN">获取可重复额外支付单位数的可选上限。</para>
+        ///     <para xml:lang="en">Optional maximum number of repeatable extra-payment units.</para>
+        ///     <para xml:lang="zh-CN">可重复额外支付单位数的可选上限。</para>
         /// </summary>
         public int? MaxExtraStacks { get; init; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets whether this use participates in card-play payment planning.</para>
-        ///     <para xml:lang="zh-CN">获取该条款是否参与出牌支付规划。</para>
+        ///     <para xml:lang="en">Indicates whether this use participates in card-play payment planning.</para>
+        ///     <para xml:lang="zh-CN">指示该条款是否参与出牌支付规划。</para>
         /// </summary>
         public bool IsMaterial => Cost.IsMaterial || Kind == SecondaryResourceUseKind.OptionalSpend;
     }
@@ -91,15 +107,15 @@ namespace STS2RitsuLib.Combat.SecondaryResources
             new(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
-        ///     <para xml:lang="en">Gets whether at least one active use participates in payment planning.</para>
-        ///     <para xml:lang="zh-CN">获取是否至少有一项当前条款参与支付规划。</para>
+        ///     <para xml:lang="en">Indicates whether at least one active use participates in payment planning.</para>
+        ///     <para xml:lang="zh-CN">指示是否至少有一项当前生效条款参与支付规划。</para>
         /// </summary>
         public bool HasUses =>
             _uses.Values.SelectMany(static layers => layers).Any(static layer => layer.Use.IsMaterial);
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the use identifiers that currently have attached layers.</para>
-        ///     <para xml:lang="zh-CN">获取当前存在附加层的支付条款标识符。</para>
+        ///     <para xml:lang="en">Sorted use identifiers that currently have attached layers.</para>
+        ///     <para xml:lang="zh-CN">按顺序排列的、当前存在附加层的支付条款标识符列表。</para>
         /// </summary>
         public IReadOnlyList<string> UseIds =>
             [.. _uses.Keys.OrderBy(static id => id, StringComparer.Ordinal)];
@@ -121,6 +137,22 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     <para xml:lang="en">Attaches a persistent required payment with a fixed cost.</para>
         ///     <para xml:lang="zh-CN">附加一项具有固定费用且持续生效的必需支付。</para>
         /// </summary>
+        /// <param name="useId">
+        ///     <para xml:lang="en">The stable identifier for this payment use.</para>
+        ///     <para xml:lang="zh-CN">该支付条款的稳定标识符。</para>
+        /// </param>
+        /// <param name="resourceId">
+        ///     <para xml:lang="en">The registered secondary-resource identifier to pay.</para>
+        ///     <para xml:lang="zh-CN">要支付的已注册次级资源标识符。</para>
+        /// </param>
+        /// <param name="amount">
+        ///     <para xml:lang="en">The required amount; negative values are clamped to <c>0</c>.</para>
+        ///     <para xml:lang="zh-CN">必需支付的数量；负值会被钳制为 <c>0</c>。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">This <see cref="SecondaryResourcePlayUseSet" /> for fluent chaining.</para>
+        ///     <para xml:lang="zh-CN">当前的 <see cref="SecondaryResourcePlayUseSet" /> 实例，便于链式调用。</para>
+        /// </returns>
         public SecondaryResourcePlayUseSet Require(string useId, string resourceId, int amount)
         {
             return Require(useId, resourceId, new SecondaryResourceCost(Math.Max(0, amount)));
@@ -130,6 +162,26 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     <para xml:lang="en">Attaches a required payment with the specified cost and duration.</para>
         ///     <para xml:lang="zh-CN">附加一项具有指定费用及持续时间的必需支付。</para>
         /// </summary>
+        /// <param name="useId">
+        ///     <para xml:lang="en">The stable identifier for this payment use.</para>
+        ///     <para xml:lang="zh-CN">该支付条款的稳定标识符。</para>
+        /// </param>
+        /// <param name="resourceId">
+        ///     <para xml:lang="en">The registered secondary-resource identifier to pay.</para>
+        ///     <para xml:lang="zh-CN">要支付的已注册次级资源标识符。</para>
+        /// </param>
+        /// <param name="cost">
+        ///     <para xml:lang="en">The cost descriptor for the required payment.</para>
+        ///     <para xml:lang="zh-CN">该必需支付的费用描述。</para>
+        /// </param>
+        /// <param name="duration">
+        ///     <para xml:lang="en">The lifetime layer at which the payment use is attached.</para>
+        ///     <para xml:lang="zh-CN">附加该支付条款所处的持续时间层。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">This <see cref="SecondaryResourcePlayUseSet" /> for fluent chaining.</para>
+        ///     <para xml:lang="zh-CN">当前的 <see cref="SecondaryResourcePlayUseSet" /> 实例，便于链式调用。</para>
+        /// </returns>
         public SecondaryResourcePlayUseSet Require(
             string useId,
             string resourceId,
@@ -145,6 +197,30 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     </para>
         ///     <para xml:lang="zh-CN">附加一项具有显式资源不足支付策略的必需支付。</para>
         /// </summary>
+        /// <param name="useId">
+        ///     <para xml:lang="en">The stable identifier for this payment use.</para>
+        ///     <para xml:lang="zh-CN">该支付条款的稳定标识符。</para>
+        /// </param>
+        /// <param name="resourceId">
+        ///     <para xml:lang="en">The registered secondary-resource identifier to pay.</para>
+        ///     <para xml:lang="zh-CN">要支付的已注册次级资源标识符。</para>
+        /// </param>
+        /// <param name="cost">
+        ///     <para xml:lang="en">The cost descriptor for the required payment.</para>
+        ///     <para xml:lang="zh-CN">该必需支付的费用描述。</para>
+        /// </param>
+        /// <param name="insufficientPayment">
+        ///     <para xml:lang="en">The policy governing shortfalls when the player lacks enough resource.</para>
+        ///     <para xml:lang="zh-CN">玩家资源不足时决定缺口处理方式的策略。</para>
+        /// </param>
+        /// <param name="duration">
+        ///     <para xml:lang="en">The lifetime layer at which the payment use is attached.</para>
+        ///     <para xml:lang="zh-CN">附加该支付条款所处的持续时间层。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">This <see cref="SecondaryResourcePlayUseSet" /> for fluent chaining.</para>
+        ///     <para xml:lang="zh-CN">当前的 <see cref="SecondaryResourcePlayUseSet" /> 实例，便于链式调用。</para>
+        /// </returns>
         public SecondaryResourcePlayUseSet Require(
             string useId,
             string resourceId,
@@ -165,6 +241,36 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     <para xml:lang="en">Attaches a fixed required payment whose shortfall does not prevent card play.</para>
         ///     <para xml:lang="zh-CN">附加一项费用缺口不会阻止出牌的固定必需支付。</para>
         /// </summary>
+        /// <param name="useId">
+        ///     <para xml:lang="en">The stable identifier for this payment use.</para>
+        ///     <para xml:lang="zh-CN">该支付条款的稳定标识符。</para>
+        /// </param>
+        /// <param name="resourceId">
+        ///     <para xml:lang="en">The registered secondary-resource identifier to pay.</para>
+        ///     <para xml:lang="zh-CN">要支付的已注册次级资源标识符。</para>
+        /// </param>
+        /// <param name="amount">
+        ///     <para xml:lang="en">The required amount; negative values are clamped to <c>0</c>.</para>
+        ///     <para xml:lang="zh-CN">必需支付的数量；负值会被钳制为 <c>0</c>。</para>
+        /// </param>
+        /// <param name="onShortfall">
+        ///     <para xml:lang="en">Optional callback invoked after committing a remaining shortfall.</para>
+        ///     <para xml:lang="zh-CN">提交剩余缺口后调用的可选回调。</para>
+        /// </param>
+        /// <param name="spendAvailable">
+        ///     <para xml:lang="en">
+        ///         Whether available resource is spent first before computing the remaining shortfall.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">计算剩余缺口前是否先消耗可用资源。</para>
+        /// </param>
+        /// <param name="resolveShortfall">
+        ///     <para xml:lang="en">Optional side-effect-free planner that covers part or all of the shortfall.</para>
+        ///     <para xml:lang="zh-CN">用于补足部分或全部缺口的可选无副作用替代支付规划器。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">This <see cref="SecondaryResourcePlayUseSet" /> for fluent chaining.</para>
+        ///     <para xml:lang="zh-CN">当前的 <see cref="SecondaryResourcePlayUseSet" /> 实例，便于链式调用。</para>
+        /// </returns>
         public SecondaryResourcePlayUseSet RequireAllowingShortfall(
             string useId,
             string resourceId,
@@ -186,6 +292,40 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     <para xml:lang="en">Attaches a required payment whose shortfall does not prevent card play.</para>
         ///     <para xml:lang="zh-CN">附加一项费用缺口不会阻止出牌的必需支付。</para>
         /// </summary>
+        /// <param name="useId">
+        ///     <para xml:lang="en">The stable identifier for this payment use.</para>
+        ///     <para xml:lang="zh-CN">该支付条款的稳定标识符。</para>
+        /// </param>
+        /// <param name="resourceId">
+        ///     <para xml:lang="en">The registered secondary-resource identifier to pay.</para>
+        ///     <para xml:lang="zh-CN">要支付的已注册次级资源标识符。</para>
+        /// </param>
+        /// <param name="cost">
+        ///     <para xml:lang="en">The cost descriptor for the required payment.</para>
+        ///     <para xml:lang="zh-CN">该必需支付的费用描述。</para>
+        /// </param>
+        /// <param name="onShortfall">
+        ///     <para xml:lang="en">Optional callback invoked after committing a remaining shortfall.</para>
+        ///     <para xml:lang="zh-CN">提交剩余缺口后调用的可选回调。</para>
+        /// </param>
+        /// <param name="spendAvailable">
+        ///     <para xml:lang="en">
+        ///         Whether available resource is spent first before computing the remaining shortfall.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">计算剩余缺口前是否先消耗可用资源。</para>
+        /// </param>
+        /// <param name="resolveShortfall">
+        ///     <para xml:lang="en">Optional side-effect-free planner that covers part or all of the shortfall.</para>
+        ///     <para xml:lang="zh-CN">用于补足部分或全部缺口的可选无副作用替代支付规划器。</para>
+        /// </param>
+        /// <param name="duration">
+        ///     <para xml:lang="en">The lifetime layer at which the payment use is attached.</para>
+        ///     <para xml:lang="zh-CN">附加该支付条款所处的持续时间层。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">This <see cref="SecondaryResourcePlayUseSet" /> for fluent chaining.</para>
+        ///     <para xml:lang="zh-CN">当前的 <see cref="SecondaryResourcePlayUseSet" /> 实例，便于链式调用。</para>
+        /// </returns>
         public SecondaryResourcePlayUseSet RequireAllowingShortfall(
             string useId,
             string resourceId,
@@ -207,6 +347,22 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     <para xml:lang="en">Attaches a persistent fixed optional payment that activates only when payable.</para>
         ///     <para xml:lang="zh-CN">附加一项持续生效的固定可选支付；仅在可以支付时激活。</para>
         /// </summary>
+        /// <param name="useId">
+        ///     <para xml:lang="en">The stable identifier for this payment use.</para>
+        ///     <para xml:lang="zh-CN">该支付条款的稳定标识符。</para>
+        /// </param>
+        /// <param name="resourceId">
+        ///     <para xml:lang="en">The registered secondary-resource identifier to pay.</para>
+        ///     <para xml:lang="zh-CN">要支付的已注册次级资源标识符。</para>
+        /// </param>
+        /// <param name="amount">
+        ///     <para xml:lang="en">The optional amount to spend; negative values are clamped to <c>0</c>.</para>
+        ///     <para xml:lang="zh-CN">可选支付的数量；负值会被钳制为 <c>0</c>。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">This <see cref="SecondaryResourcePlayUseSet" /> for fluent chaining.</para>
+        ///     <para xml:lang="zh-CN">当前的 <see cref="SecondaryResourcePlayUseSet" /> 实例，便于链式调用。</para>
+        /// </returns>
         public SecondaryResourcePlayUseSet SpendIfAvailable(string useId, string resourceId, int amount)
         {
             return SpendIfAvailable(useId, resourceId, new SecondaryResourceCost(Math.Max(0, amount)));
@@ -218,6 +374,26 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     </para>
         ///     <para xml:lang="zh-CN">附加一项具有指定费用及持续时间的可选支付；仅在可以支付时激活。</para>
         /// </summary>
+        /// <param name="useId">
+        ///     <para xml:lang="en">The stable identifier for this payment use.</para>
+        ///     <para xml:lang="zh-CN">该支付条款的稳定标识符。</para>
+        /// </param>
+        /// <param name="resourceId">
+        ///     <para xml:lang="en">The registered secondary-resource identifier to pay.</para>
+        ///     <para xml:lang="zh-CN">要支付的已注册次级资源标识符。</para>
+        /// </param>
+        /// <param name="cost">
+        ///     <para xml:lang="en">The cost descriptor for the optional payment.</para>
+        ///     <para xml:lang="zh-CN">该可选支付的费用描述。</para>
+        /// </param>
+        /// <param name="duration">
+        ///     <para xml:lang="en">The lifetime layer at which the payment use is attached.</para>
+        ///     <para xml:lang="zh-CN">附加该支付条款所处的持续时间层。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">This <see cref="SecondaryResourcePlayUseSet" /> for fluent chaining.</para>
+        ///     <para xml:lang="zh-CN">当前的 <see cref="SecondaryResourcePlayUseSet" /> 实例，便于链式调用。</para>
+        /// </returns>
         public SecondaryResourcePlayUseSet SpendIfAvailable(
             string useId,
             string resourceId,
@@ -233,6 +409,32 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     </para>
         ///     <para xml:lang="zh-CN">附加一项可重复额外支付；预留必需支付后按完整单位购买。</para>
         /// </summary>
+        /// <param name="useId">
+        ///     <para xml:lang="en">The stable identifier for this payment use.</para>
+        ///     <para xml:lang="zh-CN">该支付条款的稳定标识符。</para>
+        /// </param>
+        /// <param name="resourceId">
+        ///     <para xml:lang="en">The registered secondary-resource identifier to pay.</para>
+        ///     <para xml:lang="zh-CN">要支付的已注册次级资源标识符。</para>
+        /// </param>
+        /// <param name="perStackAmount">
+        ///     <para xml:lang="en">The positive resource cost required to purchase each complete extra unit.</para>
+        ///     <para xml:lang="zh-CN">每购买一个完整额外单位所需的正数资源费用。</para>
+        /// </param>
+        /// <param name="maxStacks">
+        ///     <para xml:lang="en">
+        ///         Optional non-negative limit on extra units bought, or <see langword="null" /> for no cap.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">可购买额外单位数的可选非负上限；为 <see langword="null" /> 时不设上限。</para>
+        /// </param>
+        /// <param name="duration">
+        ///     <para xml:lang="en">The lifetime layer at which the payment use is attached.</para>
+        ///     <para xml:lang="zh-CN">附加该支付条款所处的持续时间层。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">This <see cref="SecondaryResourcePlayUseSet" /> for fluent chaining.</para>
+        ///     <para xml:lang="zh-CN">当前的 <see cref="SecondaryResourcePlayUseSet" /> 实例，便于链式调用。</para>
+        /// </returns>
         public SecondaryResourcePlayUseSet SpendExtra(
             string useId,
             string resourceId,
@@ -260,6 +462,30 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     </para>
         ///     <para xml:lang="zh-CN">为一个支付条款标识符设置具有指定持续时间的条款描述。</para>
         /// </summary>
+        /// <param name="useId">
+        ///     <para xml:lang="en">The stable identifier for this payment use.</para>
+        ///     <para xml:lang="zh-CN">该支付条款的稳定标识符。</para>
+        /// </param>
+        /// <param name="resourceId">
+        ///     <para xml:lang="en">The registered secondary-resource identifier to pay.</para>
+        ///     <para xml:lang="zh-CN">要支付的已注册次级资源标识符。</para>
+        /// </param>
+        /// <param name="cost">
+        ///     <para xml:lang="en">The cost descriptor for this payment use.</para>
+        ///     <para xml:lang="zh-CN">该支付条款的费用描述。</para>
+        /// </param>
+        /// <param name="kind">
+        ///     <para xml:lang="en">The payment role for this use.</para>
+        ///     <para xml:lang="zh-CN">该条款的支付用途。</para>
+        /// </param>
+        /// <param name="duration">
+        ///     <para xml:lang="en">The lifetime layer replaced or appended by this call.</para>
+        ///     <para xml:lang="zh-CN">此次调用替换或追加的持续时间层。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">This <see cref="SecondaryResourcePlayUseSet" /> for fluent chaining.</para>
+        ///     <para xml:lang="zh-CN">当前的 <see cref="SecondaryResourcePlayUseSet" /> 实例，便于链式调用。</para>
+        /// </returns>
         public SecondaryResourcePlayUseSet Set(
             string useId,
             string resourceId,
@@ -276,6 +502,36 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     </para>
         ///     <para xml:lang="zh-CN">设置一项具有指定持续时间及资源不足支付策略的支付条款描述。</para>
         /// </summary>
+        /// <param name="useId">
+        ///     <para xml:lang="en">The stable identifier for this payment use.</para>
+        ///     <para xml:lang="zh-CN">该支付条款的稳定标识符。</para>
+        /// </param>
+        /// <param name="resourceId">
+        ///     <para xml:lang="en">The registered secondary-resource identifier to pay.</para>
+        ///     <para xml:lang="zh-CN">要支付的已注册次级资源标识符。</para>
+        /// </param>
+        /// <param name="cost">
+        ///     <para xml:lang="en">The cost descriptor for this payment use.</para>
+        ///     <para xml:lang="zh-CN">该支付条款的费用描述。</para>
+        /// </param>
+        /// <param name="kind">
+        ///     <para xml:lang="en">The payment role for this use.</para>
+        ///     <para xml:lang="zh-CN">该条款的支付用途。</para>
+        /// </param>
+        /// <param name="duration">
+        ///     <para xml:lang="en">The lifetime layer replaced or appended by this call.</para>
+        ///     <para xml:lang="zh-CN">此次调用替换或追加的持续时间层。</para>
+        /// </param>
+        /// <param name="insufficientPayment">
+        ///     <para xml:lang="en">
+        ///         Optional insufficient-payment policy applied when this use is a required cost.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">当该条款为必需支付时应用的可选资源不足支付策略。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">This <see cref="SecondaryResourcePlayUseSet" /> for fluent chaining.</para>
+        ///     <para xml:lang="zh-CN">当前的 <see cref="SecondaryResourcePlayUseSet" /> 实例，便于链式调用。</para>
+        /// </returns>
         public SecondaryResourcePlayUseSet Set(
             string useId,
             string resourceId,
@@ -294,6 +550,46 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     </para>
         ///     <para xml:lang="zh-CN">设置一项具有显式持续时间、资源不足支付及额外支付配置的支付条款描述。</para>
         /// </summary>
+        /// <param name="useId">
+        ///     <para xml:lang="en">The stable identifier for this payment use.</para>
+        ///     <para xml:lang="zh-CN">该支付条款的稳定标识符。</para>
+        /// </param>
+        /// <param name="resourceId">
+        ///     <para xml:lang="en">The registered secondary-resource identifier to pay.</para>
+        ///     <para xml:lang="zh-CN">要支付的已注册次级资源标识符。</para>
+        /// </param>
+        /// <param name="cost">
+        ///     <para xml:lang="en">The cost descriptor for this payment use.</para>
+        ///     <para xml:lang="zh-CN">该支付条款的费用描述。</para>
+        /// </param>
+        /// <param name="kind">
+        ///     <para xml:lang="en">The payment role for this use.</para>
+        ///     <para xml:lang="zh-CN">该条款的支付用途。</para>
+        /// </param>
+        /// <param name="duration">
+        ///     <para xml:lang="en">The lifetime layer replaced or appended by this call.</para>
+        ///     <para xml:lang="zh-CN">此次调用替换或追加的持续时间层。</para>
+        /// </param>
+        /// <param name="insufficientPayment">
+        ///     <para xml:lang="en">
+        ///         Optional insufficient-payment policy applied when this use is a required cost.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">当该条款为必需支付时应用的可选资源不足支付策略。</para>
+        /// </param>
+        /// <param name="maxExtraStacks">
+        ///     <para xml:lang="en">
+        ///         Optional non-negative limit on extra units bought for <see cref="SecondaryResourceUseKind.ExtraSpend" />,
+        ///         or <see langword="null" /> for no cap.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <see cref="SecondaryResourceUseKind.ExtraSpend" /> 可购买额外单位数的可选非负上限；为
+        ///         <see langword="null" /> 时不设上限。
+        ///     </para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">This <see cref="SecondaryResourcePlayUseSet" /> for fluent chaining.</para>
+        ///     <para xml:lang="zh-CN">当前的 <see cref="SecondaryResourcePlayUseSet" /> 实例，便于链式调用。</para>
+        /// </returns>
         public SecondaryResourcePlayUseSet Set(
             string useId,
             string resourceId,
@@ -336,6 +632,18 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     <para xml:lang="en">Clears every layer for one payment-use identifier.</para>
         ///     <para xml:lang="zh-CN">清除一个支付条款标识符的所有附加层。</para>
         /// </summary>
+        /// <param name="useId">
+        ///     <para xml:lang="en">The payment-use identifier to remove.</para>
+        ///     <para xml:lang="zh-CN">要移除的支付条款标识符。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if at least one layer was removed; otherwise, <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         若至少移除了一个附加层，则返回 <see langword="true" />；否则返回 <see langword="false" />。
+        ///     </para>
+        /// </returns>
         public bool Clear(string useId)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(useId);
@@ -350,6 +658,18 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     <para xml:lang="en">Clears every payment-use layer with the specified duration.</para>
         ///     <para xml:lang="zh-CN">清除所有具有指定持续时间的支付条款层。</para>
         /// </summary>
+        /// <param name="duration">
+        ///     <para xml:lang="en">The duration layer to remove from all attached payment uses.</para>
+        ///     <para xml:lang="zh-CN">要从全部已附加支付条款中移除的持续时间层。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if any layer was removed; otherwise, <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         若至少移除了一个条款层，则返回 <see langword="true" />；否则返回 <see langword="false" />。
+        ///     </para>
+        /// </returns>
         public bool ClearDuration(SecondaryResourceCostDuration duration)
         {
             var changed = false;
@@ -370,6 +690,14 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     <para xml:lang="en">Returns the active payment uses in deterministic role and identifier order.</para>
         ///     <para xml:lang="zh-CN">按确定的支付用途及标识符顺序返回当前生效的支付条款。</para>
         /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         An ordered snapshot of all material active <see cref="SecondaryResourcePlayUse" /> entries.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         按固定顺序排列的所有有效且生效中的 <see cref="SecondaryResourcePlayUse" /> 条目快照。
+        ///     </para>
+        /// </returns>
         public IReadOnlyList<SecondaryResourcePlayUse> Snapshot()
         {
             return
@@ -463,6 +791,14 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     <para xml:lang="en">Gets or creates the secondary-resource payment-use set attached to this card.</para>
         ///     <para xml:lang="zh-CN">获取或创建附加到此卡牌的次级资源支付条款集合。</para>
         /// </summary>
+        /// <param name="card">
+        ///     <para xml:lang="en">The card to retrieve or initialize the payment-use set for.</para>
+        ///     <para xml:lang="zh-CN">要获取或初始化支付条款集合的卡牌。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The <see cref="SecondaryResourcePlayUseSet" /> attached to <paramref name="card" />.</para>
+        ///     <para xml:lang="zh-CN">附加到 <paramref name="card" /> 的 <see cref="SecondaryResourcePlayUseSet" />。</para>
+        /// </returns>
         public static SecondaryResourcePlayUseSet SecondaryResourceUses(this CardModel card)
         {
             ArgumentNullException.ThrowIfNull(card);
@@ -473,6 +809,26 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     <para xml:lang="en">Tries to get the attached payment-use set without creating one.</para>
         ///     <para xml:lang="zh-CN">尝试获取已附加的支付条款集合，且不会创建新集合。</para>
         /// </summary>
+        /// <param name="card">
+        ///     <para xml:lang="en">The card to inspect.</para>
+        ///     <para xml:lang="zh-CN">要检查的卡牌。</para>
+        /// </param>
+        /// <param name="uses">
+        ///     <para xml:lang="en">
+        ///         When this method returns <see langword="true" />, receives the attached payment-use set.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">当此方法返回 <see langword="true" /> 时，接收已附加的支付条款集合。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if <paramref name="card" /> already has an attached use set; otherwise,
+        ///         <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         若 <paramref name="card" /> 已附加支付条款集合，则返回 <see langword="true" />；否则返回
+        ///         <see langword="false" />。
+        ///     </para>
+        /// </returns>
         public static bool TryGetSecondaryResourceUses(this CardModel card, out SecondaryResourcePlayUseSet uses)
         {
             ArgumentNullException.ThrowIfNull(card);

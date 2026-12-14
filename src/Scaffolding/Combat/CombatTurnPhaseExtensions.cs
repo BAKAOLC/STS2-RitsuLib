@@ -23,6 +23,17 @@ namespace STS2RitsuLib.Scaffolding.Combat
         ///         <see cref="PlayerTurnPhase.Play" /> 阶段。
         ///     </para>
         /// </summary>
+        /// <param name="model">
+        ///     <para xml:lang="en">Card model whose owning player's combat turn phase is checked.</para>
+        ///     <para xml:lang="zh-CN">要检查所属玩家战斗回合阶段的卡牌模型。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if the card's owner is currently in <see cref="PlayerTurnPhase.Play" />;
+        ///         otherwise, <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">若该卡牌拥有者当前处于 <see cref="PlayerTurnPhase.Play" /> 阶段则返回 <see langword="true" />；否则返回 <see langword="false" />。</para>
+        /// </returns>
         public static bool IsOwnerPlayPhase(this CardModel model)
         {
             ArgumentNullException.ThrowIfNull(model);

@@ -6,7 +6,7 @@ namespace STS2RitsuLib.Scaffolding.Characters
     ///     <para xml:lang="en">
     ///         Allows a character to customize the placement of its card-pool filter in the Card Library compendium.
     ///     </para>
-    ///     <para xml:lang="zh-CN">允许角色自定义其牌池筛选项在卡牌总览中的位置。</para>
+    ///     <para xml:lang="zh-CN">允许角色自定义其卡牌池筛选项在百科大全卡牌总览中的位置。</para>
     /// </summary>
     public interface IModCharacterCardLibraryCompendiumPlacement
     {

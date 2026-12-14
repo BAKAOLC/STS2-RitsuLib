@@ -12,8 +12,8 @@ namespace STS2RitsuLib.Timeline.Patches
     ///         IDs immediately after their slots are unlocked.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         在时间线扩展将槽位入队前，使 <see cref="EpochModel.AllEpochIds" /> 与实时纪元类型字典同步，防止进度筛选在
-    ///         新注册的模组纪元槽位刚解锁后便丢弃其 ID。
+    ///         在时间线扩展将槽位入队前，使 <see cref="EpochModel.AllEpochIds" /> 与实时历史节点类型字典同步，
+    ///         防止进度筛选在新注册的模组历史节点槽位刚解锁后便丢弃其 ID。
     ///     </para>
     /// </summary>
     internal class QueueTimelineExpansionSyncEpochIdListPatch : IPatchMethod
@@ -47,7 +47,7 @@ namespace STS2RitsuLib.Timeline.Patches
     ///     </para>
     ///     <para xml:lang="zh-CN">
     ///         先按 <see cref="EpochSlotData.Era" />、再按 <see cref="EpochSlotData.EraPosition" /> 对时间线扩展槽位排序，
-    ///         避免不同时代中相同位置发生排序冲突。
+    ///         避免不同时期中相同位置发生排序冲突。
     ///     </para>
     /// </summary>
     internal class NUnlockTimelineScreenExpansionSlotSortPatch : IPatchMethod
@@ -86,7 +86,7 @@ namespace STS2RitsuLib.Timeline.Patches
     ///         then signals the animated timeline screen to merge those slots in the current session.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         将符合条件的模组角色根节点和其他模组纪元槽位加入涅奥的主时间线扩展，并通知动画时间线界面在当前会话中
+    ///         将符合条件的模组角色根节点和其他模组历史节点槽位加入涅奥的主时间线扩展，并通知动画时间线界面在当前会话中
     ///         合并这些槽位。
     ///     </para>
     /// </summary>

@@ -37,12 +37,12 @@ namespace STS2RitsuLib.Search
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         注册由 <paramref name="modId" /> 持有且 ID 不区分大小写全局唯一的提供器。注册会读取提供器元数据，
-        ///         但不会调用 <see cref="IRitsuSearchExpansionProvider.Expand" />。所属 mod 卸载前应释放返回的句柄。
+        ///         但不会调用 <see cref="IRitsuSearchExpansionProvider.Expand" />。所属模组卸载前应释放返回的句柄。
         ///     </para>
         /// </summary>
         /// <param name="modId">
         ///     <para xml:lang="en">The non-empty owning mod ID, at most 128 characters.</para>
-        ///     <para xml:lang="zh-CN">非空且不超过 128 个字符的所属 mod ID。</para>
+        ///     <para xml:lang="zh-CN">非空且不超过 128 个字符的所属模组 ID。</para>
         /// </param>
         /// <param name="provider">
         ///     <para xml:lang="en">The provider instance. The registry does not take ownership of it.</para>
@@ -54,11 +54,15 @@ namespace STS2RitsuLib.Search
         /// </returns>
         /// <exception cref="ArgumentException">
         ///     <para xml:lang="en">The mod ID or provider metadata is invalid.</para>
-        ///     <para xml:lang="zh-CN">mod ID 或提供器元数据无效。</para>
+        ///     <para xml:lang="zh-CN">模组 ID 或提供器元数据无效。</para>
         /// </exception>
         /// <exception cref="ArgumentNullException">
-        ///     <para xml:lang="en"><paramref name="provider" /> is null.</para>
-        ///     <para xml:lang="zh-CN"><paramref name="provider" /> 为 null。</para>
+        ///     <para xml:lang="en">
+        ///         <paramref name="modId" /> or <paramref name="provider" /> is <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="modId" /> 或 <paramref name="provider" /> 为 <see langword="null" />。
+        ///     </para>
         /// </exception>
         /// <exception cref="InvalidOperationException">
         ///     <para xml:lang="en">The provider ID is already registered.</para>

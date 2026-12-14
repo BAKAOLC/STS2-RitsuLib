@@ -28,14 +28,25 @@ namespace STS2RitsuLib.Utils.Json
         ///     <para xml:lang="en">Attempts to validate the DOM node against the representable I-JSON constraints.</para>
         ///     <para xml:lang="zh-CN">尝试验证 DOM 节点是否符合可在 DOM 中检查的 I-JSON 约束。</para>
         /// </summary>
+        /// <param name="node">
+        ///     <para xml:lang="en">JSON DOM node to validate; <see langword="null" /> is treated as JSON <c>null</c> and passes validation.</para>
+        ///     <para xml:lang="zh-CN">要验证的 JSON DOM 节点；<see langword="null" /> 视为 JSON <c>null</c> 并通过验证。</para>
+        /// </param>
+        /// <param name="error">
+        ///     <para xml:lang="en">
+        ///         When this method returns <see langword="false" />, receives a diagnostic describing the first I-JSON
+        ///         violation; otherwise, <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">此方法返回 <see langword="false" /> 时接收描述首个 I-JSON 违规项的诊断信息；否则为 <see langword="null" />。</para>
+        /// </param>
         /// <returns>
         ///     <para xml:lang="en">
-        ///         <see langword="true" /> with a null <paramref name="error" /> when validation succeeds;
-        ///         otherwise <see langword="false" /> with a diagnostic.
+        ///         <see langword="true" /> with <paramref name="error" /> set to <see langword="null" /> when
+        ///         validation succeeds; otherwise, <see langword="false" /> with a diagnostic.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         验证成功时返回 <see langword="true" />，且 <paramref name="error" /> 为 null；否则返回
-        ///         <see langword="false" /> 并提供诊断。
+        ///         验证成功时返回 <see langword="true" />，且 <paramref name="error" /> 为 <see langword="null" />；否则返回
+        ///         <see langword="false" /> 并提供诊断信息。
         ///     </para>
         /// </returns>
         public static bool TryValidate(JsonNode? node, out string? error)

@@ -45,7 +45,7 @@ namespace STS2RitsuLib.Scaffolding.Characters.Visuals.Definition
     ///         Defines rest-site visuals whose cue keys correspond to the base game's act-specific Spine loop names.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         定义休息处形象，其提示键与游戏本体各章节对应的 Spine 循环动画名称一致。
+    ///         定义休息处形象，其提示键与游戏本体各阶段对应的 Spine 循环动画名称一致。
     ///     </para>
     /// </summary>
     /// <param name="CueSet">

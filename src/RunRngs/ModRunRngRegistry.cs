@@ -33,8 +33,42 @@ namespace STS2RitsuLib.RunRngs
 
         /// <summary>
         ///     <para xml:lang="en">Gets a persistent independent RNG stream for the specified run, mod ID, and stream ID.</para>
-        ///     <para xml:lang="zh-CN">获取指定局内状态、模组 ID 和流 ID 的可持久化独立 RNG 流。</para>
+        ///     <para xml:lang="zh-CN">获取指定一局游戏、模组 ID 和流 ID 对应的可持久化独立 RNG 流。</para>
         /// </summary>
+        /// <param name="runState">
+        ///     <para xml:lang="en">The run state that owns the RNG stream.</para>
+        ///     <para xml:lang="zh-CN">拥有该 RNG 流的局内状态。</para>
+        /// </param>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Identifier of the mod requesting the stream.</para>
+        ///     <para xml:lang="zh-CN">请求该随机数流的模组标识符。</para>
+        /// </param>
+        /// <param name="streamId">
+        ///     <para xml:lang="en">Mod-local stream name distinguishing independent RNG sequences.</para>
+        ///     <para xml:lang="zh-CN">用于区分不同独立随机序列的模组内流名称。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The cached or newly initialized <see cref="StsRng" /> stream seeded from the run and restored from
+        ///         saved state on reload.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         已缓存或新初始化的 <see cref="StsRng" /> 实例，其基于本局种子初始化并在读档时自动恢复状态。
+        ///     </para>
+        /// </returns>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en">Thrown when <paramref name="runState" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">当 <paramref name="runState" /> 为 <see langword="null" /> 时抛出。</para>
+        /// </exception>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en">
+        ///         Thrown when <paramref name="modId" /> or <paramref name="streamId" /> is <see langword="null" /> or
+        ///         whitespace.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         当 <paramref name="modId" /> 或 <paramref name="streamId" /> 为 <see langword="null" /> 或空白字符串时抛出。
+        ///     </para>
+        /// </exception>
         public static StsRng Get(RunState runState, string modId, string streamId)
         {
             ArgumentNullException.ThrowIfNull(runState);
@@ -49,6 +83,46 @@ namespace STS2RitsuLib.RunRngs
         ///     <para xml:lang="en">Gets a persistent independent RNG stream scoped to <paramref name="player" /> within its run.</para>
         ///     <para xml:lang="zh-CN">获取在 <paramref name="player" /> 所在局内以该玩家为作用域的可持久化独立 RNG 流。</para>
         /// </summary>
+        /// <param name="player">
+        ///     <para xml:lang="en">The player that owns the RNG stream.</para>
+        ///     <para xml:lang="zh-CN">拥有该 RNG 流的玩家。</para>
+        /// </param>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Identifier of the mod requesting the stream.</para>
+        ///     <para xml:lang="zh-CN">请求该随机数流的模组标识符。</para>
+        /// </param>
+        /// <param name="streamId">
+        ///     <para xml:lang="en">Mod-local stream name distinguishing independent RNG sequences.</para>
+        ///     <para xml:lang="zh-CN">用于区分不同独立随机序列的模组内流名称。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The cached or newly initialized <see cref="StsRng" /> stream seeded from the player's run RNG and
+        ///         restored from saved state on reload.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         已缓存或新初始化的 <see cref="StsRng" /> 实例，其基于该玩家的本局种子初始化并在读档时自动恢复状态。
+        ///     </para>
+        /// </returns>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en">Thrown when <paramref name="player" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">当 <paramref name="player" /> 为 <see langword="null" /> 时抛出。</para>
+        /// </exception>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en">
+        ///         Thrown when <paramref name="modId" /> or <paramref name="streamId" /> is <see langword="null" /> or
+        ///         whitespace.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         当 <paramref name="modId" /> 或 <paramref name="streamId" /> 为 <see langword="null" /> 或空白字符串时抛出。
+        ///     </para>
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        ///     <para xml:lang="en">
+        ///         Thrown when <paramref name="player" /> does not belong to a concrete <see cref="RunState" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">当 <paramref name="player" /> 不属于具体的 <see cref="RunState" /> 时抛出。</para>
+        /// </exception>
         public static StsRng Get(Player player, string modId, string streamId)
         {
             ArgumentNullException.ThrowIfNull(player);
@@ -181,28 +255,28 @@ namespace STS2RitsuLib.RunRngs
     public sealed class ModRunRngState
     {
         /// <summary>
-        ///     <para xml:lang="en">Counter values grouped by mod ID and stream ID.</para>
-        ///     <para xml:lang="zh-CN">按模组 ID 和流 ID 分组的计数器值。</para>
+        ///     <para xml:lang="en">Run-scoped RNG draw counts keyed by mod ID and stream ID.</para>
+        ///     <para xml:lang="zh-CN">按模组 ID 和流 ID 索引的整局作用域 RNG 抽取次数。</para>
         /// </summary>
         public Dictionary<string, Dictionary<string, int>> Counters { get; set; } =
             new(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
-        ///     <para xml:lang="en">Player-scoped counter values grouped by network ID, mod ID, and stream ID.</para>
-        ///     <para xml:lang="zh-CN">按网络 ID、模组 ID 和流 ID 分组的玩家作用域计数器值。</para>
+        ///     <para xml:lang="en">Player-scoped RNG draw counts keyed by player network ID, mod ID, and stream ID.</para>
+        ///     <para xml:lang="zh-CN">按玩家网络 ID、模组 ID 和流 ID 索引的玩家作用域 RNG 抽取次数。</para>
         /// </summary>
         public Dictionary<ulong, Dictionary<string, Dictionary<string, int>>> PlayerCounters { get; set; } = [];
 
         /// <summary>
-        ///     <para xml:lang="en">Complete RNG states grouped by mod ID and stream ID.</para>
-        ///     <para xml:lang="zh-CN">按模组 ID 和流 ID 分组的完整 RNG 状态。</para>
+        ///     <para xml:lang="en">Full run-scoped RNG state snapshots keyed by mod ID and stream ID.</para>
+        ///     <para xml:lang="zh-CN">按模组 ID 和流 ID 索引的整局作用域完整 RNG 状态快照。</para>
         /// </summary>
         public Dictionary<string, Dictionary<string, ModRunRngSnapshot>> RngStates { get; set; } =
             new(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
-        ///     <para xml:lang="en">Player-scoped complete RNG states grouped by network ID, mod ID, and stream ID.</para>
-        ///     <para xml:lang="zh-CN">按网络 ID、模组 ID 和流 ID 分组的玩家作用域完整 RNG 状态。</para>
+        ///     <para xml:lang="en">Full player-scoped RNG state snapshots keyed by player network ID, mod ID, and stream ID.</para>
+        ///     <para xml:lang="zh-CN">按玩家网络 ID、模组 ID 和流 ID 索引的玩家作用域完整 RNG 状态快照。</para>
         /// </summary>
         public Dictionary<ulong, Dictionary<string, Dictionary<string, ModRunRngSnapshot>>> PlayerRngStates
         {
@@ -331,32 +405,32 @@ namespace STS2RitsuLib.RunRngs
     public sealed class ModRunRngSnapshot
     {
         /// <summary>
-        ///     <para xml:lang="en">Gets or sets the number of values generated by the stream.</para>
-        ///     <para xml:lang="zh-CN">获取或设置该随机数流已生成的值数量。</para>
+        ///     <para xml:lang="en">Number of values generated by the RNG stream.</para>
+        ///     <para xml:lang="zh-CN">该随机数流已生成的随机数次数。</para>
         /// </summary>
         public int Counter { get; set; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets or sets the first word of the generator state.</para>
-        ///     <para xml:lang="zh-CN">获取或设置生成器状态的第一个字。</para>
+        ///     <para xml:lang="en">First 64-bit word of the generator's internal state.</para>
+        ///     <para xml:lang="zh-CN">生成器内部状态的第 1 个 64 位状态字。</para>
         /// </summary>
         public ulong State0 { get; set; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets or sets the second word of the generator state.</para>
-        ///     <para xml:lang="zh-CN">获取或设置生成器状态的第二个字。</para>
+        ///     <para xml:lang="en">Second 64-bit word of the generator's internal state.</para>
+        ///     <para xml:lang="zh-CN">生成器内部状态的第 2 个 64 位状态字。</para>
         /// </summary>
         public ulong State1 { get; set; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets or sets the third word of the generator state.</para>
-        ///     <para xml:lang="zh-CN">获取或设置生成器状态的第三个字。</para>
+        ///     <para xml:lang="en">Third 64-bit word of the generator's internal state.</para>
+        ///     <para xml:lang="zh-CN">生成器内部状态的第 3 个 64 位状态字。</para>
         /// </summary>
         public ulong State2 { get; set; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets or sets the fourth word of the generator state.</para>
-        ///     <para xml:lang="zh-CN">获取或设置生成器状态的第四个字。</para>
+        ///     <para xml:lang="en">Fourth 64-bit word of the generator's internal state.</para>
+        ///     <para xml:lang="zh-CN">生成器内部状态的第 4 个 64 位状态字。</para>
         /// </summary>
         public ulong State3 { get; set; }
 

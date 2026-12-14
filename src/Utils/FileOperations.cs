@@ -20,6 +20,18 @@ namespace STS2RitsuLib.Utils
         ///     <para xml:lang="en">Reads text from a file and reports detailed failures.</para>
         ///     <para xml:lang="zh-CN">从文件读取文本并报告详细失败原因。</para>
         /// </summary>
+        /// <param name="filePath">
+        ///     <para xml:lang="en">Godot virtual or filesystem path to read.</para>
+        ///     <para xml:lang="zh-CN">要读取的 Godot 虚拟路径或文件系统路径。</para>
+        /// </param>
+        /// <param name="logContext">
+        ///     <para xml:lang="en">Optional log prefix used in diagnostic messages; defaults to <c>FileOperations</c>.</para>
+        ///     <para xml:lang="zh-CN">诊断日志中使用的可选上下文前缀；默认为 <c>FileOperations</c>。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A <see cref="ReadResult" /> containing the file text or failure details.</para>
+        ///     <para xml:lang="zh-CN">包含文件文本或失败详情的 <see cref="ReadResult" />。</para>
+        /// </returns>
         public static ReadResult ReadText(string filePath, string? logContext = null)
         {
             var context = logContext ?? "FileOperations";
@@ -90,6 +102,32 @@ namespace STS2RitsuLib.Utils
         ///     </para>
         ///     <para xml:lang="zh-CN">写入文本；可选地轮换备份、写入临时文件，再将其重命名到目标位置。</para>
         /// </summary>
+        /// <param name="filePath">
+        ///     <para xml:lang="en">Destination Godot virtual or filesystem path.</para>
+        ///     <para xml:lang="zh-CN">目标 Godot 虚拟路径或文件系统路径。</para>
+        /// </param>
+        /// <param name="content">
+        ///     <para xml:lang="en">Text content to write.</para>
+        ///     <para xml:lang="zh-CN">要写入的文本内容。</para>
+        /// </param>
+        /// <param name="logContext">
+        ///     <para xml:lang="en">Optional log prefix used in diagnostic messages; defaults to <c>FileOperations</c>.</para>
+        ///     <para xml:lang="zh-CN">诊断日志中使用的可选上下文前缀；默认为 <c>FileOperations</c>。</para>
+        /// </param>
+        /// <param name="atomic">
+        ///     <para xml:lang="en">
+        ///         When <see langword="true" />, uses the backup-and-temporary-file replace sequence; when
+        ///         <see langword="false" />, writes directly to <paramref name="filePath" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         为 <see langword="true" /> 时使用备份与临时文件替换流程；为 <see langword="false" /> 时直接写入
+        ///         <paramref name="filePath" />。
+        ///     </para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A <see cref="WriteResult" /> describing whether the write succeeded.</para>
+        ///     <para xml:lang="zh-CN">指示写入是否成功的 <see cref="WriteResult" />。</para>
+        /// </returns>
         /// <remarks>
         ///     <para xml:lang="en">
         ///         Despite the <paramref name="atomic" /> parameter name, this is a best-effort backup-and-replace
@@ -235,6 +273,22 @@ namespace STS2RitsuLib.Utils
         ///     <para xml:lang="en">Renames a file.</para>
         ///     <para xml:lang="zh-CN">重命名文件。</para>
         /// </summary>
+        /// <param name="fromPath">
+        ///     <para xml:lang="en">Current file path.</para>
+        ///     <para xml:lang="zh-CN">源文件路径。</para>
+        /// </param>
+        /// <param name="toPath">
+        ///     <para xml:lang="en">Destination file path.</para>
+        ///     <para xml:lang="zh-CN">目标文件路径。</para>
+        /// </param>
+        /// <param name="logContext">
+        ///     <para xml:lang="en">Optional log prefix retained for call-site consistency.</para>
+        ///     <para xml:lang="zh-CN">为保持调用方接口一致而保留的可选日志上下文前缀。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A <see cref="WriteResult" /> describing whether the rename succeeded.</para>
+        ///     <para xml:lang="zh-CN">指示重命名是否成功的 <see cref="WriteResult" />。</para>
+        /// </returns>
         public static WriteResult RenameFile(string fromPath, string toPath, string? logContext = null)
         {
             try
@@ -271,9 +325,27 @@ namespace STS2RitsuLib.Utils
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Reads the backup file when reading the primary file fails.</para>
-        ///     <para xml:lang="zh-CN">读取主文件失败时读取备份文件。</para>
+        ///     <para xml:lang="en">
+        ///         Reads text from <paramref name="filePath" />, falling back to the sibling <c>.backup</c> file
+        ///         when reading the primary file fails.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">从 <paramref name="filePath" /> 读取文本；若读取主文件失败，则回退读取同级 <c>.backup</c> 备份文件。</para>
         /// </summary>
+        /// <param name="filePath">
+        ///     <para xml:lang="en">Primary Godot virtual or filesystem path to read.</para>
+        ///     <para xml:lang="zh-CN">要读取的主文件 Godot 虚拟路径或文件系统路径。</para>
+        /// </param>
+        /// <param name="logContext">
+        ///     <para xml:lang="en">Optional log prefix used in diagnostic messages; defaults to <c>FileOperations</c>.</para>
+        ///     <para xml:lang="zh-CN">诊断日志中使用的可选上下文前缀；默认为 <c>FileOperations</c>。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A <see cref="ReadResult" /> containing the loaded text, with
+        ///         <see cref="ReadResult.LoadedFromBackup" /> set when recovered from backup.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">包含读取文本的 <see cref="ReadResult" />；若从备份恢复，则 <see cref="ReadResult.LoadedFromBackup" /> 为 <see langword="true" />。</para>
+        /// </returns>
         public static ReadResult ReadTextWithBackupFallback(string filePath, string? logContext = null)
         {
             var context = logContext ?? "FileOperations";
@@ -356,6 +428,26 @@ namespace STS2RitsuLib.Utils
         ///     <para xml:lang="en">Reads and deserializes JSON from a file.</para>
         ///     <para xml:lang="zh-CN">从文件读取并反序列化 JSON。</para>
         /// </summary>
+        /// <typeparam name="T">
+        ///     <para xml:lang="en">Target type to deserialize the JSON payload into.</para>
+        ///     <para xml:lang="zh-CN">用于反序列化 JSON 负载的目标类型。</para>
+        /// </typeparam>
+        /// <param name="filePath">
+        ///     <para xml:lang="en">Godot virtual or filesystem path of the JSON file.</para>
+        ///     <para xml:lang="zh-CN">JSON 文件的 Godot 虚拟路径或文件系统路径。</para>
+        /// </param>
+        /// <param name="options">
+        ///     <para xml:lang="en">Optional serializer options passed to <see cref="JsonSerializer" />.</para>
+        ///     <para xml:lang="zh-CN">传递给 <see cref="JsonSerializer" /> 的可选序列化选项。</para>
+        /// </param>
+        /// <param name="logContext">
+        ///     <para xml:lang="en">Optional log prefix used in diagnostic messages; defaults to <c>FileOperations</c>.</para>
+        ///     <para xml:lang="zh-CN">诊断日志中使用的可选上下文前缀；默认为 <c>FileOperations</c>。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A <see cref="JsonResult{T}" /> containing the deserialized instance or failure details.</para>
+        ///     <para xml:lang="zh-CN">包含反序列化实例或失败详情的 <see cref="JsonResult{T}" />。</para>
+        /// </returns>
         public static JsonResult<T> ReadJson<T>(string filePath, JsonSerializerOptions? options = null,
             string? logContext = null)
         {
@@ -417,6 +509,30 @@ namespace STS2RitsuLib.Utils
         ///     <para xml:lang="en">Serializes and writes JSON to a file.</para>
         ///     <para xml:lang="zh-CN">序列化 JSON 并写入文件。</para>
         /// </summary>
+        /// <typeparam name="T">
+        ///     <para xml:lang="en">Type of the value being serialized.</para>
+        ///     <para xml:lang="zh-CN">要序列化的值类型。</para>
+        /// </typeparam>
+        /// <param name="filePath">
+        ///     <para xml:lang="en">Destination Godot virtual or filesystem path.</para>
+        ///     <para xml:lang="zh-CN">目标 Godot 虚拟路径或文件系统路径。</para>
+        /// </param>
+        /// <param name="data">
+        ///     <para xml:lang="en">Value to serialize to JSON.</para>
+        ///     <para xml:lang="zh-CN">要序列化为 JSON 的数据对象。</para>
+        /// </param>
+        /// <param name="options">
+        ///     <para xml:lang="en">Optional serializer options passed to <see cref="JsonSerializer" />.</para>
+        ///     <para xml:lang="zh-CN">传递给 <see cref="JsonSerializer" /> 的可选序列化选项。</para>
+        /// </param>
+        /// <param name="logContext">
+        ///     <para xml:lang="en">Optional log prefix used in diagnostic messages; defaults to <c>FileOperations</c>.</para>
+        ///     <para xml:lang="zh-CN">诊断日志中使用的可选上下文前缀；默认为 <c>FileOperations</c>。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A <see cref="WriteResult" /> describing whether serialization and writing succeeded.</para>
+        ///     <para xml:lang="zh-CN">指示序列化与写入是否成功的 <see cref="WriteResult" />。</para>
+        /// </returns>
         public static WriteResult WriteJson<T>(string filePath, T data, JsonSerializerOptions? options = null,
             string? logContext = null)
         {
@@ -449,8 +565,16 @@ namespace STS2RitsuLib.Utils
 
         /// <summary>
         ///     <para xml:lang="en">Determines whether a file exists.</para>
-        ///     <para xml:lang="zh-CN">确定文件是否存在。</para>
+        ///     <para xml:lang="zh-CN">判断文件是否存在。</para>
         /// </summary>
+        /// <param name="filePath">
+        ///     <para xml:lang="en">Godot virtual or filesystem path to test.</para>
+        ///     <para xml:lang="zh-CN">要检查的 Godot 虚拟路径或文件系统路径。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en"><see langword="true" /> if the file exists; otherwise, <see langword="false" />.</para>
+        ///     <para xml:lang="zh-CN">文件存在时为 <see langword="true" />；否则为 <see langword="false" />。</para>
+        /// </returns>
         public static bool FileExists(string filePath)
         {
             return FileAccess.FileExists(filePath);
@@ -460,6 +584,21 @@ namespace STS2RitsuLib.Utils
         ///     <para xml:lang="en">Deletes a file and reports detailed failures.</para>
         ///     <para xml:lang="zh-CN">删除文件并报告详细失败原因。</para>
         /// </summary>
+        /// <param name="filePath">
+        ///     <para xml:lang="en">Godot virtual or filesystem path of the file to delete.</para>
+        ///     <para xml:lang="zh-CN">要删除文件的 Godot 虚拟路径或文件系统路径。</para>
+        /// </param>
+        /// <param name="logContext">
+        ///     <para xml:lang="en">Optional log prefix used in diagnostic messages; defaults to <c>FileOperations</c>.</para>
+        ///     <para xml:lang="zh-CN">诊断日志中使用的可选上下文前缀；默认为 <c>FileOperations</c>。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A <see cref="WriteResult" /> indicating success (including when the file was already absent) or
+        ///         failure details.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">指示删除是否成功的 <see cref="WriteResult" />；若文件本就不存在，同样返回成功。</para>
+        /// </returns>
         public static WriteResult DeleteFile(string filePath, string? logContext = null)
         {
             var context = logContext ?? "FileOperations";
@@ -521,6 +660,21 @@ namespace STS2RitsuLib.Utils
         ///     </para>
         ///     <para xml:lang="zh-CN">尝试递归删除目录及其内容。子项清理失败后会继续处理，并返回首个失败。</para>
         /// </summary>
+        /// <param name="directoryPath">
+        ///     <para xml:lang="en">Godot virtual or filesystem path of the directory to delete.</para>
+        ///     <para xml:lang="zh-CN">要递归删除的目录的 Godot 虚拟路径或文件系统路径。</para>
+        /// </param>
+        /// <param name="logContext">
+        ///     <para xml:lang="en">Optional log prefix used in diagnostic messages; defaults to <c>FileOperations</c>.</para>
+        ///     <para xml:lang="zh-CN">诊断日志中使用的可选上下文前缀；默认为 <c>FileOperations</c>。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A <see cref="WriteResult" /> indicating success (including when the directory was already absent)
+        ///         or the first encountered failure.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">指示删除是否成功的 <see cref="WriteResult" />（目录本就不存在时也视为成功），或返回遇到的首个失败结果。</para>
+        /// </returns>
         public static WriteResult DeleteDirectoryRecursive(string directoryPath, string? logContext = null)
         {
             var context = logContext ?? "FileOperations";
@@ -641,8 +795,8 @@ namespace STS2RitsuLib.Utils
             public bool Success { get; init; }
 
             /// <summary>
-            ///     <para xml:lang="en">File text when <see cref="Success" /> is true.</para>
-            ///     <para xml:lang="zh-CN"><see cref="Success" /> 为 true 时的文件文本。</para>
+            ///     <para xml:lang="en">File text when <see cref="Success" /> is <see langword="true" />.</para>
+            ///     <para xml:lang="zh-CN"><see cref="Success" /> 为 <see langword="true" /> 时的文件文本。</para>
             /// </summary>
             public string? Content { get; init; }
 
@@ -653,8 +807,8 @@ namespace STS2RitsuLib.Utils
             public Error? ErrorCode { get; init; }
 
             /// <summary>
-            ///     <para xml:lang="en">Human-readable failure reason when <see cref="Success" /> is false.</para>
-            ///     <para xml:lang="zh-CN"><see cref="Success" /> 为 false 时的可读失败原因。</para>
+            ///     <para xml:lang="en">Human-readable failure reason when <see cref="Success" /> is <see langword="false" />.</para>
+            ///     <para xml:lang="zh-CN"><see cref="Success" /> 为 <see langword="false" /> 时的可读失败原因。</para>
             /// </summary>
             public string? ErrorMessage { get; init; }
 
@@ -687,8 +841,8 @@ namespace STS2RitsuLib.Utils
             public Error? ErrorCode { get; init; }
 
             /// <summary>
-            ///     <para xml:lang="en">Human-readable failure reason when <see cref="Success" /> is false.</para>
-            ///     <para xml:lang="zh-CN"><see cref="Success" /> 为 false 时的可读失败原因。</para>
+            ///     <para xml:lang="en">Human-readable failure reason when <see cref="Success" /> is <see langword="false" />.</para>
+            ///     <para xml:lang="zh-CN"><see cref="Success" /> 为 <see langword="false" /> 时的可读失败原因。</para>
             /// </summary>
             public string? ErrorMessage { get; init; }
         }
@@ -697,23 +851,27 @@ namespace STS2RitsuLib.Utils
         ///     <para xml:lang="en">Represents the result of a JSON deserialization operation.</para>
         ///     <para xml:lang="zh-CN">表示 JSON 反序列化操作的结果。</para>
         /// </summary>
+        /// <typeparam name="T">
+        ///     <para xml:lang="en">Type of the deserialized JSON payload.</para>
+        ///     <para xml:lang="zh-CN">反序列化得到的 JSON 负载类型。</para>
+        /// </typeparam>
         public class JsonResult<T>
         {
             /// <summary>
-            ///     <para xml:lang="en">Indicates whether JSON was parsed into a non-null instance.</para>
-            ///     <para xml:lang="zh-CN">指示 JSON 是否被解析为非 null 实例。</para>
+            ///     <para xml:lang="en">Indicates whether JSON was parsed into a non-<see langword="null" /> instance.</para>
+            ///     <para xml:lang="zh-CN">指示 JSON 是否被解析为非 <see langword="null" /> 实例。</para>
             /// </summary>
             public bool Success { get; init; }
 
             /// <summary>
-            ///     <para xml:lang="en">Deserialized object when <see cref="Success" /> is true.</para>
-            ///     <para xml:lang="zh-CN"><see cref="Success" /> 为 true 时的反序列化对象。</para>
+            ///     <para xml:lang="en">Deserialized object when <see cref="Success" /> is <see langword="true" />.</para>
+            ///     <para xml:lang="zh-CN"><see cref="Success" /> 为 <see langword="true" /> 时的反序列化对象。</para>
             /// </summary>
             public T? Data { get; init; }
 
             /// <summary>
-            ///     <para xml:lang="en">Human-readable failure reason when <see cref="Success" /> is false.</para>
-            ///     <para xml:lang="zh-CN"><see cref="Success" /> 为 false 时的可读失败原因。</para>
+            ///     <para xml:lang="en">Human-readable failure reason when <see cref="Success" /> is <see langword="false" />.</para>
+            ///     <para xml:lang="zh-CN"><see cref="Success" /> 为 <see langword="false" /> 时的可读失败原因。</para>
             /// </summary>
             public string? ErrorMessage { get; init; }
         }

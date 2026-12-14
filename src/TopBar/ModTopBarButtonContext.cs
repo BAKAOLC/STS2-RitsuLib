@@ -70,6 +70,20 @@ namespace STS2RitsuLib.TopBar
         ///         通过 <see cref="ModScreenService.Open" /> 打开 <paramref name="screen" />。
         ///     </para>
         /// </summary>
+        /// <param name="screen">
+        ///     <para xml:lang="en">The Capstone screen to mount and display.</para>
+        ///     <para xml:lang="zh-CN">要挂载并显示的 Capstone 屏幕。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if <paramref name="screen" /> is current after the call; otherwise,
+        ///         <see langword="false" /> when the Capstone container is unavailable.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         调用后 <paramref name="screen" /> 成为当前屏幕时返回 <see langword="true" />；Capstone 容器不可用时返回
+        ///         <see langword="false" />。
+        ///     </para>
+        /// </returns>
         public bool OpenCapstoneScreen(ICapstoneScreen screen)
         {
             return ModScreenService.Open(screen);
@@ -83,6 +97,14 @@ namespace STS2RitsuLib.TopBar
         ///         <paramref name="screen" /> 不是当前 Capstone 屏幕时将其打开，否则将其关闭。
         ///     </para>
         /// </summary>
+        /// <param name="screen">
+        ///     <para xml:lang="en">The Capstone screen to close when current, or open otherwise.</para>
+        ///     <para xml:lang="zh-CN">为当前屏幕时要关闭、否则要打开的 Capstone 屏幕。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en"><see langword="true" /> if the open or close operation succeeded; otherwise, <see langword="false" />.</para>
+        ///     <para xml:lang="zh-CN">打开或关闭操作成功时返回 <see langword="true" />；否则返回 <see langword="false" />。</para>
+        /// </returns>
         public bool ToggleCapstoneScreen(ICapstoneScreen screen)
         {
             return ModScreenService.Toggle(screen);
@@ -92,6 +114,10 @@ namespace STS2RitsuLib.TopBar
         ///     <para xml:lang="en">Closes the current capstone screen, if any.</para>
         ///     <para xml:lang="zh-CN">关闭当前 Capstone 屏幕（如果存在）。</para>
         /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en"><see langword="true" /> if an open screen was closed; otherwise, <see langword="false" />.</para>
+        ///     <para xml:lang="zh-CN">关闭了已打开的屏幕时返回 <see langword="true" />；否则返回 <see langword="false" />。</para>
+        /// </returns>
         public bool CloseCapstoneScreen()
         {
             return ModScreenService.Close();

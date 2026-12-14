@@ -95,6 +95,18 @@ namespace STS2RitsuLib.Cards.DynamicVars
         ///     <para xml:lang="en">Creates a computed variable from a context-aware evaluator.</para>
         ///     <para xml:lang="zh-CN">使用上下文感知求值器创建计算变量。</para>
         /// </summary>
+        /// <param name="name">
+        ///     <para xml:lang="en">Dynamic-variable key.</para>
+        ///     <para xml:lang="zh-CN">动态变量键。</para>
+        /// </param>
+        /// <param name="contextFactory">
+        ///     <para xml:lang="en">Context-aware evaluator invoked for both current-value and preview calculations.</para>
+        ///     <para xml:lang="zh-CN">在计算当前值与预览值时调用的上下文感知求值器。</para>
+        /// </param>
+        /// <param name="baseValue">
+        ///     <para xml:lang="en">Initial stored base value exposed via <see cref="ComputedDynamicVarContext.BaseValue" />.</para>
+        ///     <para xml:lang="zh-CN">通过 <see cref="ComputedDynamicVarContext.BaseValue" /> 暴露的初始存储基础值。</para>
+        /// </param>
         public ComputedDynamicVar(
             string name,
             ComputedDynamicVarFactory contextFactory,
@@ -119,6 +131,14 @@ namespace STS2RitsuLib.Cards.DynamicVars
         ///     <para xml:lang="en">Computes the value for the owning card, if any, and <paramref name="target" />.</para>
         ///     <para xml:lang="zh-CN">计算当前所属卡牌（若有）和 <paramref name="target" /> 对应的值。</para>
         /// </summary>
+        /// <param name="target">
+        ///     <para xml:lang="en">Optional target creature used during evaluation, or <see langword="null" /> if none.</para>
+        ///     <para xml:lang="zh-CN">求值时使用的可选目标生物；无目标时为 <see langword="null" />。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The full computed decimal value.</para>
+        ///     <para xml:lang="zh-CN">完整的计算小数值。</para>
+        /// </returns>
         public decimal Calculate(Creature? target)
         {
             return _evaluator.Calculate(this, _owner, target);
@@ -128,6 +148,10 @@ namespace STS2RitsuLib.Cards.DynamicVars
         ///     <para xml:lang="en">Computes the value for the owning card, if any, without a target.</para>
         ///     <para xml:lang="zh-CN">计算当前所属卡牌（若有）在没有目标时的值。</para>
         /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en">The full computed decimal value without a target.</para>
+        ///     <para xml:lang="zh-CN">无目标时的完整计算小数值。</para>
+        /// </returns>
         public decimal Calculate()
         {
             return Calculate(null);
@@ -160,6 +184,10 @@ namespace STS2RitsuLib.Cards.DynamicVars
         ///     <para xml:lang="en">Returns the computed value as a string.</para>
         ///     <para xml:lang="zh-CN">以字符串形式返回计算值。</para>
         /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en">String representation of the current computed value without a target.</para>
+        ///     <para xml:lang="zh-CN">无目标时当前计算值的字符串表示。</para>
+        /// </returns>
         public override string ToString()
         {
             // ReSharper disable once SpecifyACultureInStringConversionExplicitly

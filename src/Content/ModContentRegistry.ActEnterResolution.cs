@@ -22,14 +22,14 @@ namespace STS2RitsuLib.Content
             AccessTools.FieldRefAccess<ActModel, List<AncientEventModel>?>("_sharedAncientSubset");
 
         /// <summary>
-        ///     <para xml:lang="en">Gets whether any act-entry force or pool rule has been registered.</para>
-        ///     <para xml:lang="zh-CN">获取是否已注册任意章节进入强制规则或牌池规则。</para>
+        ///     <para xml:lang="en">Indicates whether any act-entry force or pool rule has been registered.</para>
+        ///     <para xml:lang="zh-CN">指示是否已注册任意阶段进入强制规则或候选池规则。</para>
         /// </summary>
         public static bool HasAnyActEnterRegistration => Volatile.Read(ref _actEnterRegistrationCount) > 0;
 
         /// <summary>
         ///     <para xml:lang="en">Requests one multiplayer map-selection synchronization after act replacement.</para>
-        ///     <para xml:lang="zh-CN">请求在替换章节后执行一次多人地图选择同步。</para>
+        ///     <para xml:lang="zh-CN">请求在替换阶段后执行一次多人地图选择同步。</para>
         /// </summary>
         internal static void RequestActEnterPostMapUiMapSyncBump()
         {
@@ -57,10 +57,26 @@ namespace STS2RitsuLib.Content
         ///         breaking ties.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         注册一条在符合条件时将 <paramref name="slotIndex" /> 替换为
-        ///         <typeparamref name="TAct" /> 的规则。优先级较高者胜出，同优先级时先注册者胜出。
+        ///         注册一条在符合条件时将 <paramref name="slotIndex" /> 替换为 <typeparamref name="TAct" /> 的强制规则。
+        ///         优先级较高者胜出，同优先级时先注册者胜出。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TAct">
+        ///     <para xml:lang="en">Concrete <see cref="ActModel" /> type placed into the slot when this rule wins.</para>
+        ///     <para xml:lang="zh-CN">此规则胜出时放入该槽位的具体 <see cref="ActModel" /> 类型。</para>
+        /// </typeparam>
+        /// <param name="slotIndex">
+        ///     <para xml:lang="en">Non-negative, zero-based act slot index; 1 is the second act.</para>
+        ///     <para xml:lang="zh-CN">非负、从零开始的阶段槽位索引；1 表示第 2 阶段。</para>
+        /// </param>
+        /// <param name="priority">
+        ///     <para xml:lang="en">Rule priority compared across all force rules, including other mods' rules.</para>
+        ///     <para xml:lang="zh-CN">规则优先级，与包括其他模组在内的所有强制规则共同比较。</para>
+        /// </param>
+        /// <param name="eligibility">
+        ///     <para xml:lang="en">Deterministic, side-effect-free callback deciding whether this rule applies.</para>
+        ///     <para xml:lang="zh-CN">决定此规则是否适用的确定性、无副作用回调。</para>
+        /// </param>
         public void RegisterActEnterForce<TAct>(int slotIndex, int priority,
             Func<ActEnterResolveContext, bool> eligibility)
             where TAct : ActModel
@@ -87,8 +103,8 @@ namespace STS2RitsuLib.Content
         ///         Equal weights give equal probabilities. The existing act is included only when explicitly supplied.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         注册一条仅从指定加权候选中选择的强制章节进入规则。
-        ///         相同权重对应相同概率；只有显式提供时才会包含已有章节。
+        ///         注册一条仅从指定加权候选中选择的强制阶段进入规则。
+        ///         相同权重对应相同概率；只有显式提供时才会包含原有阶段。
         ///     </para>
         /// </summary>
         /// <remarks>
@@ -101,48 +117,49 @@ namespace STS2RitsuLib.Content
         ///     <para xml:lang="zh-CN">
         ///         必须在内容冻结前注册，无须声明普通池。每次调用为本模组添加一条独立规则，
         ///         在进程存续期间有效，不提供每局注册或移除。候选数组会被复制、验证并按类型名排序。
-        ///         候选必须是具体、封闭的章节模型类型；自定义章节还须在模型初始化前注册为内容。
+        ///         候选必须是具体、封闭的阶段模型类型；自定义阶段还须在模型初始化前注册为内容。
         ///     </para>
         ///     <para xml:lang="en">
         ///         At act entry, this rule competes with all single-act and candidate-set force rules.
         ///         Higher priority wins; equal priorities use earlier registration. Eligibility runs once when the rule
         ///         is reached, outside the registration lock, and must be deterministic and side-effect-free.
-        ///         False continues to the next rule; if no rule matches, ordinary pool selection runs.
+        ///         Returning <see langword="false" /> continues to the next rule; if no rule matches, ordinary pool
+        ///         selection runs.
         ///         A winning rule draws once from the run's RNG, or does not draw for a single candidate.
         ///         Losing rules do not draw or evaluate candidate weights. Exceptions propagate before act replacement.
         ///         Selecting the existing act preserves its instance and still prevents lower rules and the ordinary pool.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         进入章节时，此规则与所有单章节和候选集合强制规则共同竞争。
+        ///         进入阶段时，此规则与所有单阶段和候选集合强制规则共同竞争。
         ///         优先级较高者胜出，同优先级时先注册者胜出。检查到此规则时，条件回调在注册锁外执行一次，
-        ///         必须确定且无副作用。返回 false 时继续检查下一条规则；均不命中时进入普通池。
+        ///         必须确定且无副作用。返回 <see langword="false" /> 时继续检查下一条规则；均不命中时进入普通池。
         ///         胜出的规则使用本局随机数源抽选一次，单候选不消耗随机数；未胜出的规则不抽选或计算候选权重。
-        ///         异常在替换章节前向上传播。选中已有章节时保留其实例，且仍阻止后续规则及普通池执行。
+        ///         异常在替换阶段前向上传播。选中原有阶段时保留其实例，且仍阻止后续规则及普通池执行。
         ///     </para>
         /// </remarks>
         /// <param name="slotIndex">
         ///     <para xml:lang="en">The non-negative, zero-based act slot; 1 is the second act.</para>
-        ///     <para xml:lang="zh-CN">非负、从零开始的章节槽位；1 表示第二幕。</para>
+        ///     <para xml:lang="zh-CN">非负、从零开始的阶段槽位索引；1 表示第 2 阶段。</para>
         /// </param>
         /// <param name="priority">
         ///     <para xml:lang="en">The rule priority, compared with all force rules, including other mods' rules.</para>
-        ///     <para xml:lang="zh-CN">规则优先级，与包括其他模组在内的所有强制规则比较。</para>
+        ///     <para xml:lang="zh-CN">规则优先级，与包括其他模组在内的所有强制规则共同比较。</para>
         /// </param>
         /// <param name="eligibility">
-        ///     <para xml:lang="en">A non-null callback deciding whether this entire candidate set applies.</para>
+        ///     <para xml:lang="en">Non-null callback deciding whether this entire candidate set applies.</para>
         ///     <para xml:lang="zh-CN">决定整个候选集合是否适用的非空回调。</para>
         /// </param>
         /// <param name="candidates">
         ///     <para xml:lang="en">1 to 256 distinct, non-null act types and their finite, strictly positive weights.</para>
-        ///     <para xml:lang="zh-CN">1 到 256 个互不重复的非空章节类型，以及各自有限且严格大于零的权重。</para>
+        ///     <para xml:lang="zh-CN">1 到 256 个互不重复的非空阶段类型，以及各自有限且严格大于零的权重。</para>
         /// </param>
         /// <exception cref="ArgumentNullException">
-        ///     <para xml:lang="en">The callback, array, or a candidate type is null.</para>
-        ///     <para xml:lang="zh-CN">回调、数组或某个候选类型为空。</para>
+        ///     <para xml:lang="en">The callback, array, or a candidate type is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">回调、数组或某个候选类型为 <see langword="null" />。</para>
         /// </exception>
         /// <exception cref="ArgumentOutOfRangeException">
-        ///     <para xml:lang="en">The slot is negative or the candidate count is outside [1, 256].</para>
-        ///     <para xml:lang="zh-CN">槽位为负数或候选数量不在 [1, 256] 范围内。</para>
+        ///     <para xml:lang="en">The slot is negative or the candidate count is outside <c>[1, 256]</c>.</para>
+        ///     <para xml:lang="zh-CN">槽位为负数，或候选数量不在 1 到 256 范围内。</para>
         /// </exception>
         /// <exception cref="ArgumentException">
         ///     <para xml:lang="en">A candidate type is invalid or duplicated, or a weight is non-finite or non-positive.</para>
@@ -191,7 +208,7 @@ namespace STS2RitsuLib.Content
         ///         same slot. Uniform candidates contribute weight 1, and the existing act always has fixed weight 1.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         在内容冻结前为本模组声明从零开始的槽位的均匀候选。重复声明无影响，切换本模组的模式会抛出异常。其他模组可在同一槽位使用加权候选。均匀候选与已有章节均以权重 1 参与抽选，已有章节的权重不可修改。
+        ///         在内容冻结前为本模组声明从零开始槽位的均匀候选池。重复声明无影响，切换本模组的模式会抛出异常。其他模组可在同一槽位使用加权候选。均匀候选与原有阶段均以权重 1 参与抽选，原有阶段的权重不可修改。
         ///     </para>
         /// </summary>
         /// <remarks>
@@ -202,6 +219,10 @@ namespace STS2RitsuLib.Content
         ///         注册在进程存续期间有效，不提供每局注册或移除。
         ///     </para>
         /// </remarks>
+        /// <param name="slotIndex">
+        ///     <para xml:lang="en">Non-negative, zero-based act slot index to declare a uniform pool for.</para>
+        ///     <para xml:lang="zh-CN">要声明均匀候选池的非负、从零开始的阶段槽位索引。</para>
+        /// </param>
         public void RegisterActEnterUniformPool(int slotIndex)
         {
             ArgumentOutOfRangeException.ThrowIfNegative(slotIndex);
@@ -223,7 +244,7 @@ namespace STS2RitsuLib.Content
         ///         type merge by maximum eligible weight. Candidates matching the existing act are ignored.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         在内容冻结前向本模组已声明的均匀池添加权重为 1 的候选。同一模组在同一槽位重复注册类型会抛出异常；不同模组的同类型候选取最大有效权重。与已有章节相同的候选被忽略。
+        ///         在内容冻结前向本模组已声明的均匀池添加权重为 1 的候选。同一模组在同一槽位重复注册类型会抛出异常；不同模组的同类型候选取最大有效权重。与原有阶段相同的候选会被忽略。
         ///     </para>
         /// </summary>
         /// <remarks>
@@ -239,9 +260,21 @@ namespace STS2RitsuLib.Content
         ///         deterministic and side-effect-free; exceptions propagate before act replacement.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         回调于注册锁外按模组 ID（不区分大小写）、类型名的序数顺序执行，每次解析至多执行一次，先判断条件再计算权重。回调必须确定且无副作用；异常在替换章节前向上传播。
+        ///         回调于注册锁外按模组 ID（不区分大小写）、类型名的序数顺序执行，每次解析至多执行一次，先判断条件再计算权重。回调必须确定且无副作用；异常在替换阶段前向上传播。
         ///     </para>
         /// </remarks>
+        /// <typeparam name="TAct">
+        ///     <para xml:lang="en">Concrete <see cref="ActModel" /> candidate type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体 <see cref="ActModel" /> 候选类型。</para>
+        /// </typeparam>
+        /// <param name="slotIndex">
+        ///     <para xml:lang="en">Non-negative, zero-based act slot index with a previously declared uniform pool.</para>
+        ///     <para xml:lang="zh-CN">已声明均匀候选池的非负、从零开始的阶段槽位索引。</para>
+        /// </param>
+        /// <param name="eligibility">
+        ///     <para xml:lang="en">Deterministic, side-effect-free callback deciding whether this candidate is eligible.</para>
+        ///     <para xml:lang="zh-CN">决定此候选是否符合条件的确定性、无副作用回调。</para>
+        /// </param>
         public void RegisterActEnterUniformPoolCandidate<TAct>(int slotIndex,
             Func<ActEnterResolveContext, bool> eligibility)
             where TAct : ActModel
@@ -269,7 +302,7 @@ namespace STS2RitsuLib.Content
         ///         The existing act always participates with fixed weight 1 alongside eligible candidates.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         在内容冻结前为本模组声明从零开始的槽位的加权候选。重复声明无影响，切换本模组的模式会抛出异常。其他模组可贡献均匀候选。已有章节始终以固定权重 1 与有效候选共同参与抽选。
+        ///         在内容冻结前为本模组声明从零开始槽位的加权候选池。重复声明无影响，切换本模组的模式会抛出异常。其他模组可贡献均匀候选。原有阶段始终以固定权重 1 与符合条件的候选共同参与抽选。
         ///     </para>
         /// </summary>
         /// <remarks>
@@ -280,6 +313,10 @@ namespace STS2RitsuLib.Content
         ///         注册在进程存续期间有效，不提供每局注册或移除。
         ///     </para>
         /// </remarks>
+        /// <param name="slotIndex">
+        ///     <para xml:lang="en">Non-negative, zero-based act slot index to declare a weighted pool for.</para>
+        ///     <para xml:lang="zh-CN">要声明加权候选池的非负、从零开始的阶段槽位索引。</para>
+        /// </param>
         public void RegisterActEnterWeightedPool(int slotIndex)
         {
             ArgumentOutOfRangeException.ThrowIfNegative(slotIndex);
@@ -302,7 +339,7 @@ namespace STS2RitsuLib.Content
         ///         weights are excluded.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         在内容冻结前向本模组已声明的加权池添加候选。同一模组在同一槽位重复注册类型会抛出异常；不同模组的同类型候选取最大有效权重。与已有章节相同的候选被忽略。非有限值和非正权重的候选被排除。
+        ///         在内容冻结前向本模组已声明的加权池添加候选。同一模组在同一槽位重复注册类型会抛出异常；不同模组的同类型候选取最大有效权重。与原有阶段相同的候选会被忽略。非有限值和非正权重的候选会被排除。
         ///     </para>
         /// </summary>
         /// <remarks>
@@ -318,9 +355,28 @@ namespace STS2RitsuLib.Content
         ///         deterministic and side-effect-free; exceptions propagate before act replacement.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         回调于注册锁外按模组 ID（不区分大小写）、类型名的序数顺序执行，每次解析至多执行一次，先判断条件再计算权重。回调必须确定且无副作用；异常在替换章节前向上传播。
+        ///         回调于注册锁外按模组 ID（不区分大小写）、类型名的序数顺序执行，每次解析至多执行一次，先判断条件再计算权重。回调必须确定且无副作用；异常在替换阶段前向上传播。
         ///     </para>
         /// </remarks>
+        /// <typeparam name="TAct">
+        ///     <para xml:lang="en">Concrete <see cref="ActModel" /> candidate type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体 <see cref="ActModel" /> 候选类型。</para>
+        /// </typeparam>
+        /// <param name="slotIndex">
+        ///     <para xml:lang="en">Non-negative, zero-based act slot index with a previously declared weighted pool.</para>
+        ///     <para xml:lang="zh-CN">已声明加权候选池的非负、从零开始的阶段槽位索引。</para>
+        /// </param>
+        /// <param name="eligibility">
+        ///     <para xml:lang="en">Deterministic, side-effect-free callback deciding whether this candidate is eligible.</para>
+        ///     <para xml:lang="zh-CN">决定此候选是否符合条件的确定性、无副作用回调。</para>
+        /// </param>
+        /// <param name="weight">
+        ///     <para xml:lang="en">
+        ///         Deterministic, side-effect-free callback returning the candidate's weight when eligible. Non-finite
+        ///         or non-positive values exclude the candidate.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">当候选符合条件时返回其权重的确定性、无副作用回调；返回非有限值或非正数时排除该候选。</para>
+        /// </param>
         public void RegisterActEnterWeightedPoolCandidate<TAct>(int slotIndex,
             Func<ActEnterResolveContext, bool> eligibility, Func<ActEnterResolveContext, double> weight)
             where TAct : ActModel

@@ -79,6 +79,12 @@ namespace STS2RitsuLib.Data
         ///     <para xml:lang="en">Whether new profile entries should initialize at scope end when profile data is already ready.</para>
         ///     <para xml:lang="zh-CN">档案数据已就绪时，是否在作用域结束时初始化新的档案条目。</para>
         /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A disposable token that triggers deferred initialization when the outermost registration scope ends.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">一个可释放令牌，在最外层注册作用域结束时触发推迟的初始化。</para>
+        /// </returns>
         public IDisposable BeginRegistrationScope(bool initializeProfileIfReady = true)
         {
             _registrationScopeDepth++;
@@ -90,6 +96,16 @@ namespace STS2RitsuLib.Data
         ///     <para xml:lang="en">Gets the process-wide store for <paramref name="modId" />.</para>
         ///     <para xml:lang="zh-CN">获取 <paramref name="modId" /> 对应的进程级存储。</para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">The non-empty mod identifier used to look up or create the store.</para>
+        ///     <para xml:lang="zh-CN">用于查找或创建存储的非空模组标识符。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The process-wide <see cref="ModDataStore" /> instance associated with <paramref name="modId" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">与 <paramref name="modId" /> 关联的进程级 <see cref="ModDataStore" /> 实例。</para>
+        /// </returns>
         public static ModDataStore For(string modId)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(modId);
@@ -174,9 +190,16 @@ namespace STS2RitsuLib.Data
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Registers a JSON-backed data slot identified by <paramref name="key" />.</para>
-        ///     <para xml:lang="zh-CN">注册由 JSON 支持、以 <paramref name="key" /> 标识的数据槽。</para>
+        ///     <para xml:lang="en">
+        ///         Registers a JSON-backed data slot identified by <paramref name="key" /> with cloud sync enabled by
+        ///         default.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">注册由 JSON 支持、以 <paramref name="key" /> 标识的数据槽，默认启用云同步。</para>
         /// </summary>
+        /// <typeparam name="T">
+        ///     <para xml:lang="en">The data model type serialized for the slot.</para>
+        ///     <para xml:lang="zh-CN">该数据槽用于序列化的数据模型类型。</para>
+        /// </typeparam>
         /// <param name="key">
         ///     <para xml:lang="en">The logical key used to access the data slot.</para>
         ///     <para xml:lang="zh-CN">用于访问数据槽的逻辑键。</para>
@@ -222,6 +245,10 @@ namespace STS2RitsuLib.Data
         ///     <para xml:lang="en">Registers a JSON-backed data slot with an explicit cloud-sync policy.</para>
         ///     <para xml:lang="zh-CN">注册由 JSON 支持的数据槽，并显式指定云同步策略。</para>
         /// </summary>
+        /// <typeparam name="T">
+        ///     <para xml:lang="en">The data model type serialized for the slot.</para>
+        ///     <para xml:lang="zh-CN">该数据槽用于序列化的数据模型类型。</para>
+        /// </typeparam>
         /// <param name="key">
         ///     <para xml:lang="en">The logical key used to access the data slot.</para>
         ///     <para xml:lang="zh-CN">用于访问数据槽的逻辑键。</para>
@@ -233,6 +260,10 @@ namespace STS2RitsuLib.Data
         /// <param name="scope">
         ///     <para xml:lang="en">The data slot's save scope.</para>
         ///     <para xml:lang="zh-CN">数据槽的保存作用域。</para>
+        /// </param>
+        /// <param name="syncToCloud">
+        ///     <para xml:lang="en">Whether this persisted slot participates in RitsuLib's mod-data cloud sync.</para>
+        ///     <para xml:lang="zh-CN">此持久化数据槽是否参与 RitsuLib 的模组数据云同步。</para>
         /// </param>
         /// <param name="defaultFactory">
         ///     <para xml:lang="en">An optional factory for the default value when no file exists.</para>
@@ -249,10 +280,6 @@ namespace STS2RitsuLib.Data
         /// <param name="migrations">
         ///     <para xml:lang="en">Optional migration steps; requires <paramref name="migrationConfig" />.</para>
         ///     <para xml:lang="zh-CN">可选的迁移步骤；需要同时提供 <paramref name="migrationConfig" />。</para>
-        /// </param>
-        /// <param name="syncToCloud">
-        ///     <para xml:lang="en">Whether this persisted slot participates in RitsuLib's mod-data cloud sync.</para>
-        ///     <para xml:lang="zh-CN">此持久化数据槽是否参与 RitsuLib 的模组数据云同步。</para>
         /// </param>
         public void Register<T>(
             string key,
@@ -308,12 +335,48 @@ namespace STS2RitsuLib.Data
         /// <summary>
         ///     <para xml:lang="en">
         ///         Registers a JSON-backed data slot using an explicit <see cref="StorageContext" /> provider for path
-        ///         resolution.
+        ///         resolution, with cloud sync enabled by default.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         注册由 JSON 支持的数据槽，并使用显式的 <see cref="StorageContext" /> 提供器解析路径。
+        ///         注册由 JSON 支持的数据槽，使用显式的 <see cref="StorageContext" /> 提供器解析路径，并默认启用云同步。
         ///     </para>
         /// </summary>
+        /// <typeparam name="T">
+        ///     <para xml:lang="en">The data model type serialized for the slot.</para>
+        ///     <para xml:lang="zh-CN">该数据槽用于序列化的数据模型类型。</para>
+        /// </typeparam>
+        /// <param name="key">
+        ///     <para xml:lang="en">The logical key used to access the data slot.</para>
+        ///     <para xml:lang="zh-CN">用于访问数据槽的逻辑键。</para>
+        /// </param>
+        /// <param name="fileName">
+        ///     <para xml:lang="en">The file-name segment supplied to path resolution.</para>
+        ///     <para xml:lang="zh-CN">传递给路径解析流程的文件名片段。</para>
+        /// </param>
+        /// <param name="scope">
+        ///     <para xml:lang="en">The data slot's save scope; <see cref="SaveScope.InMemory" /> is not supported.</para>
+        ///     <para xml:lang="zh-CN">数据槽的保存作用域；不支持 <see cref="SaveScope.InMemory" />。</para>
+        /// </param>
+        /// <param name="contextProvider">
+        ///     <para xml:lang="en">The provider used to resolve the current storage context.</para>
+        ///     <para xml:lang="zh-CN">用于解析当前存储上下文的提供器。</para>
+        /// </param>
+        /// <param name="defaultFactory">
+        ///     <para xml:lang="en">An optional factory for the default value when no file exists.</para>
+        ///     <para xml:lang="zh-CN">文件不存在时，用于创建默认值的可选工厂。</para>
+        /// </param>
+        /// <param name="autoCreateIfMissing">
+        ///     <para xml:lang="en">Whether a missing file should be created automatically.</para>
+        ///     <para xml:lang="zh-CN">文件缺失时是否自动创建。</para>
+        /// </param>
+        /// <param name="migrationConfig">
+        ///     <para xml:lang="en">Optional schema-version configuration for migrations.</para>
+        ///     <para xml:lang="zh-CN">用于迁移的可选架构版本配置。</para>
+        /// </param>
+        /// <param name="migrations">
+        ///     <para xml:lang="en">Optional migration steps; requires <paramref name="migrationConfig" />.</para>
+        ///     <para xml:lang="zh-CN">可选的迁移步骤；需要同时提供 <paramref name="migrationConfig" />。</para>
+        /// </param>
         public void Register<T>(
             string key,
             string fileName,
@@ -338,6 +401,10 @@ namespace STS2RitsuLib.Data
         ///         注册由 JSON 支持的数据槽，并使用显式的 <see cref="StorageContext" /> 提供器和云同步策略。
         ///     </para>
         /// </summary>
+        /// <typeparam name="T">
+        ///     <para xml:lang="en">The data model type serialized for the slot.</para>
+        ///     <para xml:lang="zh-CN">该数据槽用于序列化的数据模型类型。</para>
+        /// </typeparam>
         /// <param name="key">
         ///     <para xml:lang="en">The logical key used to access the data slot.</para>
         ///     <para xml:lang="zh-CN">用于访问数据槽的逻辑键。</para>
@@ -347,8 +414,8 @@ namespace STS2RitsuLib.Data
         ///     <para xml:lang="zh-CN">传递给路径解析流程的文件名片段。</para>
         /// </param>
         /// <param name="scope">
-        ///     <para xml:lang="en">The data slot's save scope.</para>
-        ///     <para xml:lang="zh-CN">数据槽的保存作用域。</para>
+        ///     <para xml:lang="en">The data slot's save scope; <see cref="SaveScope.InMemory" /> is not supported.</para>
+        ///     <para xml:lang="zh-CN">数据槽的保存作用域；不支持 <see cref="SaveScope.InMemory" />。</para>
         /// </param>
         /// <param name="contextProvider">
         ///     <para xml:lang="en">The provider used to resolve the current storage context.</para>
@@ -460,6 +527,18 @@ namespace STS2RitsuLib.Data
         ///         请使用 <see cref="CreateCache{T}" />。
         ///     </para>
         /// </summary>
+        /// <typeparam name="T">
+        ///     <para xml:lang="en">The registered data model type for <paramref name="key" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="key" /> 对应的已注册数据模型类型。</para>
+        /// </typeparam>
+        /// <param name="key">
+        ///     <para xml:lang="en">The logical key of the registered data slot.</para>
+        ///     <para xml:lang="zh-CN">已注册数据槽的逻辑键。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The live <typeparamref name="T" /> instance held for <paramref name="key" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="key" /> 当前持有的实时 <typeparamref name="T" /> 实例。</para>
+        /// </returns>
         public T Get<T>(string key) where T : class, new()
         {
             var entry = GetEntry(key);
@@ -476,6 +555,20 @@ namespace STS2RitsuLib.Data
         ///     <para xml:lang="en">Creates a cache wrapper that invalidates itself when <paramref name="key" /> is reloaded.</para>
         ///     <para xml:lang="zh-CN">创建缓存包装器，并在重新加载 <paramref name="key" /> 时自动使其失效。</para>
         /// </summary>
+        /// <typeparam name="T">
+        ///     <para xml:lang="en">The registered data model type for <paramref name="key" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="key" /> 对应的已注册数据模型类型。</para>
+        /// </typeparam>
+        /// <param name="key">
+        ///     <para xml:lang="en">The logical key of the registered data slot to cache.</para>
+        ///     <para xml:lang="zh-CN">要缓存的已注册数据槽逻辑键。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A <see cref="ModDataStoreCache{T}" /> bound to <paramref name="key" /> in this store.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">绑定到此存储中 <paramref name="key" /> 的 <see cref="ModDataStoreCache{T}" />。</para>
+        /// </returns>
         public ModDataStoreCache<T> CreateCache<T>(string key) where T : class, new()
         {
             return new(this, key);
@@ -488,6 +581,18 @@ namespace STS2RitsuLib.Data
         ///     </para>
         ///     <para xml:lang="zh-CN">原地修改 <paramref name="key" /> 对应的实例；调用 <see cref="Save" /> 可将其持久化。</para>
         /// </summary>
+        /// <typeparam name="T">
+        ///     <para xml:lang="en">The registered data model type for <paramref name="key" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="key" /> 对应的已注册数据模型类型。</para>
+        /// </typeparam>
+        /// <param name="key">
+        ///     <para xml:lang="en">The logical key of the registered data slot.</para>
+        ///     <para xml:lang="zh-CN">已注册数据槽的逻辑键。</para>
+        /// </param>
+        /// <param name="modifier">
+        ///     <para xml:lang="en">The callback invoked with the live instance to perform in-place changes.</para>
+        ///     <para xml:lang="zh-CN">用于对实时实例执行原地修改的回调。</para>
+        /// </param>
         public void Modify<T>(string key, Action<T> modifier) where T : class, new()
         {
             var entry = GetEntry(key);
@@ -506,9 +611,18 @@ namespace STS2RitsuLib.Data
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Writes the entry for <paramref name="key" /> to disk.</para>
-        ///     <para xml:lang="zh-CN">将 <paramref name="key" /> 对应的条目写入磁盘。</para>
+        ///     <para xml:lang="en">
+        ///         Writes the persisted entry for <paramref name="key" /> to disk. Entries registered with
+        ///         <see cref="SaveScope.InMemory" /> are ignored.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         将 <paramref name="key" /> 对应的持久化条目写入磁盘；使用 <see cref="SaveScope.InMemory" /> 注册的条目会被忽略。
+        ///     </para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">The logical key of the registered data slot to save.</para>
+        ///     <para xml:lang="zh-CN">要保存的已注册数据槽逻辑键。</para>
+        /// </param>
         public void Save(string key)
         {
             var entry = GetEntry(key);
@@ -521,6 +635,19 @@ namespace STS2RitsuLib.Data
         ///     <para xml:lang="en">Gets whether the entry's file existed when it was first loaded.</para>
         ///     <para xml:lang="zh-CN">获取首次加载条目时，其文件是否已经存在。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">The logical key of the registered data slot.</para>
+        ///     <para xml:lang="zh-CN">已注册数据槽的逻辑键。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if a backing file already existed when the entry was loaded; otherwise,
+        ///         <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         如果加载该条目时底层文件已存在，则为 <see langword="true" />；否则为 <see langword="false" />。
+        ///     </para>
+        /// </returns>
         public bool HasExistingData(string key)
         {
             return GetEntry(key).HadExistingData;

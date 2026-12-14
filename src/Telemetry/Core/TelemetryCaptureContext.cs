@@ -43,11 +43,21 @@ namespace STS2RitsuLib.Telemetry
         /// <exception cref="ArgumentException">
         ///     <para xml:lang="en">
         ///         <paramref name="eventName" />, <paramref name="requestId" />, or <paramref name="source" /> is
-        ///         empty, or <paramref name="category" /> is unsupported.
+        ///         <see langword="null" />, empty, or whitespace.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         <paramref name="eventName" />、<paramref name="requestId" /> 或 <paramref name="source" /> 为空，
-        ///         或 <paramref name="category" /> 不受支持。
+        ///         <paramref name="eventName" />、<paramref name="requestId" /> 或 <paramref name="source" /> 为
+        ///         <see langword="null" />、空字符串或仅含空白字符。
+        ///     </para>
+        /// </exception>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     <para xml:lang="en">
+        ///         <paramref name="category" /> is <see cref="TelemetryDataCategory.None" /> or is not a defined
+        ///         <see cref="TelemetryDataCategory" /> value.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="category" /> 为 <see cref="TelemetryDataCategory.None" />，或不是已定义的
+        ///         <see cref="TelemetryDataCategory" /> 值。
         ///     </para>
         /// </exception>
         public TelemetryCaptureContext(
@@ -104,24 +114,26 @@ namespace STS2RitsuLib.Telemetry
         ///         Gets optional source data available before payload generation. Filters must treat it as borrowed,
         ///         read-only data and must not retain it after returning.
         ///         For <c>godot_engine_error</c> events from <c>godot_logger</c>, this is a
-        ///         <see cref="System.Text.Json.Nodes.JsonObject" /> containing type, message, code, function, file,
-        ///         line, script_backtrace, timestamp_utc and truncated fields. Local absolute paths are redacted;
-        ///         resource and node paths are retained. The script backtrace may be empty. Filters run on the main thread.
-        ///         Type is the integer Godot logger error type. Message, code, function, file and backtrace are limited to
-        ///         4096, 2048, 512, 1024 and 8192 characters respectively. Automatic engine capture is best-effort:
-        ///         the most recent 128 admitted fingerprints are retained in FIFO order without time-based expiry, with up to
-        ///         20 admitted errors per minute and 64 pending errors.
+        ///         <see cref="System.Text.Json.Nodes.JsonObject" /> containing <c>type</c>, <c>message</c>, <c>code</c>,
+        ///         <c>function</c>, <c>file</c>, <c>line</c>, <c>script_backtrace</c>, <c>timestamp_utc</c>, and
+        ///         <c>truncated</c> fields. Local absolute paths are redacted; resource and node paths are retained. The
+        ///         script backtrace may be empty. Filters run on the main thread. <c>type</c> is the integer Godot logger
+        ///         error type. <c>message</c>, <c>code</c>, <c>function</c>, <c>file</c>, and <c>script_backtrace</c> are
+        ///         limited to 4096, 2048, 512, 1024, and 8192 characters respectively. Automatic engine capture is
+        ///         best-effort: the most recent 128 admitted fingerprints are retained in FIFO order without time-based
+        ///         expiry, with up to 20 admitted errors per minute and 64 pending errors.
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         获取负载生成前可用的可选来源数据。筛选器必须将其视为借用的只读数据，且不得在返回后继续
         ///         持有它。
         ///         来源为 <c>godot_logger</c> 的 <c>godot_engine_error</c> 事件提供
-        ///         <see cref="System.Text.Json.Nodes.JsonObject" />，包含 type、message、code、function、file、line、
-        ///         script_backtrace、timestamp_utc 及 truncated 字段。本机绝对路径会脱敏，资源与节点路径会保留；
-        ///         脚本堆栈可能为空。此类事件的筛选器在主线程运行。
-        ///         type 是 Godot 日志错误类型的整数值。message、code、function、file 和堆栈分别限制为
-        ///         4096、2048、512、1024 和 8192 个字符。引擎错误自动采集不保证完整：按先进先出顺序保留最近
-        ///         128 项获准采集的指纹，不按时间过期；每分钟最多采集 20 项错误，最多保留 64 项待处理错误。
+        ///         <see cref="System.Text.Json.Nodes.JsonObject" />，包含 <c>type</c>、<c>message</c>、<c>code</c>、
+        ///         <c>function</c>、<c>file</c>、<c>line</c>、<c>script_backtrace</c>、<c>timestamp_utc</c> 及
+        ///         <c>truncated</c> 字段。本机绝对路径会脱敏，资源与节点路径会保留；脚本堆栈可能为空。此类事件的筛选器
+        ///         在主线程运行。<c>type</c> 是 Godot 日志错误类型的整数值；<c>message</c>、<c>code</c>、
+        ///         <c>function</c>、<c>file</c> 和 <c>script_backtrace</c> 分别限制为 4096、2048、512、1024 和
+        ///         8192 个字符。引擎错误自动采集不保证完整：按先进先出顺序保留最近 128 项获准采集的指纹，不按时间过期；
+        ///         每分钟最多采集 20 项错误，最多保留 64 项待处理错误。
         ///     </para>
         /// </summary>
         public object? SourceData { get; }

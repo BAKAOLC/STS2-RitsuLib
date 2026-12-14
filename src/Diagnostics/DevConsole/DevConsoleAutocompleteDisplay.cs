@@ -21,6 +21,22 @@ namespace STS2RitsuLib.Diagnostics.DevConsole
         ///         若 <paramref name="entryId" /> 有本地化标题，则为其附加 <c> (localized-title)</c>。
         ///     </para>
         /// </summary>
+        /// <param name="entryId">
+        ///     <para xml:lang="en">The model entry ID to format.</para>
+        ///     <para xml:lang="zh-CN">要格式化的模型条目 ID。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The decorated candidate string when a localized title is found; otherwise, <paramref name="entryId" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         找到本地化标题时返回带后缀标签的候选项字符串；否则原样返回 <paramref name="entryId" />。
+        ///     </para>
+        /// </returns>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en">Thrown when <paramref name="entryId" /> is <see langword="null" /> or whitespace.</para>
+        ///     <para xml:lang="zh-CN">当 <paramref name="entryId" /> 为 <see langword="null" /> 或空白时抛出。</para>
+        /// </exception>
         public static string FormatCandidate(string entryId)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(entryId);
@@ -39,6 +55,32 @@ namespace STS2RitsuLib.Diagnostics.DevConsole
         ///         <c> (localized-title)</c>。
         ///     </para>
         /// </summary>
+        /// <param name="entryId">
+        ///     <para xml:lang="en">The candidate token or entry ID to format.</para>
+        ///     <para xml:lang="zh-CN">要格式化的候选项令牌或条目 ID。</para>
+        /// </param>
+        /// <param name="localizedTitle">
+        ///     <para xml:lang="en">
+        ///         The localized title to append in parentheses, or <see langword="null" />/whitespace to omit the suffix.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         要以括号附加的本地化标题；为 <see langword="null" /> 或空白时省略后缀。
+        ///     </para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The decorated candidate string when <paramref name="localizedTitle" /> is non-empty; otherwise,
+        ///         <paramref name="entryId" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         当 <paramref name="localizedTitle" /> 非空时返回带后缀标签的候选项字符串；否则原样返回
+        ///         <paramref name="entryId" />。
+        ///     </para>
+        /// </returns>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en">Thrown when <paramref name="entryId" /> is <see langword="null" /> or whitespace.</para>
+        ///     <para xml:lang="zh-CN">当 <paramref name="entryId" /> 为 <see langword="null" /> 或空白时抛出。</para>
+        /// </exception>
         public static string FormatCandidate(string entryId, string? localizedTitle)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(entryId);
@@ -53,6 +95,32 @@ namespace STS2RitsuLib.Diagnostics.DevConsole
         ///         若先古之民事件选项令牌有显示标题，则为其附加 <c> (localized-title)</c>。
         ///     </para>
         /// </summary>
+        /// <param name="ancientEntryId">
+        ///     <para xml:lang="en">The entry ID of the ancient event owning the choice.</para>
+        ///     <para xml:lang="zh-CN">该选项所属先古之民事件的条目 ID。</para>
+        /// </param>
+        /// <param name="choiceToken">
+        ///     <para xml:lang="en">The option token to format.</para>
+        ///     <para xml:lang="zh-CN">要格式化的选项令牌。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The decorated choice token when a display title is found; otherwise, <paramref name="choiceToken" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         找到显示标题时返回带后缀标签的选项令牌；否则原样返回 <paramref name="choiceToken" />。
+        ///     </para>
+        /// </returns>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en">
+        ///         Thrown when <paramref name="ancientEntryId" /> or <paramref name="choiceToken" /> is
+        ///         <see langword="null" /> or whitespace.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         当 <paramref name="ancientEntryId" /> 或 <paramref name="choiceToken" /> 为 <see langword="null" />
+        ///         或空白时抛出。
+        ///     </para>
+        /// </exception>
         public static string FormatAncientChoiceCandidate(string ancientEntryId, string choiceToken)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(ancientEntryId);
@@ -70,6 +138,22 @@ namespace STS2RitsuLib.Diagnostics.DevConsole
         ///         若牌堆令牌有本地化标题，则为其附加 <c> (localized-title)</c>。
         ///     </para>
         /// </summary>
+        /// <param name="token">
+        ///     <para xml:lang="en">The pile-argument token to format.</para>
+        ///     <para xml:lang="zh-CN">要格式化的牌堆参数令牌。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The decorated pile token when a localized title is found; otherwise, <paramref name="token" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         找到本地化标题时返回带后缀标签的牌堆令牌；否则原样返回 <paramref name="token" />。
+        ///     </para>
+        /// </returns>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en">Thrown when <paramref name="token" /> is <see langword="null" /> or whitespace.</para>
+        ///     <para xml:lang="zh-CN">当 <paramref name="token" /> 为 <see langword="null" /> 或空白时抛出。</para>
+        /// </exception>
         public static string FormatPileCandidate(string token)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(token);
@@ -93,6 +177,19 @@ namespace STS2RitsuLib.Diagnostics.DevConsole
         ///         移除已装饰自动补全候选项末尾的本地化后缀。
         ///     </para>
         /// </summary>
+        /// <param name="candidate">
+        ///     <para xml:lang="en">The raw or decorated autocomplete candidate string.</para>
+        ///     <para xml:lang="zh-CN">原始或已附加后缀的自动补全候选项字符串。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The undecorated candidate token when a trailing <c> (...)</c> suffix is present; otherwise,
+        ///         <paramref name="candidate" /> unchanged.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         存在末尾 <c> (...)</c> 后缀时返回移除后缀后的候选项令牌；否则原样返回 <paramref name="candidate" />。
+        ///     </para>
+        /// </returns>
         public static string StripLocalizedSuffix(string candidate)
         {
             if (string.IsNullOrWhiteSpace(candidate))

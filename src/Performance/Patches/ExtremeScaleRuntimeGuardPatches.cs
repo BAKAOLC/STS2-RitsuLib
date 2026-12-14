@@ -25,12 +25,21 @@ namespace STS2RitsuLib.Performance.Patches
 {
 #if STS2_AT_LEAST_0_111_0
     /// <summary>
-    ///     Accelerates <see cref="CardPileCmd.Shuffle" /> via <see cref="HarmonyAsyncIl" /> and
-    ///     <see cref="HarmonyIlRewriter" /> without replacing the method: redirects only the awaited batch
-    ///     <see cref="CardPileCmd.Add(IEnumerable{CardModel}, CardPile, CardPilePosition, AbstractModel?, bool, bool)" />
-    ///     call for large shuffles (&gt;= 64 cards) and caps visual shuffle fly-VFX results when moved discard count
-    ///     exceeds 512 cards while keeping vanilla shuffling RNG, hooks, BaseLib custom pile tweens, and
-    ///     <see cref="NCombatCardPile" /> counter sync intact.
+    ///     <para xml:lang="en">
+    ///         Accelerates <see cref="CardPileCmd.Shuffle" /> via <see cref="HarmonyAsyncIl" /> and
+    ///         <see cref="HarmonyIlRewriter" /> without replacing the method: redirects only the awaited batch
+    ///         <see cref="CardPileCmd.Add(IEnumerable{CardModel}, CardPile, CardPilePosition, AbstractModel, bool, bool)" />
+    ///         call for large shuffles (&gt;= 64 cards) and caps visual shuffle fly-VFX results when moved discard count
+    ///         exceeds 512 cards, while keeping vanilla shuffling RNG, hooks, BaseLib custom pile tweens, and
+    ///         <see cref="NCombatCardPile" /> counter sync intact.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         在不替换原方法的前提下，通过 <see cref="HarmonyAsyncIl" /> 与 <see cref="HarmonyIlRewriter" /> 加速
+    ///         <see cref="CardPileCmd.Shuffle" />：仅在大规模洗牌（至少 64 张卡牌）时重定向所等待的批量
+    ///         <see cref="CardPileCmd.Add(IEnumerable{CardModel}, CardPile, CardPilePosition, AbstractModel, bool, bool)" />
+    ///         调用，并在移出弃牌堆的卡牌数超过 512 张时限制洗牌飞行特效数量，同时完整保留原版洗牌 RNG、钩子、BaseLib 自定义牌堆补间动画及
+    ///         <see cref="NCombatCardPile" /> 计数同步。
+    ///     </para>
     /// </summary>
     internal sealed class CardPileCmdShuffleBulkAndVfxGuardPatch : IPatchMethod
     {
@@ -475,10 +484,16 @@ namespace STS2RitsuLib.Performance.Patches
 #endif
 
     /// <summary>
-    ///     High-threshold singleplayer runtime protection preventing per-action full-state serialization and
-    ///     unbounded replay-checksum memory growth when card counts reach extreme scales (&gt;= 2,000 cards).
-    ///     Never affects multiplayer, replay playback, tests, normal runs, or
-    ///     <see cref="MegaCrit.Sts2.Core.Saves.SaveManager.SaveRun" />.
+    ///     <para xml:lang="en">
+    ///         High-threshold singleplayer runtime protection preventing per-action full-state serialization and
+    ///         unbounded replay-checksum memory growth when card counts reach extreme scales (&gt;= 2,000 cards).
+    ///         Never affects multiplayer, replay playback, tests, normal runs, or
+    ///         <see cref="MegaCrit.Sts2.Core.Saves.SaveManager.SaveRun" />.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         高阈值单人运行时保护机制：当卡牌总数达到极端规模（至少 2000 张卡牌）时，避免每次行动都执行全量状态序列化以及回放校验和内存无限增长。
+    ///         绝不影响多人联机、回放播放、测试、正常单局游戏或 <see cref="MegaCrit.Sts2.Core.Saves.SaveManager.SaveRun" />。
+    ///     </para>
     /// </summary>
     internal static class ExtremeScaleRuntimeGuardState
     {

@@ -23,7 +23,7 @@ namespace STS2RitsuLib.CardPiles
         ///     </para>
         /// </summary>
         /// <param name="pileId">
-        ///     <para xml:lang="en">The nonblank pile ID.</para>
+        ///     <para xml:lang="en">The non-blank pile ID.</para>
         ///     <para xml:lang="zh-CN">非空白的牌堆 ID。</para>
         /// </param>
         /// <returns>
@@ -62,10 +62,11 @@ namespace STS2RitsuLib.CardPiles
         /// </param>
         /// <param name="id">
         ///     <para xml:lang="en">
-        ///         When this method returns <see langword="true" />, the registered pile ID.
+        ///         When this method returns <see langword="true" />, the registered pile ID; otherwise,
+        ///         <see cref="string.Empty" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         此方法返回 <see langword="true" /> 时，为已注册的牌堆 ID。
+        ///         此方法返回 <see langword="true" /> 时为已注册的牌堆 ID；否则为 <see cref="string.Empty" />。
         ///     </para>
         /// </param>
         /// <returns>

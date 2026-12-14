@@ -30,7 +30,7 @@ namespace STS2RitsuLib.Cards.FreePlay
         /// </remarks>
         /// <param name="card">
         ///     <para xml:lang="en">Card whose fixed energy, star, and registered secondary-resource costs become free.</para>
-        ///     <para xml:lang="zh-CN">固定能量、星星和已注册次级资源费用将变为免费的卡牌。</para>
+        ///     <para xml:lang="zh-CN">固定能量、辉星和已注册次级资源费用将变为免费的卡牌。</para>
         /// </param>
         public static void SetToFreeForRestOfTurn(this CardModel card)
         {

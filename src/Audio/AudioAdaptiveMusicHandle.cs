@@ -2,7 +2,7 @@ namespace STS2RitsuLib.Audio
 {
     /// <summary>
     ///     <para xml:lang="en">Controls one adaptive music-plan attachment and the music handle currently selected for it.</para>
-    ///     <para xml:lang="zh-CN">控制一个自适应音乐方案附加关系及其当前选中的音乐句柄。</para>
+    ///     <para xml:lang="zh-CN">控制单个已附加的自适应音乐方案及其当前选中的音乐句柄。</para>
     /// </summary>
     public sealed class AudioAdaptiveMusicHandle : IDisposable
     {
@@ -18,9 +18,9 @@ namespace STS2RitsuLib.Audio
         /// <summary>
         ///     <para xml:lang="en">
         ///         Stops the current override, applies the plan's stop-restoration policy, and permanently
-        ///         detaches this handle from the shared director.
+        ///         detaches this handle from <see cref="AudioAdaptiveMusicDirector.Shared" />.
         ///     </para>
-        ///     <para xml:lang="zh-CN">停止当前覆盖，应用方案的停止恢复策略，并将此句柄永久从共享调度器中分离。</para>
+        ///     <para xml:lang="zh-CN">停止当前覆盖，应用方案的停止恢复策略，并将此句柄永久从 <see cref="AudioAdaptiveMusicDirector.Shared" /> 分离。</para>
         /// </summary>
         public void Dispose()
         {
@@ -68,7 +68,7 @@ namespace STS2RitsuLib.Audio
         ///         Whether to request restoration of run music when the plan's
         ///         <see cref="AudioAdaptiveMusicPlan.RestoreVanillaMusicOnStop" /> policy permits it.
         ///     </para>
-        ///     <para xml:lang="zh-CN">在方案的 <see cref="AudioAdaptiveMusicPlan.RestoreVanillaMusicOnStop" /> 策略允许时，是否请求恢复跑局音乐。</para>
+        ///     <para xml:lang="zh-CN">在方案的 <see cref="AudioAdaptiveMusicPlan.RestoreVanillaMusicOnStop" /> 策略允许时，是否请求恢复本局音乐。</para>
         /// </param>
         public void Stop(bool restoreVanillaMusic = true)
         {

@@ -33,22 +33,25 @@ namespace STS2RitsuLib.Patching.Core
     ///     <para xml:lang="zh-CN">
     ///         持有一个 Harmony 实例，并管理静态和动态补丁的注册、应用与移除。
     ///     </para>
+    /// </summary>
+    /// <remarks>
     ///     <para xml:lang="en">
     ///         Static patches merge class and method Harmony annotations using Harmony's native rules while keeping
-    ///         their registered targets. Dynamic patches use the supplied HarmonyMethod instances directly.
+    ///         their registered targets. Dynamic patches use the supplied <see cref="HarmonyMethod" /> instances directly.
     ///         Batch targets are protected from inlining before any wrapper in that batch is compiled.
-    ///         Patches for the same original are committed together in registration order. A failed combined build
-    ///         is retried individually to retain per-patch failure reporting and critical rollback behavior.
+    ///         Patches for the same original are committed together in registration order; when a combined batch
+    ///         cannot be applied before mutating Harmony state, patches are retried individually to retain per-patch
+    ///         failure reporting and critical rollback behavior.
     ///         Intercepted Harmony entrypoints remain in use so host-managed deferred patch queues are preserved.
     ///     </para>
     ///     <para xml:lang="zh-CN">
     ///         静态补丁按 Harmony 原生规则合并类级和方法级标注，并保留注册的目标。
-    ///         动态补丁直接使用传入的 HarmonyMethod 实例。
+    ///         动态补丁直接使用传入的 <see cref="HarmonyMethod" /> 实例。
     ///         批次中的目标会在编译任何补丁包装器前禁用内联。
-    ///         同一原方法的补丁按注册顺序合并提交；合并构建失败时逐项重试，保留每个补丁的失败报告及严重失败回滚行为。
+    ///         同一原方法的补丁按注册顺序合并提交；若合并批次在修改 Harmony 状态前无法应用，则逐项重试以保留每个补丁的失败报告及严重失败回滚行为。
     ///         Harmony 入口被拦截时继续通过该入口应用，保留宿主管理的延迟补丁队列。
     ///     </para>
-    /// </summary>
+    /// </remarks>
     /// <param name="patcherId">
     ///     <para xml:lang="en">Harmony ID, which must be unique for each logical patcher.</para>
     ///     <para xml:lang="zh-CN">Harmony ID；每个逻辑补丁器必须使用唯一值。</para>
@@ -87,8 +90,8 @@ namespace STS2RitsuLib.Patching.Core
         public string PatcherId => patcherId;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the patcher's display name.</para>
-        ///     <para xml:lang="zh-CN">获取补丁器的显示名称。</para>
+        ///     <para xml:lang="en">Optional display name included in log prefixes, or an empty string when omitted.</para>
+        ///     <para xml:lang="zh-CN">包含在日志前缀中的可选显示名称；未提供时为空字符串。</para>
         /// </summary>
         public string PatcherName => patcherName;
 
@@ -117,8 +120,8 @@ namespace STS2RitsuLib.Patching.Core
         public int AppliedPatchCount => _patchStates.Count(static kvp => kvp.Value == PatchApplyState.Applied);
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the registered static patches.</para>
-        ///     <para xml:lang="zh-CN">获取已注册的静态补丁。</para>
+        ///     <para xml:lang="en">Read-only view of all registered static patch definitions.</para>
+        ///     <para xml:lang="zh-CN">所有已注册静态补丁定义的只读视图。</para>
         /// </summary>
         public IReadOnlyList<ModPatchInfo> RegisteredPatches => _registeredPatches;
 
@@ -153,6 +156,14 @@ namespace STS2RitsuLib.Patching.Core
         ///         <see cref="InvalidOperationException" />。
         ///     </para>
         /// </summary>
+        /// <param name="modPatchInfo">
+        ///     <para xml:lang="en">Static patch definition to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的静态补丁定义。</para>
+        /// </param>
+        /// <exception cref="InvalidOperationException">
+        ///     <para xml:lang="en"><see cref="PatchAll" /> has already succeeded for this patcher.</para>
+        ///     <para xml:lang="zh-CN">此补丁器已成功执行过 <see cref="PatchAll" />。</para>
+        /// </exception>
         public void RegisterPatch(ModPatchInfo modPatchInfo)
         {
             if (IsApplied)
@@ -179,6 +190,10 @@ namespace STS2RitsuLib.Patching.Core
         ///     <para xml:lang="en">Registers each patch in <paramref name="patches" />.</para>
         ///     <para xml:lang="zh-CN">注册 <paramref name="patches" /> 中的每个补丁。</para>
         /// </summary>
+        /// <param name="patches">
+        ///     <para xml:lang="en">Static patch definitions to register in order.</para>
+        ///     <para xml:lang="zh-CN">按顺序注册的静态补丁定义集合。</para>
+        /// </param>
         public void RegisterPatches(params ReadOnlySpan<ModPatchInfo> patches)
         {
             foreach (var patch in patches) RegisterPatch(patch);
@@ -188,6 +203,10 @@ namespace STS2RitsuLib.Patching.Core
         ///     <para xml:lang="en">Registers a dynamic patch. Duplicate IDs are skipped.</para>
         ///     <para xml:lang="zh-CN">注册动态补丁。重复的 ID 会被跳过。</para>
         /// </summary>
+        /// <param name="dynamicPatchInfo">
+        ///     <para xml:lang="en">Dynamic patch definition to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的动态补丁定义。</para>
+        /// </param>
         public void RegisterDynamicPatch(DynamicPatchInfo dynamicPatchInfo)
         {
             ArgumentNullException.ThrowIfNull(dynamicPatchInfo);
@@ -215,6 +234,10 @@ namespace STS2RitsuLib.Patching.Core
         ///     <para xml:lang="en">Registers each patch in <paramref name="dynamicPatches" />.</para>
         ///     <para xml:lang="zh-CN">注册 <paramref name="dynamicPatches" /> 中的每个补丁。</para>
         /// </summary>
+        /// <param name="dynamicPatches">
+        ///     <para xml:lang="en">Dynamic patch definitions to register in order.</para>
+        ///     <para xml:lang="zh-CN">按顺序注册的动态补丁定义集合。</para>
+        /// </param>
         public void RegisterDynamicPatches(params ReadOnlySpan<DynamicPatchInfo> dynamicPatches)
         {
             foreach (var patch in dynamicPatches) RegisterDynamicPatch(patch);
@@ -232,6 +255,18 @@ namespace STS2RitsuLib.Patching.Core
         ///         补丁器拥有的所有补丁。
         ///     </para>
         /// </summary>
+        /// <param name="dynamicPatches">
+        ///     <para xml:lang="en">Dynamic patch definitions to register and apply.</para>
+        ///     <para xml:lang="zh-CN">要注册并立即应用的动态补丁定义集合。</para>
+        /// </param>
+        /// <param name="rollbackOnCriticalFailure">
+        ///     <para xml:lang="en">
+        ///         When <see langword="true" />, calls <see cref="UnpatchAll" /> if any critical patch in the batch fails.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         为 <see langword="true" /> 时，若批次中任一严重补丁失败则调用 <see cref="UnpatchAll" /> 回滚。
+        ///     </para>
+        /// </param>
         /// <returns>
         ///     <para xml:lang="en"><see langword="false" /> when any critical patch fails; otherwise <see langword="true" />.</para>
         ///     <para xml:lang="zh-CN">任何严重补丁失败时为 <see langword="false" />；否则为 <see langword="true" />。</para>
@@ -390,6 +425,14 @@ namespace STS2RitsuLib.Patching.Core
         ///         单个补丁的失败会记录到日志，可在之后的调用中重试。
         ///     </para>
         /// </summary>
+        /// <param name="patches">
+        ///     <para xml:lang="en">Additional static patch definitions to register if needed and apply.</para>
+        ///     <para xml:lang="zh-CN">按需注册并立即应用的额外静态补丁定义集合。</para>
+        /// </param>
+        /// <exception cref="InvalidOperationException">
+        ///     <para xml:lang="en"><see cref="PatchAll" /> has not completed successfully yet.</para>
+        ///     <para xml:lang="zh-CN"><see cref="PatchAll" /> 尚未成功完成。</para>
+        /// </exception>
         public void ApplyLateStaticPatches(ReadOnlySpan<ModPatchInfo> patches)
         {
             if (!IsApplied)
@@ -498,6 +541,51 @@ namespace STS2RitsuLib.Patching.Core
         ///         解析 <paramref name="target" /> 并移除符合条件的外部 Harmony 补丁。缺失的目标可被忽略。
         ///     </para>
         /// </summary>
+        /// <param name="target">
+        ///     <para xml:lang="en">Target specification resolved to locate the original method.</para>
+        ///     <para xml:lang="zh-CN">用于解析原始方法的目标描述符。</para>
+        /// </param>
+        /// <param name="owner">
+        ///     <para xml:lang="en">Harmony owner ID whose matching patches should be removed.</para>
+        ///     <para xml:lang="zh-CN">要移除的 Harmony 所有者 ID。</para>
+        /// </param>
+        /// <param name="patchDeclaringType">
+        ///     <para xml:lang="en">Optional declaring-type filter for patch methods.</para>
+        ///     <para xml:lang="zh-CN">可选的补丁方法声明类型筛选条件。</para>
+        /// </param>
+        /// <param name="patchMethodName">
+        ///     <para xml:lang="en">Optional patch-method name filter.</para>
+        ///     <para xml:lang="zh-CN">可选的补丁方法名称筛选条件。</para>
+        /// </param>
+        /// <param name="patchType">
+        ///     <para xml:lang="en">Harmony patch kind to inspect; <see cref="HarmonyPatchType.All" /> inspects every kind.</para>
+        ///     <para xml:lang="zh-CN">要检查的 Harmony 补丁类型；<see cref="HarmonyPatchType.All" /> 表示检查所有类型。</para>
+        /// </param>
+        /// <param name="ignoreIfTargetMissing">
+        ///     <para xml:lang="en">
+        ///         When <see langword="true" /> (or when <see cref="ModPatchTarget.IgnoreIfMissing" /> is
+        ///         <see langword="true" />), returns <c>0</c> if <paramref name="target" /> cannot be resolved instead of
+        ///         throwing.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         为 <see langword="true" />（或 <see cref="ModPatchTarget.IgnoreIfMissing" /> 为
+        ///         <see langword="true" />）时，若无法解析 <paramref name="target" /> 则返回 <c>0</c> 而非抛出异常。
+        ///     </para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The number of external patch methods removed, or <c>0</c> if the target was ignored.</para>
+        ///     <para xml:lang="zh-CN">已移除的外部补丁方法数量；目标缺失且被忽略时为 <c>0</c>。</para>
+        /// </returns>
+        /// <exception cref="MissingMethodException">
+        ///     <para xml:lang="en">
+        ///         <paramref name="target" /> could not be resolved and neither <paramref name="ignoreIfTargetMissing" />
+        ///         nor <see cref="ModPatchTarget.IgnoreIfMissing" /> is <see langword="true" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         无法解析 <paramref name="target" />，且 <paramref name="ignoreIfTargetMissing" /> 与
+        ///         <see cref="ModPatchTarget.IgnoreIfMissing" /> 均为 <see langword="false" />。
+        ///     </para>
+        /// </exception>
         public int UnpatchExternalPatches(
             ModPatchTarget target,
             string owner,
@@ -526,12 +614,13 @@ namespace STS2RitsuLib.Patching.Core
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Attempts to remove every applied patch tracked by this instance from its Harmony ID. Failed
-        ///         removals remain marked as applied so a later call can retry them.
+        ///         Attempts to remove all tracked patches owned by this instance's Harmony ID. Targets that cannot be
+        ///         safely unpatched are skipped or recorded in diagnostics, and <see cref="IsApplied" /> remains
+        ///         <see langword="true" /> when removal is incomplete.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         尝试从此实例的 Harmony ID 移除其跟踪的所有已应用补丁。移除失败的补丁会继续标记为已应用，
-        ///         以便之后再次调用时重试。
+        ///         尝试移除此实例的 Harmony ID 所拥有的全部已跟踪补丁。无法安全移除的目标会被跳过或记录到诊断信息中；
+        ///         若移除未完全成功，<see cref="IsApplied" /> 会保持为 <see langword="true" />。
         ///     </para>
         /// </summary>
         public void UnpatchAll()
@@ -1728,6 +1817,10 @@ namespace STS2RitsuLib.Patching.Core
         ///     <para xml:lang="en">Warns when a patch type does not implement <see cref="IPatchMethod" />.</para>
         ///     <para xml:lang="zh-CN">补丁类型未实现 <see cref="IPatchMethod" /> 时记录警告。</para>
         /// </summary>
+        /// <param name="modPatchInfo">
+        ///     <para xml:lang="en">Static patch definition whose patch type is validated.</para>
+        ///     <para xml:lang="zh-CN">要验证其补丁类型的静态补丁定义。</para>
+        /// </param>
         private void ValidatePatchType(ModPatchInfo modPatchInfo)
         {
             var patchType = modPatchInfo.PatchType;

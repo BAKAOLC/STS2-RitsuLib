@@ -27,21 +27,47 @@ namespace STS2RitsuLib.Utils.Persistence.Context
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Empty context.</para>
-        ///     <para xml:lang="zh-CN">空上下文。</para>
+        ///     <para xml:lang="en">Shared empty <see cref="StorageContext" /> instance containing no values.</para>
+        ///     <para xml:lang="zh-CN">不包含任何值的共享空 <see cref="StorageContext" /> 实例。</para>
         /// </summary>
         public static StorageContext Empty { get; } = new(ImmutableDictionary<string, object?>.Empty);
 
         /// <summary>
+        ///     <para xml:lang="en">Attempts to retrieve the typed value associated with <paramref name="key" />.</para>
+        ///     <para xml:lang="zh-CN">尝试获取与 <paramref name="key" /> 关联的强类型值。</para>
+        /// </summary>
+        /// <typeparam name="TValue">
+        ///     <para xml:lang="en">Value type associated with <paramref name="key" />.</para>
+        ///     <para xml:lang="zh-CN">与 <paramref name="key" /> 关联的值类型。</para>
+        /// </typeparam>
+        /// <param name="key">
+        ///     <para xml:lang="en">Context key to look up.</para>
+        ///     <para xml:lang="zh-CN">要查找的上下文键。</para>
+        /// </param>
+        /// <param name="value">
         ///     <para xml:lang="en">
-        ///         Returns <see langword="true" /> and assigns <paramref name="value" /> when the key exists and
-        ///         its value is a <typeparamref name="TValue" />.
+        ///         When this method returns <see langword="true" />, receives the stored <typeparamref name="TValue" />;
+        ///         otherwise, receives the default value of <typeparamref name="TValue" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         键存在且对应值为 <typeparamref name="TValue" /> 时，返回 <see langword="true" /> 并为
-        ///         <paramref name="value" /> 赋值。
+        ///         当此方法返回 <see langword="true" /> 时接收存储的 <typeparamref name="TValue" />；否则接收
+        ///         <typeparamref name="TValue" /> 的默认值。
         ///     </para>
-        /// </summary>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> when <paramref name="key" /> exists and its stored value is a
+        ///         <typeparamref name="TValue" />; otherwise, <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         当 <paramref name="key" /> 存在且其存储值类型为 <typeparamref name="TValue" /> 时返回
+        ///         <see langword="true" />；否则返回 <see langword="false" />。
+        ///     </para>
+        /// </returns>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en">Thrown when <paramref name="key" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">当 <paramref name="key" /> 为 <see langword="null" /> 时引发。</para>
+        /// </exception>
         public bool TryGet<TValue>(StorageContextKey<TValue> key, out TValue value)
         {
             ArgumentNullException.ThrowIfNull(key);
@@ -58,13 +84,33 @@ namespace STS2RitsuLib.Utils.Persistence.Context
         /// <summary>
         ///     <para xml:lang="en">
         ///         Returns a new <see cref="StorageContext" /> with <paramref name="value" /> stored under
-        ///         <paramref name="key" />.
+        ///         <paramref name="key" />, replacing any prior entry for that key.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         返回一个新的 <see cref="StorageContext" />，其中 <paramref name="value" /> 存储在
-        ///         <paramref name="key" /> 下。
+        ///         返回一个新的 <see cref="StorageContext" />，在 <paramref name="key" /> 下存储
+        ///         <paramref name="value" />，并替换该键原有的值。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TValue">
+        ///     <para xml:lang="en">Value type associated with <paramref name="key" />.</para>
+        ///     <para xml:lang="zh-CN">与 <paramref name="key" /> 关联的值类型。</para>
+        /// </typeparam>
+        /// <param name="key">
+        ///     <para xml:lang="en">Context key under which to store <paramref name="value" />.</para>
+        ///     <para xml:lang="zh-CN">用于存储 <paramref name="value" /> 的上下文键。</para>
+        /// </param>
+        /// <param name="value">
+        ///     <para xml:lang="en">Value to associate with <paramref name="key" />.</para>
+        ///     <para xml:lang="zh-CN">要与 <paramref name="key" /> 关联的值。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A new immutable <see cref="StorageContext" /> containing the updated entry.</para>
+        ///     <para xml:lang="zh-CN">包含更新后条目的新不可变 <see cref="StorageContext" />。</para>
+        /// </returns>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en">Thrown when <paramref name="key" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">当 <paramref name="key" /> 为 <see langword="null" /> 时引发。</para>
+        /// </exception>
         public StorageContext With<TValue>(StorageContextKey<TValue> key, TValue value)
         {
             ArgumentNullException.ThrowIfNull(key);
@@ -75,6 +121,22 @@ namespace STS2RitsuLib.Utils.Persistence.Context
         ///     <para xml:lang="en">Returns a new <see cref="StorageContext" /> without <paramref name="key" />.</para>
         ///     <para xml:lang="zh-CN">返回一个不含 <paramref name="key" /> 的新 <see cref="StorageContext" />。</para>
         /// </summary>
+        /// <typeparam name="TValue">
+        ///     <para xml:lang="en">Value type associated with <paramref name="key" />.</para>
+        ///     <para xml:lang="zh-CN">与 <paramref name="key" /> 关联的值类型。</para>
+        /// </typeparam>
+        /// <param name="key">
+        ///     <para xml:lang="en">Context key to remove from the returned context.</para>
+        ///     <para xml:lang="zh-CN">要从返回上下文中移除的上下文键。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A new immutable <see cref="StorageContext" /> with <paramref name="key" /> removed.</para>
+        ///     <para xml:lang="zh-CN">已移除 <paramref name="key" /> 的新不可变 <see cref="StorageContext" />。</para>
+        /// </returns>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en">Thrown when <paramref name="key" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">当 <paramref name="key" /> 为 <see langword="null" /> 时引发。</para>
+        /// </exception>
         public StorageContext Without<TValue>(StorageContextKey<TValue> key)
         {
             ArgumentNullException.ThrowIfNull(key);

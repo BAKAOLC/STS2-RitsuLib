@@ -19,10 +19,115 @@ namespace STS2RitsuLib.Combat.AttackHits
     /// </summary>
     public static class AttackHitHook
     {
+#if STS2_AT_LEAST_0_108_0
         /// <summary>
-        ///     <para xml:lang="en">Executes damage with per-hit hooks for the <c>AttackCommand.Execute</c> transpiler.</para>
-        ///     <para xml:lang="zh-CN">供 <c>AttackCommand.Execute</c> 指令转换器调用，在伤害前后运行单次命中钩子。</para>
+        ///     <para xml:lang="en">
+        ///         Executes damage for a single hit of an <see cref="AttackCommand" /> while dispatching before-hit
+        ///         and after-hit hooks.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         执行 <see cref="AttackCommand" /> 单次命中的伤害结算，并在前后分发前置与后置命中钩子。
+        ///     </para>
         /// </summary>
+        /// <param name="choiceContext">
+        ///     <para xml:lang="en">The player choice context used while executing the damage command and hooks.</para>
+        ///     <para xml:lang="zh-CN">执行伤害命令与命中钩子时使用的玩家选择上下文。</para>
+        /// </param>
+        /// <param name="targets">
+        ///     <para xml:lang="en">The creatures targeted by this hit.</para>
+        ///     <para xml:lang="zh-CN">此次命中的目标生物列表。</para>
+        /// </param>
+        /// <param name="amount">
+        ///     <para xml:lang="en">The base damage amount for this hit.</para>
+        ///     <para xml:lang="zh-CN">此次命中的基础伤害值。</para>
+        /// </param>
+        /// <param name="props">
+        ///     <para xml:lang="en">The damage value properties applied to this hit.</para>
+        ///     <para xml:lang="zh-CN">应用于此次命中的伤害值属性。</para>
+        /// </param>
+        /// <param name="dealer">
+        ///     <para xml:lang="en">The creature dealing the damage, or <see langword="null" /> if none.</para>
+        ///     <para xml:lang="zh-CN">造成伤害的生物；若无则为 <see langword="null" />。</para>
+        /// </param>
+        /// <param name="cardSource">
+        ///     <para xml:lang="en">The card that originated the attack, or <see langword="null" /> if not card-sourced.</para>
+        ///     <para xml:lang="zh-CN">发起此次攻击的卡牌；若非卡牌来源则为 <see langword="null" />。</para>
+        /// </param>
+        /// <param name="cardPlay">
+        ///     <para xml:lang="en">The active card play associated with the attack, or <see langword="null" /> if unavailable.</para>
+        ///     <para xml:lang="zh-CN">与此次攻击关联的卡牌打出上下文；若不可用则为 <see langword="null" />。</para>
+        /// </param>
+        /// <param name="attack">
+        ///     <para xml:lang="en">The owning <see cref="AttackCommand" /> currently executing.</para>
+        ///     <para xml:lang="zh-CN">当前正在执行的所属 <see cref="AttackCommand" />。</para>
+        /// </param>
+        /// <param name="hitIndex">
+        ///     <para xml:lang="en">The zero-based index of this hit within the attack.</para>
+        ///     <para xml:lang="zh-CN">此次命中在攻击中从零开始的索引。</para>
+        /// </param>
+        /// <param name="totalHitCount">
+        ///     <para xml:lang="en">The total hit count used by the attack loop.</para>
+        ///     <para xml:lang="zh-CN">攻击循环使用的总命中次数。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A task that resolves to the resulting <see cref="DamageResult" /> sequence for this hit.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">解析为此次命中产生的 <see cref="DamageResult" /> 序列的任务。</para>
+        /// </returns>
+#else
+        /// <summary>
+        ///     <para xml:lang="en">
+        ///         Executes damage for a single hit of an <see cref="AttackCommand" /> while dispatching before-hit
+        ///         and after-hit hooks.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         执行 <see cref="AttackCommand" /> 单次命中的伤害结算，并在前后分发前置与后置命中钩子。
+        ///     </para>
+        /// </summary>
+        /// <param name="choiceContext">
+        ///     <para xml:lang="en">The player choice context used while executing the damage command and hooks.</para>
+        ///     <para xml:lang="zh-CN">执行伤害命令与命中钩子时使用的玩家选择上下文。</para>
+        /// </param>
+        /// <param name="targets">
+        ///     <para xml:lang="en">The creatures targeted by this hit.</para>
+        ///     <para xml:lang="zh-CN">此次命中的目标生物列表。</para>
+        /// </param>
+        /// <param name="amount">
+        ///     <para xml:lang="en">The base damage amount for this hit.</para>
+        ///     <para xml:lang="zh-CN">此次命中的基础伤害值。</para>
+        /// </param>
+        /// <param name="props">
+        ///     <para xml:lang="en">The damage value properties applied to this hit.</para>
+        ///     <para xml:lang="zh-CN">应用于此次命中的伤害值属性。</para>
+        /// </param>
+        /// <param name="dealer">
+        ///     <para xml:lang="en">The creature dealing the damage, or <see langword="null" /> if none.</para>
+        ///     <para xml:lang="zh-CN">造成伤害的生物；若无则为 <see langword="null" />。</para>
+        /// </param>
+        /// <param name="cardSource">
+        ///     <para xml:lang="en">The card that originated the attack, or <see langword="null" /> if not card-sourced.</para>
+        ///     <para xml:lang="zh-CN">发起此次攻击的卡牌；若非卡牌来源则为 <see langword="null" />。</para>
+        /// </param>
+        /// <param name="attack">
+        ///     <para xml:lang="en">The owning <see cref="AttackCommand" /> currently executing.</para>
+        ///     <para xml:lang="zh-CN">当前正在执行的所属 <see cref="AttackCommand" />。</para>
+        /// </param>
+        /// <param name="hitIndex">
+        ///     <para xml:lang="en">The zero-based index of this hit within the attack.</para>
+        ///     <para xml:lang="zh-CN">此次命中在攻击中从零开始的索引。</para>
+        /// </param>
+        /// <param name="totalHitCount">
+        ///     <para xml:lang="en">The total hit count used by the attack loop.</para>
+        ///     <para xml:lang="zh-CN">攻击循环使用的总命中次数。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A task that resolves to the resulting <see cref="DamageResult" /> sequence for this hit.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">解析为此次命中产生的 <see cref="DamageResult" /> 序列的任务。</para>
+        /// </returns>
+#endif
         public static Task<IEnumerable<DamageResult>> DamageWithAttackHitHooks(
             PlayerChoiceContext choiceContext,
             IEnumerable<Creature> targets,
@@ -157,9 +262,17 @@ namespace STS2RitsuLib.Combat.AttackHits
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Runs before-hit hooks.</para>
-        ///     <para xml:lang="zh-CN">运行前置命中钩子。</para>
+        ///     <para xml:lang="en">Dispatches before-hit hooks for the specified attack hit context.</para>
+        ///     <para xml:lang="zh-CN">为指定的攻击命中上下文分发前置命中钩子。</para>
         /// </summary>
+        /// <param name="context">
+        ///     <para xml:lang="en">The mutable context describing the pending attack hit.</para>
+        ///     <para xml:lang="zh-CN">描述待结算攻击命中的可变上下文。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A task that completes when all before-hit listeners finish.</para>
+        ///     <para xml:lang="zh-CN">在所有前置命中监听器执行完成时完成的任务。</para>
+        /// </returns>
         public static async Task BeforeAttackHit(AttackHitContext context)
         {
             foreach (var entry in IterateListeners(context.CombatState, context.Attack.ModelSource, context.CardSource))
@@ -167,9 +280,17 @@ namespace STS2RitsuLib.Combat.AttackHits
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Runs after-hit hooks.</para>
-        ///     <para xml:lang="zh-CN">运行后置命中钩子。</para>
+        ///     <para xml:lang="en">Dispatches after-hit hooks for the specified attack hit context.</para>
+        ///     <para xml:lang="zh-CN">为指定的攻击命中上下文分发后置命中钩子。</para>
         /// </summary>
+        /// <param name="context">
+        ///     <para xml:lang="en">The context describing the resolved attack hit and its damage results.</para>
+        ///     <para xml:lang="zh-CN">描述已结算攻击命中及其伤害结果的上下文。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A task that completes when all after-hit listeners finish.</para>
+        ///     <para xml:lang="zh-CN">在所有后置命中监听器执行完成时完成的任务。</para>
+        /// </returns>
         public static async Task AfterAttackHit(AttackHitContext context)
         {
             foreach (var entry in IterateListeners(context.CombatState, context.Attack.ModelSource, context.CardSource))

@@ -11,7 +11,7 @@ namespace STS2RitsuLib.Settings
     ///         Compatibility slider for the obsolete float-binding overload; Godot renders double values while
     ///         normalization and callbacks remain in <see cref="float" /> space.
     ///     </para>
-    ///     <para xml:lang="zh-CN">用于已弃用浮点绑定重载的兼容滑块；Godot 以双精度值呈现，但规范化和回调仍使用 <see cref="float" />。</para>
+    ///     <para xml:lang="zh-CN">用于已弃用浮点绑定重载的兼容滑块；Godot 内部以双精度值呈现，而规范化和回调仍保持在 <see cref="float" /> 精度。</para>
     /// </summary>
     public sealed partial class ModSettingsFloatSliderControl : Control
     {
@@ -38,24 +38,40 @@ namespace STS2RitsuLib.Settings
         /// </param>
         /// <param name="minValue">
         ///     <para xml:lang="en">The inclusive minimum value.</para>
-        ///     <para xml:lang="zh-CN">允许的最小值（含该值）。</para>
+        ///     <para xml:lang="zh-CN">允许的最小值（含边界）。</para>
         /// </param>
         /// <param name="maxValue">
         ///     <para xml:lang="en">The inclusive maximum value.</para>
-        ///     <para xml:lang="zh-CN">允许的最大值（含该值）。</para>
+        ///     <para xml:lang="zh-CN">允许的最大值（含边界）。</para>
         /// </param>
         /// <param name="step">
-        ///     <para xml:lang="en">The positive increment used to snap values.</para>
-        ///     <para xml:lang="zh-CN">用于吸附数值的正数步长。</para>
+        ///     <para xml:lang="en">The non-negative increment used to snap values, or <c>0</c> for continuous values without snapping.</para>
+        ///     <para xml:lang="zh-CN">用于吸附数值的非负步长；为 <c>0</c> 时表示连续取值，不进行步长吸附。</para>
         /// </param>
         /// <param name="formatter">
-        ///     <para xml:lang="en">Formats effective slider values for the text field.</para>
-        ///     <para xml:lang="zh-CN">用于将滑块的实际值格式化到文本字段。</para>
+        ///     <para xml:lang="en">Formats effective slider values for display in the text field.</para>
+        ///     <para xml:lang="zh-CN">将滑块实际值格式化为文本框显示文本的函数。</para>
         /// </param>
         /// <param name="onChanged">
         ///     <para xml:lang="en">The callback invoked when user input changes the effective value.</para>
         ///     <para xml:lang="zh-CN">用户输入改变实际值时调用的回调。</para>
         /// </param>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en"><paramref name="formatter" /> or <paramref name="onChanged" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="formatter" /> 或 <paramref name="onChanged" /> 为 <see langword="null" />。</para>
+        /// </exception>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     <para xml:lang="en">
+        ///         <paramref name="initialValue" />, <paramref name="minValue" />, <paramref name="maxValue" />, or
+        ///         <paramref name="step" /> is not finite; <paramref name="maxValue" /> is less than
+        ///         <paramref name="minValue" />; or <paramref name="step" /> is negative.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="initialValue" />、<paramref name="minValue" />、<paramref name="maxValue" /> 或
+        ///         <paramref name="step" /> 不是有限值，<paramref name="maxValue" /> 小于 <paramref name="minValue" />，或
+        ///         <paramref name="step" /> 为负数。
+        ///     </para>
+        /// </exception>
         public ModSettingsFloatSliderControl(
             float initialValue,
             float minValue,
@@ -222,11 +238,11 @@ namespace STS2RitsuLib.Settings
 
         /// <summary>
         ///     <para xml:lang="en">Normalizes and displays a value without invoking the change callback.</para>
-        ///     <para xml:lang="zh-CN">规范化并显示一个值，而不调用变更回调。</para>
+        ///     <para xml:lang="zh-CN">规范化并显示指定值，而不调用变更回调。</para>
         /// </summary>
         /// <param name="value">
-        ///     <para xml:lang="en">The value to normalize and display.</para>
-        ///     <para xml:lang="zh-CN">要规范化并显示的值。</para>
+        ///     <para xml:lang="en">The value to clamp, snap, and display.</para>
+        ///     <para xml:lang="zh-CN">要进行范围限制、步长吸附并显示的数值。</para>
         /// </param>
         public void SetValue(float value)
         {

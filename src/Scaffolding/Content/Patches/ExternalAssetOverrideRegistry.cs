@@ -5,8 +5,15 @@ using MegaCrit.Sts2.Core.Models;
 namespace STS2RitsuLib.Scaffolding.Content.Patches
 {
     /// <summary>
-    ///     <para xml:lang="en">Provides external asset overrides for non-card content.</para>
-    ///     <para xml:lang="zh-CN">为非卡牌内容提供外部资源覆盖。</para>
+    ///     <para xml:lang="en">
+    ///         Registers external asset override providers for non-card models, including base-game models that
+    ///         cannot implement RitsuLib interfaces directly. Updating providers for live visual scopes automatically
+    ///         requests a deferred refresh through <see cref="RuntimeAssetRefreshCoordinator" />.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         为非卡牌模型（包括无法直接实现 RitsuLib 接口的原版模型）注册外部资源覆盖提供器。更新支持实时视觉刷新的类别时，
+    ///         会自动通过 <see cref="RuntimeAssetRefreshCoordinator" /> 请求延迟刷新。
+    ///     </para>
     /// </summary>
     public static class ExternalAssetOverrideRegistry
     {
@@ -188,6 +195,14 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
         ///     <para xml:lang="en">Registers or replaces a relic icon-path provider.</para>
         ///     <para xml:lang="zh-CN">注册或替换遗物图标路径提供器。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Non-empty registration key used to replace or remove the provider via <see cref="Unregister" />.</para>
+        ///     <para xml:lang="zh-CN">非空注册键，用于替换或通过 <see cref="Unregister" /> 移除该提供器。</para>
+        /// </param>
+        /// <param name="provider">
+        ///     <para xml:lang="en">Callback returning an override icon path for a <see cref="RelicModel" />, or <see langword="null" /> to pass.</para>
+        ///     <para xml:lang="zh-CN">返回 <see cref="RelicModel" /> 覆盖图标路径的回调；返回 <see langword="null" /> 时跳过。</para>
+        /// </param>
         public static void RegisterRelicIconPathProvider(string key, Func<RelicModel, string?> provider)
         {
             Register(RelicIconPathProviders, key, provider);
@@ -197,6 +212,14 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
         ///     <para xml:lang="en">Registers or replaces a relic outline-icon path provider.</para>
         ///     <para xml:lang="zh-CN">注册或替换遗物轮廓图标路径提供器。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Non-empty registration key used to replace or remove the provider via <see cref="Unregister" />.</para>
+        ///     <para xml:lang="zh-CN">非空注册键，用于替换或通过 <see cref="Unregister" /> 移除该提供器。</para>
+        /// </param>
+        /// <param name="provider">
+        ///     <para xml:lang="en">Callback returning an override outline-icon path for a <see cref="RelicModel" />, or <see langword="null" /> to pass.</para>
+        ///     <para xml:lang="zh-CN">返回 <see cref="RelicModel" /> 覆盖轮廓图标路径的回调；返回 <see langword="null" /> 时跳过。</para>
+        /// </param>
         public static void RegisterRelicIconOutlinePathProvider(string key, Func<RelicModel, string?> provider)
         {
             Register(RelicIconOutlinePathProviders, key, provider);
@@ -206,6 +229,14 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
         ///     <para xml:lang="en">Registers or replaces a relic icon-texture provider.</para>
         ///     <para xml:lang="zh-CN">注册或替换遗物图标纹理提供器。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Non-empty registration key used to replace or remove the provider via <see cref="Unregister" />.</para>
+        ///     <para xml:lang="zh-CN">非空注册键，用于替换或通过 <see cref="Unregister" /> 移除该提供器。</para>
+        /// </param>
+        /// <param name="provider">
+        ///     <para xml:lang="en">Callback returning an override icon <see cref="Texture2D" /> for a <see cref="RelicModel" />, or <see langword="null" /> to pass.</para>
+        ///     <para xml:lang="zh-CN">返回 <see cref="RelicModel" /> 覆盖图标 <see cref="Texture2D" /> 的回调；返回 <see langword="null" /> 时跳过。</para>
+        /// </param>
         public static void RegisterRelicIconTextureProvider(string key, Func<RelicModel, Texture2D?> provider)
         {
             Register(RelicIconTextureProviders, key, provider);
@@ -215,6 +246,14 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
         ///     <para xml:lang="en">Registers or replaces a relic outline-icon texture provider.</para>
         ///     <para xml:lang="zh-CN">注册或替换遗物轮廓图标纹理提供器。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Non-empty registration key used to replace or remove the provider via <see cref="Unregister" />.</para>
+        ///     <para xml:lang="zh-CN">非空注册键，用于替换或通过 <see cref="Unregister" /> 移除该提供器。</para>
+        /// </param>
+        /// <param name="provider">
+        ///     <para xml:lang="en">Callback returning an override outline-icon <see cref="Texture2D" /> for a <see cref="RelicModel" />, or <see langword="null" /> to pass.</para>
+        ///     <para xml:lang="zh-CN">返回 <see cref="RelicModel" /> 覆盖轮廓图标 <see cref="Texture2D" /> 的回调；返回 <see langword="null" /> 时跳过。</para>
+        /// </param>
         public static void RegisterRelicIconOutlineTextureProvider(string key, Func<RelicModel, Texture2D?> provider)
         {
             Register(RelicIconOutlineTextureProviders, key, provider);
@@ -224,6 +263,14 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
         ///     <para xml:lang="en">Registers or replaces a large relic-icon texture provider.</para>
         ///     <para xml:lang="zh-CN">注册或替换遗物大图标纹理提供器。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Non-empty registration key used to replace or remove the provider via <see cref="Unregister" />.</para>
+        ///     <para xml:lang="zh-CN">非空注册键，用于替换或通过 <see cref="Unregister" /> 移除该提供器。</para>
+        /// </param>
+        /// <param name="provider">
+        ///     <para xml:lang="en">Callback returning an override large-icon <see cref="Texture2D" /> for a <see cref="RelicModel" />, or <see langword="null" /> to pass.</para>
+        ///     <para xml:lang="zh-CN">返回 <see cref="RelicModel" /> 覆盖大图标 <see cref="Texture2D" /> 的回调；返回 <see langword="null" /> 时跳过。</para>
+        /// </param>
         public static void RegisterRelicBigIconTextureProvider(string key, Func<RelicModel, Texture2D?> provider)
         {
             Register(RelicBigIconTextureProviders, key, provider);
@@ -233,6 +280,14 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
         ///     <para xml:lang="en">Registers or replaces a power icon-path provider.</para>
         ///     <para xml:lang="zh-CN">注册或替换能力图标路径提供器。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Non-empty registration key used to replace or remove the provider via <see cref="Unregister" />.</para>
+        ///     <para xml:lang="zh-CN">非空注册键，用于替换或通过 <see cref="Unregister" /> 移除该提供器。</para>
+        /// </param>
+        /// <param name="provider">
+        ///     <para xml:lang="en">Callback returning an override icon path for a <see cref="PowerModel" />, or <see langword="null" /> to pass.</para>
+        ///     <para xml:lang="zh-CN">返回 <see cref="PowerModel" /> 覆盖图标路径的回调；返回 <see langword="null" /> 时跳过。</para>
+        /// </param>
         public static void RegisterPowerIconPathProvider(string key, Func<PowerModel, string?> provider)
         {
             Register(PowerIconPathProviders, key, provider);
@@ -242,6 +297,14 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
         ///     <para xml:lang="en">Registers or replaces a power icon-texture provider.</para>
         ///     <para xml:lang="zh-CN">注册或替换能力图标纹理提供器。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Non-empty registration key used to replace or remove the provider via <see cref="Unregister" />.</para>
+        ///     <para xml:lang="zh-CN">非空注册键，用于替换或通过 <see cref="Unregister" /> 移除该提供器。</para>
+        /// </param>
+        /// <param name="provider">
+        ///     <para xml:lang="en">Callback returning an override icon <see cref="Texture2D" /> for a <see cref="PowerModel" />, or <see langword="null" /> to pass.</para>
+        ///     <para xml:lang="zh-CN">返回 <see cref="PowerModel" /> 覆盖图标 <see cref="Texture2D" /> 的回调；返回 <see langword="null" /> 时跳过。</para>
+        /// </param>
         public static void RegisterPowerIconTextureProvider(string key, Func<PowerModel, Texture2D?> provider)
         {
             Register(PowerIconTextureProviders, key, provider);
@@ -251,6 +314,14 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
         ///     <para xml:lang="en">Registers or replaces a large power-icon texture provider.</para>
         ///     <para xml:lang="zh-CN">注册或替换能力大图标纹理提供器。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Non-empty registration key used to replace or remove the provider via <see cref="Unregister" />.</para>
+        ///     <para xml:lang="zh-CN">非空注册键，用于替换或通过 <see cref="Unregister" /> 移除该提供器。</para>
+        /// </param>
+        /// <param name="provider">
+        ///     <para xml:lang="en">Callback returning an override large-icon <see cref="Texture2D" /> for a <see cref="PowerModel" />, or <see langword="null" /> to pass.</para>
+        ///     <para xml:lang="zh-CN">返回 <see cref="PowerModel" /> 覆盖大图标 <see cref="Texture2D" /> 的回调；返回 <see langword="null" /> 时跳过。</para>
+        /// </param>
         public static void RegisterPowerBigIconTextureProvider(string key, Func<PowerModel, Texture2D?> provider)
         {
             Register(PowerBigIconTextureProviders, key, provider);
@@ -260,6 +331,14 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
         ///     <para xml:lang="en">Registers or replaces a potion image-path provider.</para>
         ///     <para xml:lang="zh-CN">注册或替换药水图像路径提供器。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Non-empty registration key used to replace or remove the provider via <see cref="Unregister" />.</para>
+        ///     <para xml:lang="zh-CN">非空注册键，用于替换或通过 <see cref="Unregister" /> 移除该提供器。</para>
+        /// </param>
+        /// <param name="provider">
+        ///     <para xml:lang="en">Callback returning an override image path for a <see cref="PotionModel" />, or <see langword="null" /> to pass.</para>
+        ///     <para xml:lang="zh-CN">返回 <see cref="PotionModel" /> 覆盖图像路径的回调；返回 <see langword="null" /> 时跳过。</para>
+        /// </param>
         public static void RegisterPotionImagePathProvider(string key, Func<PotionModel, string?> provider)
         {
             Register(PotionImagePathProviders, key, provider);
@@ -269,6 +348,14 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
         ///     <para xml:lang="en">Registers or replaces a potion outline-path provider.</para>
         ///     <para xml:lang="zh-CN">注册或替换药水轮廓路径提供器。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Non-empty registration key used to replace or remove the provider via <see cref="Unregister" />.</para>
+        ///     <para xml:lang="zh-CN">非空注册键，用于替换或通过 <see cref="Unregister" /> 移除该提供器。</para>
+        /// </param>
+        /// <param name="provider">
+        ///     <para xml:lang="en">Callback returning an override outline path for a <see cref="PotionModel" />, or <see langword="null" /> to pass.</para>
+        ///     <para xml:lang="zh-CN">返回 <see cref="PotionModel" /> 覆盖轮廓路径的回调；返回 <see langword="null" /> 时跳过。</para>
+        /// </param>
         public static void RegisterPotionOutlinePathProvider(string key, Func<PotionModel, string?> provider)
         {
             Register(PotionOutlinePathProviders, key, provider);
@@ -278,6 +365,14 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
         ///     <para xml:lang="en">Registers or replaces a potion image-texture provider.</para>
         ///     <para xml:lang="zh-CN">注册或替换药水图像纹理提供器。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Non-empty registration key used to replace or remove the provider via <see cref="Unregister" />.</para>
+        ///     <para xml:lang="zh-CN">非空注册键，用于替换或通过 <see cref="Unregister" /> 移除该提供器。</para>
+        /// </param>
+        /// <param name="provider">
+        ///     <para xml:lang="en">Callback returning an override image <see cref="Texture2D" /> for a <see cref="PotionModel" />, or <see langword="null" /> to pass.</para>
+        ///     <para xml:lang="zh-CN">返回 <see cref="PotionModel" /> 覆盖图像 <see cref="Texture2D" /> 的回调；返回 <see langword="null" /> 时跳过。</para>
+        /// </param>
         public static void RegisterPotionImageTextureProvider(string key, Func<PotionModel, Texture2D?> provider)
         {
             Register(PotionImageTextureProviders, key, provider);
@@ -287,6 +382,14 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
         ///     <para xml:lang="en">Registers or replaces a potion outline-texture provider.</para>
         ///     <para xml:lang="zh-CN">注册或替换药水轮廓纹理提供器。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Non-empty registration key used to replace or remove the provider via <see cref="Unregister" />.</para>
+        ///     <para xml:lang="zh-CN">非空注册键，用于替换或通过 <see cref="Unregister" /> 移除该提供器。</para>
+        /// </param>
+        /// <param name="provider">
+        ///     <para xml:lang="en">Callback returning an override outline <see cref="Texture2D" /> for a <see cref="PotionModel" />, or <see langword="null" /> to pass.</para>
+        ///     <para xml:lang="zh-CN">返回 <see cref="PotionModel" /> 覆盖轮廓 <see cref="Texture2D" /> 的回调；返回 <see langword="null" /> 时跳过。</para>
+        /// </param>
         public static void RegisterPotionOutlineTextureProvider(string key, Func<PotionModel, Texture2D?> provider)
         {
             Register(PotionOutlineTextureProviders, key, provider);
@@ -296,6 +399,14 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
         ///     <para xml:lang="en">Registers or replaces an orb icon-path provider.</para>
         ///     <para xml:lang="zh-CN">注册或替换充能球图标路径提供器。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Non-empty registration key used to replace or remove the provider via <see cref="Unregister" />.</para>
+        ///     <para xml:lang="zh-CN">非空注册键，用于替换或通过 <see cref="Unregister" /> 移除该提供器。</para>
+        /// </param>
+        /// <param name="provider">
+        ///     <para xml:lang="en">Callback returning an override icon path for an <see cref="OrbModel" />, or <see langword="null" /> to pass.</para>
+        ///     <para xml:lang="zh-CN">返回 <see cref="OrbModel" /> 覆盖图标路径的回调；返回 <see langword="null" /> 时跳过。</para>
+        /// </param>
         public static void RegisterOrbIconPathProvider(string key, Func<OrbModel, string?> provider)
         {
             Register(OrbIconPathProviders, key, provider);
@@ -305,6 +416,14 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
         ///     <para xml:lang="en">Registers or replaces an orb icon-texture provider.</para>
         ///     <para xml:lang="zh-CN">注册或替换充能球图标纹理提供器。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Non-empty registration key used to replace or remove the provider via <see cref="Unregister" />.</para>
+        ///     <para xml:lang="zh-CN">非空注册键，用于替换或通过 <see cref="Unregister" /> 移除该提供器。</para>
+        /// </param>
+        /// <param name="provider">
+        ///     <para xml:lang="en">Callback returning an override icon <see cref="CompressedTexture2D" /> for an <see cref="OrbModel" />, or <see langword="null" /> to pass.</para>
+        ///     <para xml:lang="zh-CN">返回 <see cref="OrbModel" /> 覆盖图标 <see cref="CompressedTexture2D" /> 的回调；返回 <see langword="null" /> 时跳过。</para>
+        /// </param>
         public static void RegisterOrbIconTextureProvider(string key, Func<OrbModel, CompressedTexture2D?> provider)
         {
             Register(OrbIconTextureProviders, key, provider);
@@ -314,6 +433,14 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
         ///     <para xml:lang="en">Registers or replaces an orb combat-visual scene-path provider.</para>
         ///     <para xml:lang="zh-CN">注册或替换充能球战斗视觉场景路径提供器。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Non-empty registration key used to replace or remove the provider via <see cref="Unregister" />.</para>
+        ///     <para xml:lang="zh-CN">非空注册键，用于替换或通过 <see cref="Unregister" /> 移除该提供器。</para>
+        /// </param>
+        /// <param name="provider">
+        ///     <para xml:lang="en">Callback returning an override combat-visual scene path for an <see cref="OrbModel" />, or <see langword="null" /> to pass.</para>
+        ///     <para xml:lang="zh-CN">返回 <see cref="OrbModel" /> 覆盖战斗视觉场景路径的回调；返回 <see langword="null" /> 时跳过。</para>
+        /// </param>
         public static void RegisterOrbVisualsScenePathProvider(string key, Func<OrbModel, string?> provider)
         {
             Register(OrbVisualsScenePathProviders, key, provider);
@@ -321,8 +448,16 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
 
         /// <summary>
         ///     <para xml:lang="en">Registers or replaces an act main-background scene-path provider.</para>
-        ///     <para xml:lang="zh-CN">注册或替换章节主背景场景路径提供器。</para>
+        ///     <para xml:lang="zh-CN">注册或替换阶段主背景场景路径提供器。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Non-empty registration key used to replace or remove the provider via <see cref="Unregister" />.</para>
+        ///     <para xml:lang="zh-CN">非空注册键，用于替换或通过 <see cref="Unregister" /> 移除该提供器。</para>
+        /// </param>
+        /// <param name="provider">
+        ///     <para xml:lang="en">Callback returning an override background scene path for an <see cref="ActModel" />, or <see langword="null" /> to pass.</para>
+        ///     <para xml:lang="zh-CN">返回 <see cref="ActModel" /> 覆盖背景场景路径的回调；返回 <see langword="null" /> 时跳过。</para>
+        /// </param>
         public static void RegisterActBackgroundScenePathProvider(string key, Func<ActModel, string?> provider)
         {
             Register(ActBackgroundScenePathProviders, key, provider);
@@ -330,8 +465,16 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
 
         /// <summary>
         ///     <para xml:lang="en">Registers or replaces an act rest-site background-path provider.</para>
-        ///     <para xml:lang="zh-CN">注册或替换章节休息处背景路径提供器。</para>
+        ///     <para xml:lang="zh-CN">注册或替换阶段休息处背景路径提供器。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Non-empty registration key used to replace or remove the provider via <see cref="Unregister" />.</para>
+        ///     <para xml:lang="zh-CN">非空注册键，用于替换或通过 <see cref="Unregister" /> 移除该提供器。</para>
+        /// </param>
+        /// <param name="provider">
+        ///     <para xml:lang="en">Callback returning an override rest-site background path for an <see cref="ActModel" />, or <see langword="null" /> to pass.</para>
+        ///     <para xml:lang="zh-CN">返回 <see cref="ActModel" /> 覆盖休息处背景路径的回调；返回 <see langword="null" /> 时跳过。</para>
+        /// </param>
         public static void RegisterActRestSiteBackgroundPathProvider(string key, Func<ActModel, string?> provider)
         {
             Register(ActRestSiteBackgroundPathProviders, key, provider);
@@ -339,8 +482,16 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
 
         /// <summary>
         ///     <para xml:lang="en">Registers or replaces an act-map top-background path provider.</para>
-        ///     <para xml:lang="zh-CN">注册或替换章节地图顶层背景路径提供器。</para>
+        ///     <para xml:lang="zh-CN">注册或替换阶段地图顶层背景路径提供器。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Non-empty registration key used to replace or remove the provider via <see cref="Unregister" />.</para>
+        ///     <para xml:lang="zh-CN">非空注册键，用于替换或通过 <see cref="Unregister" /> 移除该提供器。</para>
+        /// </param>
+        /// <param name="provider">
+        ///     <para xml:lang="en">Callback returning an override top map-background path for an <see cref="ActModel" />, or <see langword="null" /> to pass.</para>
+        ///     <para xml:lang="zh-CN">返回 <see cref="ActModel" /> 覆盖地图顶层背景路径的回调；返回 <see langword="null" /> 时跳过。</para>
+        /// </param>
         public static void RegisterActMapTopBgPathProvider(string key, Func<ActModel, string?> provider)
         {
             Register(ActMapTopBgPathProviders, key, provider);
@@ -348,8 +499,16 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
 
         /// <summary>
         ///     <para xml:lang="en">Registers or replaces an act-map middle-background path provider.</para>
-        ///     <para xml:lang="zh-CN">注册或替换章节地图中层背景路径提供器。</para>
+        ///     <para xml:lang="zh-CN">注册或替换阶段地图中层背景路径提供器。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Non-empty registration key used to replace or remove the provider via <see cref="Unregister" />.</para>
+        ///     <para xml:lang="zh-CN">非空注册键，用于替换或通过 <see cref="Unregister" /> 移除该提供器。</para>
+        /// </param>
+        /// <param name="provider">
+        ///     <para xml:lang="en">Callback returning an override middle map-background path for an <see cref="ActModel" />, or <see langword="null" /> to pass.</para>
+        ///     <para xml:lang="zh-CN">返回 <see cref="ActModel" /> 覆盖地图中层背景路径的回调；返回 <see langword="null" /> 时跳过。</para>
+        /// </param>
         public static void RegisterActMapMidBgPathProvider(string key, Func<ActModel, string?> provider)
         {
             Register(ActMapMidBgPathProviders, key, provider);
@@ -357,8 +516,16 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
 
         /// <summary>
         ///     <para xml:lang="en">Registers or replaces an act-map bottom-background path provider.</para>
-        ///     <para xml:lang="zh-CN">注册或替换章节地图底层背景路径提供器。</para>
+        ///     <para xml:lang="zh-CN">注册或替换阶段地图底层背景路径提供器。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Non-empty registration key used to replace or remove the provider via <see cref="Unregister" />.</para>
+        ///     <para xml:lang="zh-CN">非空注册键，用于替换或通过 <see cref="Unregister" /> 移除该提供器。</para>
+        /// </param>
+        /// <param name="provider">
+        ///     <para xml:lang="en">Callback returning an override bottom map-background path for an <see cref="ActModel" />, or <see langword="null" /> to pass.</para>
+        ///     <para xml:lang="zh-CN">返回 <see cref="ActModel" /> 覆盖地图底层背景路径的回调；返回 <see langword="null" /> 时跳过。</para>
+        /// </param>
         public static void RegisterActMapBotBgPathProvider(string key, Func<ActModel, string?> provider)
         {
             Register(ActMapBotBgPathProviders, key, provider);
@@ -368,6 +535,14 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
         ///     <para xml:lang="en">Registers or replaces an event background scene-path provider.</para>
         ///     <para xml:lang="zh-CN">注册或替换事件背景场景路径提供器。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Non-empty registration key used to replace or remove the provider via <see cref="Unregister" />.</para>
+        ///     <para xml:lang="zh-CN">非空注册键，用于替换或通过 <see cref="Unregister" /> 移除该提供器。</para>
+        /// </param>
+        /// <param name="provider">
+        ///     <para xml:lang="en">Callback returning an override background scene path for an <see cref="EventModel" />, or <see langword="null" /> to pass.</para>
+        ///     <para xml:lang="zh-CN">返回 <see cref="EventModel" /> 覆盖背景场景路径的回调；返回 <see langword="null" /> 时跳过。</para>
+        /// </param>
         public static void RegisterEventBackgroundScenePathProvider(string key, Func<EventModel, string?> provider)
         {
             Register(EventBackgroundScenePathProviders, key, provider);
@@ -377,6 +552,14 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
         ///     <para xml:lang="en">Registers or replaces an event layout scene-path provider.</para>
         ///     <para xml:lang="zh-CN">注册或替换事件布局场景路径提供器。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Non-empty registration key used to replace or remove the provider via <see cref="Unregister" />.</para>
+        ///     <para xml:lang="zh-CN">非空注册键，用于替换或通过 <see cref="Unregister" /> 移除该提供器。</para>
+        /// </param>
+        /// <param name="provider">
+        ///     <para xml:lang="en">Callback returning an override layout scene path for an <see cref="EventModel" />, or <see langword="null" /> to pass.</para>
+        ///     <para xml:lang="zh-CN">返回 <see cref="EventModel" /> 覆盖布局场景路径的回调；返回 <see langword="null" /> 时跳过。</para>
+        /// </param>
         public static void RegisterEventLayoutScenePathProvider(string key, Func<EventModel, string?> provider)
         {
             Register(EventLayoutScenePathProviders, key, provider);
@@ -386,6 +569,14 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
         ///     <para xml:lang="en">Registers or replaces an event initial-portrait texture provider.</para>
         ///     <para xml:lang="zh-CN">注册或替换事件初始立绘纹理提供器。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Non-empty registration key used to replace or remove the provider via <see cref="Unregister" />.</para>
+        ///     <para xml:lang="zh-CN">非空注册键，用于替换或通过 <see cref="Unregister" /> 移除该提供器。</para>
+        /// </param>
+        /// <param name="provider">
+        ///     <para xml:lang="en">Callback returning an override initial-portrait <see cref="Texture2D" /> for an <see cref="EventModel" />, or <see langword="null" /> to pass.</para>
+        ///     <para xml:lang="zh-CN">返回 <see cref="EventModel" /> 覆盖初始立绘 <see cref="Texture2D" /> 的回调；返回 <see langword="null" /> 时跳过。</para>
+        /// </param>
         public static void RegisterEventInitialPortraitTextureProvider(string key,
             Func<EventModel, Texture2D?> provider)
         {
@@ -396,6 +587,14 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
         ///     <para xml:lang="en">Registers or replaces an event background <see cref="PackedScene" /> provider.</para>
         ///     <para xml:lang="zh-CN">注册或替换事件背景 <see cref="PackedScene" /> 提供器。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Non-empty registration key used to replace or remove the provider via <see cref="Unregister" />.</para>
+        ///     <para xml:lang="zh-CN">非空注册键，用于替换或通过 <see cref="Unregister" /> 移除该提供器。</para>
+        /// </param>
+        /// <param name="provider">
+        ///     <para xml:lang="en">Callback returning an override background <see cref="PackedScene" /> for an <see cref="EventModel" />, or <see langword="null" /> to pass.</para>
+        ///     <para xml:lang="zh-CN">返回 <see cref="EventModel" /> 覆盖背景 <see cref="PackedScene" /> 的回调；返回 <see langword="null" /> 时跳过。</para>
+        /// </param>
         public static void RegisterEventBackgroundSceneProvider(string key, Func<EventModel, PackedScene?> provider)
         {
             Register(EventBackgroundSceneProviders, key, provider);
@@ -405,6 +604,14 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
         ///     <para xml:lang="en">Registers or replaces an event VFX <see cref="PackedScene" /> provider.</para>
         ///     <para xml:lang="zh-CN">注册或替换事件 VFX <see cref="PackedScene" /> 提供器。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Non-empty registration key used to replace or remove the provider via <see cref="Unregister" />.</para>
+        ///     <para xml:lang="zh-CN">非空注册键，用于替换或通过 <see cref="Unregister" /> 移除该提供器。</para>
+        /// </param>
+        /// <param name="provider">
+        ///     <para xml:lang="en">Callback returning an override VFX <see cref="PackedScene" /> for an <see cref="EventModel" />, or <see langword="null" /> to pass.</para>
+        ///     <para xml:lang="zh-CN">返回 <see cref="EventModel" /> 覆盖 VFX <see cref="PackedScene" /> 的回调；返回 <see langword="null" /> 时跳过。</para>
+        /// </param>
         public static void RegisterEventVfxSceneProvider(string key, Func<EventModel, PackedScene?> provider)
         {
             Register(EventVfxSceneProviders, key, provider);
@@ -414,6 +621,14 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
         ///     <para xml:lang="en">Registers or replaces an encounter scene-path provider.</para>
         ///     <para xml:lang="zh-CN">注册或替换遭遇场景路径提供器。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Non-empty registration key used to replace or remove the provider via <see cref="Unregister" />.</para>
+        ///     <para xml:lang="zh-CN">非空注册键，用于替换或通过 <see cref="Unregister" /> 移除该提供器。</para>
+        /// </param>
+        /// <param name="provider">
+        ///     <para xml:lang="en">Callback returning an override combat scene path for an <see cref="EncounterModel" />, or <see langword="null" /> to pass.</para>
+        ///     <para xml:lang="zh-CN">返回 <see cref="EncounterModel" /> 覆盖战斗场景路径的回调；返回 <see langword="null" /> 时跳过。</para>
+        /// </param>
         public static void RegisterEncounterScenePathProvider(string key, Func<EncounterModel, string?> provider)
         {
             Register(EncounterScenePathProviders, key, provider);
@@ -423,6 +638,14 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
         ///     <para xml:lang="en">Registers or replaces an encounter background scene-path provider.</para>
         ///     <para xml:lang="zh-CN">注册或替换遭遇背景场景路径提供器。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Non-empty registration key used to replace or remove the provider via <see cref="Unregister" />.</para>
+        ///     <para xml:lang="zh-CN">非空注册键，用于替换或通过 <see cref="Unregister" /> 移除该提供器。</para>
+        /// </param>
+        /// <param name="provider">
+        ///     <para xml:lang="en">Callback returning an override background scene path for an <see cref="EncounterModel" />, or <see langword="null" /> to pass.</para>
+        ///     <para xml:lang="zh-CN">返回 <see cref="EncounterModel" /> 覆盖背景场景路径的回调；返回 <see langword="null" /> 时跳过。</para>
+        /// </param>
         public static void RegisterEncounterBackgroundScenePathProvider(string key,
             Func<EncounterModel, string?> provider)
         {
@@ -433,6 +656,14 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
         ///     <para xml:lang="en">Registers or replaces an encounter background-layer directory provider.</para>
         ///     <para xml:lang="zh-CN">注册或替换遭遇背景图层目录提供器。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Non-empty registration key used to replace or remove the provider via <see cref="Unregister" />.</para>
+        ///     <para xml:lang="zh-CN">非空注册键，用于替换或通过 <see cref="Unregister" /> 移除该提供器。</para>
+        /// </param>
+        /// <param name="provider">
+        ///     <para xml:lang="en">Callback returning an override background-layer directory path for an <see cref="EncounterModel" />, or <see langword="null" /> to pass.</para>
+        ///     <para xml:lang="zh-CN">返回 <see cref="EncounterModel" /> 覆盖背景图层目录路径的回调；返回 <see langword="null" /> 时跳过。</para>
+        /// </param>
         public static void RegisterEncounterBackgroundLayersDirectoryProvider(string key,
             Func<EncounterModel, string?> provider)
         {
@@ -443,6 +674,14 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
         ///     <para xml:lang="en">Registers or replaces an encounter boss map-node path provider.</para>
         ///     <para xml:lang="zh-CN">注册或替换遭遇首领地图节点路径提供器。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Non-empty registration key used to replace or remove the provider via <see cref="Unregister" />.</para>
+        ///     <para xml:lang="zh-CN">非空注册键，用于替换或通过 <see cref="Unregister" /> 移除该提供器。</para>
+        /// </param>
+        /// <param name="provider">
+        ///     <para xml:lang="en">Callback returning an override boss map-node path for an <see cref="EncounterModel" />, or <see langword="null" /> to pass.</para>
+        ///     <para xml:lang="zh-CN">返回 <see cref="EncounterModel" /> 覆盖首领地图节点路径的回调；返回 <see langword="null" /> 时跳过。</para>
+        /// </param>
         public static void RegisterEncounterBossNodePathProvider(string key, Func<EncounterModel, string?> provider)
         {
             Register(EncounterBossNodePathProviders, key, provider);
@@ -452,6 +691,14 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
         ///     <para xml:lang="en">Registers or replaces an encounter map-node asset-path provider.</para>
         ///     <para xml:lang="zh-CN">注册或替换遭遇地图节点资源路径提供器。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Non-empty registration key used to replace or remove the provider via <see cref="Unregister" />.</para>
+        ///     <para xml:lang="zh-CN">非空注册键，用于替换或通过 <see cref="Unregister" /> 移除该提供器。</para>
+        /// </param>
+        /// <param name="provider">
+        ///     <para xml:lang="en">Callback returning replacement map-node asset paths for an <see cref="EncounterModel" />, or <see langword="null" /> to pass.</para>
+        ///     <para xml:lang="zh-CN">返回 <see cref="EncounterModel" /> 替换用地图节点资源路径枚举的回调；返回 <see langword="null" /> 时跳过。</para>
+        /// </param>
         public static void RegisterEncounterMapNodeAssetPathsProvider(string key,
             Func<EncounterModel, IEnumerable<string>?> provider)
         {
@@ -460,8 +707,16 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
 
         /// <summary>
         ///     <para xml:lang="en">Registers or replaces an encounter run-history icon-path provider.</para>
-        ///     <para xml:lang="zh-CN">注册或替换遭遇游戏历史图标路径提供器。</para>
+        ///     <para xml:lang="zh-CN">注册或替换遭遇历史记录图标路径提供器。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Non-empty registration key used to replace or remove the provider via <see cref="Unregister" />.</para>
+        ///     <para xml:lang="zh-CN">非空注册键，用于替换或通过 <see cref="Unregister" /> 移除该提供器。</para>
+        /// </param>
+        /// <param name="provider">
+        ///     <para xml:lang="en">Callback returning an override run-history icon path for an <see cref="EncounterModel" />, or <see langword="null" /> to pass.</para>
+        ///     <para xml:lang="zh-CN">返回 <see cref="EncounterModel" /> 覆盖历史记录图标路径的回调；返回 <see langword="null" /> 时跳过。</para>
+        /// </param>
         public static void RegisterEncounterRunHistoryIconPathProvider(string key,
             Func<EncounterModel, string?> provider)
         {
@@ -470,8 +725,16 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
 
         /// <summary>
         ///     <para xml:lang="en">Registers or replaces an encounter run-history outline-icon path provider.</para>
-        ///     <para xml:lang="zh-CN">注册或替换遭遇游戏历史轮廓图标路径提供器。</para>
+        ///     <para xml:lang="zh-CN">注册或替换遭遇历史记录轮廓图标路径提供器。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Non-empty registration key used to replace or remove the provider via <see cref="Unregister" />.</para>
+        ///     <para xml:lang="zh-CN">非空注册键，用于替换或通过 <see cref="Unregister" /> 移除该提供器。</para>
+        /// </param>
+        /// <param name="provider">
+        ///     <para xml:lang="en">Callback returning an override run-history outline-icon path for an <see cref="EncounterModel" />, or <see langword="null" /> to pass.</para>
+        ///     <para xml:lang="zh-CN">返回 <see cref="EncounterModel" /> 覆盖历史记录轮廓图标路径的回调；返回 <see langword="null" /> 时跳过。</para>
+        /// </param>
         public static void RegisterEncounterRunHistoryIconOutlinePathProvider(string key,
             Func<EncounterModel, string?> provider)
         {
@@ -480,8 +743,16 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
 
         /// <summary>
         ///     <para xml:lang="en">Registers or replaces an Ancient-event map-node icon-path provider.</para>
-        ///     <para xml:lang="zh-CN">注册或替换先古事件地图节点图标路径提供器。</para>
+        ///     <para xml:lang="zh-CN">注册或替换先古之民事件地图节点图标路径提供器。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Non-empty registration key used to replace or remove the provider via <see cref="Unregister" />.</para>
+        ///     <para xml:lang="zh-CN">非空注册键，用于替换或通过 <see cref="Unregister" /> 移除该提供器。</para>
+        /// </param>
+        /// <param name="provider">
+        ///     <para xml:lang="en">Callback returning an override map-node icon path for an <see cref="AncientEventModel" />, or <see langword="null" /> to pass.</para>
+        ///     <para xml:lang="zh-CN">返回 <see cref="AncientEventModel" /> 覆盖地图节点图标路径的回调；返回 <see langword="null" /> 时跳过。</para>
+        /// </param>
         public static void RegisterAncientMapIconPathProvider(string key, Func<AncientEventModel, string?> provider)
         {
             Register(AncientMapIconPathProviders, key, provider);
@@ -489,8 +760,16 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
 
         /// <summary>
         ///     <para xml:lang="en">Registers or replaces an Ancient-event map-node outline-icon path provider.</para>
-        ///     <para xml:lang="zh-CN">注册或替换先古事件地图节点轮廓图标路径提供器。</para>
+        ///     <para xml:lang="zh-CN">注册或替换先古之民事件地图节点轮廓图标路径提供器。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Non-empty registration key used to replace or remove the provider via <see cref="Unregister" />.</para>
+        ///     <para xml:lang="zh-CN">非空注册键，用于替换或通过 <see cref="Unregister" /> 移除该提供器。</para>
+        /// </param>
+        /// <param name="provider">
+        ///     <para xml:lang="en">Callback returning an override map-node outline-icon path for an <see cref="AncientEventModel" />, or <see langword="null" /> to pass.</para>
+        ///     <para xml:lang="zh-CN">返回 <see cref="AncientEventModel" /> 覆盖地图节点轮廓图标路径的回调；返回 <see langword="null" /> 时跳过。</para>
+        /// </param>
         public static void RegisterAncientMapIconOutlinePathProvider(string key,
             Func<AncientEventModel, string?> provider)
         {
@@ -499,8 +778,16 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
 
         /// <summary>
         ///     <para xml:lang="en">Registers or replaces an Ancient-event run-history icon-path provider.</para>
-        ///     <para xml:lang="zh-CN">注册或替换先古事件游戏历史图标路径提供器。</para>
+        ///     <para xml:lang="zh-CN">注册或替换先古之民事件历史记录图标路径提供器。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Non-empty registration key used to replace or remove the provider via <see cref="Unregister" />.</para>
+        ///     <para xml:lang="zh-CN">非空注册键，用于替换或通过 <see cref="Unregister" /> 移除该提供器。</para>
+        /// </param>
+        /// <param name="provider">
+        ///     <para xml:lang="en">Callback returning an override run-history icon path for an <see cref="AncientEventModel" />, or <see langword="null" /> to pass.</para>
+        ///     <para xml:lang="zh-CN">返回 <see cref="AncientEventModel" /> 覆盖历史记录图标路径的回调；返回 <see langword="null" /> 时跳过。</para>
+        /// </param>
         public static void RegisterAncientRunHistoryIconPathProvider(string key,
             Func<AncientEventModel, string?> provider)
         {
@@ -509,8 +796,16 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
 
         /// <summary>
         ///     <para xml:lang="en">Registers or replaces an Ancient-event run-history outline-icon path provider.</para>
-        ///     <para xml:lang="zh-CN">注册或替换先古事件游戏历史轮廓图标路径提供器。</para>
+        ///     <para xml:lang="zh-CN">注册或替换先古之民事件历史记录轮廓图标路径提供器。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Non-empty registration key used to replace or remove the provider via <see cref="Unregister" />.</para>
+        ///     <para xml:lang="zh-CN">非空注册键，用于替换或通过 <see cref="Unregister" /> 移除该提供器。</para>
+        /// </param>
+        /// <param name="provider">
+        ///     <para xml:lang="en">Callback returning an override run-history outline-icon path for an <see cref="AncientEventModel" />, or <see langword="null" /> to pass.</para>
+        ///     <para xml:lang="zh-CN">返回 <see cref="AncientEventModel" /> 覆盖历史记录轮廓图标路径的回调；返回 <see langword="null" /> 时跳过。</para>
+        /// </param>
         public static void RegisterAncientRunHistoryIconOutlinePathProvider(string key,
             Func<AncientEventModel, string?> provider)
         {
@@ -521,6 +816,14 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
         ///     <para xml:lang="en">Registers or replaces an affliction overlay-path provider.</para>
         ///     <para xml:lang="zh-CN">注册或替换侵蚀覆盖层路径提供器。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Non-empty registration key used to replace or remove the provider via <see cref="Unregister" />.</para>
+        ///     <para xml:lang="zh-CN">非空注册键，用于替换或通过 <see cref="Unregister" /> 移除该提供器。</para>
+        /// </param>
+        /// <param name="provider">
+        ///     <para xml:lang="en">Callback returning an override overlay scene path for an <see cref="AfflictionModel" />, or <see langword="null" /> to pass.</para>
+        ///     <para xml:lang="zh-CN">返回 <see cref="AfflictionModel" /> 覆盖层场景路径的回调；返回 <see langword="null" /> 时跳过。</para>
+        /// </param>
         public static void RegisterAfflictionOverlayPathProvider(string key, Func<AfflictionModel, string?> provider)
         {
             Register(AfflictionOverlayPathProviders, key, provider);
@@ -530,6 +833,14 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
         ///     <para xml:lang="en">Registers or replaces an affliction overlay <see cref="PackedScene" /> provider.</para>
         ///     <para xml:lang="zh-CN">注册或替换侵蚀覆盖层 <see cref="PackedScene" /> 提供器。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Non-empty registration key used to replace or remove the provider via <see cref="Unregister" />.</para>
+        ///     <para xml:lang="zh-CN">非空注册键，用于替换或通过 <see cref="Unregister" /> 移除该提供器。</para>
+        /// </param>
+        /// <param name="provider">
+        ///     <para xml:lang="en">Callback returning an override overlay <see cref="PackedScene" /> for an <see cref="AfflictionModel" />, or <see langword="null" /> to pass.</para>
+        ///     <para xml:lang="zh-CN">返回 <see cref="AfflictionModel" /> 覆盖层 <see cref="PackedScene" /> 的回调；返回 <see langword="null" /> 时跳过。</para>
+        /// </param>
         public static void RegisterAfflictionOverlaySceneProvider(string key,
             Func<AfflictionModel, PackedScene?> provider)
         {
@@ -540,6 +851,14 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
         ///     <para xml:lang="en">Registers or replaces an enchantment icon-path provider.</para>
         ///     <para xml:lang="zh-CN">注册或替换附魔图标路径提供器。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Non-empty registration key used to replace or remove the provider via <see cref="Unregister" />.</para>
+        ///     <para xml:lang="zh-CN">非空注册键，用于替换或通过 <see cref="Unregister" /> 移除该提供器。</para>
+        /// </param>
+        /// <param name="provider">
+        ///     <para xml:lang="en">Callback returning an override icon path for an <see cref="EnchantmentModel" />, or <see langword="null" /> to pass.</para>
+        ///     <para xml:lang="zh-CN">返回 <see cref="EnchantmentModel" /> 覆盖图标路径的回调；返回 <see langword="null" /> 时跳过。</para>
+        /// </param>
         public static void RegisterEnchantmentIconPathProvider(string key, Func<EnchantmentModel, string?> provider)
         {
             Register(EnchantmentIconPathProviders, key, provider);
@@ -549,6 +868,14 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
         ///     <para xml:lang="en">Registers or replaces a modifier icon-path provider.</para>
         ///     <para xml:lang="zh-CN">注册或替换修饰符图标路径提供器。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Non-empty registration key used to replace or remove the provider via <see cref="Unregister" />.</para>
+        ///     <para xml:lang="zh-CN">非空注册键，用于替换或通过 <see cref="Unregister" /> 移除该提供器。</para>
+        /// </param>
+        /// <param name="provider">
+        ///     <para xml:lang="en">Callback returning an override icon path for a <see cref="ModifierModel" />, or <see langword="null" /> to pass.</para>
+        ///     <para xml:lang="zh-CN">返回 <see cref="ModifierModel" /> 覆盖图标路径的回调；返回 <see langword="null" /> 时跳过。</para>
+        /// </param>
         public static void RegisterModifierIconPathProvider(string key, Func<ModifierModel, string?> provider)
         {
             Register(ModifierIconPathProviders, key, provider);
@@ -558,6 +885,20 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
         ///     <para xml:lang="en">Removes every provider registered with the specified key.</para>
         ///     <para xml:lang="zh-CN">移除使用指定键注册的所有提供器。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Non-empty registration key previously supplied to a registration method.</para>
+        ///     <para xml:lang="zh-CN">先前传递给注册方法的非空注册键。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if at least one provider registered under <paramref name="key" /> was
+        ///         removed; otherwise, <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         若至少移除了一个以 <paramref name="key" /> 注册的提供器则返回 <see langword="true" />；否则返回
+        ///         <see langword="false" />。
+        ///     </para>
+        /// </returns>
         public static bool Unregister(string key)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(key);
@@ -574,8 +915,11 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Removes all registered external providers.</para>
-        ///     <para xml:lang="zh-CN">移除所有已注册的外部提供器。</para>
+        ///     <para xml:lang="en">
+        ///         Removes all registered external providers and requests a runtime refresh for any affected live
+        ///         visual scopes.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">移除所有已注册的外部提供器，并为受影响的实时视觉刷新类别请求运行时刷新。</para>
         /// </summary>
         public static void Clear()
         {

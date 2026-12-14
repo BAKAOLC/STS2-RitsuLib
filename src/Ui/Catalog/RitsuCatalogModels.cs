@@ -94,8 +94,12 @@ namespace STS2RitsuLib.Ui.Catalog
         ///     <para xml:lang="zh-CN">当 <paramref name="tooltip" /> 为空或过长时抛出。</para>
         /// </exception>
         /// <exception cref="ArgumentNullException">
-        ///     <para xml:lang="en">Thrown when <paramref name="action" /> is null.</para>
-        ///     <para xml:lang="zh-CN">当 <paramref name="action" /> 为 null 时抛出。</para>
+        ///     <para xml:lang="en">
+        ///         Thrown when <paramref name="icon" /> or <paramref name="action" /> is <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         当 <paramref name="icon" /> 或 <paramref name="action" /> 为 <see langword="null" /> 时抛出。
+        ///     </para>
         /// </exception>
         /// <exception cref="ObjectDisposedException">
         ///     <para xml:lang="en">Thrown when <paramref name="icon" /> is no longer valid.</para>
@@ -125,26 +129,26 @@ namespace STS2RitsuLib.Ui.Catalog
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the action icon.</para>
-        ///     <para xml:lang="zh-CN">获取操作图标。</para>
+        ///     <para xml:lang="en">Icon texture rendered on the action button.</para>
+        ///     <para xml:lang="zh-CN">显示在操作按钮上的图标纹理。</para>
         /// </summary>
         public Texture2D Icon { get; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the accessible action description.</para>
-        ///     <para xml:lang="zh-CN">获取无障碍操作说明。</para>
+        ///     <para xml:lang="en">Accessible description shown in the action's hover tip.</para>
+        ///     <para xml:lang="zh-CN">在操作的悬停提示中显示的无障碍说明。</para>
         /// </summary>
         public string Tooltip { get; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the synchronous main-thread action.</para>
-        ///     <para xml:lang="zh-CN">获取同步的主线程操作。</para>
+        ///     <para xml:lang="en">Synchronous callback invoked on the Godot main thread when triggered.</para>
+        ///     <para xml:lang="zh-CN">触发时在 Godot 主线程同步执行的回调。</para>
         /// </summary>
         public Action Action { get; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the action tone.</para>
-        ///     <para xml:lang="zh-CN">获取操作色调。</para>
+        ///     <para xml:lang="en">Visual emphasis tone applied to the action button.</para>
+        ///     <para xml:lang="zh-CN">应用于操作按钮的视觉强调色调。</para>
         /// </summary>
         public RitsuCatalogItemActionTone Tone { get; }
     }
@@ -216,7 +220,7 @@ namespace STS2RitsuLib.Ui.Catalog
         ///         Optional complete hover text. When omitted, the browser derives a hover tip from the title,
         ///         subtitle, and ID.
         ///     </para>
-        ///     <para xml:lang="zh-CN">可选的完整悬浮提示文本；省略时浏览器会根据标题、副标题和 ID 生成提示。</para>
+        ///     <para xml:lang="zh-CN">可选的完整悬停提示文本；省略时浏览器会根据标题、副标题和 ID 生成悬停提示。</para>
         /// </param>
         /// <param name="quickAction">
         ///     <para xml:lang="en">
@@ -294,67 +298,67 @@ namespace STS2RitsuLib.Ui.Catalog
         internal RitsuCatalogSearchDocument? SearchDocument { get; init; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the stable item ID.</para>
-        ///     <para xml:lang="zh-CN">获取稳定的目录项 ID。</para>
+        ///     <para xml:lang="en">Stable item ID unique within the catalog browser.</para>
+        ///     <para xml:lang="zh-CN">在目录浏览器中唯一的稳定目录项 ID。</para>
         /// </summary>
         public string Id { get; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the primary display title.</para>
-        ///     <para xml:lang="zh-CN">获取主要显示标题。</para>
+        ///     <para xml:lang="en">Primary display title rendered for this item.</para>
+        ///     <para xml:lang="zh-CN">此目录项的主要显示标题。</para>
         /// </summary>
         public string Title { get; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the optional secondary display text.</para>
-        ///     <para xml:lang="zh-CN">获取可选的次要显示文本。</para>
+        ///     <para xml:lang="en">Optional secondary display text shown beneath or beside the title.</para>
+        ///     <para xml:lang="zh-CN">可选的次要显示文本。</para>
         /// </summary>
         public string? Subtitle { get; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets optional additional searchable text that is not rendered.</para>
-        ///     <para xml:lang="zh-CN">获取不会显示、但可参与搜索的可选附加文本。</para>
+        ///     <para xml:lang="en">Optional additional searchable text that is not rendered.</para>
+        ///     <para xml:lang="zh-CN">不会显示、但可参与搜索的可选附加文本。</para>
         /// </summary>
         public string? SearchText { get; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the optional icon texture. The caller remains responsible for its lifetime.</para>
-        ///     <para xml:lang="zh-CN">获取可选图标纹理；调用方仍负责其生命周期。</para>
+        ///     <para xml:lang="en">Optional icon texture; the caller remains responsible for its lifetime.</para>
+        ///     <para xml:lang="zh-CN">可选图标纹理；调用方仍负责其生命周期。</para>
         /// </summary>
         public Texture2D? Icon { get; }
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets the optional lazy icon factory. The browser invokes it synchronously on the Godot main thread;
-        ///         the caller retains ownership of returned textures.
+        ///         Optional lazy icon factory invoked synchronously on the Godot main thread; the caller retains
+        ///         ownership of returned textures.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         获取可选的惰性图标工厂；浏览器会在 Godot 主线程同步调用它，返回纹理仍由调用方持有。
+        ///         可选的惰性图标工厂；浏览器会在 Godot 主线程同步调用它，返回纹理仍由调用方持有。
         ///     </para>
         /// </summary>
         public Func<Texture2D?>? IconFactory { get; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the optional short row badge.</para>
-        ///     <para xml:lang="zh-CN">获取可选的行尾短徽标。</para>
+        ///     <para xml:lang="en">Optional short badge displayed at the trailing edge of the row or tile.</para>
+        ///     <para xml:lang="zh-CN">显示在行尾或卡片上的可选短徽标。</para>
         /// </summary>
         public string? Badge { get; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the optional complete hover text.</para>
-        ///     <para xml:lang="zh-CN">获取可选的完整悬浮提示文本。</para>
+        ///     <para xml:lang="en">Optional complete hover-tip text overriding the browser's derived default.</para>
+        ///     <para xml:lang="zh-CN">覆盖浏览器默认生成内容的可选完整悬停提示文本。</para>
         /// </summary>
         public string? Tooltip { get; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the optional color used by the browser's non-text accent marker.</para>
-        ///     <para xml:lang="zh-CN">获取浏览器非文本强调标记使用的可选颜色。</para>
+        ///     <para xml:lang="en">Optional color applied to the browser's non-text accent marker.</para>
+        ///     <para xml:lang="zh-CN">应用于浏览器非文本强调标记的可选颜色。</para>
         /// </summary>
         public Color? AccentColor { get; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the optional explicit icon action displayed directly on the item.</para>
-        ///     <para xml:lang="zh-CN">获取直接显示在目录项上的可选显式图标操作。</para>
+        ///     <para xml:lang="en">Optional explicit icon action rendered directly on the item.</para>
+        ///     <para xml:lang="zh-CN">直接显示在目录项上的可选显式图标操作。</para>
         /// </summary>
         public RitsuCatalogItemAction? QuickAction { get; }
 
@@ -437,8 +441,8 @@ namespace STS2RitsuLib.Ui.Catalog
         ///     <para xml:lang="zh-CN">ID 或标签为空或超过支持的限制时抛出。</para>
         /// </exception>
         /// <exception cref="ArgumentNullException">
-        ///     <para xml:lang="en">Thrown when <paramref name="matches" /> is null.</para>
-        ///     <para xml:lang="zh-CN"><paramref name="matches" /> 为 null 时抛出。</para>
+        ///     <para xml:lang="en">Thrown when <paramref name="matches" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">当 <paramref name="matches" /> 为 <see langword="null" /> 时抛出。</para>
         /// </exception>
         public RitsuCatalogFilterOption(string id, string label, Func<RitsuCatalogItem, bool> matches)
         {
@@ -455,20 +459,20 @@ namespace STS2RitsuLib.Ui.Catalog
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the stable option ID.</para>
-        ///     <para xml:lang="zh-CN">获取稳定的选项 ID。</para>
+        ///     <para xml:lang="en">Stable option ID unique within its filter group.</para>
+        ///     <para xml:lang="zh-CN">在所属筛选组内唯一的稳定选项 ID。</para>
         /// </summary>
         public string Id { get; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the displayed option label.</para>
-        ///     <para xml:lang="zh-CN">获取显示的选项标签。</para>
+        ///     <para xml:lang="en">Option label displayed to the user.</para>
+        ///     <para xml:lang="zh-CN">向用户显示的选项标签。</para>
         /// </summary>
         public string Label { get; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the predicate used to include matching items.</para>
-        ///     <para xml:lang="zh-CN">获取用于包含匹配目录项的谓词。</para>
+        ///     <para xml:lang="en">Predicate evaluated against each item to decide whether it matches this option.</para>
+        ///     <para xml:lang="zh-CN">用于判定目录项是否符合此筛选项的谓词。</para>
         /// </summary>
         public Func<RitsuCatalogItem, bool> Matches { get; }
     }
@@ -506,8 +510,8 @@ namespace STS2RitsuLib.Ui.Catalog
         ///     <para xml:lang="zh-CN">文本无效、没有筛选项、筛选项过多或选项 ID 重复时抛出。</para>
         /// </exception>
         /// <exception cref="ArgumentNullException">
-        ///     <para xml:lang="en">Thrown when <paramref name="options" /> is null.</para>
-        ///     <para xml:lang="zh-CN">当 <paramref name="options" /> 为 null 时抛出。</para>
+        ///     <para xml:lang="en">Thrown when <paramref name="options" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">当 <paramref name="options" /> 为 <see langword="null" /> 时抛出。</para>
         /// </exception>
         public RitsuCatalogFilter(
             string id,
@@ -538,26 +542,26 @@ namespace STS2RitsuLib.Ui.Catalog
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the stable filter-group ID.</para>
-        ///     <para xml:lang="zh-CN">获取稳定的筛选组 ID。</para>
+        ///     <para xml:lang="en">Stable filter-group ID unique within the browser.</para>
+        ///     <para xml:lang="zh-CN">在浏览器中唯一的稳定筛选组 ID。</para>
         /// </summary>
         public string Id { get; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the displayed filter-group label.</para>
-        ///     <para xml:lang="zh-CN">获取显示的筛选组标签。</para>
+        ///     <para xml:lang="en">Filter-group label displayed to the user.</para>
+        ///     <para xml:lang="zh-CN">向用户显示的筛选组标签。</para>
         /// </summary>
         public string Label { get; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the label for the unfiltered option.</para>
-        ///     <para xml:lang="zh-CN">获取不筛选选项的标签。</para>
+        ///     <para xml:lang="en">Label shown for the automatically added unfiltered option.</para>
+        ///     <para xml:lang="zh-CN">自动添加的不筛选选项所显示的标签。</para>
         /// </summary>
         public string AllLabel { get; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets an immutable snapshot of the filter options.</para>
-        ///     <para xml:lang="zh-CN">获取筛选项的不可变快照。</para>
+        ///     <para xml:lang="en">Immutable snapshot of the selectable filter options.</para>
+        ///     <para xml:lang="zh-CN">可选筛选项的不可变快照。</para>
         /// </summary>
         public IReadOnlyList<RitsuCatalogFilterOption> Options { get; }
     }
@@ -569,135 +573,135 @@ namespace STS2RitsuLib.Ui.Catalog
     public sealed class RitsuCatalogBrowserOptions
     {
         /// <summary>
-        ///     <para xml:lang="en">Gets or initializes the item presentation; the default is a list.</para>
-        ///     <para xml:lang="zh-CN">获取或初始化目录项呈现方式；默认为列表。</para>
+        ///     <para xml:lang="en">Item layout presentation; defaults to <see cref="RitsuCatalogPresentation.List" />.</para>
+        ///     <para xml:lang="zh-CN">目录项布局呈现方式；默认为 <see cref="RitsuCatalogPresentation.List" />。</para>
         /// </summary>
         public RitsuCatalogPresentation Presentation { get; init; }
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets or initializes how details are presented. The default is an on-demand drawer that does not
+        ///         How selected-item details are presented. Defaults to an on-demand drawer that does not
         ///         reduce the catalog's layout width.
         ///     </para>
-        ///     <para xml:lang="zh-CN">获取或初始化详情呈现方式；默认使用不会缩减目录布局宽度的按需抽屉。</para>
+        ///     <para xml:lang="zh-CN">所选目录项详情的呈现方式；默认使用不会缩减目录布局宽度的按需抽屉。</para>
         /// </summary>
         public RitsuCatalogDetailPresentation DetailPresentation { get; init; } =
             RitsuCatalogDetailPresentation.Drawer;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets or initializes the search-field placeholder.</para>
-        ///     <para xml:lang="zh-CN">获取或初始化搜索框占位文本。</para>
+        ///     <para xml:lang="en">Placeholder text displayed in the search field.</para>
+        ///     <para xml:lang="zh-CN">搜索框中显示的占位文本。</para>
         /// </summary>
         public string SearchPlaceholder { get; init; } = "Search";
 
         internal string? SearchPreferenceId { get; init; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets or initializes the text displayed when no item matches.</para>
-        ///     <para xml:lang="zh-CN">获取或初始化没有匹配项时显示的文本。</para>
+        ///     <para xml:lang="en">Text displayed when no item matches the active search and filters.</para>
+        ///     <para xml:lang="zh-CN">没有目录项符合当前搜索与筛选条件时显示的文本。</para>
         /// </summary>
         public string EmptyText { get; init; } = "No matching items";
 
         /// <summary>
-        ///     <para xml:lang="en">Gets or initializes the text displayed before an item is selected.</para>
-        ///     <para xml:lang="zh-CN">获取或初始化选择目录项前显示的文本。</para>
+        ///     <para xml:lang="en">Placeholder text displayed in the detail pane before any item is selected.</para>
+        ///     <para xml:lang="zh-CN">尚未选择目录项时在详情区域显示的占位文本。</para>
         /// </summary>
         public string DetailPlaceholderText { get; init; } = "Select an item to view details";
 
         /// <summary>
-        ///     <para xml:lang="en">Gets or initializes the text displayed when an item's details cannot be shown.</para>
-        ///     <para xml:lang="zh-CN">获取或初始化无法显示目录项详情时使用的文本。</para>
+        ///     <para xml:lang="en">Fallback text displayed when an item's detail view fails to build.</para>
+        ///     <para xml:lang="zh-CN">无法构建目录项详情视图时显示的回退文本。</para>
         /// </summary>
         public string DetailUnavailableText { get; init; } = "Details are unavailable for this item";
 
         /// <summary>
-        ///     <para xml:lang="en">Gets or initializes the browser's minimum height, from 240 through 1200 pixels.</para>
-        ///     <para xml:lang="zh-CN">获取或初始化浏览器最小高度，范围为 240 至 1200 像素。</para>
+        ///     <para xml:lang="en">Minimum height of the browser control, from 240 through 1200 pixels.</para>
+        ///     <para xml:lang="zh-CN">浏览器控件的最小高度，范围为 240 至 1200 像素。</para>
         /// </summary>
         public float MinimumHeight { get; init; } = 560f;
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets or initializes the catalog width in list presentation, from 220 through 720 pixels. Grid
-        ///         presentation instead expands the catalog to the available space.
+        ///         Catalog width in inline presentation, from 220 through 720 pixels. Drawer presentation instead
+        ///         expands the catalog across the available space.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         获取或初始化列表呈现下的目录宽度，范围为 220 至 720 像素；网格呈现会改为占用全部可用空间。
+        ///         常驻详情布局下的目录宽度，范围为 220 至 720 像素；抽屉详情布局会改为占用全部可用空间。
         ///     </para>
         /// </summary>
         public float CatalogWidth { get; init; } = 380f;
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets or initializes the inline detail-pane minimum width or drawer width, from 280 through 720 pixels.
+        ///         Minimum width of the inline detail pane or detail drawer, from 280 through 720 pixels.
         ///     </para>
-        ///     <para xml:lang="zh-CN">获取或初始化常驻详情面板的最小宽度或抽屉宽度，范围为 280 至 720 像素。</para>
+        ///     <para xml:lang="zh-CN">常驻详情面板或详情抽屉的最小宽度，范围为 280 至 720 像素。</para>
         /// </summary>
         public float DetailMinimumWidth { get; init; } = 360f;
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets or initializes the maximum drawer width, from 320 through 960 pixels. The value must not be
+        ///         Maximum width of the detail drawer, from 320 through 960 pixels. The value must not be
         ///         smaller than <see cref="DetailMinimumWidth" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         获取或初始化详情抽屉的最大宽度，范围为 320 至 960 像素；该值不得小于 <see cref="DetailMinimumWidth" />。
+        ///         详情抽屉的最大宽度，范围为 320 至 960 像素；该值不得小于 <see cref="DetailMinimumWidth" />。
         ///     </para>
         /// </summary>
         public float DetailMaximumWidth { get; init; } = 640f;
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets or initializes the preferred fraction of available width used by a detail drawer, from 0.3
+        ///         Preferred fraction of available width used by a detail drawer, from 0.3
         ///         through 0.75. The browser still applies the configured minimum, maximum, and catalog reservation.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         获取或初始化详情抽屉优先使用的可用宽度比例，范围为 0.3 至 0.75；浏览器仍会应用配置的最小值、最大值和目录预留宽度。
+        ///         详情抽屉优先使用的可用宽度比例，范围为 0.3 至 0.75；浏览器仍会应用配置的最小值、最大值和目录预留宽度。
         ///     </para>
         /// </summary>
         public float DetailPreferredWidthFraction { get; init; } = 0.44f;
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets or initializes the width kept visible for the catalog beside a drawer, from 220 through 720
+        ///         Width kept visible for the catalog beside an open drawer, from 220 through 720
         ///         pixels, whenever the workspace is large enough.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         获取或初始化详情抽屉旁为目录保留的可见宽度；范围为 220 至 720 像素，并在工作区足够宽时生效。
+        ///         详情抽屉展开时为其旁目录保留的可见宽度，范围为 220 至 720 像素，并在工作区足够宽时生效。
         ///     </para>
         /// </summary>
         public float MinimumVisibleCatalogWidth { get; init; } = 300f;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets or initializes each catalog item's row height, from 48 through 120 pixels.</para>
-        ///     <para xml:lang="zh-CN">获取或初始化每个目录项的行高，范围为 48 至 120 像素。</para>
+        ///     <para xml:lang="en">Row height of each catalog item in list presentation, from 48 through 120 pixels.</para>
+        ///     <para xml:lang="zh-CN">列表呈现下每个目录项的行高，范围为 48 至 120 像素。</para>
         /// </summary>
         public float RowHeight { get; init; } = 64f;
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets or initializes the preferred minimum grid-tile width, from 72 through 320 pixels. The browser
+        ///         Preferred minimum grid-tile width, from 72 through 320 pixels. The browser
         ///         derives the column count from the available viewport width.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         获取或初始化网格卡片的首选最小宽度，范围为 72 至 320 像素；浏览器会按可用视口宽度计算列数。
+        ///         网格卡片的首选最小宽度，范围为 72 至 320 像素；浏览器会按可用视口宽度计算列数。
         ///     </para>
         /// </summary>
         public float GridTileMinimumWidth { get; init; } = 112f;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets or initializes the grid-tile height, from 72 through 240 pixels.</para>
-        ///     <para xml:lang="zh-CN">获取或初始化网格卡片高度，范围为 72 至 240 像素。</para>
+        ///     <para xml:lang="en">Height of each grid tile, from 72 through 240 pixels.</para>
+        ///     <para xml:lang="zh-CN">网格卡片高度，范围为 72 至 240 像素。</para>
         /// </summary>
         public float GridTileHeight { get; init; } = 104f;
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets or initializes the optional factory for selected-item detail content. Each returned control must
+        ///         Optional factory building detail content for the selected item. Each returned control must
         ///         be a live, unattached node; the browser owns and frees it after replacement.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         获取或初始化可选的选中项详情工厂。每次返回的控件必须仍然有效且没有父节点；浏览器会取得所有权并在替换后释放。
+        ///         为选中目录项构建详情内容的可选工厂。每次返回的控件必须仍然有效且没有父节点；浏览器会取得所有权并在替换后释放。
         ///     </para>
         /// </summary>
         public Func<RitsuCatalogItem, Control>? DetailFactory { get; init; }
@@ -754,8 +758,8 @@ namespace STS2RitsuLib.Ui.Catalog
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the selected item, or null when the selection was cleared.</para>
-        ///     <para xml:lang="zh-CN">获取选中的目录项；清除选择时为 null。</para>
+        ///     <para xml:lang="en">Selected item, or <see langword="null" /> when the selection was cleared.</para>
+        ///     <para xml:lang="zh-CN">当前选中的目录项；清除选择时为 <see langword="null" />。</para>
         /// </summary>
         public RitsuCatalogItem? Item { get; }
     }

@@ -12,15 +12,15 @@ namespace STS2RitsuLib.Settings
     {
         /// <summary>
         ///     <para xml:lang="en">Creates a compact button and attaches its pressed action.</para>
-        ///     <para xml:lang="zh-CN">创建紧凑按钮并连接其按下动作。</para>
+        ///     <para xml:lang="zh-CN">创建紧凑按钮并绑定按下时执行的回调。</para>
         /// </summary>
         /// <param name="text">
-        ///     <para xml:lang="en">The button label.</para>
-        ///     <para xml:lang="zh-CN">按钮标签。</para>
+        ///     <para xml:lang="en">The button label text.</para>
+        ///     <para xml:lang="zh-CN">按钮显示的标签文本。</para>
         /// </param>
         /// <param name="action">
-        ///     <para xml:lang="en">The action invoked when the button is pressed.</para>
-        ///     <para xml:lang="zh-CN">按钮按下时调用的动作。</para>
+        ///     <para xml:lang="en">The callback invoked when the button is pressed.</para>
+        ///     <para xml:lang="zh-CN">按钮被按下时调用的回调。</para>
         /// </param>
         public ModSettingsMiniButton(string text, Action action)
             : this(text, action, true)
@@ -40,8 +40,8 @@ namespace STS2RitsuLib.Settings
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Initializes an unconfigured button for Godot scene deserialization.</para>
-        ///     <para xml:lang="zh-CN">为 Godot 场景反序列化初始化尚未配置的按钮。</para>
+        ///     <para xml:lang="en">Initializes an unconfigured mini button for Godot scene deserialization.</para>
+        ///     <para xml:lang="zh-CN">为 Godot 场景反序列化初始化尚未配置的小型按钮。</para>
         /// </summary>
         public ModSettingsMiniButton()
         {
@@ -73,20 +73,26 @@ namespace STS2RitsuLib.Settings
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the shared mini-button surface for the requested highlight and disabled state.</para>
-        ///     <para xml:lang="zh-CN">获取指定高亮与禁用状态对应的共享小型按钮表面样式。</para>
+        ///     <para xml:lang="en">Gets the shared mini-button surface style for the requested highlight and disabled state under the current theme.</para>
+        ///     <para xml:lang="zh-CN">获取当前主题下指定高亮与禁用状态对应的共享小型按钮表面样式。</para>
         /// </summary>
         /// <param name="highlighted">
-        ///     <para xml:lang="en">Whether to use the highlighted surface colors.</para>
-        ///     <para xml:lang="zh-CN">是否使用高亮表面颜色。</para>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> to use hover/highlighted surface colors when not disabled;
+        ///         <see langword="false" /> to use the default surface colors.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">未禁用时，为 <see langword="true" /> 使用悬停高亮表面颜色；为 <see langword="false" /> 使用默认表面颜色。</para>
         /// </param>
         /// <param name="disabled">
-        ///     <para xml:lang="en">Whether to use the disabled surface colors.</para>
-        ///     <para xml:lang="zh-CN">是否使用禁用表面颜色。</para>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> to use disabled surface colors, taking precedence over
+        ///         <paramref name="highlighted" />; otherwise <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时使用禁用表面颜色（优先于 <paramref name="highlighted" />）；否则为 <see langword="false" />。</para>
         /// </param>
         /// <returns>
-        ///     <para xml:lang="en">The cached style instance; callers must not mutate it.</para>
-        ///     <para xml:lang="zh-CN">缓存的样式实例；调用方不得修改。</para>
+        ///     <para xml:lang="en">The cached <see cref="StyleBoxFlat" /> instance; callers must not mutate it.</para>
+        ///     <para xml:lang="zh-CN">缓存的 <see cref="StyleBoxFlat" /> 实例；调用方不得修改它。</para>
         /// </returns>
         public static StyleBoxFlat CreateStyle(bool highlighted, bool disabled = false)
         {
@@ -138,12 +144,12 @@ namespace STS2RitsuLib.Settings
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the shared highlighted surface used for a pressed mini button.</para>
-        ///     <para xml:lang="zh-CN">获取小型按钮按下状态使用的共享高亮表面样式。</para>
+        ///     <para xml:lang="en">Gets the shared surface style used for a pressed mini button under the current theme.</para>
+        ///     <para xml:lang="zh-CN">获取当前主题下小型按钮按下状态使用的共享表面样式。</para>
         /// </summary>
         /// <returns>
-        ///     <para xml:lang="en">The cached highlighted style instance; callers must not mutate it.</para>
-        ///     <para xml:lang="zh-CN">缓存的高亮样式实例；调用方不得修改。</para>
+        ///     <para xml:lang="en">The cached pressed <see cref="StyleBoxFlat" /> instance; callers must not mutate it.</para>
+        ///     <para xml:lang="zh-CN">缓存的按下状态 <see cref="StyleBoxFlat" /> 实例；调用方不得修改它。</para>
         /// </returns>
         public static StyleBoxFlat CreatePressedStyle()
         {
@@ -162,12 +168,12 @@ namespace STS2RitsuLib.Settings
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the shared focused mini-button surface.</para>
-        ///     <para xml:lang="zh-CN">获取共享的小型按钮焦点表面样式。</para>
+        ///     <para xml:lang="en">Gets the shared focus overlay style for a focused mini button under the current theme.</para>
+        ///     <para xml:lang="zh-CN">获取当前主题下小型按钮获得焦点时使用的共享焦点样式。</para>
         /// </summary>
         /// <returns>
-        ///     <para xml:lang="en">The cached focus style instance; callers must not mutate it.</para>
-        ///     <para xml:lang="zh-CN">缓存的焦点样式实例；调用方不得修改。</para>
+        ///     <para xml:lang="en">The cached focus <see cref="StyleBoxFlat" /> instance; callers must not mutate it.</para>
+        ///     <para xml:lang="zh-CN">缓存的焦点 <see cref="StyleBoxFlat" /> 实例；调用方不得修改它。</para>
         /// </returns>
         public static StyleBoxFlat CreateFocusStyle()
         {

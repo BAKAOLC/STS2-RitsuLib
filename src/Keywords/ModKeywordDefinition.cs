@@ -15,13 +15,63 @@ namespace STS2RitsuLib.Keywords
     {
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Initializes a definition with the legacy fields plus card-description placement and hover-tip
-        ///         inclusion behavior.
+        ///         Initializes a keyword definition with its owning mod, normalized ID, localization references, optional
+        ///         icon, card-description placement, and hover-tip visibility settings.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         使用旧版字段以及卡牌描述插入位置和悬停提示包含行为初始化定义。
+        ///         使用所属模组、规范化 ID、本地化引用、可选图标、卡牌描述插入位置以及悬停提示显示设置初始化关键词定义。
         ///     </para>
         /// </summary>
+        /// <param name="ModId">
+        ///     <para xml:lang="en">Manifest ID of the mod that owns this keyword.</para>
+        ///     <para xml:lang="zh-CN">拥有此关键词的模组清单 ID。</para>
+        /// </param>
+        /// <param name="Id">
+        ///     <para xml:lang="en">Normalized global keyword identifier.</para>
+        ///     <para xml:lang="zh-CN">规范化后的全局关键词标识符。</para>
+        /// </param>
+        /// <param name="TitleTable">
+        ///     <para xml:lang="en">Localization table containing the keyword title.</para>
+        ///     <para xml:lang="zh-CN">包含关键词标题的本地化表。</para>
+        /// </param>
+        /// <param name="TitleKey">
+        ///     <para xml:lang="en">Localization key for the keyword title.</para>
+        ///     <para xml:lang="zh-CN">关键词标题的本地化键。</para>
+        /// </param>
+        /// <param name="DescriptionTable">
+        ///     <para xml:lang="en">Localization table containing the keyword description.</para>
+        ///     <para xml:lang="zh-CN">包含关键词描述的本地化表。</para>
+        /// </param>
+        /// <param name="DescriptionKey">
+        ///     <para xml:lang="en">Localization key for the keyword description.</para>
+        ///     <para xml:lang="zh-CN">关键词描述的本地化键。</para>
+        /// </param>
+        /// <param name="IconPath">
+        ///     <para xml:lang="en">
+        ///         Optional Godot resource path for the hover-tip icon, or <see langword="null" /> for no icon.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">悬停提示图标的可选 Godot 资源路径；无图标时为 <see langword="null" />。</para>
+        /// </param>
+        /// <param name="cardDescriptionPlacement">
+        ///     <para xml:lang="en">
+        ///         Controls whether and where inline keyword BBCode is merged into card descriptions. Defaults to
+        ///         <see cref="ModKeywordCardDescriptionPlacement.None" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         控制是否以及在何处将内联关键词 BBCode 合并到卡牌描述中；默认为
+        ///         <see cref="ModKeywordCardDescriptionPlacement.None" />。
+        ///     </para>
+        /// </param>
+        /// <param name="includeInCardHoverTip">
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> to include this keyword in card and template hover-tip helpers; otherwise,
+        ///         <see langword="false" />. Defaults to <see langword="true" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         为 <see langword="true" /> 时在卡牌与模板的悬停提示辅助方法中包含此关键词，否则为
+        ///         <see langword="false" />；默认为 <see langword="true" />。
+        ///     </para>
+        /// </param>
         public ModKeywordDefinition(
             string ModId,
             string Id,
@@ -106,10 +156,11 @@ namespace STS2RitsuLib.Keywords
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets the optional Godot resource path for the hover-tip icon.
+        ///         Gets the optional Godot resource path for the hover-tip icon, or <see langword="null" /> if none is
+        ///         configured.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         获取悬停提示图标的可选 Godot 资源路径。
+        ///         获取悬停提示图标的可选 Godot 资源路径；未配置时为 <see langword="null" />。
         ///     </para>
         /// </summary>
         public string? IconPath { get; init; }

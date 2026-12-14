@@ -48,6 +48,10 @@ namespace STS2RitsuLib.Networking.Sidecar
         ///     <para xml:lang="en">Optional bytes between the fixed header and payload.</para>
         ///     <para xml:lang="zh-CN">固定标头与载荷之间的可选字节。</para>
         /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Encoded Sidecar envelope bytes ready for transport.</para>
+        ///     <para xml:lang="zh-CN">已完成编码、可直接传输的 Sidecar 信封字节数组。</para>
+        /// </returns>
         public static byte[] CreateEnvelope(
             ulong opcode,
             ReadOnlySpan<byte> payload,
@@ -68,6 +72,30 @@ namespace STS2RitsuLib.Networking.Sidecar
         ///     <para xml:lang="en">Builds an envelope with an explicit payload compression mode.</para>
         ///     <para xml:lang="zh-CN">使用显式载荷压缩模式构建信封。</para>
         /// </summary>
+        /// <param name="opcode">
+        ///     <para xml:lang="en">Sidecar opcode (user or control).</para>
+        ///     <para xml:lang="zh-CN">Sidecar 用户或控制操作码。</para>
+        /// </param>
+        /// <param name="payload">
+        ///     <para xml:lang="en">Logical payload after the fixed header and optional extension.</para>
+        ///     <para xml:lang="zh-CN">固定标头和可选扩展之后的逻辑载荷。</para>
+        /// </param>
+        /// <param name="compression">
+        ///     <para xml:lang="en">Explicit compression mode applied to <paramref name="payload" />.</para>
+        ///     <para xml:lang="zh-CN">应用于 <paramref name="payload" /> 的显式压缩模式。</para>
+        /// </param>
+        /// <param name="extraFlags">
+        ///     <para xml:lang="en">Wire flags combined into the envelope using bitwise OR.</para>
+        ///     <para xml:lang="zh-CN">以按位或合并到信封中的线路标志。</para>
+        /// </param>
+        /// <param name="headerExtension">
+        ///     <para xml:lang="en">Optional bytes between the fixed header and payload.</para>
+        ///     <para xml:lang="zh-CN">固定标头与载荷之间的可选字节。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Encoded Sidecar envelope bytes ready for transport.</para>
+        ///     <para xml:lang="zh-CN">已完成编码、可直接传输的 Sidecar 信封字节数组。</para>
+        /// </returns>
         public static byte[] CreateEnvelopeCompressed(
             ulong opcode,
             ReadOnlySpan<byte> payload,
@@ -132,6 +160,10 @@ namespace STS2RitsuLib.Networking.Sidecar
         ///     <para xml:lang="en">Bytes after the 1-byte delivery tag in the extension.</para>
         ///     <para xml:lang="zh-CN">扩展中 1 字节投递标签之后的字节。</para>
         /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Encoded Sidecar envelope bytes ready for transport.</para>
+        ///     <para xml:lang="zh-CN">已完成编码、可直接传输的 Sidecar 信封字节数组。</para>
+        /// </returns>
         public static byte[] CreateEnvelopeWithDelivery(
             ulong opcode,
             ReadOnlySpan<byte> payload,
@@ -153,6 +185,39 @@ namespace STS2RitsuLib.Networking.Sidecar
         ///     <para xml:lang="en">Builds an envelope with delivery metadata and an explicit payload compression mode.</para>
         ///     <para xml:lang="zh-CN">使用投递元数据和显式载荷压缩模式构建信封。</para>
         /// </summary>
+        /// <param name="opcode">
+        ///     <para xml:lang="en">Sidecar opcode (user or control).</para>
+        ///     <para xml:lang="zh-CN">Sidecar 用户或控制操作码。</para>
+        /// </param>
+        /// <param name="payload">
+        ///     <para xml:lang="en">Logical payload after the fixed header and optional extension.</para>
+        ///     <para xml:lang="zh-CN">固定标头和可选扩展之后的逻辑载荷。</para>
+        /// </param>
+        /// <param name="delivery">
+        ///     <para xml:lang="en">
+        ///         First byte of the header extension when not
+        ///         <see cref="RitsuLibSidecarDeliverySemantics.Unspecified" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         不为 <see cref="RitsuLibSidecarDeliverySemantics.Unspecified" /> 时，标头扩展的第一个字节。
+        ///     </para>
+        /// </param>
+        /// <param name="compression">
+        ///     <para xml:lang="en">Explicit compression mode applied to <paramref name="payload" />.</para>
+        ///     <para xml:lang="zh-CN">应用于 <paramref name="payload" /> 的显式压缩模式。</para>
+        /// </param>
+        /// <param name="extraFlags">
+        ///     <para xml:lang="en">Wire flags combined into the envelope using bitwise OR.</para>
+        ///     <para xml:lang="zh-CN">以按位或合并到信封中的线路标志。</para>
+        /// </param>
+        /// <param name="additionalHeaderExtension">
+        ///     <para xml:lang="en">Bytes after the 1-byte delivery tag in the extension.</para>
+        ///     <para xml:lang="zh-CN">扩展中 1 字节投递标签之后的字节。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Encoded Sidecar envelope bytes ready for transport.</para>
+        ///     <para xml:lang="zh-CN">已完成编码、可直接传输的 Sidecar 信封字节数组。</para>
+        /// </returns>
         public static byte[] CreateEnvelopeWithDeliveryCompressed(
             ulong opcode,
             ReadOnlySpan<byte> payload,

@@ -11,7 +11,7 @@ namespace STS2RitsuLib.Cards
     ///         listeners, and registered global modifiers.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         应用由卡牌、模型能力、一局游戏或战斗监听器以及已注册全局修改器提供的 BaseLib 兼容卡牌类型文本修改。
+    ///         应用由卡牌、模型能力、单局或战斗监听器以及已注册全局修改器提供的 BaseLib 兼容卡牌类型文本修改。
     ///     </para>
     /// </summary>
     public static class CardTypeTextHook
@@ -28,6 +28,10 @@ namespace STS2RitsuLib.Cards
         ///         注册一个进程级修改器。由模型持有的效果通常应直接实现 <see cref="ICardTypeTextModifier" />。
         ///     </para>
         /// </summary>
+        /// <param name="modifier">
+        ///     <para xml:lang="en">Global card-type text modifier instance to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的全局卡牌类型文本修改器实例。</para>
+        /// </param>
         public static void RegisterGlobalModifier(ICardTypeTextModifier modifier)
         {
             GlobalModifiers.Register(modifier);

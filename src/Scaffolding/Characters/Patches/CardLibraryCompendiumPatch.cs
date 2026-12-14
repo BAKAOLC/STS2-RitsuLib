@@ -29,7 +29,7 @@ namespace STS2RitsuLib.Scaffolding.Characters.Patches
     ///         placement rules are appended to the end of the filter strip.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         在卡牌总览中为已注册的模组角色和共享牌池添加牌池筛选按钮。由
+    ///         在百科大全卡牌总览中为已注册的模组角色和共享卡牌池添加卡牌池筛选按钮。由
     ///         <see cref="IModCharacterVanillaSelectionPolicy.HideInCardLibraryCompendium" />
     ///         隐藏的角色会被跳过。
     ///     </para>
@@ -39,7 +39,7 @@ namespace STS2RitsuLib.Scaffolding.Characters.Patches
     ///             cref="ModContentRegistry.RegisterCharacterAssetReplacement(string, Scaffolding.Characters.CharacterAssetProfile)" />
     ///         注册的替换也能反映在卡牌总览中。除非角色实现了
     ///         <see cref="IModCharacterCardLibraryCompendiumPlacement" />，否则角色行使用
-    ///         <see cref="CardLibraryCompendiumPlacementDefaults.DefaultCharacterRowRules" />。未指定放置规则的共享牌池
+    ///         <see cref="CardLibraryCompendiumPlacementDefaults.DefaultCharacterRowRules" />。未指定放置规则的共享卡牌池
     ///         筛选按钮会追加到筛选栏末尾。
     ///     </para>
     /// </summary>
@@ -161,13 +161,13 @@ namespace STS2RitsuLib.Scaffolding.Characters.Patches
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Finds a pool-filter control whose Image <see cref="ShaderMaterial" /> can be cloned and whose icon
+        ///         Finds a pool-filter control whose <c>Image</c> <see cref="ShaderMaterial" /> can be cloned and whose icon
         ///         can serve as the fallback for shared-pool filters. If the base game has already created character
         ///         filters, the leftmost such filter is selected; otherwise, the first available vanilla filter in
         ///         <see cref="CardLibraryCompendiumVanillaFilterNames.AllInStripOrder" /> is used.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         查找一个牌池筛选控件，以便克隆其 Image <see cref="ShaderMaterial" />，并将其图标用作共享牌池
+        ///         查找一个卡牌池筛选控件，以便克隆其 <c>Image</c> <see cref="ShaderMaterial" />，并将其图标用作共享卡牌池
         ///         筛选按钮的回退图标。如果游戏本体已创建角色筛选按钮，则选择其中最靠左的一个；否则使用
         ///         <see cref="CardLibraryCompendiumVanillaFilterNames.AllInStripOrder" />
         ///         中第一个实际存在的原版筛选按钮。

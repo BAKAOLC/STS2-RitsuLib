@@ -14,11 +14,11 @@ namespace STS2RitsuLib.Combat.Rewards
         /// <summary>
         ///     <para xml:lang="en">
         ///         Creates a <see cref="SerializableReward" /> from an <see cref="IModSerializableReward" />.
-        ///         Custom rewards should return this value from their <c>ToSerializable</c> override.
+        ///         Custom rewards should return this value from their <see cref="Reward.ToSerializable" /> override.
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         根据 <see cref="IModSerializableReward" /> 创建 <see cref="SerializableReward" />。
-        ///         自定义奖励应从其 <c>ToSerializable</c> 重写中返回此结果。
+        ///         自定义奖励应从其 <see cref="Reward.ToSerializable" /> 重写中返回此结果。
         ///     </para>
         /// </summary>
         /// <param name="reward">

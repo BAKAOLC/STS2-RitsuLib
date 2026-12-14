@@ -29,12 +29,12 @@ namespace STS2RitsuLib.Patching.Models
     ///     </para>
     /// </param>
     /// <param name="isCritical">
-    ///     <para xml:lang="en">Whether failure to apply the patch is critical.</para>
-    ///     <para xml:lang="zh-CN">补丁应用失败是否属于严重错误。</para>
+    ///     <para xml:lang="en">Whether failure to apply this patch is treated as a critical failure. Defaults to <see langword="true" />.</para>
+    ///     <para xml:lang="zh-CN">补丁应用失败是否视为严重错误。默认值为 <see langword="true" />。</para>
     /// </param>
     /// <param name="description">
-    ///     <para xml:lang="en">Optional description; defaults to <c>Patch Type.Method</c>.</para>
-    ///     <para xml:lang="zh-CN">可选的描述；默认值为 <c>Patch Type.Method</c>。</para>
+    ///     <para xml:lang="en">Optional human-readable description; defaults to <c>Patch Type.Method</c> when empty.</para>
+    ///     <para xml:lang="zh-CN">可选的便于阅读的描述；为空字符串时默认使用 <c>Patch Type.Method</c>。</para>
     /// </param>
     /// <param name="parameterTypes">
     ///     <para xml:lang="en">
@@ -44,17 +44,17 @@ namespace STS2RitsuLib.Patching.Models
     ///     <para xml:lang="zh-CN">用于解析重载的方法参数类型；为 <see langword="null" /> 时仅按名称解析。</para>
     /// </param>
     /// <param name="ignoreIfTargetMissing">
-    ///     <para xml:lang="en">Whether a missing target produces an ignored result instead of a failure.</para>
-    ///     <para xml:lang="zh-CN">目标缺失时是否返回已忽略结果，而非失败结果。</para>
+    ///     <para xml:lang="en">Whether a missing target produces an ignored result instead of a failure. Defaults to <see langword="false" />.</para>
+    ///     <para xml:lang="zh-CN">目标缺失时是否返回已忽略结果而非失败结果。默认值为 <see langword="false" />。</para>
     /// </param>
     /// <param name="harmonyMethodType">
     ///     <para xml:lang="en">
     ///         Harmony <see cref="MethodType" /> used to resolve the target, such as <see cref="MethodType.Async" />;
-    ///         equivalent to <c>[HarmonyPatch(..., MethodType.X)]</c>.
+    ///         equivalent to <c>[HarmonyPatch(..., MethodType.X)]</c>. Defaults to <see cref="MethodType.Normal" />.
     ///     </para>
     ///     <para xml:lang="zh-CN">
     ///         用于解析目标的 Harmony <see cref="MethodType" />，例如 <see cref="MethodType.Async" />；
-    ///         等同于 <c>[HarmonyPatch(..., MethodType.X)]</c>。
+    ///         等同于 <c>[HarmonyPatch(..., MethodType.X)]</c>。默认值为 <see cref="MethodType.Normal" />。
     ///     </para>
     /// </param>
     public class ModPatchInfo(
@@ -69,8 +69,8 @@ namespace STS2RitsuLib.Patching.Models
         MethodType harmonyMethodType = MethodType.Normal)
     {
         /// <summary>
-        ///     <para xml:lang="en">Gets the patch ID.</para>
-        ///     <para xml:lang="zh-CN">获取补丁 ID。</para>
+        ///     <para xml:lang="en">Gets the stable patch ID unique within the owning patcher.</para>
+        ///     <para xml:lang="zh-CN">获取在所属补丁器内唯一的稳定补丁 ID。</para>
         /// </summary>
         public string Id { get; } = id;
 
@@ -81,8 +81,8 @@ namespace STS2RitsuLib.Patching.Models
         public Type TargetType { get; } = targetType;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the name of the target method.</para>
-        ///     <para xml:lang="zh-CN">获取目标方法的名称。</para>
+        ///     <para xml:lang="en">Gets the name of the target method or property.</para>
+        ///     <para xml:lang="zh-CN">获取目标方法或属性的名称。</para>
         /// </summary>
         public string MethodName { get; } = methodName;
 
@@ -99,20 +99,20 @@ namespace STS2RitsuLib.Patching.Models
         public bool IsCritical { get; } = isCritical;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the parameter signature used to resolve an overload, if specified.</para>
-        ///     <para xml:lang="zh-CN">获取用于解析重载的参数签名（如果已指定）。</para>
+        ///     <para xml:lang="en">Gets the parameter signature used to resolve an overload, or <see langword="null" /> for name-only lookup.</para>
+        ///     <para xml:lang="zh-CN">获取用于解析重载的参数签名；仅按名称查找时为 <see langword="null" />。</para>
         /// </summary>
         public Type[]? ParameterTypes { get; } = parameterTypes;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets whether a missing target produces an ignored result.</para>
-        ///     <para xml:lang="zh-CN">获取目标缺失时是否返回已忽略结果。</para>
+        ///     <para xml:lang="en">Gets whether a missing target produces an ignored result instead of a failure.</para>
+        ///     <para xml:lang="zh-CN">获取目标缺失时是否返回已忽略结果而非失败结果。</para>
         /// </summary>
         public bool IgnoreIfTargetMissing { get; } = ignoreIfTargetMissing;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the Harmony method type used to resolve the target.</para>
-        ///     <para xml:lang="zh-CN">获取用于解析目标的 Harmony 方法类型。</para>
+        ///     <para xml:lang="en">Gets the Harmony <see cref="MethodType" /> used to resolve the target.</para>
+        ///     <para xml:lang="zh-CN">获取用于解析目标的 Harmony <see cref="MethodType" />。</para>
         /// </summary>
         public MethodType HarmonyMethodType { get; } = harmonyMethodType;
 

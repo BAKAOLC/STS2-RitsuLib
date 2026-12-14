@@ -4,10 +4,10 @@ namespace STS2RitsuLib.Audio
 {
     /// <summary>
     ///     <para xml:lang="en">
-    ///         Implements <see cref="GameFmod.Playback" /> with typed handles, playback options, routing, and
-    ///         lifecycle ownership.
+    ///         Implements <see cref="IGameAudio" /> for <see cref="GameFmod.Playback" /> with typed handles,
+    ///         playback options, routing, and lifecycle ownership.
     ///     </para>
-    ///     <para xml:lang="zh-CN">使用类型化句柄、播放选项、路由和生命周期归属实现 <see cref="GameFmod.Playback" />。</para>
+    ///     <para xml:lang="zh-CN">为 <see cref="GameFmod.Playback" /> 实现 <see cref="IGameAudio" />，提供类型化句柄、播放选项、路由与生命周期归属管理。</para>
     /// </summary>
     public sealed class GameAudioService : IGameAudio
     {
@@ -16,8 +16,8 @@ namespace STS2RitsuLib.Audio
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the shared playback service.</para>
-        ///     <para xml:lang="zh-CN">获取共享播放服务。</para>
+        ///     <para xml:lang="en">Gets the shared playback service instance exposed by <see cref="GameFmod.Playback" />.</para>
+        ///     <para xml:lang="zh-CN">获取由 <see cref="GameFmod.Playback" /> 公开的共享播放服务实例。</para>
         /// </summary>
         public static GameAudioService Shared { get; } = new();
 

@@ -5,8 +5,8 @@ using STS2RitsuLib.Ui.Shell.Theme;
 namespace STS2RitsuLib.Settings
 {
     /// <summary>
-    ///     <para xml:lang="en">A themed text action button with selectable visual tones and selected-state styling.</para>
-    ///     <para xml:lang="zh-CN">支持视觉色调和选中状态样式的主题化文本动作按钮。</para>
+    ///     <para xml:lang="en">A themed text action button with configurable visual tones and selected-state styling.</para>
+    ///     <para xml:lang="zh-CN">支持可配置视觉色调与选中状态样式的主题文本按钮。</para>
     /// </summary>
     public partial class ModSettingsTextButton : ModSettingsGamepadCompatibleButton
     {
@@ -20,20 +20,20 @@ namespace STS2RitsuLib.Settings
         private ModSettingsButtonTone _tone;
 
         /// <summary>
-        ///     <para xml:lang="en">Creates a themed text button with an optional pressed action.</para>
-        ///     <para xml:lang="zh-CN">创建带可选按下动作的主题化文本按钮。</para>
+        ///     <para xml:lang="en">Creates a themed text button with the specified label, visual tone, and optional press callback.</para>
+        ///     <para xml:lang="zh-CN">创建具有指定标签、视觉色调和可选点击回调的主题文本按钮。</para>
         /// </summary>
         /// <param name="text">
-        ///     <para xml:lang="en">The button label.</para>
-        ///     <para xml:lang="zh-CN">按钮标签。</para>
+        ///     <para xml:lang="en">The button label text.</para>
+        ///     <para xml:lang="zh-CN">按钮显示的标签文本。</para>
         /// </param>
         /// <param name="tone">
-        ///     <para xml:lang="en">The visual tone used for the button's foreground and surfaces.</para>
-        ///     <para xml:lang="zh-CN">用于按钮前景和表面样式的视觉色调。</para>
+        ///     <para xml:lang="en">The visual tone applied to the button's foreground and surfaces.</para>
+        ///     <para xml:lang="zh-CN">应用于按钮前景与背景外观的视觉色调。</para>
         /// </param>
         /// <param name="action">
-        ///     <para xml:lang="en">The optional action invoked when the button is pressed.</para>
-        ///     <para xml:lang="zh-CN">按钮按下时调用的可选动作。</para>
+        ///     <para xml:lang="en">Optional callback invoked when the button is pressed, or <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">按下按钮时调用的可选回调；为 <see langword="null" /> 时不绑定点击行为。</para>
         /// </param>
         public ModSettingsTextButton(string text, ModSettingsButtonTone tone, Action? action)
         {
@@ -43,7 +43,7 @@ namespace STS2RitsuLib.Settings
 
         /// <summary>
         ///     <para xml:lang="en">Initializes an unconfigured text button for Godot scene deserialization.</para>
-        ///     <para xml:lang="zh-CN">为 Godot 场景反序列化初始化尚未配置的文本按钮。</para>
+        ///     <para xml:lang="zh-CN">为 Godot 场景反序列化初始化未配置的文本按钮。</para>
         /// </summary>
         public ModSettingsTextButton()
         {
@@ -97,14 +97,14 @@ namespace STS2RitsuLib.Settings
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Updates the selected styling used by segmented groups and previews without invoking the pressed
-        ///         action.
+        ///         Updates the selected styling used by segmented groups and previews without invoking the press
+        ///         callback.
         ///     </para>
-        ///     <para xml:lang="zh-CN">更新分段组和预览使用的选中样式，但不调用按下动作。</para>
+        ///     <para xml:lang="zh-CN">更新分段按钮组与预览使用的选中样式，但不触发点击回调。</para>
         /// </summary>
         /// <param name="selected">
-        ///     <para xml:lang="en">Whether the button should render as selected.</para>
-        ///     <para xml:lang="zh-CN">按钮是否应呈现为选中状态。</para>
+        ///     <para xml:lang="en"><see langword="true" /> to render the button as selected; <see langword="false" /> to render its unselected state.</para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时呈现选中状态；为 <see langword="false" /> 时呈现未选中状态。</para>
         /// </param>
         public void SetSelected(bool selected)
         {

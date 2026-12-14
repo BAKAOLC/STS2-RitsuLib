@@ -25,15 +25,21 @@ namespace STS2RitsuLib.Interactions.RightClick
     /// </param>
     /// <param name="PlayerChoiceContext">
     ///     <para xml:lang="en">
-    ///         The queue-backed choice context available to command APIs that require <c>PlayerChoiceContext</c>.
+    ///         The queue-backed choice context available to command APIs that require
+    ///         <see cref="MegaCrit.Sts2.Core.GameActions.Multiplayer.PlayerChoiceContext" />, or
+    ///         <see langword="null" /> when not executing inside a queued action.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         由队列提供的选择上下文，可供需要 <c>PlayerChoiceContext</c> 的命令 API 使用。
+    ///         由队列提供的选择上下文，可供需要
+    ///         <see cref="MegaCrit.Sts2.Core.GameActions.Multiplayer.PlayerChoiceContext" /> 的命令 API
+    ///         使用；未在队列行动中执行时为 <see langword="null" />。
     ///     </para>
     /// </param>
     /// <param name="Action">
-    ///     <para xml:lang="en">The underlying base-game action used for queue ordering.</para>
-    ///     <para xml:lang="zh-CN">用于队列排序的底层原版行动。</para>
+    ///     <para xml:lang="en">
+    ///         The underlying base-game action used for queue ordering, or <see langword="null" /> when unavailable.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">用于队列排序的底层原版行动；不可用时为 <see langword="null" />。</para>
     /// </param>
     public readonly record struct ModRightClickExecutionContext(
         Player Player,

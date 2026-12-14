@@ -116,11 +116,16 @@ namespace STS2RitsuLib.Ui.Shell
         ///     <para xml:lang="zh-CN">要解析主题目录的模块标识符。</para>
         /// </param>
         /// <param name="absolutePath">
-        ///     <para xml:lang="en">Receives the resolved absolute directory path.</para>
-        ///     <para xml:lang="zh-CN">接收解析后的绝对目录路径。</para>
+        ///     <para xml:lang="en">
+        ///         Receives the resolved absolute directory path. The value may contain the attempted path when
+        ///         directory creation fails and the method returns <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         接收解析后的绝对目录路径。目录创建失败且方法返回 <see langword="false" /> 时，该值仍可能包含尝试使用的路径。
+        ///     </para>
         /// </param>
         /// <param name="createDirectory">
-        ///     <para xml:lang="en">When true, ensures the directory exists on disk.</para>
+        ///     <para xml:lang="en">When <see langword="true" />, ensures the directory exists on disk.</para>
         ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时确保该目录在磁盘上存在。</para>
         /// </param>
         /// <returns>

@@ -28,7 +28,7 @@ namespace STS2RitsuLib.Networking.Sidecar
 
         /// <summary>
         ///     <para xml:lang="en">Current session epoch, incremented for each observed network-service switch.</para>
-        ///     <para xml:lang="zh-CN">当前会话纪元；每次观察到网络服务切换时递增。</para>
+        ///     <para xml:lang="zh-CN">当前会话代次，每次观察到网络服务切换时递增。</para>
         /// </summary>
         public static long Epoch
         {
@@ -108,6 +108,10 @@ namespace STS2RitsuLib.Networking.Sidecar
         ///     <para xml:lang="en">Registers an additional validation route, deduplicated by concrete route type.</para>
         ///     <para xml:lang="zh-CN">注册额外验证路由，并按路由具体类型去重。</para>
         /// </summary>
+        /// <param name="route">
+        ///     <para xml:lang="en">Capability-validation route to add and order alongside existing routes.</para>
+        ///     <para xml:lang="zh-CN">要添加并与现有路由一起排序的能力验证路由。</para>
+        /// </param>
         public static void RegisterValidationRoute(IRitsuLibSidecarCapabilityValidationRoute route)
         {
             ArgumentNullException.ThrowIfNull(route);
@@ -131,6 +135,15 @@ namespace STS2RitsuLib.Networking.Sidecar
         ///         观察当前网络服务，并在其实例变更时更新会话状态。仅在提交新状态后引发会话事件；事件订阅者同步运行。
         ///     </para>
         /// </summary>
+        /// <param name="netService">
+        ///     <para xml:lang="en">
+        ///         Active network service to bind, or <see langword="null" /> / a single-player service to unbind the
+        ///         session.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         要绑定的活动网络服务；传入 <see langword="null" /> 或单人游戏服务时会解除会话绑定。
+        ///     </para>
+        /// </param>
         public static void ObserveNetService(INetGameService? netService)
         {
             EnsureProvidersBootstrapped();
@@ -178,9 +191,23 @@ namespace STS2RitsuLib.Networking.Sidecar
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Returns whether the peer is currently <see cref="RitsuLibSidecarPeerReachability.Supported" />.</para>
-        ///     <para xml:lang="zh-CN">返回该对等方当前是否为 <see cref="RitsuLibSidecarPeerReachability.Supported" />。</para>
+        ///     <para xml:lang="en">Determines whether the specified peer is currently allowed to receive Sidecar traffic.</para>
+        ///     <para xml:lang="zh-CN">判断指定对等方当前是否允许接收 Sidecar 流量。</para>
         /// </summary>
+        /// <param name="peerNetId">
+        ///     <para xml:lang="en">Network ID of the remote peer.</para>
+        ///     <para xml:lang="zh-CN">远程对等方的网络 ID。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if the peer's reachability is currently
+        ///         <see cref="RitsuLibSidecarPeerReachability.Supported" />; otherwise, <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         如果该对等方的可达性当前为 <see cref="RitsuLibSidecarPeerReachability.Supported" />，则为
+        ///         <see langword="true" />；否则为 <see langword="false" />。
+        ///     </para>
+        /// </returns>
         public static bool CanSendToPeer(ulong peerNetId)
         {
             return TryGetReachability(peerNetId, out var reachability)
@@ -191,6 +218,29 @@ namespace STS2RitsuLib.Networking.Sidecar
         ///     <para xml:lang="en">Tries to read the current reachability state for a peer.</para>
         ///     <para xml:lang="zh-CN">尝试读取对等方的当前可达性状态。</para>
         /// </summary>
+        /// <param name="peerNetId">
+        ///     <para xml:lang="en">Network ID of the peer to query.</para>
+        ///     <para xml:lang="zh-CN">要查询的对等方网络 ID。</para>
+        /// </param>
+        /// <param name="reachability">
+        ///     <para xml:lang="en">
+        ///         When this method returns <see langword="true" />, contains the peer's current reachability state;
+        ///         otherwise, the default value.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         此方法返回 <see langword="true" /> 时包含该对等方当前的可达性状态；否则为默认值。
+        ///     </para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if reachability is tracked for <paramref name="peerNetId" />; otherwise,
+        ///         <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         如果已跟踪 <paramref name="peerNetId" /> 的可达性，则为 <see langword="true" />；否则为
+        ///         <see langword="false" />。
+        ///     </para>
+        /// </returns>
         public static bool TryGetReachability(ulong peerNetId, out RitsuLibSidecarPeerReachability reachability)
         {
             lock (Gate)
@@ -200,9 +250,18 @@ namespace STS2RitsuLib.Networking.Sidecar
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Returns a copy of the peers currently allowed to receive Sidecar sends.</para>
-        ///     <para xml:lang="zh-CN">返回当前允许接收 Sidecar 发送的对等方副本。</para>
+        ///     <para xml:lang="en">Takes a snapshot of the peers currently allowed to receive Sidecar sends.</para>
+        ///     <para xml:lang="zh-CN">获取当前允许接收 Sidecar 发送的对等方快照。</para>
         /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A copy of the network IDs for all peers currently marked
+        ///         <see cref="RitsuLibSidecarPeerReachability.Supported" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         当前标记为 <see cref="RitsuLibSidecarPeerReachability.Supported" /> 的所有对等方网络 ID 副本。
+        ///     </para>
+        /// </returns>
         public static IReadOnlyList<ulong> GetSupportedPeersSnapshot()
         {
             lock (Gate)
@@ -220,9 +279,18 @@ namespace STS2RitsuLib.Networking.Sidecar
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Records a host-side peer connection, seeds <c>Unknown</c>, then refreshes provider verdicts.</para>
-        ///     <para xml:lang="zh-CN">记录主机侧对等方连接，设为 <c>Unknown</c>，然后刷新提供方判定。</para>
+        ///     <para xml:lang="en">
+        ///         Records a host-side peer connection, seeds <see cref="RitsuLibSidecarPeerReachability.Unknown" />,
+        ///         then refreshes provider verdicts.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         记录主机侧对等方连接，先设为 <see cref="RitsuLibSidecarPeerReachability.Unknown" />，然后刷新提供方判定。
+        ///     </para>
         /// </summary>
+        /// <param name="peerNetId">
+        ///     <para xml:lang="en">Network ID of the newly connected peer.</para>
+        ///     <para xml:lang="zh-CN">新连接对等方的网络 ID。</para>
+        /// </param>
         public static void NotePeerConnected(ulong peerNetId)
         {
             UpdateReachability(peerNetId, RitsuLibSidecarPeerReachability.Unknown,
@@ -234,6 +302,10 @@ namespace STS2RitsuLib.Networking.Sidecar
         ///     <para xml:lang="en">Removes reachability, feature, and handshake-negotiation state for a disconnected peer.</para>
         ///     <para xml:lang="zh-CN">移除已断开对等方的可达性、功能和握手协商状态。</para>
         /// </summary>
+        /// <param name="peerNetId">
+        ///     <para xml:lang="en">Network ID of the disconnected peer.</para>
+        ///     <para xml:lang="zh-CN">已断开对等方的网络 ID。</para>
+        /// </param>
         public static void NotePeerDisconnected(ulong peerNetId)
         {
             lock (Gate)
@@ -258,6 +330,14 @@ namespace STS2RitsuLib.Networking.Sidecar
         ///         <see cref="RitsuLibSidecarPeerReachability.Unsupported" />。
         ///     </para>
         /// </summary>
+        /// <param name="peerNetId">
+        ///     <para xml:lang="en">Network ID of the peer whose handshake negotiation was aborted.</para>
+        ///     <para xml:lang="zh-CN">握手协商中止的对等方网络 ID。</para>
+        /// </param>
+        /// <param name="reason">
+        ///     <para xml:lang="en">Diagnostic reason recorded with the resulting reachability change.</para>
+        ///     <para xml:lang="zh-CN">随可达性变更事件记录的诊断原因。</para>
+        /// </param>
         public static void NoteHandshakeNegotiationAborted(ulong peerNetId, string reason)
         {
             lock (Gate)
@@ -277,6 +357,10 @@ namespace STS2RitsuLib.Networking.Sidecar
         ///         在传输失败表明对等方连接缺失后，将其标记为 Sidecar 发送的终止不可达状态，以防逐帧重发循环反复抛出异常。
         ///     </para>
         /// </summary>
+        /// <param name="peerNetId">
+        ///     <para xml:lang="en">Network ID of the peer whose transport connection is missing.</para>
+        ///     <para xml:lang="zh-CN">缺失传输连接的对等方网络 ID。</para>
+        /// </param>
         public static void NoteTransportConnectionMissing(ulong peerNetId)
         {
             lock (Gate)
@@ -292,6 +376,26 @@ namespace STS2RitsuLib.Networking.Sidecar
         ///     <para xml:lang="en">Stores handshake features and updates peer reachability from the acceptance result.</para>
         ///     <para xml:lang="zh-CN">存储握手功能，并根据接受结果更新对等方可达性。</para>
         /// </summary>
+        /// <param name="peerNetId">
+        ///     <para xml:lang="en">Network ID of the peer that sent the handshake.</para>
+        ///     <para xml:lang="zh-CN">发送握手的对等方网络 ID。</para>
+        /// </param>
+        /// <param name="features">
+        ///     <para xml:lang="en">Feature flags reported in the peer's handshake.</para>
+        ///     <para xml:lang="zh-CN">对等方在握手中报告的功能标志。</para>
+        /// </param>
+        /// <param name="accepted">
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> to mark the peer <see cref="RitsuLibSidecarPeerReachability.Supported" /> and
+        ///         raise <see cref="HandshakeCompleted" />; <see langword="false" /> to mark it
+        ///         <see cref="RitsuLibSidecarPeerReachability.Unsupported" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         为 <see langword="true" /> 时将对等方标记为 <see cref="RitsuLibSidecarPeerReachability.Supported" /> 并引发
+        ///         <see cref="HandshakeCompleted" />；为 <see langword="false" /> 时将其标记为
+        ///         <see cref="RitsuLibSidecarPeerReachability.Unsupported" />。
+        ///     </para>
+        /// </param>
         public static void NoteHandshakeFromPeer(ulong peerNetId, RitsuLibSidecarPeerFeatures features, bool accepted)
         {
             lock (Gate)
@@ -319,6 +423,29 @@ namespace STS2RitsuLib.Networking.Sidecar
         ///     <para xml:lang="en">Tries to read the last known feature flags for a peer.</para>
         ///     <para xml:lang="zh-CN">尝试读取对等方最后已知的功能标志。</para>
         /// </summary>
+        /// <param name="peerNetId">
+        ///     <para xml:lang="en">Network ID of the peer to query.</para>
+        ///     <para xml:lang="zh-CN">要查询的对等方网络 ID。</para>
+        /// </param>
+        /// <param name="features">
+        ///     <para xml:lang="en">
+        ///         When this method returns <see langword="true" />, contains the peer's recorded feature flags;
+        ///         otherwise, the default value.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         此方法返回 <see langword="true" /> 时包含该对等方已记录的功能标志；否则为默认值。
+        ///     </para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if feature flags are known for <paramref name="peerNetId" />; otherwise,
+        ///         <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         如果已知 <paramref name="peerNetId" /> 的功能标志，则为 <see langword="true" />；否则为
+        ///         <see langword="false" />。
+        ///     </para>
+        /// </returns>
         public static bool TryGetPeerFeatures(ulong peerNetId, out RitsuLibSidecarPeerFeatures features)
         {
             lock (Gate)
@@ -331,6 +458,14 @@ namespace STS2RitsuLib.Networking.Sidecar
         ///     <para xml:lang="en">Sets a manual reachability hint, then re-evaluates provider verdicts.</para>
         ///     <para xml:lang="zh-CN">设置手动可达性提示，然后重新评估提供方判定。</para>
         /// </summary>
+        /// <param name="peerNetId">
+        ///     <para xml:lang="en">Network ID of the target peer.</para>
+        ///     <para xml:lang="zh-CN">目标对等方的网络 ID。</para>
+        /// </param>
+        /// <param name="reachability">
+        ///     <para xml:lang="en">Manual reachability hint to record for the peer.</para>
+        ///     <para xml:lang="zh-CN">要为该对等方记录的手动可达性提示。</para>
+        /// </param>
         public static void SetPeerReachabilityHint(ulong peerNetId, RitsuLibSidecarPeerReachability reachability)
         {
             RitsuLibSidecarCapabilityHints.SetHint(peerNetId, reachability);
@@ -338,9 +473,13 @@ namespace STS2RitsuLib.Networking.Sidecar
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Re-evaluates a peer through registered routes; the first non-null verdict wins.</para>
+        ///     <para xml:lang="en">Re-evaluates a peer through registered routes; the first non-<see langword="null" /> verdict wins.</para>
         ///     <para xml:lang="zh-CN">通过已注册路由重新评估对等方；第一个非 <see langword="null" /> 的判定获胜。</para>
         /// </summary>
+        /// <param name="peerNetId">
+        ///     <para xml:lang="en">Network ID of the peer to evaluate.</para>
+        ///     <para xml:lang="zh-CN">要评估的对等方网络 ID。</para>
+        /// </param>
         public static void RefreshReachabilityFromProviders(ulong peerNetId)
         {
             EnsureProvidersBootstrapped();

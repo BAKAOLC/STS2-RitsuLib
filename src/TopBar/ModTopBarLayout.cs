@@ -46,6 +46,18 @@ namespace STS2RitsuLib.TopBar
         ///         不存在时返回牌组按钮的直接父控件。
         ///     </para>
         /// </summary>
+        /// <param name="topBar">
+        ///     <para xml:lang="en">The vanilla top-bar control whose deck button anchors the search.</para>
+        ///     <para xml:lang="zh-CN">用于定位牌组按钮并查找右侧容器的原版顶部栏控件。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The right-aligned container hosting the deck slot, or <see langword="null" /> if unavailable.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         承载牌组槽位的右对齐容器；不可用时返回 <see langword="null" />。
+        ///     </para>
+        /// </returns>
         public static Control? GetRightAlignedContainer(NTopBar topBar)
         {
             ArgumentNullException.ThrowIfNull(topBar);
@@ -72,6 +84,18 @@ namespace STS2RitsuLib.TopBar
         ///         返回右对齐容器中包含 <see cref="NTopBar.Deck" /> 的直接子节点。
         ///     </para>
         /// </summary>
+        /// <param name="topBar">
+        ///     <para xml:lang="en">The vanilla top-bar control containing the deck button.</para>
+        ///     <para xml:lang="zh-CN">包含牌组按钮的原版顶部栏控件。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The direct child node acting as the deck slot anchor, or <see langword="null" /> if unavailable.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         作为牌组槽位锚点的直接子节点；不可用时返回 <see langword="null" />。
+        ///     </para>
+        /// </returns>
         public static Node? GetDeckSlotAnchor(NTopBar topBar)
         {
             var container = GetRightAlignedContainer(topBar);
@@ -88,6 +112,18 @@ namespace STS2RitsuLib.TopBar
         ///     <para xml:lang="en">Places <paramref name="button" /> immediately before the deck slot.</para>
         ///     <para xml:lang="zh-CN">将 <paramref name="button" /> 放在牌组槽位之前的相邻位置。</para>
         /// </summary>
+        /// <param name="topBar">
+        ///     <para xml:lang="en">The vanilla top-bar control to attach <paramref name="button" /> into.</para>
+        ///     <para xml:lang="zh-CN">要挂载 <paramref name="button" /> 的原版顶部栏控件。</para>
+        /// </param>
+        /// <param name="button">
+        ///     <para xml:lang="en">The mod top-bar button node to position.</para>
+        ///     <para xml:lang="zh-CN">要定位的模组顶部栏按钮节点。</para>
+        /// </param>
+        /// <param name="offset">
+        ///     <para xml:lang="en">Additional visual offset in pixels applied after layout.</para>
+        ///     <para xml:lang="zh-CN">布局完成后应用的额外像素视觉偏移。</para>
+        /// </param>
         /// <returns>
         ///     <para xml:lang="en">
         ///         <see langword="false" /> when the deck container is unavailable; otherwise
@@ -114,6 +150,18 @@ namespace STS2RitsuLib.TopBar
         ///     <para xml:lang="en">Places <paramref name="button" /> immediately after the deck slot.</para>
         ///     <para xml:lang="zh-CN">将 <paramref name="button" /> 放在牌组槽位之后的相邻位置。</para>
         /// </summary>
+        /// <param name="topBar">
+        ///     <para xml:lang="en">The vanilla top-bar control to attach <paramref name="button" /> into.</para>
+        ///     <para xml:lang="zh-CN">要挂载 <paramref name="button" /> 的原版顶部栏控件。</para>
+        /// </param>
+        /// <param name="button">
+        ///     <para xml:lang="en">The mod top-bar button node to position.</para>
+        ///     <para xml:lang="zh-CN">要定位的模组顶部栏按钮节点。</para>
+        /// </param>
+        /// <param name="offset">
+        ///     <para xml:lang="en">Additional visual offset in pixels applied after layout.</para>
+        ///     <para xml:lang="zh-CN">布局完成后应用的额外像素视觉偏移。</para>
+        /// </param>
         /// <returns>
         ///     <para xml:lang="en">
         ///         <see langword="false" /> when the deck container is unavailable; otherwise
@@ -142,9 +190,21 @@ namespace STS2RitsuLib.TopBar
         ///         the position before the deck slot.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         将 <paramref name="button" /> 放在特效槽位之前；该槽位不可用时回退到牌组槽位之前。
+        ///         将 <paramref name="button" /> 放在调整项槽位之前；该槽位不可用时回退到牌组槽位之前。
         ///     </para>
         /// </summary>
+        /// <param name="topBar">
+        ///     <para xml:lang="en">The vanilla top-bar control to attach <paramref name="button" /> into.</para>
+        ///     <para xml:lang="zh-CN">要挂载 <paramref name="button" /> 的原版顶部栏控件。</para>
+        /// </param>
+        /// <param name="button">
+        ///     <para xml:lang="en">The mod top-bar button node to position.</para>
+        ///     <para xml:lang="zh-CN">要定位的模组顶部栏按钮节点。</para>
+        /// </param>
+        /// <param name="offset">
+        ///     <para xml:lang="en">Additional visual offset in pixels applied after layout.</para>
+        ///     <para xml:lang="zh-CN">布局完成后应用的额外像素视觉偏移。</para>
+        /// </param>
         /// <returns>
         ///     <para xml:lang="en">
         ///         <see langword="false" /> when neither anchor is available; otherwise
@@ -216,9 +276,30 @@ namespace STS2RitsuLib.TopBar
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Places a button using a <see cref="NVec2" /> visual offset.</para>
-        ///     <para xml:lang="zh-CN">使用 <see cref="NVec2" /> 类型的视觉偏移放置按钮。</para>
+        ///     <para xml:lang="en">Places <paramref name="button" /> immediately before the deck slot using a <see cref="NVec2" /> visual offset.</para>
+        ///     <para xml:lang="zh-CN">使用 <see cref="NVec2" /> 类型的视觉偏移，将 <paramref name="button" /> 放在牌组槽位之前的相邻位置。</para>
         /// </summary>
+        /// <param name="topBar">
+        ///     <para xml:lang="en">The vanilla top-bar control to attach <paramref name="button" /> into.</para>
+        ///     <para xml:lang="zh-CN">要挂载 <paramref name="button" /> 的原版顶部栏控件。</para>
+        /// </param>
+        /// <param name="button">
+        ///     <para xml:lang="en">The mod top-bar button node to position.</para>
+        ///     <para xml:lang="zh-CN">要定位的模组顶部栏按钮节点。</para>
+        /// </param>
+        /// <param name="offset">
+        ///     <para xml:lang="en">Additional visual offset in pixels applied after layout.</para>
+        ///     <para xml:lang="zh-CN">布局完成后应用的额外像素视觉偏移。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="false" /> when the deck container is unavailable; otherwise
+        ///         <see langword="true" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         牌组容器不可用时为 <see langword="false" />；否则为 <see langword="true" />。
+        ///     </para>
+        /// </returns>
         public static bool Place(NTopBar topBar, NModCardPileButton button, NVec2 offset)
         {
             return Place(topBar, button, new Vector2(offset.X, offset.Y));

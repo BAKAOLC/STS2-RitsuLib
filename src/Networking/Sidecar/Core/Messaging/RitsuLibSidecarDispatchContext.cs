@@ -116,6 +116,15 @@ namespace STS2RitsuLib.Networking.Sidecar
         ///         或处理延后到 Godot 主循环时仍保持有效。
         ///     </para>
         /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A <see cref="RitsuLibSidecarDispatchContext" /> backed by owned array copies of the header extension and
+        ///         logical payload.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         持有标头扩展与逻辑载荷独立数组副本的 <see cref="RitsuLibSidecarDispatchContext" />。
+        ///     </para>
+        /// </returns>
         public RitsuLibSidecarDispatchContext WithOwnedEnvelopeMemory()
         {
             var ext = Envelope.HeaderExtension.Length == 0

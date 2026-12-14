@@ -32,6 +32,14 @@ namespace STS2RitsuLib.Models
         ///         获取 <paramref name="modId" /> 对应的单例复制注册表，并在首次使用时创建。
         ///     </para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Non-blank mod identifier matched case-insensitively.</para>
+        ///     <para xml:lang="zh-CN">不区分大小写匹配的非空白模组 ID。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The singleton <see cref="ModelCloneRegistry" /> associated with <paramref name="modId" />.</para>
+        ///     <para xml:lang="zh-CN">与 <paramref name="modId" /> 关联的单例 <see cref="ModelCloneRegistry" />。</para>
+        /// </returns>
         public static ModelCloneRegistry For(string modId)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(modId);

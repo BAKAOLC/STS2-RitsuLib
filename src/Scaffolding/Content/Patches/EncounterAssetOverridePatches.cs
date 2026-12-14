@@ -23,61 +23,83 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
     public interface IModEncounterAssetOverrides
     {
         /// <summary>
-        ///     <para xml:lang="en">Gets the encounter asset profile.</para>
-        ///     <para xml:lang="zh-CN">获取遭遇资源配置。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the encounter asset profile supplying default values for the override properties.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取为各覆盖属性提供默认值的遭遇资源配置。</para>
         /// </summary>
         EncounterAssetProfile AssetProfile => EncounterAssetProfile.Empty;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the encounter combat <see cref="PackedScene" /> path override.</para>
-        ///     <para xml:lang="zh-CN">获取遭遇战斗 <see cref="PackedScene" /> 路径覆盖。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the encounter combat <see cref="PackedScene" /> path override, or <see langword="null" /> to
+        ///         use the default scene.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取遭遇战斗 <see cref="PackedScene" /> 路径覆盖；为 <see langword="null" /> 时使用默认场景。</para>
         /// </summary>
         string? CustomEncounterScenePath => AssetProfile.EncounterScenePath;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the main combat-background scene-path override.</para>
-        ///     <para xml:lang="zh-CN">获取主战斗背景场景路径覆盖。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the main combat-background scene path override, or <see langword="null" /> to use the default
+        ///         background scene.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取主战斗背景场景路径覆盖；为 <see langword="null" /> 时使用默认背景场景。</para>
         /// </summary>
         string? CustomBackgroundScenePath => AssetProfile.BackgroundScenePath;
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets the combat-background layer directory override. A missing value retains the base game's
-        ///         per-encounter directory.
+        ///         Gets the combat-background layer directory override, or <see langword="null" /> to retain the base
+        ///         game's per-encounter directory.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         获取战斗背景图层目录覆盖。未设置时保留原版游戏按遭遇划分的目录。
+        ///         获取战斗背景图层目录覆盖；为 <see langword="null" /> 时保留原版游戏按遭遇划分的目录。
         ///     </para>
         /// </summary>
         string? CustomBackgroundLayersDirectoryPath => AssetProfile.BackgroundLayersDirectoryPath;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the boss map-node path override.</para>
-        ///     <para xml:lang="zh-CN">获取首领地图节点路径覆盖。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the boss map-node Spine resource path override, or <see langword="null" /> to use the default
+        ///         boss node.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取首领地图节点 Spine 资源路径覆盖；为 <see langword="null" /> 时使用默认首领节点。</para>
         /// </summary>
         string? CustomBossNodePath => AssetProfile.BossNodeSpinePath;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets additional asset paths to include in preload enumeration.</para>
-        ///     <para xml:lang="zh-CN">获取要加入预加载枚举的额外资源路径。</para>
+        ///     <para xml:lang="en">
+        ///         Gets additional asset paths to include in preload enumeration, or <see langword="null" /> when no
+        ///         extra paths are needed.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取要加入预加载枚举的额外资源路径；无需额外路径时为 <see langword="null" />。</para>
         /// </summary>
         IEnumerable<string>? CustomExtraAssetPaths => AssetProfile.ExtraAssetPaths;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets a replacement map-node asset-path enumeration.</para>
-        ///     <para xml:lang="zh-CN">获取替换用的地图节点资源路径枚举。</para>
+        ///     <para xml:lang="en">
+        ///         Gets a replacement map-node asset-path enumeration, or <see langword="null" /> to retain base-game
+        ///         paths.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取替换用的地图节点资源路径枚举；为 <see langword="null" /> 时保留原版路径。</para>
         /// </summary>
         IEnumerable<string>? CustomMapNodeAssetPaths => AssetProfile.MapNodeAssetPaths;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the run-history icon-path override.</para>
-        ///     <para xml:lang="zh-CN">获取游戏历史图标路径覆盖。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the run-history icon texture path override, or <see langword="null" /> to use the default icon.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取历史记录图标纹理路径覆盖；为 <see langword="null" /> 时使用默认图标。</para>
         /// </summary>
         string? CustomRunHistoryIconPath => AssetProfile.RunHistoryIconPath;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the run-history outline-icon path override.</para>
-        ///     <para xml:lang="zh-CN">获取游戏历史轮廓图标路径覆盖。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the run-history outline-icon texture path override, or <see langword="null" /> to use the
+        ///         default outline icon.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取历史记录轮廓图标纹理路径覆盖；为 <see langword="null" /> 时使用默认轮廓图标。</para>
         /// </summary>
         string? CustomRunHistoryIconOutlinePath => AssetProfile.RunHistoryIconOutlinePath;
     }
@@ -349,11 +371,11 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Adds the encounter scene, extra paths, background scene, and layer-directory scenes to the preload
-        ///         enumeration.
+        ///         Merges custom encounter, extra, background, and layer-directory scene paths into the preload
+        ///         enumeration, omitting the synthesized base-game encounter scene path when replaced.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         将遭遇场景、额外路径、背景场景和图层目录中的场景添加到预加载枚举。
+        ///         将自定义遭遇场景、额外路径、背景场景和图层目录中的场景合并到预加载枚举，并在已替换时移除原版合成的遭遇场景路径。
         ///     </para>
         /// </summary>
         public static void Postfix(EncounterModel __instance, IRunState runState, ref IEnumerable<string> __result)

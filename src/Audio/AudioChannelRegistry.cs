@@ -50,9 +50,9 @@ namespace STS2RitsuLib.Audio
         /// <returns>
         ///     <para xml:lang="en">
         ///         <see langword="true" /> when the handle already owns or successfully claims the channel;
-        ///         <see langword="false" /> when an existing owner is kept.
+        ///         <see langword="false" /> when an existing owner is kept or fails to release.
         ///     </para>
-        ///     <para xml:lang="zh-CN">句柄已占用或成功占用该通道时为 <see langword="true" />；保留已有占用者时为 <see langword="false" />。</para>
+        ///     <para xml:lang="zh-CN">句柄已占用或成功占用该通道时为 <see langword="true" />；保留已有占用者或旧占用者释放失败时为 <see langword="false" />。</para>
         /// </returns>
         public bool TryClaimChannel(string channel, IAudioHandle handle, AudioChannelMode mode, bool allowFadeOut)
         {

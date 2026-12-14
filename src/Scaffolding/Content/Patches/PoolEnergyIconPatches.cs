@@ -8,11 +8,12 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
 {
     /// <summary>
     ///     <para xml:lang="en">
-    ///         Implement this interface on a pool model to override the large energy icon path returned by
+    ///         Defines a large energy icon path override on an <see cref="IPoolModel" /> for
     ///         <see cref="EnergyIconHelper.GetPath(string)" />.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         在池模型上实现此接口，以覆盖 <see cref="EnergyIconHelper.GetPath(string)" /> 返回的大型能量图标路径。
+    ///         在 <see cref="IPoolModel" /> 上定义用于覆盖 <see cref="EnergyIconHelper.GetPath(string)" />
+    ///         返回值的大型能量图标路径。
     ///     </para>
     /// </summary>
     public interface IModBigEnergyIconPool
@@ -20,10 +21,12 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
         /// <summary>
         ///     <para xml:lang="en">
         ///         Gets the custom large energy icon path associated with this pool's
-        ///         <see cref="MegaCrit.Sts2.Core.Models.IPoolModel.EnergyColorName" />.
+        ///         <see cref="IPoolModel.EnergyColorName" />, or <see langword="null" /> to use the base-game icon
+        ///         path.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         获取与此池的 <see cref="MegaCrit.Sts2.Core.Models.IPoolModel.EnergyColorName" /> 关联的自定义大型能量图标路径。
+        ///         获取与此资源池的 <see cref="IPoolModel.EnergyColorName" /> 关联的自定义大型能量图标路径；为
+        ///         <see langword="null" /> 时使用原版图标路径。
         ///     </para>
         /// </summary>
         string? BigEnergyIconPath { get; }
@@ -35,8 +38,8 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
     ///         <see cref="IModBigEnergyIconPool" /> can replace the resolved large icon path.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         修补 <see cref="EnergyIconHelper.GetPath(string)" />，使实现 <see cref="IModBigEnergyIconPool" /> 的池
-    ///         能够替换解析出的大型图标路径。
+    ///         修补 <see cref="EnergyIconHelper.GetPath(string)" />，使实现 <see cref="IModBigEnergyIconPool" />
+    ///         的资源池能够替换解析出的大型能量图标路径。
     ///     </para>
     /// </summary>
     internal class EnergyIconHelperPathPatch : IPatchMethod
@@ -61,7 +64,7 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
         ///         Uses <see cref="ModBigEnergyIconHelper.TryOverridePath" /> to substitute a cached pool override.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         使用 <see cref="ModBigEnergyIconHelper.TryOverridePath" /> 替换为缓存的池覆盖路径。
+        ///         使用 <see cref="ModBigEnergyIconHelper.TryOverridePath" /> 替换为缓存的资源池覆盖路径。
         ///     </para>
         /// </summary>
         public static bool Prefix(string prefix, ref string __result)

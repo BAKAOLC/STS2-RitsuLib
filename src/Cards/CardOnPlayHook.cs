@@ -11,6 +11,18 @@ namespace STS2RitsuLib.Cards
     ///     <para xml:lang="en">Context for hooks that run before a card's own <c>OnPlay</c> method.</para>
     ///     <para xml:lang="zh-CN">卡牌自身的 <c>OnPlay</c> 方法执行前，钩子所使用的上下文。</para>
     /// </summary>
+    /// <param name="CombatState">
+    ///     <para xml:lang="en">Active combat state in which the card is being played.</para>
+    ///     <para xml:lang="zh-CN">打出卡牌时所处的当前战斗状态。</para>
+    /// </param>
+    /// <param name="ChoiceContext">
+    ///     <para xml:lang="en">Player choice context used for multiplayer synchronization and prompts.</para>
+    ///     <para xml:lang="zh-CN">用于多人同步与玩家选择交互的上下文。</para>
+    /// </param>
+    /// <param name="CardPlay">
+    ///     <para xml:lang="en">Card-play metadata describing the card, target, and play parameters.</para>
+    ///     <para xml:lang="zh-CN">描述所打卡牌、目标与出牌参数的出牌信息。</para>
+    /// </param>
     public readonly record struct BeforeCardOnPlayContext(
         CombatStateLike CombatState,
         PlayerChoiceContext ChoiceContext,
@@ -22,6 +34,28 @@ namespace STS2RitsuLib.Cards
     ///     </para>
     ///     <para xml:lang="zh-CN">提供卡牌打出后的上下文，其中包括其自身的 <c>OnPlay</c> 方法是否已执行。</para>
     /// </summary>
+    /// <param name="CombatState">
+    ///     <para xml:lang="en">Active combat state after the card's <c>OnPlay</c> phase.</para>
+    ///     <para xml:lang="zh-CN">卡牌 <c>OnPlay</c> 阶段结束后的当前战斗状态。</para>
+    /// </param>
+    /// <param name="ChoiceContext">
+    ///     <para xml:lang="en">Player choice context used for multiplayer synchronization and prompts.</para>
+    ///     <para xml:lang="zh-CN">用于多人同步与玩家选择交互的上下文。</para>
+    /// </param>
+    /// <param name="CardPlay">
+    ///     <para xml:lang="en">Card-play metadata describing the card, target, and play parameters.</para>
+    ///     <para xml:lang="zh-CN">描述所打卡牌、目标与出牌参数的出牌信息。</para>
+    /// </param>
+    /// <param name="OriginalOnPlayRan">
+    ///     <para xml:lang="en">
+    ///         <see langword="true" /> if the card's own <c>OnPlay</c> method executed; <see langword="false" /> if a
+    ///         before-play hook suppressed it.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         若卡牌自身的 <c>OnPlay</c> 方法已执行则为 <see langword="true" />；若被前置钩子跳过则为
+    ///         <see langword="false" />。
+    ///     </para>
+    /// </param>
     public readonly record struct AfterCardOnPlayContext(
         CombatStateLike CombatState,
         PlayerChoiceContext ChoiceContext,
@@ -44,6 +78,20 @@ namespace STS2RitsuLib.Cards
         ///         <c>CardModel.OnPlayWrapper</c> 的其余流程。
         ///     </para>
         /// </summary>
+        /// <param name="context">
+        ///     <para xml:lang="en">Before-play combat, choice, and card-play context.</para>
+        ///     <para xml:lang="zh-CN">打出前置阶段所使用的战斗、选择与出牌上下文。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A task whose result is <see langword="true" /> to suppress the card's own <c>OnPlay</c> method, or
+        ///         <see langword="false" /> to let it run normally.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         异步任务，结果为 <see langword="true" /> 时跳过卡牌自身的 <c>OnPlay</c> 方法，为
+        ///         <see langword="false" /> 时允许其正常执行。
+        ///     </para>
+        /// </returns>
         Task<bool> BeforeCardOnPlay(BeforeCardOnPlayContext context)
         {
             return Task.FromResult(false);
@@ -58,6 +106,14 @@ namespace STS2RitsuLib.Cards
         ///         在卡牌自身的 <c>OnPlay</c> 执行点之后，以及附魔、侵蚀和 <c>Hook.AfterCardPlayed</c> 处理之前运行。
         ///     </para>
         /// </summary>
+        /// <param name="context">
+        ///     <para xml:lang="en">After-play combat, choice, card-play, and execution-status context.</para>
+        ///     <para xml:lang="zh-CN">打出后置阶段所使用的战斗、选择、出牌与原方法执行状态上下文。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A task representing the asynchronous after-play hook operation.</para>
+        ///     <para xml:lang="zh-CN">表示异步后置钩子操作的任务。</para>
+        /// </returns>
         Task AfterCardOnPlay(AfterCardOnPlayContext context)
         {
             return Task.CompletedTask;
@@ -85,6 +141,10 @@ namespace STS2RitsuLib.Cards
         ///         注册一个进程级监听器。由模型持有的效果通常应直接实现 <see cref="ICardOnPlayHookListener" />。
         ///     </para>
         /// </summary>
+        /// <param name="listener">
+        ///     <para xml:lang="en">Global listener instance to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的全局监听器实例。</para>
+        /// </param>
         public static void RegisterGlobalListener(ICardOnPlayHookListener listener)
         {
             GlobalListeners.Register(listener);
@@ -98,6 +158,22 @@ namespace STS2RitsuLib.Cards
         ///         依次运行前置钩子、未被跳过时卡牌自身的 <c>OnPlay</c> 方法，以及后置钩子。
         ///     </para>
         /// </summary>
+        /// <param name="card">
+        ///     <para xml:lang="en">Card whose play lifecycle is being executed.</para>
+        ///     <para xml:lang="zh-CN">正在执行打出流程的卡牌。</para>
+        /// </param>
+        /// <param name="choiceContext">
+        ///     <para xml:lang="en">Player choice context for the card play.</para>
+        ///     <para xml:lang="zh-CN">本次出牌的玩家选择上下文。</para>
+        /// </param>
+        /// <param name="cardPlay">
+        ///     <para xml:lang="en">Card-play metadata describing the play.</para>
+        ///     <para xml:lang="zh-CN">描述本次出牌的出牌信息。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A task that completes when all hooks and any non-suppressed <c>OnPlay</c> finish.</para>
+        ///     <para xml:lang="zh-CN">在所有钩子及未被跳过的 <c>OnPlay</c> 方法全部执行完成后结束的任务。</para>
+        /// </returns>
         public static async Task RunCardOnPlayHooks(
             CardModel card,
             PlayerChoiceContext choiceContext,
@@ -132,6 +208,20 @@ namespace STS2RitsuLib.Cards
         ///         运行打出前置钩子，并返回是否应跳过卡牌自身的 <c>OnPlay</c> 方法。
         ///     </para>
         /// </summary>
+        /// <param name="context">
+        ///     <para xml:lang="en">Before-play context passed to each active listener.</para>
+        ///     <para xml:lang="zh-CN">传递给每个活动监听器的打出前置上下文。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A task whose result is <see langword="true" /> if any listener requested suppressing the card's own
+        ///         <c>OnPlay</c> method; otherwise, <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         异步任务，若有任一监听器请求跳过卡牌自身的 <c>OnPlay</c> 方法则结果为 <see langword="true" />，
+        ///         否则为 <see langword="false" />。
+        ///     </para>
+        /// </returns>
         public static async Task<bool> BeforeCardOnPlay(BeforeCardOnPlayContext context)
         {
             var suppressOriginal = false;
@@ -164,6 +254,14 @@ namespace STS2RitsuLib.Cards
         ///     <para xml:lang="en">Runs the after-play hooks.</para>
         ///     <para xml:lang="zh-CN">运行打出后置钩子。</para>
         /// </summary>
+        /// <param name="context">
+        ///     <para xml:lang="en">After-play context passed to each active listener.</para>
+        ///     <para xml:lang="zh-CN">传递给每个活动监听器的打出后置上下文。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A task that completes after every active listener finishes.</para>
+        ///     <para xml:lang="zh-CN">在所有活动监听器执行完成后结束的任务。</para>
+        /// </returns>
         public static async Task AfterCardOnPlay(AfterCardOnPlayContext context)
         {
             foreach (var entry in IterateListeners(context.CombatState))

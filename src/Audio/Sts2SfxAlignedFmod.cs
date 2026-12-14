@@ -71,7 +71,7 @@ namespace STS2RitsuLib.Audio
         /// </param>
         /// <param name="parameters">
         ///     <para xml:lang="en">The initial numeric parameter values.</para>
-        ///     <para xml:lang="zh-CN">初始数值参数。</para>
+        ///     <para xml:lang="zh-CN">初始数值参数值。</para>
         /// </param>
         /// <param name="volume">
         ///     <para xml:lang="en">The unclamped linear instance volume.</para>

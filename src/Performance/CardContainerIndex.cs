@@ -10,8 +10,14 @@ using STS2RitsuLib.Performance.Patches;
 namespace STS2RitsuLib.Performance
 {
     /// <summary>
-    ///     Version-validated membership and side-index tracking for <see cref="CardPile" />,
-    ///     <see cref="CombatState" />, and <see cref="RunState" /> card collections.
+    ///     <para xml:lang="en">
+    ///         Provides version-validated membership and side-index tracking for <see cref="CardPile" />,
+    ///         <see cref="CombatState" />, and <see cref="RunState" /> card collections.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         为 <see cref="CardPile" />、<see cref="CombatState" /> 和 <see cref="RunState" />
+    ///         中的卡牌集合提供带版本校验的成员关系与辅助索引跟踪。
+    ///     </para>
     /// </summary>
     internal static class CardContainerIndex
     {

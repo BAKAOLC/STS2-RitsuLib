@@ -5,11 +5,12 @@ namespace STS2RitsuLib.Ui.Shell.Theme
 {
     /// <summary>
     ///     <para xml:lang="en">
-    ///         Loads bundled and on-disk <c>.theme.json</c> documents into a catalog, then resolves inheritance,
-    ///         scope overlays, and token references when building a snapshot.
+    ///         Manages bundled, on-disk, and runtime-registered <c>.theme.json</c> documents across global and
+    ///         module scopes, and resolves inheritance, scope overlays, and token references when building theme
+    ///         snapshots.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         将内置及磁盘上的 <c>.theme.json</c> 文档加载到主题目录，并在构建快照时解析继承关系、
+    ///         管理全局及模块作用域中的内置、磁盘和运行时注册的 <c>.theme.json</c> 文档，并在构建主题快照时解析继承关系、
     ///         作用域覆盖及令牌引用。
     ///     </para>
     /// </summary>
@@ -51,10 +52,10 @@ namespace STS2RitsuLib.Ui.Shell.Theme
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets a new ordinally sorted list of the normalized theme identifiers in the current catalog.
+        ///         Gets a new ordinally sorted list of normalized global theme identifiers in the current catalog.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         获取当前目录中规范化主题标识符的新列表，并按序数顺序排列。
+        ///         获取当前目录中所有规范化全局主题标识符的新列表（按序数排序）。
         ///     </para>
         /// </summary>
         public static IReadOnlyList<string> RegisteredThemeIds
@@ -69,8 +70,13 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Invalidates the in-memory catalog so the next access reloads all themes.</para>
-        ///     <para xml:lang="zh-CN">使内存中的主题目录失效，以便下次访问时重新加载全部主题。</para>
+        ///     <para xml:lang="en">
+        ///         Invalidates the cached global and module catalogs so subsequent accesses reload themes from disk
+        ///         and active registrations.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         使已缓存的全局及模块主题目录失效，以便后续访问时从磁盘与活动注册重新加载主题。
+        ///     </para>
         /// </summary>
         public static void InvalidateCache()
         {
@@ -98,13 +104,13 @@ namespace STS2RitsuLib.Ui.Shell.Theme
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Loads bundled themes and theme files from disk. On initial load, missing bundled files are
-        ///         extracted beside user-authored themes, and newer bundled revisions replace verified older
-        ///         disk copies after a best-effort backup.
+        ///         Loads bundled, registered, and on-disk global theme files into the catalog if not already loaded.
+        ///         On initial load, missing bundled files are extracted beside user-authored themes, and newer
+        ///         bundled revisions replace verified older disk copies after a best-effort backup.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         加载内置主题及磁盘主题文件。首次加载时会将缺失的内置主题提取到用户主题所在目录；若确认磁盘副本
-        ///         修订较旧，则会在尽力备份后使用较新的内置修订替换。
+        ///         若全局主题目录尚未加载，则加载内置、已注册及磁盘上的全局主题文件。首次加载时会将缺失的内置主题提取到用户主题目录；
+        ///         若确认磁盘副本修订版本较旧，则会在尽力备份后使用较新的内置修订版本替换。
         ///     </para>
         /// </summary>
         public static void EnsureLoaded()
@@ -155,13 +161,37 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         ///         When <see langword="true" />, replaces an existing global registration owned by the same mod.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         为 <see langword="true" /> 时，允许替换同一模组此前注册的同 ID 全局主题。
+        ///         为 <see langword="true" /> 时，允许替换同一模组此前注册的相同标识符全局主题。
         ///     </para>
         /// </param>
         /// <returns>
         ///     <para xml:lang="en">A lease handle whose disposal unregisters this theme registration.</para>
         ///     <para xml:lang="zh-CN">释放后会注销此次主题注册的租约句柄。</para>
         /// </returns>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en">
+        ///         <paramref name="ownerModId" /> is <see langword="null" /> or whitespace, or
+        ///         <paramref name="document" /> defines a blank or reserved (<see cref="RitsuShellThemeScope.FollowShellThemeId" />)
+        ///         identifier.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="ownerModId" /> 为 <see langword="null" /> 或空白，或者 <paramref name="document" />
+        ///         定义了空白或保留的主题标识符（<see cref="RitsuShellThemeScope.FollowShellThemeId" />）。
+        ///     </para>
+        /// </exception>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en"><paramref name="document" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="document" /> 为 <see langword="null" />。</para>
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        ///     <para xml:lang="en">
+        ///         The theme identifier collides with a built-in shell theme, or is already registered without a
+        ///         permitted same-owner replacement.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         主题标识符与内置 Shell 主题冲突，或者已被注册且不允许由同一所属模组替换。
+        ///     </para>
+        /// </exception>
         public static IDisposable RegisterGlobalTheme(
             string ownerModId,
             RitsuShellThemeDocument document,
@@ -225,13 +255,39 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         ///         When <see langword="true" />, replaces an existing global registration owned by the same mod.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         为 <see langword="true" /> 时，允许替换同一模组此前注册的同 ID 全局主题。
+        ///         为 <see langword="true" /> 时，允许替换同一模组此前注册的相同标识符全局主题。
         ///     </para>
         /// </param>
         /// <returns>
         ///     <para xml:lang="en">A lease handle whose disposal unregisters this theme registration.</para>
         ///     <para xml:lang="zh-CN">释放后会注销此次主题注册的租约句柄。</para>
         /// </returns>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en">
+        ///         <paramref name="ownerModId" /> or <paramref name="json" /> is <see langword="null" /> or
+        ///         whitespace, or the deserialized theme identifier is blank or reserved.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="ownerModId" /> 或 <paramref name="json" /> 为 <see langword="null" /> 或空白，或者反序列化得到的主题标识符为空白或保留值。
+        ///     </para>
+        /// </exception>
+        /// <exception cref="InvalidDataException">
+        ///     <para xml:lang="en"><paramref name="json" /> deserialized to <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="json" /> 反序列化结果为 <see langword="null" />。</para>
+        /// </exception>
+        /// <exception cref="JsonException">
+        ///     <para xml:lang="en"><paramref name="json" /> is invalid or cannot be parsed as a theme document.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="json" /> 无效或无法解析为主题文档。</para>
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        ///     <para xml:lang="en">
+        ///         The theme identifier collides with a built-in shell theme, or is already registered without a
+        ///         permitted same-owner replacement.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         主题标识符与内置 Shell 主题冲突，或者已被注册且不允许由同一所属模组替换。
+        ///     </para>
+        /// </exception>
         public static IDisposable RegisterGlobalThemeJson(
             string ownerModId,
             string json,
@@ -267,13 +323,37 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         ///         When <see langword="true" />, replaces an existing registration owned by the same mod in this module.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         为 <see langword="true" /> 时，允许替换同一模组此前在该模块中注册的同 ID 主题。
+        ///         为 <see langword="true" /> 时，允许替换同一模组此前在该模块中注册的相同标识符主题。
         ///     </para>
         /// </param>
         /// <returns>
         ///     <para xml:lang="en">A lease handle whose disposal unregisters this module theme registration.</para>
         ///     <para xml:lang="zh-CN">释放后会注销此次模块主题注册的租约句柄。</para>
         /// </returns>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en">
+        ///         <paramref name="moduleId" /> is <see langword="null" /> or whitespace, or
+        ///         <paramref name="document" /> defines a blank or reserved (<see cref="RitsuShellThemeScope.FollowShellThemeId" />)
+        ///         identifier.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="moduleId" /> 为 <see langword="null" /> 或空白，或者 <paramref name="document" />
+        ///         定义了空白或保留的主题标识符（<see cref="RitsuShellThemeScope.FollowShellThemeId" />）。
+        ///     </para>
+        /// </exception>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en"><paramref name="document" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="document" /> 为 <see langword="null" />。</para>
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        ///     <para xml:lang="en">
+        ///         A theme with the same identifier is already registered in <paramref name="moduleId" /> without a
+        ///         permitted same-owner replacement.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="moduleId" /> 中已注册相同标识符的主题，且不允许由同一所属模组替换。
+        ///     </para>
+        /// </exception>
         public static IDisposable RegisterModuleTheme(
             string moduleId,
             RitsuShellThemeDocument document,
@@ -346,13 +426,39 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         ///         When <see langword="true" />, replaces an existing registration owned by the same mod in this module.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         为 <see langword="true" /> 时，允许替换同一模组此前在该模块中注册的同 ID 主题。
+        ///         为 <see langword="true" /> 时，允许替换同一模组此前在该模块中注册的相同标识符主题。
         ///     </para>
         /// </param>
         /// <returns>
         ///     <para xml:lang="en">A lease handle whose disposal unregisters this module theme registration.</para>
         ///     <para xml:lang="zh-CN">释放后会注销此次模块主题注册的租约句柄。</para>
         /// </returns>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en">
+        ///         <paramref name="moduleId" /> or <paramref name="json" /> is <see langword="null" /> or
+        ///         whitespace, or the deserialized theme identifier is blank or reserved.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="moduleId" /> 或 <paramref name="json" /> 为 <see langword="null" /> 或空白，或者反序列化得到的主题标识符为空白或保留值。
+        ///     </para>
+        /// </exception>
+        /// <exception cref="InvalidDataException">
+        ///     <para xml:lang="en"><paramref name="json" /> deserialized to <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="json" /> 反序列化结果为 <see langword="null" />。</para>
+        /// </exception>
+        /// <exception cref="JsonException">
+        ///     <para xml:lang="en"><paramref name="json" /> is invalid or cannot be parsed as a theme document.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="json" /> 无效或无法解析为主题文档。</para>
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        ///     <para xml:lang="en">
+        ///         A theme with the same identifier is already registered in <paramref name="moduleId" /> without a
+        ///         permitted same-owner replacement.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="moduleId" /> 中已注册相同标识符的主题，且不允许由同一所属模组替换。
+        ///     </para>
+        /// </exception>
         public static IDisposable RegisterModuleThemeJson(
             string moduleId,
             string json,
@@ -389,13 +495,41 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         ///         When <see langword="true" />, replaces an existing registration owned by the same mod in this module.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         为 <see langword="true" /> 时，允许替换同一模组此前在该模块中注册的同 ID 主题。
+        ///         为 <see langword="true" /> 时，允许替换同一模组此前在该模块中注册的相同标识符主题。
         ///     </para>
         /// </param>
         /// <returns>
         ///     <para xml:lang="en">A lease handle whose disposal unregisters this module theme registration.</para>
         ///     <para xml:lang="zh-CN">释放后会注销此次模块主题注册的租约句柄。</para>
         /// </returns>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en">
+        ///         <paramref name="moduleId" /> is <see langword="null" /> or whitespace, or the deserialized theme
+        ///         identifier is blank or reserved.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="moduleId" /> 为 <see langword="null" /> 或空白，或者反序列化得到的主题标识符为空白或保留值。
+        ///     </para>
+        /// </exception>
+        /// <exception cref="InvalidDataException">
+        ///     <para xml:lang="en"><paramref name="utf8Json" /> deserialized to <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="utf8Json" /> 反序列化结果为 <see langword="null" />。</para>
+        /// </exception>
+        /// <exception cref="JsonException">
+        ///     <para xml:lang="en">
+        ///         <paramref name="utf8Json" /> is invalid or cannot be parsed as a theme document.
+        ///     </para>
+        ///     <para xml:lang="zh-CN"><paramref name="utf8Json" /> 无效或无法解析为主题文档。</para>
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        ///     <para xml:lang="en">
+        ///         A theme with the same identifier is already registered in <paramref name="moduleId" /> without a
+        ///         permitted same-owner replacement.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="moduleId" /> 中已注册相同标识符的主题，且不允许由同一所属模组替换。
+        ///     </para>
+        /// </exception>
         public static IDisposable RegisterModuleThemeJson(
             string moduleId,
             ReadOnlySpan<byte> utf8Json,
@@ -410,11 +544,12 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         /// <summary>
         ///     <para xml:lang="en">
         ///         Scans an assembly's embedded manifest resources matching <paramref name="resourcePrefix" /> and
-        ///         ending with <c>.theme.json</c>, registering all valid documents under <paramref name="moduleId" />.
+        ///         ending with <c>.theme.json</c>, registering all valid non-conflicting documents under
+        ///         <paramref name="moduleId" />. Invalid resources are logged and skipped.
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         扫描程序集中匹配 <paramref name="resourcePrefix" /> 且以 <c>.theme.json</c> 结尾的嵌入资源，
-        ///         并将所有有效主题文档注册到 <paramref name="moduleId" /> 模块下。
+        ///         并将所有有效且不冲突的主题文档注册到 <paramref name="moduleId" /> 模块下；无效资源会记录警告并跳过。
         ///     </para>
         /// </summary>
         /// <param name="moduleId">
@@ -438,13 +573,26 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         ///         When <see langword="true" />, replaces existing registrations owned by the same mod in this module.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         为 <see langword="true" /> 时，允许替换同一模组此前在该模块中注册的同 ID 主题。
+        ///         为 <see langword="true" /> 时，允许替换同一模组此前在该模块中注册的相同标识符主题。
         ///     </para>
         /// </param>
         /// <returns>
         ///     <para xml:lang="en">A composite lease handle whose disposal unregisters all loaded themes.</para>
         ///     <para xml:lang="zh-CN">释放后会注销全部已加载主题的组合租约句柄。</para>
         /// </returns>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en">
+        ///         <paramref name="moduleId" /> or <paramref name="resourcePrefix" /> is <see langword="null" /> or
+        ///         whitespace.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="moduleId" /> 或 <paramref name="resourcePrefix" /> 为 <see langword="null" /> 或空白。
+        ///     </para>
+        /// </exception>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en"><paramref name="assembly" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="assembly" /> 为 <see langword="null" />。</para>
+        /// </exception>
         public static IDisposable RegisterModuleEmbeddedThemes(
             string moduleId,
             Assembly assembly,
@@ -551,6 +699,15 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         ///         返回当前所有可用全局 Shell 主题的描述符列表。
         ///     </para>
         /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A read-only list of global theme descriptors, with <c>default</c> first followed by remaining
+        ///         themes in ordinal identifier order.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         全局主题描述符的只读列表，其中 <c>default</c> 排在首位，其余主题按标识符序数顺序排列。
+        ///     </para>
+        /// </returns>
         public static IReadOnlyList<RitsuShellThemeDescriptor> GetGlobalThemes()
         {
             var catalog = GetLoadedCatalogSnapshot();
@@ -583,6 +740,19 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         ///     <para xml:lang="en">When <see langword="true" />, appends global shell themes.</para>
         ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时附加全局 Shell 主题。</para>
         /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A read-only list of theme descriptors ordered with module themes first, optionally followed by
+        ///         global shell themes.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         按模块主题优先、可选附加全局 Shell 主题的顺序排列的主题描述符只读列表。
+        ///     </para>
+        /// </returns>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en"><paramref name="moduleId" /> is <see langword="null" /> or whitespace.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="moduleId" /> 为 <see langword="null" /> 或空白。</para>
+        /// </exception>
         public static IReadOnlyList<RitsuShellThemeDescriptor> GetModuleThemes(
             string moduleId,
             bool includeGlobalThemes = true)
@@ -610,6 +780,26 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         ///     <para xml:lang="en">Tries to look up the descriptor for a global theme.</para>
         ///     <para xml:lang="zh-CN">尝试查找全局主题的描述符。</para>
         /// </summary>
+        /// <param name="themeId">
+        ///     <para xml:lang="en">The case-insensitive global theme identifier to look up.</para>
+        ///     <para xml:lang="zh-CN">要查找的不区分大小写全局主题标识符。</para>
+        /// </param>
+        /// <param name="descriptor">
+        ///     <para xml:lang="en">
+        ///         Receives the matching descriptor on success; otherwise, <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">成功时接收匹配的主题描述符；否则为 <see langword="null" />。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if a global theme with <paramref name="themeId" /> exists; otherwise,
+        ///         <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         若存在对应 <paramref name="themeId" /> 的全局主题，则为 <see langword="true" />；否则为
+        ///         <see langword="false" />。
+        ///     </para>
+        /// </returns>
         public static bool TryGetGlobalThemeDescriptor(string themeId, out RitsuShellThemeDescriptor descriptor)
         {
             descriptor = null!;
@@ -624,12 +814,41 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         /// <summary>
         ///     <para xml:lang="en">
         ///         Tries to look up the descriptor for a theme visible to <paramref name="moduleId" />, preferring
-        ///         module-scoped definitions over global definitions.
+        ///         module-scoped definitions over global definitions unless qualified with a <c>module:</c> or
+        ///         <c>global:</c> scope prefix.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         尝试查找模块 <paramref name="moduleId" /> 可见的主题描述符，优先匹配模块主题定义。
+        ///         尝试查找模块 <paramref name="moduleId" /> 可见的主题描述符；未带作用域前缀时优先匹配模块主题定义，
+        ///         也可使用 <c>module:</c> 或 <c>global:</c> 前缀显式限定作用域。
         ///     </para>
         /// </summary>
+        /// <param name="moduleId">
+        ///     <para xml:lang="en">Target module identifier.</para>
+        ///     <para xml:lang="zh-CN">目标模块标识符。</para>
+        /// </param>
+        /// <param name="themeId">
+        ///     <para xml:lang="en">
+        ///         The case-insensitive theme identifier, optionally qualified with <c>module:</c> or <c>global:</c>.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         不区分大小写的主题标识符，可选附带 <c>module:</c> 或 <c>global:</c> 作用域前缀。
+        ///     </para>
+        /// </param>
+        /// <param name="descriptor">
+        ///     <para xml:lang="en">
+        ///         Receives the matching descriptor on success; otherwise, <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">成功时接收匹配的主题描述符；否则为 <see langword="null" />。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if a matching theme descriptor is found; otherwise,
+        ///         <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         若找到匹配的主题描述符，则为 <see langword="true" />；否则为 <see langword="false" />。
+        ///     </para>
+        /// </returns>
         public static bool TryGetModuleThemeDescriptor(
             string moduleId,
             string themeId,
@@ -739,21 +958,45 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         ///     <para xml:lang="zh-CN">目标模块标识符。</para>
         /// </param>
         /// <param name="themeId">
-        ///     <para xml:lang="en">Case-insensitive theme identifier to build.</para>
-        ///     <para xml:lang="zh-CN">要构建的不区分大小写主题标识符。</para>
+        ///     <para xml:lang="en">
+        ///         The case-insensitive theme identifier to build, optionally qualified with <c>module:</c> or
+        ///         <c>global:</c>. A blank bare identifier selects <c>default</c>.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         要构建的不区分大小写主题标识符，可选附带 <c>module:</c> 或 <c>global:</c> 前缀；空白的基础标识符选择 <c>default</c>。
+        ///     </para>
         /// </param>
         /// <param name="modRegistrations">
         ///     <para xml:lang="en">Registered mod default token contributions.</para>
         ///     <para xml:lang="zh-CN">已注册的模组默认令牌贡献。</para>
         /// </param>
         /// <param name="resolvedId">
-        ///     <para xml:lang="en">Receives the normalized theme identifier.</para>
-        ///     <para xml:lang="zh-CN">接收规范化后的主题标识符。</para>
+        ///     <para xml:lang="en">
+        ///         Receives the normalized theme identifier (preserving any explicit scope prefix), including when
+        ///         the build fails.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         接收规范化后的主题标识符（保留显式作用域前缀），包括构建失败时。
+        ///     </para>
         /// </param>
         /// <param name="theme">
         ///     <para xml:lang="en">Receives the resolved snapshot on success, or <see langword="null" /> on failure.</para>
         ///     <para xml:lang="zh-CN">成功时接收解析后的主题快照；失败时为 <see langword="null" />。</para>
         /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if the target exists, its inheritance chain is valid, and all token
+        ///         references resolve; otherwise, <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         若目标存在、继承链有效且所有令牌引用均可解析，则为 <see langword="true" />；否则为
+        ///         <see langword="false" />。
+        ///     </para>
+        /// </returns>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en"><paramref name="moduleId" /> is <see langword="null" /> or whitespace.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="moduleId" /> 为 <see langword="null" /> 或空白。</para>
+        /// </exception>
         public static bool TryBuildModuleSnapshot(
             string moduleId,
             string themeId,

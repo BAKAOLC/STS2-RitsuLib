@@ -51,9 +51,9 @@ namespace STS2RitsuLib.Audio
         /// <returns>
         ///     <para xml:lang="en">
         ///         The reported floating-point or integer value converted to <see cref="float" />, or <c>0</c>
-        ///         when the call fails or returns another Variant type.
+        ///         when the call fails or returns another <see cref="Variant" /> type.
         ///     </para>
-        ///     <para xml:lang="zh-CN">报告的浮点值，或转换为 <see cref="float" /> 的整数值；调用失败或返回其他 Variant 类型时为 <c>0</c>。</para>
+        ///     <para xml:lang="zh-CN">报告的浮点值，或转换为 <see cref="float" /> 的整数值；调用失败或返回其他 <see cref="Variant" /> 类型时为 <c>0</c>。</para>
         /// </returns>
         public static float TryGetGlobalParameter(string name)
         {
@@ -165,11 +165,11 @@ namespace STS2RitsuLib.Audio
         /// </summary>
         /// <param name="bufferLength">
         ///     <para xml:lang="en">The positive DSP buffer length in samples.</para>
-        ///     <para xml:lang="zh-CN">正数 DSP 缓冲区长度（采样数）。</para>
+        ///     <para xml:lang="zh-CN">大于 0 的 DSP 缓冲区长度（单位：采样数）。</para>
         /// </param>
         /// <param name="bufferCount">
         ///     <para xml:lang="en">The positive number of DSP buffers.</para>
-        ///     <para xml:lang="zh-CN">正数 DSP 缓冲区数量。</para>
+        ///     <para xml:lang="zh-CN">大于 0 的 DSP 缓冲区数量。</para>
         /// </param>
         /// <returns>
         ///     <para xml:lang="en">
@@ -213,8 +213,8 @@ namespace STS2RitsuLib.Audio
         ///     <para xml:lang="zh-CN">尝试获取 FMOD 插件特有的性能数据资源。</para>
         /// </summary>
         /// <returns>
-        ///     <para xml:lang="en">The add-on payload, or a default nil Variant when unavailable.</para>
-        ///     <para xml:lang="zh-CN">插件返回的数据；不可用时为默认的 nil Variant。</para>
+        ///     <para xml:lang="en">The add-on payload, or a default nil <see cref="Variant" /> when unavailable.</para>
+        ///     <para xml:lang="zh-CN">插件返回的性能数据；不可用时返回默认的 nil <see cref="Variant" />。</para>
         /// </returns>
         public static Variant TryGetPerformanceData()
         {

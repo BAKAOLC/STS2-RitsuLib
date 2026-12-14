@@ -30,7 +30,8 @@ using STS2RitsuLib.Utils.HarmonyIl;
 namespace STS2RitsuLib.Performance.Patches
 {
     /// <summary>
-    ///     Shared Harmony safety checks and fast field accessors for batch card algorithm transpilers.
+    ///     <para xml:lang="en">Provides shared Harmony safety checks and fast field accessors for batch card algorithm transpilers.</para>
+    ///     <para xml:lang="zh-CN">为批量卡牌算法指令转换器提供共享的 Harmony 安全性检查与快速字段访问器。</para>
     /// </summary>
     internal static class BatchCardPatchHelpers
     {
@@ -124,8 +125,14 @@ namespace STS2RitsuLib.Performance.Patches
     }
 
     /// <summary>
-    ///     Tracks active <see cref="PlayerCombatState.AfterCombatEnd" /> scope for audited bulk pile clearing
-    ///     and trims idle hook listener snapshot buffers on combat exit without bypassing BaseLib postfixes.
+    ///     <para xml:lang="en">
+    ///         Tracks the active <see cref="PlayerCombatState.AfterCombatEnd" /> scope for audited bulk pile clearing
+    ///         and trims idle hook listener snapshot buffers on combat exit without bypassing BaseLib postfixes.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         跟踪活动的 <see cref="PlayerCombatState.AfterCombatEnd" /> 作用域以支持受审计的批量清空牌堆，
+    ///         并在战斗结束时修剪空闲的钩子监听者快照缓冲区，同时不绕过 BaseLib 后置补丁。
+    ///     </para>
     /// </summary>
     internal sealed class PlayerCombatStateAfterCombatEndScopePatch : IPatchMethod
     {
@@ -160,9 +167,15 @@ namespace STS2RitsuLib.Performance.Patches
     }
 
     /// <summary>
-    ///     Adds an O(N) entry-guard bulk clear path to <see cref="CardPile.Clear" /> via
-    ///     <see cref="HarmonyIlRewriter.TryInsertEntryEarlyReturn" /> for empty, silent, unsubscribed,
-    ///     and audited end-of-combat clears.
+    ///     <para xml:lang="en">
+    ///         Adds an <c>O(N)</c> entry-guard bulk clear path to <see cref="CardPile.Clear" /> via
+    ///         <see cref="HarmonyIlRewriter.TryInsertEntryEarlyReturn" /> for empty, silent, unsubscribed,
+    ///         and audited end-of-combat clears.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         通过 <see cref="HarmonyIlRewriter.TryInsertEntryEarlyReturn" /> 为 <see cref="CardPile.Clear" />
+    ///         添加 <c>O(N)</c> 入口保护批量清空路径，适用于空牌堆、静默清空、无订阅者及受审计的战斗结束清空场景。
+    ///     </para>
     /// </summary>
     internal sealed class CardPileClearBulkPatch : IPatchMethod
     {
@@ -268,8 +281,15 @@ namespace STS2RitsuLib.Performance.Patches
     }
 
     /// <summary>
-    ///     Maintains per-pile version watermarks for <see cref="NetCombatCardDb" /> so pure removals, reorders,
-    ///     and moves of already-ID'd cards skip O(N) full-pile scans in <see cref="NetCombatCardDb.OnPileContentsChanged" />.
+    ///     <para xml:lang="en">
+    ///         Maintains per-pile version watermarks for <see cref="NetCombatCardDb" /> so pure removals, reorders,
+    ///         and moves of already-ID'd cards skip <c>O(N)</c> full-pile scans in
+    ///         <see cref="NetCombatCardDb.OnPileContentsChanged" />.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         为 <see cref="NetCombatCardDb" /> 维护按牌堆划分的版本水位标记，使纯移除、重排以及已分配 ID 卡牌的移动可跳过
+    ///         <see cref="NetCombatCardDb.OnPileContentsChanged" /> 中的 <c>O(N)</c> 全牌堆扫描。
+    ///     </para>
     /// </summary>
     internal static class NetCombatCardDbIncrementalState
     {
@@ -594,9 +614,16 @@ namespace STS2RitsuLib.Performance.Patches
     }
 
     /// <summary>
-    ///     Eliminates per-card <see cref="HashSet{T}" /> allocations in <see cref="CardModel.GetKeywordsWithSources" />
-    ///     via <see cref="HarmonyIlRewriter.TryInsertEntryEarlyReturn" /> when no active combat listener overrides
-    ///     <see cref="AbstractModel.TryModifyKeywordsInCombat" />.
+    ///     <para xml:lang="en">
+    ///         Eliminates per-card <see cref="HashSet{T}" /> allocations in <see cref="CardModel.GetKeywordsWithSources" />
+    ///         via <see cref="HarmonyIlRewriter.TryInsertEntryEarlyReturn" /> when no active combat listener overrides
+    ///         <see cref="AbstractModel.TryModifyKeywordsInCombat" />.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         当没有活动的战斗监听者重写 <see cref="AbstractModel.TryModifyKeywordsInCombat" /> 时，通过
+    ///         <see cref="HarmonyIlRewriter.TryInsertEntryEarlyReturn" /> 消除 <see cref="CardModel.GetKeywordsWithSources" />
+    ///         中按卡牌产生的 <see cref="HashSet{T}" /> 分配。
+    ///     </para>
     /// </summary>
     internal sealed class CardModelKeywordsFastPathPatch : IPatchMethod
     {
@@ -724,10 +751,19 @@ namespace STS2RitsuLib.Performance.Patches
     }
 
     /// <summary>
-    ///     Replaces the O(N^2) Turn-1 Innate/Bottom draw-pile reorder loops inside <see cref="CombatManager.SetupPlayerTurn" />
-    ///     with an O(N) pass via <see cref="HarmonyIlRewriter.TryReplaceControlFlowRegion" />, preserving exact two-pass
-    ///     bottom exclusion, reversed Innate top order, stack balance around <c>handDraw</c>, and
-    ///     <see cref="CardPile.MaxCardsInHand" /> (and BaseLib/Hextech patches on it).
+    ///     <para xml:lang="en">
+    ///         Replaces the <c>O(N^2)</c> Turn-1 Innate/Bottom draw-pile reorder loops inside
+    ///         <see cref="CombatManager.SetupPlayerTurn" /> with an <c>O(N)</c> pass via
+    ///         <see cref="HarmonyIlRewriter.TryReplaceControlFlowRegion" />, preserving exact two-pass bottom
+    ///         exclusion, reversed Innate top order, stack balance around <c>handDraw</c>, and
+    ///         <see cref="CardPile.MaxCardsInHand" /> (and BaseLib/Hextech patches on it).
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         通过 <see cref="HarmonyIlRewriter.TryReplaceControlFlowRegion" /> 将
+    ///         <see cref="CombatManager.SetupPlayerTurn" /> 中首回合固有与沉底抽牌堆重排的 <c>O(N^2)</c> 循环替换为
+    ///         <c>O(N)</c> 遍历，完整保留两阶段沉底排除语义、固有卡牌在牌堆顶的逆序排列、<c>handDraw</c> 前后的栈平衡，以及
+    ///         <see cref="CardPile.MaxCardsInHand" />（及其上的 BaseLib 或 Hextech 补丁）。
+    ///     </para>
     /// </summary>
     internal sealed class SetupPlayerTurnInnateBottomOrderPatch : IPatchMethod
     {
@@ -944,9 +980,17 @@ namespace STS2RitsuLib.Performance.Patches
     }
 
     /// <summary>
-    ///     Stops <see cref="CardCmd.PreviewCardPileAdd(IReadOnlyList{CardPileAddResult}, float, MegaCrit.Sts2.Core.Nodes.CommonUi.CardPreviewStyle)" />
-    ///     from scanning tens of thousands of results and invoking Godot <c>GetChildCount()</c> after vanilla's
-    ///     50-card visual preview cap has already been reached.
+    ///     <para xml:lang="en">
+    ///         Stops
+    ///         <see cref="CardCmd.PreviewCardPileAdd(IReadOnlyList{CardPileAddResult}, float, MegaCrit.Sts2.Core.Nodes.CommonUi.CardPreviewStyle)" />
+    ///         from scanning tens of thousands of results and invoking Godot <c>GetChildCount()</c> after vanilla's
+    ///         50-card visual preview cap has already been reached.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         当原版 50 张卡牌的视觉预览上限已满时，阻止
+    ///         <see cref="CardCmd.PreviewCardPileAdd(IReadOnlyList{CardPileAddResult}, float, MegaCrit.Sts2.Core.Nodes.CommonUi.CardPreviewStyle)" />
+    ///         继续扫描大量结果并反复调用 Godot 的 <c>GetChildCount()</c>。
+    ///     </para>
     /// </summary>
     internal sealed class CardCmdPreviewCardPileAddCapPatch : IPatchMethod
     {
@@ -1012,8 +1056,14 @@ namespace STS2RitsuLib.Performance.Patches
     }
 
     /// <summary>
-    ///     Prevents dead deck cards from leaking in <see cref="RunState._allCards" /> across repeated
-    ///     <see cref="Player.SyncWithSerializedPlayer" /> calls without mutating detached card owners.
+    ///     <para xml:lang="en">
+    ///         Prevents superseded deck cards from leaking in <see cref="RunState._allCards" /> across repeated
+    ///         <see cref="Player.SyncWithSerializedPlayer" /> calls without mutating detached card owners.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         防止在反复调用 <see cref="Player.SyncWithSerializedPlayer" /> 后，已被替换的牌组卡牌在
+    ///         <see cref="RunState._allCards" /> 中持续泄漏，同时不修改已分离卡牌的所有者引用。
+    ///     </para>
     /// </summary>
     internal sealed class PlayerSyncWithSerializedPlayerCleanupPatch : IPatchMethod
     {
@@ -1074,8 +1124,14 @@ namespace STS2RitsuLib.Performance.Patches
     }
 
     /// <summary>
-    ///     Serializes forwarded broadcast messages once per packet instead of once per recipient peer
-    ///     in <see cref="NetHostGameService.OnPacketReceived" />, using an isolated pooled buffer for multi-peer sends.
+    ///     <para xml:lang="en">
+    ///         Serializes forwarded broadcast messages once per packet instead of once per recipient peer
+    ///         in <see cref="NetHostGameService.OnPacketReceived" />, using an isolated pooled buffer for multi-peer sends.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         在 <see cref="NetHostGameService.OnPacketReceived" /> 中对转发的广播消息按数据包仅序列化一次，
+    ///         而非按每个接收端重复序列化，并在向多个对等端发送时使用隔离的池化缓冲区。
+    ///     </para>
     /// </summary>
     internal sealed class NetHostGameServiceBroadcastSingleSerializePatch : IPatchMethod
     {

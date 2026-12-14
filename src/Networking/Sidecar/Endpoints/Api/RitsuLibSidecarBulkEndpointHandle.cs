@@ -65,6 +65,13 @@
         ///     <para xml:lang="en">Returns an immutable snapshot of compatible route participants.</para>
         ///     <para xml:lang="zh-CN">返回兼容路由参与方的不可变快照。</para>
         /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         An immutable list of compatible session peer IDs, or an empty list when no route is currently
+        ///         available.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">兼容会话对等方 ID 的不可变列表；当前没有可用路由时为空列表。</para>
+        /// </returns>
         public IReadOnlyList<ulong> GetParticipantsSnapshot()
         {
             return _registration.GetRoute() is { } route
@@ -107,8 +114,8 @@
         ///     <para xml:lang="zh-CN">始终解析为最终传输结果的任务。</para>
         /// </returns>
         /// <exception cref="ArgumentNullException">
-        ///     <para xml:lang="en"><paramref name="source" /> is null.</para>
-        ///     <para xml:lang="zh-CN"><paramref name="source" /> 为空。</para>
+        ///     <para xml:lang="en"><paramref name="source" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="source" /> 为 <see langword="null" />。</para>
         /// </exception>
         /// <exception cref="ArgumentException">
         ///     <para xml:lang="en"><paramref name="source" /> is not readable.</para>
@@ -184,8 +191,8 @@
         ///     </para>
         /// </exception>
         /// <exception cref="ArgumentNullException">
-        ///     <para xml:lang="en"><paramref name="source" /> is null.</para>
-        ///     <para xml:lang="zh-CN"><paramref name="source" /> 为空。</para>
+        ///     <para xml:lang="en"><paramref name="source" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="source" /> 为 <see langword="null" />。</para>
         /// </exception>
         /// <exception cref="ArgumentException">
         ///     <para xml:lang="en"><paramref name="source" /> is not readable.</para>

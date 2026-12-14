@@ -586,7 +586,7 @@ namespace STS2RitsuLib.Settings.Patches
     ///         per stack, matching <see cref="ModSettingsSubmenuPatch" />.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         为对局内子菜单栈添加 <see cref="RitsuModSettingsSubmenu" /> 支持，并为每个栈复用一个实例，
+    ///         为单局内子菜单栈添加 <see cref="RitsuModSettingsSubmenu" /> 支持，并为每个栈复用一个实例，
     ///         与 <see cref="ModSettingsSubmenuPatch" /> 保持一致。
     ///     </para>
     /// </summary>
@@ -620,11 +620,11 @@ namespace STS2RitsuLib.Settings.Patches
     ///         The mod settings entry remains available in a run and is shown even when no mod pages are registered.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         在游戏的“游戏设置”标签页中添加“Mod Settings (RitsuLib)”与“Open Logs Folder”行，
+    ///         在游戏的“游戏设置”标签页中添加“模组设置（RitsuLib）”与“打开日志文件夹”行，
     ///         并同步面板尺寸和焦点导航。
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         模组设置入口在对局内仍可使用，且即使没有已注册的模组页面也会显示。
+    ///         模组设置入口在单局内仍可使用，且即使没有已注册的模组页面也会显示。
     ///     </para>
     /// </summary>
     [HarmonyAfter(Const.BaseLibHarmonyId)]
@@ -906,6 +906,10 @@ namespace STS2RitsuLib.Settings.Patches
         ///         按游戏逻辑额外加入父控件高度的 40% 作为底部滚动余量。
         ///     </para>
         /// </summary>
+        /// <param name="panel">
+        ///     <para xml:lang="en">The settings panel whose size is recalculated.</para>
+        ///     <para xml:lang="zh-CN">要重新计算尺寸的设置面板。</para>
+        /// </param>
         private static void RefreshPanelSize(NSettingsPanel panel)
         {
             try
@@ -948,6 +952,14 @@ namespace STS2RitsuLib.Settings.Patches
         ///         计算可见直接子控件的组合最小高度及其垂直间距，在根容器暂时报告过小的最小尺寸时用作回退。
         ///     </para>
         /// </summary>
+        /// <param name="box">
+        ///     <para xml:lang="en">The vertical container whose visible direct children are measured.</para>
+        ///     <para xml:lang="zh-CN">要测量可见直接子控件的垂直容器。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The combined minimum height of visible children including vertical separation.</para>
+        ///     <para xml:lang="zh-CN">包含垂直间距在内的可见子控件组合最小高度。</para>
+        /// </returns>
         private static float ComputeVBoxContentMinHeight(VBoxContainer box)
         {
             var sep = box.GetThemeConstant("separation");
@@ -971,11 +983,11 @@ namespace STS2RitsuLib.Settings.Patches
     /// <summary>
     ///     <para xml:lang="en">
     ///         Rebuilds the General settings tab's vertical focus chain after the injected rows are present, following
-    ///         the same rules that <see cref="NSettingsPanel" /> applies during <c>_Ready</c>.
+    ///         the same rules that <see cref="NSettingsPanel" /> applies during <see cref="NSettingsPanel._Ready" />.
     ///     </para>
     ///     <para xml:lang="zh-CN">
     ///         在注入行存在后重建“游戏设置”标签页的垂直焦点链，采用
-    ///         <see cref="NSettingsPanel" /> 在 <c>_Ready</c> 期间使用的相同规则。
+    ///         <see cref="NSettingsPanel" /> 在 <see cref="NSettingsPanel._Ready" /> 期间使用的相同规则。
     ///     </para>
     /// </summary>
     internal static class GeneralSettingsModEntryFocusWire

@@ -70,6 +70,10 @@ namespace STS2RitsuLib.Settings
         ///     </para>
         ///     <para xml:lang="zh-CN">按页面的模组 ID 与页面 ID 复合键添加或替换已构建页面。</para>
         /// </summary>
+        /// <param name="page">
+        ///     <para xml:lang="en">The built settings page to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的已构建设置页面。</para>
+        /// </param>
         public static void Register(ModSettingsPage page)
         {
             ArgumentNullException.ThrowIfNull(page);
@@ -106,6 +110,14 @@ namespace STS2RitsuLib.Settings
         ///     </para>
         ///     <para xml:lang="zh-CN">添加或替换 <paramref name="modId" /> 的本地化或字面显示文本。</para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">The owning mod ID.</para>
+        ///     <para xml:lang="zh-CN">所属模组 ID。</para>
+        /// </param>
+        /// <param name="displayName">
+        ///     <para xml:lang="en">The localized or literal display text shown for the mod.</para>
+        ///     <para xml:lang="zh-CN">为该模组显示的本地化或字面名称文本。</para>
+        /// </param>
         public static void RegisterModDisplayName(string modId, ModSettingsText displayName)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(modId);
@@ -123,6 +135,17 @@ namespace STS2RitsuLib.Settings
         ///     <para xml:lang="en">Gets the registered display text for <paramref name="modId" />, if any.</para>
         ///     <para xml:lang="zh-CN">获取 <paramref name="modId" /> 已注册的显示文本（如有）。</para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">The mod ID to look up.</para>
+        ///     <para xml:lang="zh-CN">要查找的模组 ID。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The registered display text for <paramref name="modId" />, or <see langword="null" /> if none is
+        ///         registered.
+        ///     </para>
+        ///     <para xml:lang="zh-CN"><paramref name="modId" /> 已注册的显示文本；未注册时为 <see langword="null" />。</para>
+        /// </returns>
         public static ModSettingsText? GetModDisplayName(string modId)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(modId);
@@ -142,6 +165,14 @@ namespace STS2RitsuLib.Settings
         ///         添加或替换 <paramref name="modId" /> 的侧边栏分组排序值；数值较小的分组排在前面，未注册的模组使用零。
         ///     </para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">The owning mod ID.</para>
+        ///     <para xml:lang="zh-CN">所属模组 ID。</para>
+        /// </param>
+        /// <param name="order">
+        ///     <para xml:lang="en">The sidebar group sort order; lower values appear first.</para>
+        ///     <para xml:lang="zh-CN">侧边栏分组排序值；数值较小的分组排在前面。</para>
+        /// </param>
         public static void RegisterModSidebarOrder(string modId, int order)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(modId);
@@ -163,6 +194,18 @@ namespace STS2RitsuLib.Settings
         ///         添加或替换页面排序覆盖值；可在页面注册前或注册后设置，数值较小的同级页面排在前面。
         ///     </para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">The owning mod ID.</para>
+        ///     <para xml:lang="zh-CN">所属模组 ID。</para>
+        /// </param>
+        /// <param name="pageId">
+        ///     <para xml:lang="en">The target page ID within the mod.</para>
+        ///     <para xml:lang="zh-CN">模组内的目标页面 ID。</para>
+        /// </param>
+        /// <param name="sortOrder">
+        ///     <para xml:lang="en">The sort-order override value; lower values place sibling pages earlier.</para>
+        ///     <para xml:lang="zh-CN">排序覆盖值；数值较小的同级页面排在前面。</para>
+        /// </param>
         public static void RegisterPageSortOrder(string modId, string pageId, int sortOrder)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(modId);
@@ -178,14 +221,30 @@ namespace STS2RitsuLib.Settings
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Sets <paramref name="pageId" />'s effective order to the positive <paramref name="gap" /> immediately
-        ///         after <paramref name="afterPageId" /> in the same mod.
+        ///         Sets <paramref name="pageId" />'s effective sort order to <paramref name="gap" /> after
+        ///         <paramref name="afterPageId" /> in the same mod.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         将同一模组中 <paramref name="pageId" /> 的有效排序设为紧随 <paramref name="afterPageId" />
-        ///         之后的正数 <paramref name="gap" />。
+        ///         将同一模组中 <paramref name="pageId" /> 的有效排序设为比 <paramref name="afterPageId" /> 延后
+        ///         <paramref name="gap" /> 的值。
         ///     </para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">The owning mod ID.</para>
+        ///     <para xml:lang="zh-CN">所属模组 ID。</para>
+        /// </param>
+        /// <param name="pageId">
+        ///     <para xml:lang="en">The page ID whose sort-order override is registered.</para>
+        ///     <para xml:lang="zh-CN">要注册排序覆盖值的页面 ID。</para>
+        /// </param>
+        /// <param name="afterPageId">
+        ///     <para xml:lang="en">The registered anchor page ID that <paramref name="pageId" /> is ordered after.</para>
+        ///     <para xml:lang="zh-CN">作为基准的已注册页面 ID，<paramref name="pageId" /> 将排在其后。</para>
+        /// </param>
+        /// <param name="gap">
+        ///     <para xml:lang="en">The positive sort-order offset added after <paramref name="afterPageId" />.</para>
+        ///     <para xml:lang="zh-CN">在 <paramref name="afterPageId" /> 有效排序值基础上增加的正数偏移量。</para>
+        /// </param>
         /// <returns>
         ///     <para xml:lang="en">
         ///         <see langword="true" /> when <paramref name="afterPageId" /> is registered; otherwise
@@ -220,14 +279,30 @@ namespace STS2RitsuLib.Settings
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Sets <paramref name="pageId" />'s effective order to the positive <paramref name="gap" /> immediately
-        ///         before <paramref name="beforePageId" /> in the same mod.
+        ///         Sets <paramref name="pageId" />'s effective sort order to <paramref name="gap" /> before
+        ///         <paramref name="beforePageId" /> in the same mod.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         将同一模组中 <paramref name="pageId" /> 的有效排序设为紧邻 <paramref name="beforePageId" />
-        ///         之前的正数 <paramref name="gap" />。
+        ///         将同一模组中 <paramref name="pageId" /> 的有效排序设为比 <paramref name="beforePageId" /> 提前
+        ///         <paramref name="gap" /> 的值。
         ///     </para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">The owning mod ID.</para>
+        ///     <para xml:lang="zh-CN">所属模组 ID。</para>
+        /// </param>
+        /// <param name="pageId">
+        ///     <para xml:lang="en">The page ID whose sort-order override is registered.</para>
+        ///     <para xml:lang="zh-CN">要注册排序覆盖值的页面 ID。</para>
+        /// </param>
+        /// <param name="beforePageId">
+        ///     <para xml:lang="en">The registered anchor page ID that <paramref name="pageId" /> is ordered before.</para>
+        ///     <para xml:lang="zh-CN">作为基准的已注册页面 ID，<paramref name="pageId" /> 将排在其前。</para>
+        /// </param>
+        /// <param name="gap">
+        ///     <para xml:lang="en">The positive sort-order offset subtracted before <paramref name="beforePageId" />.</para>
+        ///     <para xml:lang="zh-CN">在 <paramref name="beforePageId" /> 有效排序值基础上减去的正数偏移量。</para>
+        /// </param>
         /// <returns>
         ///     <para xml:lang="en">
         ///         <see langword="true" /> when <paramref name="beforePageId" /> is registered; otherwise
@@ -264,6 +339,14 @@ namespace STS2RitsuLib.Settings
         ///     <para xml:lang="en">Gets the sidebar group order for <paramref name="modId" />, or zero when unset.</para>
         ///     <para xml:lang="zh-CN">获取 <paramref name="modId" /> 的侧边栏分组排序值；未设置时为零。</para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">The mod ID to look up.</para>
+        ///     <para xml:lang="zh-CN">要查找的模组 ID。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The registered sidebar group order for <paramref name="modId" />, or zero when unset.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="modId" /> 已注册的侧边栏分组排序值；未设置时为零。</para>
+        /// </returns>
         public static int GetModSidebarOrder(string modId)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(modId);
@@ -284,6 +367,17 @@ namespace STS2RitsuLib.Settings
         ///         <see cref="ModSettingsPage.SortOrder" />。
         ///     </para>
         /// </summary>
+        /// <param name="page">
+        ///     <para xml:lang="en">The settings page whose effective sort order is queried.</para>
+        ///     <para xml:lang="zh-CN">要查询有效排序值的设置页面。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The registered sort-order override for <paramref name="page" />, or
+        ///         <see cref="ModSettingsPage.SortOrder" /> when no override exists.
+        ///     </para>
+        ///     <para xml:lang="zh-CN"><paramref name="page" /> 已注册的排序覆盖值；不存在覆盖值时为 <see cref="ModSettingsPage.SortOrder" />。</para>
+        /// </returns>
         public static int GetEffectivePageSortOrder(ModSettingsPage page)
         {
             ArgumentNullException.ThrowIfNull(page);
@@ -298,6 +392,21 @@ namespace STS2RitsuLib.Settings
         ///     <para xml:lang="en">Builds a page through <paramref name="configure" /> and registers the result.</para>
         ///     <para xml:lang="zh-CN">通过 <paramref name="configure" /> 构建页面并注册结果。</para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">The owning mod ID.</para>
+        ///     <para xml:lang="zh-CN">所属模组 ID。</para>
+        /// </param>
+        /// <param name="configure">
+        ///     <para xml:lang="en">The callback that configures the page builder before it is built and registered.</para>
+        ///     <para xml:lang="zh-CN">在构建并注册前用于配置页面构建器的回调。</para>
+        /// </param>
+        /// <param name="pageId">
+        ///     <para xml:lang="en">
+        ///         The optional page ID within the mod; <see langword="null" /> or whitespace defaults to
+        ///         <paramref name="modId" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">模组内的可选页面 ID；为 <see langword="null" /> 或空白时默认使用 <paramref name="modId" />。</para>
+        /// </param>
         public static void Register(string modId, Action<ModSettingsPageBuilder> configure, string? pageId = null)
         {
             RegisterCore(modId, configure, pageId, null);
@@ -324,6 +433,29 @@ namespace STS2RitsuLib.Settings
         ///     <para xml:lang="en">Looks up a page by mod ID and page ID, case-insensitively.</para>
         ///     <para xml:lang="zh-CN">按模组 ID 与页面 ID 查找页面，不区分大小写。</para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">The owning mod ID.</para>
+        ///     <para xml:lang="zh-CN">所属模组 ID。</para>
+        /// </param>
+        /// <param name="pageId">
+        ///     <para xml:lang="en">The page ID within the mod.</para>
+        ///     <para xml:lang="zh-CN">模组内的页面 ID。</para>
+        /// </param>
+        /// <param name="page">
+        ///     <para xml:lang="en">
+        ///         When this method returns <see langword="true" />, receives the registered page; otherwise,
+        ///         <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         当此方法返回 <see langword="true" /> 时接收已注册的页面；否则为 <see langword="null" />。
+        ///     </para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if a matching page is registered; otherwise, <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">存在匹配的已注册页面时为 <see langword="true" />；否则为 <see langword="false" />。</para>
+        /// </returns>
         public static bool TryGetPage(string modId, string pageId, out ModSettingsPage? page)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(modId);
@@ -344,6 +476,10 @@ namespace STS2RitsuLib.Settings
         ///         获取所有已注册页面的缓存不可变快照，依次按模组分组排序、模组显示名称回退、模组 ID、页面有效排序及页面 ID 排列。
         ///     </para>
         /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en">A cached immutable list of all registered settings pages in display order.</para>
+        ///     <para xml:lang="zh-CN">按显示顺序排列的所有已注册设置页面的缓存不可变列表。</para>
+        /// </returns>
         public static IReadOnlyList<ModSettingsPage> GetPages()
         {
             lock (SyncRoot)

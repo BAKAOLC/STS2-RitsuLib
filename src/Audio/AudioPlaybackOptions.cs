@@ -61,8 +61,10 @@ namespace STS2RitsuLib.Audio
         public int CooldownMs { get; init; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets or initializes the built-in lifecycle scope used when <see cref="ScopeToken" /> is absent.</para>
-        ///     <para xml:lang="zh-CN">获取或初始化未设置 <see cref="ScopeToken" /> 时使用的内置生命周期作用域。</para>
+        ///     <para xml:lang="en">
+        ///         Gets or initializes the built-in lifecycle scope used when <see cref="ScopeToken" /> is <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取或初始化 <see cref="ScopeToken" /> 为 <see langword="null" /> 时使用的内置生命周期作用域。</para>
         /// </summary>
         public AudioLifecycleScope Scope { get; init; } = AudioLifecycleScope.Manual;
 
@@ -96,9 +98,9 @@ namespace STS2RitsuLib.Audio
         /// <summary>
         ///     <para xml:lang="en">
         ///         Gets or initializes the optional cooldown-group key; the source representation is used when
-        ///         absent.
+        ///         <see langword="null" />.
         ///     </para>
-        ///     <para xml:lang="zh-CN">获取或初始化可选的冷却分组键；未设置时使用音频源的字符串表示。</para>
+        ///     <para xml:lang="zh-CN">获取或初始化可选的冷却分组键；为 <see langword="null" /> 时使用音频源的字符串表示。</para>
         /// </summary>
         public string? DebugName { get; init; }
 

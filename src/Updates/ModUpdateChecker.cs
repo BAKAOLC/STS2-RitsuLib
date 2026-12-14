@@ -30,9 +30,16 @@ namespace STS2RitsuLib.Updates
         ///         注册周期性自动更新检查。检查会在游戏必要初始化之前开始，通知会延后到主菜单处于活动状态时显示。
         ///     </para>
         /// </summary>
+        /// <param name="options">
+        ///     <para xml:lang="en">Validated update-check configuration for the mod.</para>
+        ///     <para xml:lang="zh-CN">模组的更新检查配置。</para>
+        /// </param>
         /// <returns>
-        ///     <para xml:lang="en">A disposable registration. Disposing it stops later automatic checks for this mod.</para>
-        ///     <para xml:lang="zh-CN">可释放的注册。释放后会停止该模组后续的自动检查。</para>
+        ///     <para xml:lang="en">
+        ///         A disposable registration that stops future automatic checks for this mod when disposed, or a no-op
+        ///         handle if a check for the same mod ID is already registered.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">释放后会停止该模组后续自动检查的可释放句柄；若相同模组 ID 已注册，则返回空操作句柄。</para>
         /// </returns>
         public static IDisposable RegisterOnFirstMainMenu(ModUpdateCheckOptions options)
         {
@@ -74,6 +81,35 @@ namespace STS2RitsuLib.Updates
         ///     <para xml:lang="en">Registers a periodic update check using string URLs for the common call path.</para>
         ///     <para xml:lang="zh-CN">使用字符串 URL 为常见调用路径注册周期性更新检查。</para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Unique identifier of the mod being checked.</para>
+        ///     <para xml:lang="zh-CN">要检查更新的模组唯一标识符。</para>
+        /// </param>
+        /// <param name="displayName">
+        ///     <para xml:lang="en">Human-readable mod name displayed in update toast notifications.</para>
+        ///     <para xml:lang="zh-CN">在更新浮动通知中显示的模组可读名称。</para>
+        /// </param>
+        /// <param name="currentVersion">
+        ///     <para xml:lang="en">Currently installed semantic version string of the mod.</para>
+        ///     <para xml:lang="zh-CN">模组当前安装的语义化版本号字符串。</para>
+        /// </param>
+        /// <param name="manifestUrl">
+        ///     <para xml:lang="en">Absolute HTTP or HTTPS URL of the release manifest JSON.</para>
+        ///     <para xml:lang="zh-CN">发布清单 JSON 的绝对 HTTP 或 HTTPS 地址。</para>
+        /// </param>
+        /// <param name="releasePageUrl">
+        ///     <para xml:lang="en">
+        ///         Optional fallback absolute HTTP or HTTPS release page URL opened when the manifest does not supply one.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">可选的备用发布页绝对 HTTP 或 HTTPS 地址，在清单未提供地址时使用。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A disposable registration that stops future automatic checks for this mod when disposed, or a no-op
+        ///         handle if a check for the same mod ID is already registered.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">释放后会停止该模组后续自动检查的可释放句柄；若相同模组 ID 已注册，则返回空操作句柄。</para>
+        /// </returns>
         public static IDisposable RegisterOnFirstMainMenu(
             string modId,
             string displayName,
@@ -93,6 +129,18 @@ namespace STS2RitsuLib.Updates
         ///     <para xml:lang="en">Runs the update check immediately without showing UI notifications.</para>
         ///     <para xml:lang="zh-CN">立即运行更新检查，但不显示界面通知。</para>
         /// </summary>
+        /// <param name="options">
+        ///     <para xml:lang="en">Update-check configuration specifying the mod version and manifest endpoint.</para>
+        ///     <para xml:lang="zh-CN">指定模组版本与清单地址的更新检查配置。</para>
+        /// </param>
+        /// <param name="cancellationToken">
+        ///     <para xml:lang="en">Token used to cancel the HTTP request.</para>
+        ///     <para xml:lang="zh-CN">用于取消 HTTP 请求的取消令牌。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A task resolving to the structured <see cref="ModUpdateCheckResult" /> describing the outcome.</para>
+        ///     <para xml:lang="zh-CN">返回描述检查结果的结构化 <see cref="ModUpdateCheckResult" /> 任务。</para>
+        /// </returns>
         public static async Task<ModUpdateCheckResult> CheckAsync(
             ModUpdateCheckOptions options,
             CancellationToken cancellationToken = default)
@@ -190,6 +238,36 @@ namespace STS2RitsuLib.Updates
         ///     <para xml:lang="en">Runs the update check immediately from string URLs without showing UI notifications.</para>
         ///     <para xml:lang="zh-CN">使用字符串 URL 立即运行更新检查，但不显示界面通知。</para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Unique identifier of the mod being checked.</para>
+        ///     <para xml:lang="zh-CN">要检查更新的模组唯一标识符。</para>
+        /// </param>
+        /// <param name="displayName">
+        ///     <para xml:lang="en">Human-readable mod name used when building notification text.</para>
+        ///     <para xml:lang="zh-CN">构建通知文本时使用的模组可读名称。</para>
+        /// </param>
+        /// <param name="currentVersion">
+        ///     <para xml:lang="en">Currently installed semantic version string of the mod.</para>
+        ///     <para xml:lang="zh-CN">模组当前安装的语义化版本号字符串。</para>
+        /// </param>
+        /// <param name="manifestUrl">
+        ///     <para xml:lang="en">Absolute HTTP or HTTPS URL of the release manifest JSON.</para>
+        ///     <para xml:lang="zh-CN">发布清单 JSON 的绝对 HTTP 或 HTTPS 地址。</para>
+        /// </param>
+        /// <param name="releasePageUrl">
+        ///     <para xml:lang="en">
+        ///         Optional fallback absolute HTTP or HTTPS release page URL used when the manifest does not supply one.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">可选的备用发布页绝对 HTTP 或 HTTPS 地址，在清单未提供地址时使用。</para>
+        /// </param>
+        /// <param name="cancellationToken">
+        ///     <para xml:lang="en">Token used to cancel the HTTP request.</para>
+        ///     <para xml:lang="zh-CN">用于取消 HTTP 请求的取消令牌。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A task resolving to the structured <see cref="ModUpdateCheckResult" /> describing the outcome.</para>
+        ///     <para xml:lang="zh-CN">返回描述检查结果的结构化 <see cref="ModUpdateCheckResult" /> 任务。</para>
+        /// </returns>
         public static Task<ModUpdateCheckResult> CheckAsync(
             string modId,
             string displayName,
@@ -212,6 +290,27 @@ namespace STS2RitsuLib.Updates
         ///     <para xml:lang="en">Runs the update check immediately and shows a toast when a newer version is available.</para>
         ///     <para xml:lang="zh-CN">立即运行更新检查；发现新版本时显示浮动通知。</para>
         /// </summary>
+        /// <param name="options">
+        ///     <para xml:lang="en">Update-check configuration specifying the mod version, manifest endpoint, and toast options.</para>
+        ///     <para xml:lang="zh-CN">指定模组版本、清单地址及浮动通知选项的更新检查配置。</para>
+        /// </param>
+        /// <param name="showCompletionToast">
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> to also show a toast when the mod is already up to date or the check fails;
+        ///         <see langword="false" /> to notify only when an update is available.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         为 <see langword="true" /> 时，在模组已是最新或检查失败时也显示浮动通知；为 <see langword="false" /> 时仅在发现新版本时提示。
+        ///     </para>
+        /// </param>
+        /// <param name="cancellationToken">
+        ///     <para xml:lang="en">Token used to cancel the HTTP request.</para>
+        ///     <para xml:lang="zh-CN">用于取消 HTTP 请求的取消令牌。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A task resolving to the structured <see cref="ModUpdateCheckResult" /> describing the outcome.</para>
+        ///     <para xml:lang="zh-CN">返回描述检查结果的结构化 <see cref="ModUpdateCheckResult" /> 任务。</para>
+        /// </returns>
         public static Task<ModUpdateCheckResult> CheckAndToastAsync(
             ModUpdateCheckOptions options,
             bool showCompletionToast = false,
@@ -267,6 +366,45 @@ namespace STS2RitsuLib.Updates
         ///     <para xml:lang="en">Runs the update check from string URLs and shows a toast when a newer version is available.</para>
         ///     <para xml:lang="zh-CN">使用字符串 URL 运行更新检查；发现新版本时显示浮动通知。</para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Unique identifier of the mod being checked.</para>
+        ///     <para xml:lang="zh-CN">要检查更新的模组唯一标识符。</para>
+        /// </param>
+        /// <param name="displayName">
+        ///     <para xml:lang="en">Human-readable mod name displayed in toast notifications.</para>
+        ///     <para xml:lang="zh-CN">在浮动通知中显示的模组可读名称。</para>
+        /// </param>
+        /// <param name="currentVersion">
+        ///     <para xml:lang="en">Currently installed semantic version string of the mod.</para>
+        ///     <para xml:lang="zh-CN">模组当前安装的语义化版本号字符串。</para>
+        /// </param>
+        /// <param name="manifestUrl">
+        ///     <para xml:lang="en">Absolute HTTP or HTTPS URL of the release manifest JSON.</para>
+        ///     <para xml:lang="zh-CN">发布清单 JSON 的绝对 HTTP 或 HTTPS 地址。</para>
+        /// </param>
+        /// <param name="releasePageUrl">
+        ///     <para xml:lang="en">
+        ///         Optional fallback absolute HTTP or HTTPS release page URL opened when the manifest does not supply one.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">可选的备用发布页绝对 HTTP 或 HTTPS 地址，在清单未提供地址时使用。</para>
+        /// </param>
+        /// <param name="showCompletionToast">
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> to also show a toast when the mod is already up to date or the check fails;
+        ///         <see langword="false" /> to notify only when an update is available.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         为 <see langword="true" /> 时，在模组已是最新或检查失败时也显示浮动通知；为 <see langword="false" /> 时仅在发现新版本时提示。
+        ///     </para>
+        /// </param>
+        /// <param name="cancellationToken">
+        ///     <para xml:lang="en">Token used to cancel the HTTP request.</para>
+        ///     <para xml:lang="zh-CN">用于取消 HTTP 请求的取消令牌。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A task resolving to the structured <see cref="ModUpdateCheckResult" /> describing the outcome.</para>
+        ///     <para xml:lang="zh-CN">返回描述检查结果的结构化 <see cref="ModUpdateCheckResult" /> 任务。</para>
+        /// </returns>
         public static Task<ModUpdateCheckResult> CheckAndToastAsync(
             string modId,
             string displayName,

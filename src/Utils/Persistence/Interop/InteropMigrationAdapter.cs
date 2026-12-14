@@ -25,6 +25,24 @@ namespace STS2RitsuLib.Utils.Persistence.Interop
         ///     </para>
         ///     <para xml:lang="zh-CN">为定义了所需版本成员和迁移方法的现有迁移实例创建适配器。</para>
         /// </summary>
+        /// <param name="instance">
+        ///     <para xml:lang="en">
+        ///         Migration object exposing integer <c>FromVersion</c> and <c>ToVersion</c> properties or fields and
+        ///         an instance <c>bool Migrate(JsonObject)</c> method.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">公开整型 <c>FromVersion</c> 与 <c>ToVersion</c> 属性或字段以及 <c>bool Migrate(JsonObject)</c> 实例方法的迁移对象。</para>
+        /// </param>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en">Thrown when <paramref name="instance" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">当 <paramref name="instance" /> 为 <see langword="null" /> 时引发。</para>
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        ///     <para xml:lang="en">
+        ///         Thrown when <paramref name="instance" /> does not declare the required <c>FromVersion</c>,
+        ///         <c>ToVersion</c>, or <c>bool Migrate(JsonObject)</c> members.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">当 <paramref name="instance" /> 未声明所需的 <c>FromVersion</c>、<c>ToVersion</c> 或 <c>bool Migrate(JsonObject)</c> 成员时引发。</para>
+        /// </exception>
         public InteropMigrationAdapter(object instance)
         {
             ArgumentNullException.ThrowIfNull(instance);
@@ -65,6 +83,27 @@ namespace STS2RitsuLib.Utils.Persistence.Interop
         ///     </para>
         ///     <para xml:lang="zh-CN">尝试调用迁移类型的无参构造函数，并包装所创建的实例。</para>
         /// </summary>
+        /// <param name="migrationType">
+        ///     <para xml:lang="en">Non-abstract class type declaring a public parameterless constructor to instantiate and adapt.</para>
+        ///     <para xml:lang="zh-CN">声明了公共无参构造函数、用于实例化并适配的非抽象类类型。</para>
+        /// </param>
+        /// <param name="adapter">
+        ///     <para xml:lang="en">
+        ///         When this method returns <see langword="true" />, receives the created
+        ///         <see cref="InteropMigrationAdapter" />; otherwise, <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         当此方法返回 <see langword="true" /> 时接收创建的 <see cref="InteropMigrationAdapter" />；否则为
+        ///         <see langword="null" />。
+        ///     </para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if <paramref name="migrationType" /> was instantiated and adapted
+        ///         successfully; otherwise, <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">成功实例化并适配 <paramref name="migrationType" /> 时返回 <see langword="true" />；否则返回 <see langword="false" />。</para>
+        /// </returns>
         public static bool TryCreateFromType(Type migrationType, out InteropMigrationAdapter? adapter)
         {
             adapter = null;

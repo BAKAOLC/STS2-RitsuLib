@@ -18,6 +18,24 @@ namespace STS2RitsuLib.Diagnostics.DevConsole
         ///     <para xml:lang="en">Matches a full ID prefix or an owned ID's mod-qualified tail.</para>
         ///     <para xml:lang="zh-CN">匹配完整 ID 的前缀，或已知所属 ID 中带模组限定的尾部片段。</para>
         /// </summary>
+        /// <param name="candidate">
+        ///     <para xml:lang="en">The raw or decorated candidate entry ID to test.</para>
+        ///     <para xml:lang="zh-CN">要测试的原始或带后缀标签的候选条目 ID。</para>
+        /// </param>
+        /// <param name="partial">
+        ///     <para xml:lang="en">The partial token entered by the user; blank input matches every candidate.</para>
+        ///     <para xml:lang="zh-CN">用户输入的部分令牌；空白输入将匹配所有候选项。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> when <paramref name="partial" /> is blank, matches the candidate's ID prefix,
+        ///         or matches the tail segment of a RitsuLib-owned ID; otherwise, <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         当 <paramref name="partial" /> 为空白、匹配候选条目 ID 前缀，或匹配 RitsuLib 所注册所属 ID
+        ///         的尾部片段时返回 <see langword="true" />；否则返回 <see langword="false" />。
+        ///     </para>
+        /// </returns>
         /// <remarks>
         ///     <para xml:lang="en">
         ///         The ownership index is built on first use after content registration has been frozen.

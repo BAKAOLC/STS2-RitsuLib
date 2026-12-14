@@ -70,6 +70,23 @@ namespace STS2RitsuLib.Interop
         ///         对象回退通道使用的序列化选项；默认为 <see cref="DefaultJsonSerializerOptions" />。
         ///     </para>
         /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The resulting root <see cref="JsonNode" /> after applying provider data, or <see langword="null" />
+        ///         if a patch replaces the root with JSON <c>null</c>.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         应用提供方数据后得到的根 <see cref="JsonNode" />；若补丁将根节点替换为 JSON <c>null</c>，则为 <see langword="null" />。
+        ///     </para>
+        /// </returns>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en"><paramref name="channel" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="channel" /> 为 <see langword="null" />。</para>
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        ///     <para xml:lang="en">A non-root JSON Pointer subtree pull targets a non-object document root.</para>
+        ///     <para xml:lang="zh-CN">对非对象类型的文档根节点执行了非根路径的 JSON Pointer 子树拉取。</para>
+        /// </exception>
         public static JsonNode? PullFromProviderIntoRoot(
             string key,
             ReflectionStaticChannel channel,
@@ -174,6 +191,20 @@ namespace STS2RitsuLib.Interop
         ///         JSON 文本操作使用的序列化选项；默认为 <see cref="DefaultJsonSerializerOptions" />。
         ///     </para>
         /// </param>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en"><paramref name="channel" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="channel" /> 为 <see langword="null" />。</para>
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        ///     <para xml:lang="en">
+        ///         The channel binds <see cref="JsonDomChannelDelegates.SetRootObject" />, but
+        ///         <paramref name="documentRoot" /> is not a <see cref="JsonObject" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         通道绑定了 <see cref="JsonDomChannelDelegates.SetRootObject" />，但
+        ///         <paramref name="documentRoot" /> 不是 <see cref="JsonObject" />。
+        ///     </para>
+        /// </exception>
         public static void PushRootToProvider(
             string key,
             ReflectionStaticChannel channel,

@@ -171,15 +171,15 @@ namespace STS2RitsuLib
         /// </summary>
         /// <param name="observer">
         ///     <para xml:lang="en">
-        ///         Receives lifecycle notifications via <c>OnEvent</c>.
+        ///         Observer that receives lifecycle notifications via <see cref="ILifecycleObserver.OnEvent" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         通过 <c>OnEvent</c> 接收生命周期通知。
+        ///         通过 <see cref="ILifecycleObserver.OnEvent" /> 接收生命周期通知的观察者。
         ///     </para>
         /// </param>
         /// <param name="replayCurrentState">
         ///     <para xml:lang="en">
-        ///         When true, dispatches replayable events that already occurred.
+        ///         When <see langword="true" />, dispatches replayable events that already occurred.
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         为 <see langword="true" /> 时，派发已经发生过的可回放事件。
@@ -187,10 +187,10 @@ namespace STS2RitsuLib
         /// </param>
         /// <returns>
         ///     <para xml:lang="en">
-        ///         Disposing unsubscribes the observer.
+        ///         A subscription handle whose disposal unsubscribes <paramref name="observer" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         释放返回值会取消订阅该观察者。
+        ///         订阅句柄；释放后将取消 <paramref name="observer" /> 的订阅。
         ///     </para>
         /// </returns>
         public static IDisposable SubscribeLifecycle(ILifecycleObserver observer, bool replayCurrentState = true)
@@ -253,28 +253,27 @@ namespace STS2RitsuLib
         /// </typeparam>
         /// <param name="handler">
         ///     <para xml:lang="en">
-        ///         Invoked for each matching event.
+        ///         Callback invoked for each matching event.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         每次匹配事件到达时调用。
+        ///         每次匹配事件到达时调用的回调。
         ///     </para>
         /// </param>
         /// <param name="replayCurrentState">
         ///     <para xml:lang="en">
-        ///         When true, invokes <paramref name="handler" /> with the last replayable event if
+        ///         When <see langword="true" />, invokes <paramref name="handler" /> with the last replayable event if
         ///         present.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         为 <see langword="true" /> 时，如果存在最后一个可重放事件，则用它调用
-        ///         <paramref name="handler" />。
+        ///         为 <see langword="true" /> 时，若存在最近一次可回放事件，则先用该事件调用 <paramref name="handler" />。
         ///     </para>
         /// </param>
         /// <returns>
         ///     <para xml:lang="en">
-        ///         Disposing unsubscribes the handler.
+        ///         A subscription handle whose disposal unsubscribes <paramref name="handler" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         释放返回值会取消订阅该回调。
+        ///         订阅句柄；释放后将取消 <paramref name="handler" /> 的订阅。
         ///     </para>
         /// </returns>
         public static IDisposable SubscribeLifecycle<TEvent>(Action<TEvent> handler, bool replayCurrentState = true)
@@ -328,7 +327,7 @@ namespace STS2RitsuLib
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         为特定 <typeparamref name="TEvent" /> 订阅类型化回调，并在每次调用时传入同一个
-        ///         <see cref="IDisposable" /> 订阅实例（包括同步重放）。
+        ///         <see cref="IDisposable" /> 订阅实例（包括同步回放）。
         ///     </para>
         /// </summary>
         /// <typeparam name="TEvent">
@@ -341,28 +340,28 @@ namespace STS2RitsuLib
         /// </typeparam>
         /// <param name="handler">
         ///     <para xml:lang="en">
-        ///         Invoked for each matching event. The <see cref="IDisposable" /> argument is the subscription; disposing it
-        ///         unsubscribes the handler.
+        ///         Callback invoked for each matching event. The <see cref="IDisposable" /> argument is the subscription;
+        ///         disposing it unsubscribes the handler.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         对每个匹配事件调用。<see cref="IDisposable" /> 参数是订阅；释放它会取消订阅该回调。
+        ///         每次匹配事件到达时调用的回调；<see cref="IDisposable" /> 参数即该订阅本身，释放它会取消订阅。
         ///     </para>
         /// </param>
         /// <param name="replayCurrentState">
         ///     <para xml:lang="en">
-        ///         When true, invokes <paramref name="handler" /> with the last replayable event if present.
+        ///         When <see langword="true" />, invokes <paramref name="handler" /> with the last replayable event if
+        ///         present.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         为 <see langword="true" /> 时，如果存在最后一个可重放事件，则用它调用
-        ///         <paramref name="handler" />。
+        ///         为 <see langword="true" /> 时，若存在最近一次可回放事件，则先用该事件调用 <paramref name="handler" />。
         ///     </para>
         /// </param>
         /// <returns>
         ///     <para xml:lang="en">
-        ///         Disposing unsubscribes the handler.
+        ///         A subscription handle whose disposal unsubscribes <paramref name="handler" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         释放返回值会取消订阅该回调。
+        ///         订阅句柄；释放后将取消 <paramref name="handler" /> 的订阅。
         ///     </para>
         /// </returns>
         public static IDisposable SubscribeLifecycle<TEvent>(
@@ -868,11 +867,11 @@ namespace STS2RitsuLib
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Ensures profile-bound services (<c>ProfileManager</c>, profile-scoped <c>ModDataStore</c>) are initialized
-        ///         once.
+        ///         Ensures profile-bound services (<see cref="ProfileManager" /> and profile-scoped
+        ///         <see cref="ModDataStore" /> entries) are initialized once.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         确保与配置档绑定的服务（<c>ProfileManager</c>、配置档作用域的 <c>ModDataStore</c>）只初始化一次。
+        ///         确保与档案绑定的服务（<see cref="ProfileManager" /> 与档案作用域的 <see cref="ModDataStore" /> 条目）仅初始化一次。
         ///     </para>
         /// </summary>
         public static void EnsureProfileServicesInitialized()
@@ -927,10 +926,10 @@ namespace STS2RitsuLib
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Begins a registration scope for the specified mod's <c>ModDataStore</c> entries.
+        ///         Begins a registration scope for the specified mod's <see cref="ModDataStore" /> entries.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         为指定模组的 <c>ModDataStore</c> 条目开启注册作用域。
+        ///         为指定模组的 <see cref="ModDataStore" /> 条目开启注册作用域。
         ///     </para>
         /// </summary>
         /// <param name="modId">
@@ -943,18 +942,19 @@ namespace STS2RitsuLib
         /// </param>
         /// <param name="initializeProfileIfReady">
         ///     <para xml:lang="en">
-        ///         When true, initializes profile services if the profile is already ready.
+        ///         When <see langword="true" />, initializes newly registered profile entries at scope end if the profile is
+        ///         already ready.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         为 <see langword="true" /> 时，如果档案已经就绪，则初始化档案服务。
+        ///         为 <see langword="true" /> 时，若档案已经就绪，则在作用域结束时初始化新注册的档案条目。
         ///     </para>
         /// </param>
         /// <returns>
         ///     <para xml:lang="en">
-        ///         Disposing ends the registration scope.
+        ///         A disposable scope token that flushes deferred initialization when the outermost scope ends.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         释放返回值会结束该注册作用域。
+        ///         可释放的作用域令牌；最外层作用域结束时会触发延迟的初始化。
         ///     </para>
         /// </returns>
         public static IDisposable BeginModDataRegistration(string modId, bool initializeProfileIfReady = true)
@@ -971,6 +971,14 @@ namespace STS2RitsuLib
         ///         获取 <paramref name="modId" /> 的持久数据存储外观。
         ///     </para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Owning mod identifier.</para>
+        ///     <para xml:lang="zh-CN">所属模组标识符。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The process-wide <see cref="ModDataStore" /> for <paramref name="modId" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="modId" /> 对应的进程级 <see cref="ModDataStore" />。</para>
+        /// </returns>
         public static ModDataStore GetDataStore(string modId)
         {
             return ModDataStore.For(modId);
@@ -984,6 +992,14 @@ namespace STS2RitsuLib
         ///         获取 <paramref name="modId" /> 的本局存档数据外观。
         ///     </para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Owning mod identifier.</para>
+        ///     <para xml:lang="zh-CN">所属模组标识符。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The process-wide <see cref="RunSavedDataStore" /> for <paramref name="modId" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="modId" /> 对应的进程级 <see cref="RunSavedDataStore" />。</para>
+        /// </returns>
         public static RunSavedDataStore GetRunSavedDataStore(string modId)
         {
             return RunSavedDataStore.For(modId);
@@ -997,6 +1013,14 @@ namespace STS2RitsuLib
         ///         返回 <paramref name="modId" /> 的内容注册表。
         ///     </para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Owning mod identifier.</para>
+        ///     <para xml:lang="zh-CN">所属模组标识符。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The <see cref="ModContentRegistry" /> associated with <paramref name="modId" />.</para>
+        ///     <para xml:lang="zh-CN">与 <paramref name="modId" /> 关联的 <see cref="ModContentRegistry" />。</para>
+        /// </returns>
         public static ModContentRegistry GetContentRegistry(string modId)
         {
             return ModContentRegistry.For(modId);
@@ -1010,6 +1034,16 @@ namespace STS2RitsuLib
         ///         返回 <paramref name="modId" /> 的次级资源注册表。
         ///     </para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Owning mod identifier.</para>
+        ///     <para xml:lang="zh-CN">所属模组标识符。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The <see cref="ModSecondaryResourceRegistry" /> associated with <paramref name="modId" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">与 <paramref name="modId" /> 关联的 <see cref="ModSecondaryResourceRegistry" />。</para>
+        /// </returns>
         public static ModSecondaryResourceRegistry GetSecondaryResourceRegistry(string modId)
         {
             return ModSecondaryResourceRegistry.For(modId);
@@ -1023,6 +1057,16 @@ namespace STS2RitsuLib
         ///         返回 <paramref name="modId" /> 的就绪阶段 Godot 节点挂载注册表。
         ///     </para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Owning mod identifier.</para>
+        ///     <para xml:lang="zh-CN">所属模组标识符。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The <see cref="ModNodeAttachmentRegistry" /> associated with <paramref name="modId" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">与 <paramref name="modId" /> 关联的 <see cref="ModNodeAttachmentRegistry" />。</para>
+        /// </returns>
         public static ModNodeAttachmentRegistry GetNodeAttachmentRegistry(string modId)
         {
             return ModNodeAttachmentRegistry.For(modId);
@@ -1036,6 +1080,10 @@ namespace STS2RitsuLib
         ///         确保已应用为 <paramref name="parent" /> 注册的所有就绪阶段节点挂载项。
         ///     </para>
         /// </summary>
+        /// <param name="parent">
+        ///     <para xml:lang="en">Parent Godot node whose registered attachments should be materialized.</para>
+        ///     <para xml:lang="zh-CN">需要应用已注册挂载项的父级 Godot 节点。</para>
+        /// </param>
         public static void EnsureReadyNodeAttachments(Node parent)
         {
             ModNodeAttachmentRegistry.EnsureReadyAttachments(parent);
@@ -1046,9 +1094,17 @@ namespace STS2RitsuLib
         ///         Returns the keyword registry for <paramref name="modId" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         返回 <paramref name="modId" /> 的关键字注册表。
+        ///         返回 <paramref name="modId" /> 的关键词注册表。
         ///     </para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Owning mod identifier.</para>
+        ///     <para xml:lang="zh-CN">所属模组标识符。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The <see cref="ModKeywordRegistry" /> associated with <paramref name="modId" />.</para>
+        ///     <para xml:lang="zh-CN">与 <paramref name="modId" /> 关联的 <see cref="ModKeywordRegistry" />。</para>
+        /// </returns>
         public static ModKeywordRegistry GetKeywordRegistry(string modId)
         {
             return ModKeywordRegistry.For(modId);
@@ -1062,6 +1118,18 @@ namespace STS2RitsuLib
         ///         返回 <paramref name="modId" /> 的 SmartFormat 扩展注册表。
         ///     </para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Owning mod identifier.</para>
+        ///     <para xml:lang="zh-CN">所属模组标识符。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The <see cref="ModSmartFormatExtensionRegistry" /> associated with <paramref name="modId" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         与 <paramref name="modId" /> 关联的 <see cref="ModSmartFormatExtensionRegistry" />。
+        ///     </para>
+        /// </returns>
         public static ModSmartFormatExtensionRegistry GetSmartFormatRegistry(string modId)
         {
             return ModSmartFormatExtensionRegistry.For(modId);
@@ -1075,6 +1143,14 @@ namespace STS2RitsuLib
         ///         返回 <paramref name="modId" /> 的自定义卡牌标签注册表。
         ///     </para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Owning mod identifier.</para>
+        ///     <para xml:lang="zh-CN">所属模组标识符。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The <see cref="ModCardTagRegistry" /> associated with <paramref name="modId" />.</para>
+        ///     <para xml:lang="zh-CN">与 <paramref name="modId" /> 关联的 <see cref="ModCardTagRegistry" />。</para>
+        /// </returns>
         public static ModCardTagRegistry GetCardTagRegistry(string modId)
         {
             return ModCardTagRegistry.For(modId);
@@ -1085,9 +1161,17 @@ namespace STS2RitsuLib
         ///         Returns the custom card-pile registry for <paramref name="modId" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         返回 <paramref name="modId" /> 的自定义卡牌牌堆注册表。
+        ///         返回 <paramref name="modId" /> 的自定义牌堆注册表。
         ///     </para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Owning mod identifier.</para>
+        ///     <para xml:lang="zh-CN">所属模组标识符。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The <see cref="ModCardPileRegistry" /> associated with <paramref name="modId" />.</para>
+        ///     <para xml:lang="zh-CN">与 <paramref name="modId" /> 关联的 <see cref="ModCardPileRegistry" />。</para>
+        /// </returns>
         public static ModCardPileRegistry GetCardPileRegistry(string modId)
         {
             return ModCardPileRegistry.For(modId);
@@ -1101,6 +1185,22 @@ namespace STS2RitsuLib
         ///         返回 <paramref name="modId" /> 的通用动态枚举值注册表。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TEnum">
+        ///     <para xml:lang="en">32-bit-backed enum type to extend.</para>
+        ///     <para xml:lang="zh-CN">要扩展的 32 位底层枚举类型。</para>
+        /// </typeparam>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Owning mod identifier.</para>
+        ///     <para xml:lang="zh-CN">所属模组标识符。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The <see cref="ModDynamicEnumValueRegistry{TEnum}" /> associated with <paramref name="modId" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         与 <paramref name="modId" /> 关联的 <see cref="ModDynamicEnumValueRegistry{TEnum}" />。
+        ///     </para>
+        /// </returns>
         public static ModDynamicEnumValueRegistry<TEnum> GetDynamicEnumValueRegistry<TEnum>(string modId)
             where TEnum : struct, Enum
         {
@@ -1115,6 +1215,28 @@ namespace STS2RitsuLib
         ///         注册一个模组作用域的动态枚举值，并返回其确定性值。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TEnum">
+        ///     <para xml:lang="en">32-bit-backed enum type to extend.</para>
+        ///     <para xml:lang="zh-CN">要扩展的 32 位底层枚举类型。</para>
+        /// </typeparam>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Owning mod identifier.</para>
+        ///     <para xml:lang="zh-CN">所属模组标识符。</para>
+        /// </param>
+        /// <param name="localStem">
+        ///     <para xml:lang="en">Stable mod-local identifier stem used to derive the canonical ID.</para>
+        ///     <para xml:lang="zh-CN">用于派生规范 ID 的稳定模组内标识符词干。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The deterministic <typeparamref name="TEnum" /> value derived from <paramref name="modId" /> and
+        ///         <paramref name="localStem" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         由 <paramref name="modId" /> 与 <paramref name="localStem" /> 派生的确定性
+        ///         <typeparamref name="TEnum" /> 值。
+        ///     </para>
+        /// </returns>
         public static TEnum RegisterDynamicEnumValue<TEnum>(string modId, string localStem)
             where TEnum : struct, Enum
         {
@@ -1124,12 +1246,24 @@ namespace STS2RitsuLib
         /// <summary>
         ///     <para xml:lang="en">
         ///         Returns the deterministic dynamic enum value for <paramref name="id" /> without failing on hash
-        ///         collisions. Unknown ids are computed but not registered.
+        ///         collisions. Unknown IDs are computed without being registered.
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         返回 <paramref name="id" /> 对应的确定性动态枚举值，且不会因哈希碰撞失败。未知 ID 只计算值，不会注册。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TEnum">
+        ///     <para xml:lang="en">32-bit-backed enum type whose dynamic value is computed.</para>
+        ///     <para xml:lang="zh-CN">要计算动态值的 32 位底层枚举类型。</para>
+        /// </typeparam>
+        /// <param name="id">
+        ///     <para xml:lang="en">Qualified dynamic enum identifier to resolve or hash.</para>
+        ///     <para xml:lang="zh-CN">要解析或计算哈希的限定动态枚举标识符。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The registered or raw computed <typeparamref name="TEnum" /> value for <paramref name="id" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="id" /> 对应的已注册或原始计算的 <typeparamref name="TEnum" /> 值。</para>
+        /// </returns>
         public static TEnum GetDynamicEnumValueIgnoringCollisions<TEnum>(string id)
             where TEnum : struct, Enum
         {
@@ -1144,6 +1278,28 @@ namespace STS2RitsuLib
         ///         注册一个模组作用域的单体目标 <see cref="TargetType" />，并返回其确定性的枚举值。
         ///     </para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Owning mod identifier.</para>
+        ///     <para xml:lang="zh-CN">所属模组标识符。</para>
+        /// </param>
+        /// <param name="localStem">
+        ///     <para xml:lang="en">Stable mod-local identifier stem.</para>
+        ///     <para xml:lang="zh-CN">稳定的模组内标识符词干。</para>
+        /// </param>
+        /// <param name="canTarget">
+        ///     <para xml:lang="en">Predicate that accepts or rejects each candidate creature.</para>
+        ///     <para xml:lang="zh-CN">用于判断各候选生物是否可选中的谓词。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The deterministic <see cref="TargetType" /> derived from <paramref name="modId" /> and
+        ///         <paramref name="localStem" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         由 <paramref name="modId" /> 与 <paramref name="localStem" /> 派生的确定性
+        ///         <see cref="TargetType" /> 值。
+        ///     </para>
+        /// </returns>
         public static TargetType RegisterSingleTargetType(
             string modId,
             string localStem,
@@ -1161,6 +1317,28 @@ namespace STS2RitsuLib
         ///         注册一个感知出牌玩家的模组作用域单体目标 <see cref="TargetType" />，并返回其确定性的枚举值。
         ///     </para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Owning mod identifier.</para>
+        ///     <para xml:lang="zh-CN">所属模组标识符。</para>
+        /// </param>
+        /// <param name="localStem">
+        ///     <para xml:lang="en">Stable mod-local identifier stem.</para>
+        ///     <para xml:lang="zh-CN">稳定的模组内标识符词干。</para>
+        /// </param>
+        /// <param name="canTarget">
+        ///     <para xml:lang="en">Predicate receiving a candidate creature and the card or potion user.</para>
+        ///     <para xml:lang="zh-CN">接收候选生物及卡牌或药水使用者的谓词。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The deterministic <see cref="TargetType" /> derived from <paramref name="modId" /> and
+        ///         <paramref name="localStem" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         由 <paramref name="modId" /> 与 <paramref name="localStem" /> 派生的确定性
+        ///         <see cref="TargetType" /> 值。
+        ///     </para>
+        /// </returns>
         public static TargetType RegisterSingleTargetType(
             string modId,
             string localStem,
@@ -1178,6 +1356,28 @@ namespace STS2RitsuLib
         ///         注册一个感知来源上下文的模组作用域单体目标 <see cref="TargetType" />，并返回其确定性的枚举值。
         ///     </para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Owning mod identifier.</para>
+        ///     <para xml:lang="zh-CN">所属模组标识符。</para>
+        /// </param>
+        /// <param name="localStem">
+        ///     <para xml:lang="en">Stable mod-local identifier stem.</para>
+        ///     <para xml:lang="zh-CN">稳定的模组内标识符词干。</para>
+        /// </param>
+        /// <param name="canTarget">
+        ///     <para xml:lang="en">Predicate receiving a <see cref="CustomTargetContext" /> for each candidate creature.</para>
+        ///     <para xml:lang="zh-CN">针对每个候选生物接收 <see cref="CustomTargetContext" /> 的谓词。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The deterministic <see cref="TargetType" /> derived from <paramref name="modId" /> and
+        ///         <paramref name="localStem" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         由 <paramref name="modId" /> 与 <paramref name="localStem" /> 派生的确定性
+        ///         <see cref="TargetType" /> 值。
+        ///     </para>
+        /// </returns>
         public static TargetType RegisterSingleTargetTypeWithContext(
             string modId,
             string localStem,
@@ -1189,14 +1389,36 @@ namespace STS2RitsuLib
         /// <summary>
         ///     <para xml:lang="en">
         ///         Registers a mod-scoped multi-target <see cref="TargetType" /> and returns its deterministic enum value.
-        ///         Cards and potions using the target type execute once with a null selected target; use the target
-        ///         resolution extensions to get the affected creatures.
+        ///         Cards and potions using the target type execute once with a <see langword="null" /> selected target; use
+        ///         the target resolution extensions to obtain the affected creatures.
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         注册一个模组作用域的群体目标 <see cref="TargetType" />，并返回其确定性的枚举值。
-        ///         使用该目标类型的卡牌和药水会以 null 已选目标执行一次；可用目标解析扩展取得实际影响的生物。
+        ///         使用该目标类型的卡牌和药水会以 <see langword="null" /> 已选目标执行一次；可通过目标解析扩展取得实际影响的生物。
         ///     </para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Owning mod identifier.</para>
+        ///     <para xml:lang="zh-CN">所属模组标识符。</para>
+        /// </param>
+        /// <param name="localStem">
+        ///     <para xml:lang="en">Stable mod-local identifier stem.</para>
+        ///     <para xml:lang="zh-CN">稳定的模组内标识符词干。</para>
+        /// </param>
+        /// <param name="includeTarget">
+        ///     <para xml:lang="en">Predicate that determines whether a creature is included in the target set.</para>
+        ///     <para xml:lang="zh-CN">用于判断生物是否纳入目标集合的谓词。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The deterministic <see cref="TargetType" /> derived from <paramref name="modId" /> and
+        ///         <paramref name="localStem" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         由 <paramref name="modId" /> 与 <paramref name="localStem" /> 派生的确定性
+        ///         <see cref="TargetType" /> 值。
+        ///     </para>
+        /// </returns>
         public static TargetType RegisterMultiTargetType(
             string modId,
             string localStem,
@@ -1208,15 +1430,36 @@ namespace STS2RitsuLib
         /// <summary>
         ///     <para xml:lang="en">
         ///         Registers a mod-scoped player-aware multi-target <see cref="TargetType" /> and returns its deterministic
-        ///         enum value.
-        ///         Cards and potions using the target type execute once with a null selected target; use the target
-        ///         resolution extensions to get the affected creatures.
+        ///         enum value. Cards and potions using the target type execute once with a <see langword="null" /> selected
+        ///         target; use the target resolution extensions to obtain the affected creatures.
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         注册一个感知出牌玩家的模组作用域群体目标 <see cref="TargetType" />，并返回其确定性的枚举值。
-        ///         使用该目标类型的卡牌和药水会以 null 已选目标执行一次；可用目标解析扩展取得实际影响的生物。
+        ///         使用该目标类型的卡牌和药水会以 <see langword="null" /> 已选目标执行一次；可通过目标解析扩展取得实际影响的生物。
         ///     </para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Owning mod identifier.</para>
+        ///     <para xml:lang="zh-CN">所属模组标识符。</para>
+        /// </param>
+        /// <param name="localStem">
+        ///     <para xml:lang="en">Stable mod-local identifier stem.</para>
+        ///     <para xml:lang="zh-CN">稳定的模组内标识符词干。</para>
+        /// </param>
+        /// <param name="includeTarget">
+        ///     <para xml:lang="en">Predicate receiving a candidate creature and the card or potion user.</para>
+        ///     <para xml:lang="zh-CN">接收候选生物及卡牌或药水使用者的谓词。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The deterministic <see cref="TargetType" /> derived from <paramref name="modId" /> and
+        ///         <paramref name="localStem" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         由 <paramref name="modId" /> 与 <paramref name="localStem" /> 派生的确定性
+        ///         <see cref="TargetType" /> 值。
+        ///     </para>
+        /// </returns>
         public static TargetType RegisterMultiTargetType(
             string modId,
             string localStem,
@@ -1233,6 +1476,14 @@ namespace STS2RitsuLib
         ///         返回 <paramref name="modId" /> 的顶部栏按钮注册表。
         ///     </para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Owning mod identifier.</para>
+        ///     <para xml:lang="zh-CN">所属模组标识符。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The <see cref="ModTopBarButtonRegistry" /> associated with <paramref name="modId" />.</para>
+        ///     <para xml:lang="zh-CN">与 <paramref name="modId" /> 关联的 <see cref="ModTopBarButtonRegistry" />。</para>
+        /// </returns>
         public static ModTopBarButtonRegistry GetTopBarButtonRegistry(string modId)
         {
             return ModTopBarButtonRegistry.For(modId);
@@ -1243,9 +1494,17 @@ namespace STS2RitsuLib
         ///         Returns the timeline (epoch/story) registry for <paramref name="modId" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         返回 <paramref name="modId" /> 的时间线（纪元/故事）注册表。
+        ///         返回 <paramref name="modId" /> 的时间线（历史节点/故事）注册表。
         ///     </para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Owning mod identifier.</para>
+        ///     <para xml:lang="zh-CN">所属模组标识符。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The <see cref="ModTimelineRegistry" /> associated with <paramref name="modId" />.</para>
+        ///     <para xml:lang="zh-CN">与 <paramref name="modId" /> 关联的 <see cref="ModTimelineRegistry" />。</para>
+        /// </returns>
         public static ModTimelineRegistry GetTimelineRegistry(string modId)
         {
             return ModTimelineRegistry.For(modId);
@@ -1259,6 +1518,14 @@ namespace STS2RitsuLib
         ///         返回 <paramref name="modId" /> 的解锁规则注册表。
         ///     </para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Owning mod identifier.</para>
+        ///     <para xml:lang="zh-CN">所属模组标识符。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The <see cref="ModUnlockRegistry" /> associated with <paramref name="modId" />.</para>
+        ///     <para xml:lang="zh-CN">与 <paramref name="modId" /> 关联的 <see cref="ModUnlockRegistry" />。</para>
+        /// </returns>
         public static ModUnlockRegistry GetUnlockRegistry(string modId)
         {
             return ModUnlockRegistry.For(modId);
@@ -1272,6 +1539,14 @@ namespace STS2RitsuLib
         ///         返回 <paramref name="modId" /> 的模型复制监听器注册表。
         ///     </para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Owning mod identifier.</para>
+        ///     <para xml:lang="zh-CN">所属模组标识符。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The <see cref="ModelCloneRegistry" /> associated with <paramref name="modId" />.</para>
+        ///     <para xml:lang="zh-CN">与 <paramref name="modId" /> 关联的 <see cref="ModelCloneRegistry" />。</para>
+        /// </returns>
         public static ModelCloneRegistry GetModelCloneRegistry(string modId)
         {
             return ModelCloneRegistry.For(modId);
@@ -1285,6 +1560,14 @@ namespace STS2RitsuLib
         ///         返回 <paramref name="modId" /> 的模型保存数据存储外观。
         ///     </para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Owning mod identifier.</para>
+        ///     <para xml:lang="zh-CN">所属模组标识符。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The <see cref="ModelSavedDataStore" /> associated with <paramref name="modId" />.</para>
+        ///     <para xml:lang="zh-CN">与 <paramref name="modId" /> 关联的 <see cref="ModelSavedDataStore" />。</para>
+        /// </returns>
         public static ModelSavedDataStore GetModelSavedDataStore(string modId)
         {
             return ModelSavedDataStore.For(modId);
@@ -1298,6 +1581,14 @@ namespace STS2RitsuLib
         ///         获取附加到 <paramref name="model" /> 的能力集合。
         ///     </para>
         /// </summary>
+        /// <param name="model">
+        ///     <para xml:lang="en">Model instance whose capability set should be retrieved.</para>
+        ///     <para xml:lang="zh-CN">要获取能力集合的模型实例。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The mutable <see cref="ModelCapabilitySet" /> associated with <paramref name="model" />.</para>
+        ///     <para xml:lang="zh-CN">与 <paramref name="model" /> 关联的可变 <see cref="ModelCapabilitySet" />。</para>
+        /// </returns>
         public static ModelCapabilitySet GetModelCapabilities(AbstractModel model)
         {
             return ModelCapabilities.Get(model);
@@ -1305,12 +1596,20 @@ namespace STS2RitsuLib
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Registers a model-backed capability in this mod's content registry.
+        ///         Registers a model-backed capability in the specified mod's content registry.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         在该模组的内容注册表中注册一个基于模型的能力。
+        ///         在指定模组的内容注册表中注册一个基于模型的能力。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TCapability">
+        ///     <para xml:lang="en">Concrete <see cref="ModelCapability" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体 <see cref="ModelCapability" /> 类型。</para>
+        /// </typeparam>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Owning mod identifier.</para>
+        ///     <para xml:lang="zh-CN">所属模组标识符。</para>
+        /// </param>
         public static void RegisterModelCapability<TCapability>(string modId)
             where TCapability : ModelCapability
         {
@@ -1319,13 +1618,25 @@ namespace STS2RitsuLib
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Registers a model-backed capability in this mod's content registry using
-        ///         <paramref name="publicEntry" /> rules.
+        ///         Registers a model-backed capability in the specified mod's content registry using
+        ///         <paramref name="publicEntry" /> options.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         使用 <paramref name="publicEntry" /> 规则在该模组的内容注册表中注册一个基于模型的能力。
+        ///         使用 <paramref name="publicEntry" /> 选项在指定模组的内容注册表中注册一个基于模型的能力。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TCapability">
+        ///     <para xml:lang="en">Concrete <see cref="ModelCapability" /> type to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的具体 <see cref="ModelCapability" /> 类型。</para>
+        /// </typeparam>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Owning mod identifier.</para>
+        ///     <para xml:lang="zh-CN">所属模组标识符。</para>
+        /// </param>
+        /// <param name="publicEntry">
+        ///     <para xml:lang="en">Public entry options defining the capability's stable <see cref="ModelDb" /> ID.</para>
+        ///     <para xml:lang="zh-CN">定义该能力稳定 <see cref="ModelDb" /> ID 的公共条目选项。</para>
+        /// </param>
         public static void RegisterModelCapability<TCapability>(string modId, ModelPublicEntryOptions publicEntry)
             where TCapability : ModelCapability
         {
@@ -1340,6 +1651,30 @@ namespace STS2RitsuLib
         ///         配置匹配的 <typeparamref name="TModel" /> 实例的默认能力集合。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TModel">
+        ///     <para xml:lang="en">
+        ///         Closed abstract or concrete <see cref="AbstractModel" /> type; applies to all assignable model instances.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">封闭的抽象或具体 <see cref="AbstractModel" /> 类型；适用于所有可赋值的模型实例。</para>
+        /// </typeparam>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Owning mod identifier.</para>
+        ///     <para xml:lang="zh-CN">所属模组标识符。</para>
+        /// </param>
+        /// <param name="modifierId">
+        ///     <para xml:lang="en">Unique modifier identifier within <paramref name="modId" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="modId" /> 内唯一的修改器标识符。</para>
+        /// </param>
+        /// <param name="modifier">
+        ///     <para xml:lang="en">
+        ///         Callback that mutates the default <see cref="ModelCapabilityList" /> for each matching model instance.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">为每个匹配模型实例修改默认 <see cref="ModelCapabilityList" /> 的回调。</para>
+        /// </param>
+        /// <param name="order">
+        ///     <para xml:lang="en">Ascending execution order; ties preserve registration order.</para>
+        ///     <para xml:lang="zh-CN">升序执行顺序；值相同时保留注册顺序。</para>
+        /// </param>
         public static void ConfigureDefaultModelCapabilities<TModel>(
             string modId,
             string modifierId,
@@ -1358,6 +1693,30 @@ namespace STS2RitsuLib
         ///         配置匹配的 <paramref name="modelType" /> 实例的默认能力集合。
         ///     </para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Owning mod identifier.</para>
+        ///     <para xml:lang="zh-CN">所属模组标识符。</para>
+        /// </param>
+        /// <param name="modelType">
+        ///     <para xml:lang="en">
+        ///         Closed abstract or concrete <see cref="AbstractModel" /> type; applies to all assignable model instances.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">封闭的抽象或具体 <see cref="AbstractModel" /> 类型；适用于所有可赋值的模型实例。</para>
+        /// </param>
+        /// <param name="modifierId">
+        ///     <para xml:lang="en">Unique modifier identifier within <paramref name="modId" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="modId" /> 内唯一的修改器标识符。</para>
+        /// </param>
+        /// <param name="modifier">
+        ///     <para xml:lang="en">
+        ///         Callback that mutates the default <see cref="ModelCapabilityList" /> for each matching model instance.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">为每个匹配模型实例修改默认 <see cref="ModelCapabilityList" /> 的回调。</para>
+        /// </param>
+        /// <param name="order">
+        ///     <para xml:lang="en">Ascending execution order; ties preserve registration order.</para>
+        ///     <para xml:lang="zh-CN">升序执行顺序；值相同时保留注册顺序。</para>
+        /// </param>
         public static void ConfigureDefaultModelCapabilities(
             string modId,
             Type modelType,
@@ -1376,6 +1735,14 @@ namespace STS2RitsuLib
         ///         返回 <paramref name="modId" /> 的卡牌转换监听器注册表。
         ///     </para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Owning mod identifier.</para>
+        ///     <para xml:lang="zh-CN">所属模组标识符。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The <see cref="ModCardTransformRegistry" /> associated with <paramref name="modId" />.</para>
+        ///     <para xml:lang="zh-CN">与 <paramref name="modId" /> 关联的 <see cref="ModCardTransformRegistry" />。</para>
+        /// </returns>
         public static ModCardTransformRegistry GetCardTransformRegistry(string modId)
         {
             return ModCardTransformRegistry.For(modId);
@@ -1389,6 +1756,20 @@ namespace STS2RitsuLib
         ///         通过框架注册非能力生命条预测来源类型。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TSource">
+        ///     <para xml:lang="en">
+        ///         Concrete <see cref="IHealthBarForecastSource" /> type with a parameterless constructor.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">具有无参构造函数的具体 <see cref="IHealthBarForecastSource" /> 类型。</para>
+        /// </typeparam>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Owning mod identifier.</para>
+        ///     <para xml:lang="zh-CN">所属模组标识符。</para>
+        /// </param>
+        /// <param name="sourceId">
+        ///     <para xml:lang="en">Optional mod-local source identifier; defaults to the source type's full name.</para>
+        ///     <para xml:lang="zh-CN">可选的模组内来源标识符；默认使用来源类型的完整名称。</para>
+        /// </param>
         public static void RegisterHealthBarForecast<TSource>(string modId, string? sourceId = null)
             where TSource : IHealthBarForecastSource, new()
         {
@@ -1403,6 +1784,20 @@ namespace STS2RitsuLib
         ///         通过框架注册非能力生命条视觉移植来源类型。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TSource">
+        ///     <para xml:lang="en">
+        ///         Concrete <see cref="IHealthBarVisualGraftSource" /> type with a parameterless constructor.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">具有无参构造函数的具体 <see cref="IHealthBarVisualGraftSource" /> 类型。</para>
+        /// </typeparam>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Owning mod identifier.</para>
+        ///     <para xml:lang="zh-CN">所属模组标识符。</para>
+        /// </param>
+        /// <param name="sourceId">
+        ///     <para xml:lang="en">Optional mod-local source identifier; defaults to the source type's full name.</para>
+        ///     <para xml:lang="zh-CN">可选的模组内来源标识符；默认使用来源类型的完整名称。</para>
+        /// </param>
         public static void RegisterHealthBarVisualGraft<TSource>(string modId, string? sourceId = null)
             where TSource : IHealthBarVisualGraftSource, new()
         {
@@ -1417,6 +1812,10 @@ namespace STS2RitsuLib
         ///         通过框架注册进程级生物治疗数值监听器。
         ///     </para>
         /// </summary>
+        /// <param name="listener">
+        ///     <para xml:lang="en">Healing listener to register globally.</para>
+        ///     <para xml:lang="zh-CN">要全局注册的治疗监听器。</para>
+        /// </param>
         public static void RegisterHealHookListener(IHealHookListener listener)
         {
             HealHook.RegisterGlobalListener(listener);
@@ -1430,6 +1829,10 @@ namespace STS2RitsuLib
         ///         通过框架注册进程级卡牌 OnPlay 监听器。
         ///     </para>
         /// </summary>
+        /// <param name="listener">
+        ///     <para xml:lang="en">Card OnPlay listener to register globally.</para>
+        ///     <para xml:lang="zh-CN">要全局注册的卡牌 OnPlay 监听器。</para>
+        /// </param>
         public static void RegisterCardOnPlayHookListener(ICardOnPlayHookListener listener)
         {
             CardOnPlayHook.RegisterGlobalListener(listener);
@@ -1443,6 +1846,10 @@ namespace STS2RitsuLib
         ///         通过框架注册进程级、与 BaseLib 兼容的卡牌类型文本修改器。
         ///     </para>
         /// </summary>
+        /// <param name="modifier">
+        ///     <para xml:lang="en">Card type text modifier to register globally.</para>
+        ///     <para xml:lang="zh-CN">要全局注册的卡牌类型文本修改器。</para>
+        /// </param>
         public static void RegisterCardTypeTextModifier(ICardTypeTextModifier modifier)
         {
             CardTypeTextHook.RegisterGlobalModifier(modifier);
@@ -1456,6 +1863,14 @@ namespace STS2RitsuLib
         ///         解析 <paramref name="player" /> 当前的最大手牌数值。
         ///     </para>
         /// </summary>
+        /// <param name="player">
+        ///     <para xml:lang="en">Player whose effective hand-size limit should be calculated.</para>
+        ///     <para xml:lang="zh-CN">要计算当前手牌上限的玩家。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Effective maximum hand size for <paramref name="player" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="player" /> 当前的有效最大手牌数。</para>
+        /// </returns>
         public static int GetMaxHandSize(Player player)
         {
             return MaxHandSizeCalculator.Calculate(player);
@@ -1469,6 +1884,19 @@ namespace STS2RitsuLib
         ///         注册一个额外的免费打出检测器，供框架消费者使用（例如材质逻辑）。
         ///     </para>
         /// </summary>
+        /// <param name="bindingId">
+        ///     <para xml:lang="en">Stable unique identifier used for replacement and diagnostics.</para>
+        ///     <para xml:lang="zh-CN">用于替换和诊断的稳定唯一标识符。</para>
+        /// </param>
+        /// <param name="detector">
+        ///     <para xml:lang="en">
+        ///         Predicate returning <see langword="true" /> when the specified <see cref="CardPlay" /> should be treated
+        ///         as free.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         用于判断指定 <see cref="CardPlay" /> 是否应视为免费的谓词；免费时返回 <see langword="true" />。
+        ///     </para>
+        /// </param>
         public static void RegisterFreePlayBinding(string bindingId, Func<CardPlay, bool> detector)
         {
             FreePlayBindingRegistry.Register(bindingId, detector);
@@ -1479,9 +1907,21 @@ namespace STS2RitsuLib
         ///         Registers an initial-option injection rule for <typeparamref name="TAncient" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         为 <typeparamref name="TAncient" /> 注册初始选项注入规则。
+        ///         为先古之民 <typeparamref name="TAncient" /> 注册初始选项注入规则。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TAncient">
+        ///     <para xml:lang="en">Concrete <see cref="AncientEventModel" /> type to extend.</para>
+        ///     <para xml:lang="zh-CN">要扩展的具体先古之民事件模型 <see cref="AncientEventModel" /> 类型。</para>
+        /// </typeparam>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Owning mod identifier.</para>
+        ///     <para xml:lang="zh-CN">所属模组标识符。</para>
+        /// </param>
+        /// <param name="rule">
+        ///     <para xml:lang="en">Option rule defining the condition, priority, and generated initial options.</para>
+        ///     <para xml:lang="zh-CN">定义触发条件、优先级及生成初始选项的规则。</para>
+        /// </param>
         public static void RegisterAncientOption<TAncient>(string modId, ModAncientOptionRule rule)
             where TAncient : AncientEventModel
         {
@@ -1493,9 +1933,17 @@ namespace STS2RitsuLib
         ///         Registers <typeparamref name="TCard" /> as a candidate for the Trash Heap event's Grab option.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         将 <typeparamref name="TCard" /> 注册为垃圾堆事件“拿取”选项的候选卡牌。
+        ///         将 <typeparamref name="TCard" /> 注册为“垃圾堆”事件“拿取”选项的候选卡牌。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TCard">
+        ///     <para xml:lang="en">Concrete <see cref="CardModel" /> type to add to the Grab candidate pool.</para>
+        ///     <para xml:lang="zh-CN">要加入“拿取”候选池的具体 <see cref="CardModel" /> 类型。</para>
+        /// </typeparam>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Owning mod identifier.</para>
+        ///     <para xml:lang="zh-CN">所属模组标识符。</para>
+        /// </param>
         public static void RegisterTrashHeapCard<TCard>(string modId)
             where TCard : CardModel
         {
@@ -1507,9 +1955,17 @@ namespace STS2RitsuLib
         ///         Registers <typeparamref name="TRelic" /> as a candidate for the Trash Heap event's Dive In option.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         将 <typeparamref name="TRelic" /> 注册为垃圾堆事件“深入翻找”选项的候选遗物。
+        ///         将 <typeparamref name="TRelic" /> 注册为“垃圾堆”事件“深入翻找”选项的候选遗物。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TRelic">
+        ///     <para xml:lang="en">Concrete <see cref="RelicModel" /> type to add to the Dive In candidate pool.</para>
+        ///     <para xml:lang="zh-CN">要加入“深入翻找”候选池的具体 <see cref="RelicModel" /> 类型。</para>
+        /// </typeparam>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Owning mod identifier.</para>
+        ///     <para xml:lang="zh-CN">所属模组标识符。</para>
+        /// </param>
         public static void RegisterTrashHeapRelic<TRelic>(string modId)
             where TRelic : RelicModel
         {
@@ -1524,6 +1980,14 @@ namespace STS2RitsuLib
         ///         为 <paramref name="modId" /> 创建内容包构建器。
         ///     </para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Owning mod identifier.</para>
+        ///     <para xml:lang="zh-CN">所属模组标识符。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A <see cref="ModContentPackBuilder" /> bound to <paramref name="modId" />.</para>
+        ///     <para xml:lang="zh-CN">绑定到 <paramref name="modId" /> 的 <see cref="ModContentPackBuilder" />。</para>
+        /// </returns>
         public static ModContentPackBuilder CreateContentPack(string modId)
         {
             return ModContentPackBuilder.For(modId);
@@ -1602,18 +2066,18 @@ namespace STS2RitsuLib
         /// </summary>
         /// <param name="request">
         ///     <para xml:lang="en">
-        ///         Output directory, scale, hover panel, filters, etc.
+        ///         Export options specifying output directory, scale, hover-tip panel, and filters.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         输出目录、缩放、悬停面板、过滤器等导出参数。
+        ///         指定输出目录、缩放比例、悬停提示面板与筛选条件的导出参数。
         ///     </para>
         /// </param>
         /// <param name="issuingPlayer">
         ///     <para xml:lang="en">
-        ///         Optional; export does not require a run or player.
+        ///         Optional player context; export does not require an active run or player.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         可选参数；导出不要求存在当前一局游戏或玩家。
+        ///         可选的玩家上下文；导出不要求存在进行中的一局游戏或玩家。
         ///     </para>
         /// </param>
         public static void BeginCardPngExport(CardPngExportRequest request, Player? issuingPlayer = null)
@@ -1623,16 +2087,21 @@ namespace STS2RitsuLib
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Starts a batch PNG export of compendium-style detail panels: relic <c>inspect_relic_screen</c> popup, and
-        ///         potion lab focus (scaled <c>NPotion</c> + hovers). Does not use save / unlock gating; content is the “seen
-        ///         unlocked” form.
+        ///         Starts a batch PNG export of compendium-style detail panels (see
+        ///         <see cref="CompendiumDetailPngExporter" />): relic <c>inspect_relic_screen</c> popups and potion-lab
+        ///         focus panels (scaled <c>NPotion</c> with hover tips). Does not apply save or unlock gating; exported
+        ///         entries appear in their seen, unlocked form.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         开始批量导出图鉴风格的详情面板 PNG：遗物 <c>inspect_relic_screen</c> 弹窗，以及
-        ///         药水实验室焦点（缩放后的 <c>NPotion</c> + 悬停）。不使用存档/解锁门控；内容为“已见
-        ///         已解锁”形态。
+        ///         开始批量导出百科大全风格的详情面板 PNG（见 <see cref="CompendiumDetailPngExporter" />）：包含遗物
+        ///         <c>inspect_relic_screen</c> 弹窗与药水实验室聚焦面板（缩放后的 <c>NPotion</c> 与悬停提示）。
+        ///         不受存档或解锁状态限制，内容均按“已发现且已解锁”形态渲染。
         ///     </para>
         /// </summary>
+        /// <param name="request">
+        ///     <para xml:lang="en">Export options specifying output directory, scale, filters, and target item types.</para>
+        ///     <para xml:lang="zh-CN">指定输出目录、缩放比例、筛选条件与目标导出类别的导出选项。</para>
+        /// </param>
         public static void BeginCompendiumDetailPngExport(CompendiumPngExportRequest request)
         {
             CompendiumDetailPngExporter.BeginExport(request, msg => Logger.Info(msg));
@@ -1641,16 +2110,28 @@ namespace STS2RitsuLib
         /// <summary>
         ///     <para xml:lang="en">
         ///         Declares a <c>mod_data</c> JSON path that may participate in RitsuLib Steam Cloud sync when the player enables
-        ///         it and the session uses Steam Cloud. Prefer ModDataStore.Register when you already use
-        ///         <see cref="Data.ModDataStore" />; this call is for custom persistence that still resolves via
-        ///         <see cref="Utils.Persistence.ProfileManager" />.
+        ///         it and the session uses Steam Cloud. Prefer <c>ModDataStore.Register</c> when you already use
+        ///         <see cref="ModDataStore" />; this call is for custom persistence that still resolves via
+        ///         <see cref="ProfileManager" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         声明一个 <c>mod_data</c> JSON 路径；当玩家启用 Steam Cloud 且会话使用 Steam Cloud 时，该路径可以参与 RitsuLib Steam Cloud 同步。
-        ///         当你已经使用 <see cref="Data.ModDataStore" /> 时，优先使用 ModDataStore.Register；此调用用于仍通过
-        ///         <see cref="Utils.Persistence.ProfileManager" /> 解析的自定义持久化。
+        ///         声明一个 <c>mod_data</c> JSON 路径；当玩家启用云同步且会话使用 Steam Cloud 时，该路径可参与 RitsuLib 的
+        ///         Steam Cloud 同步。若已使用 <see cref="ModDataStore" />，应优先使用 <c>ModDataStore.Register</c>；此调用适用于仍通过
+        ///         <see cref="ProfileManager" /> 解析路径的自定义持久化。
         ///     </para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Owning mod identifier.</para>
+        ///     <para xml:lang="zh-CN">所属模组标识符。</para>
+        /// </param>
+        /// <param name="fileName">
+        ///     <para xml:lang="en">File name segment resolved under the mod's <c>mod_data</c> directory.</para>
+        ///     <para xml:lang="zh-CN">在模组 <c>mod_data</c> 目录下解析的文件名片段。</para>
+        /// </param>
+        /// <param name="scope">
+        ///     <para xml:lang="en">Persistence scope determining whether the file is global or profile-bound.</para>
+        ///     <para xml:lang="zh-CN">决定文件归属全局还是绑定到档案的持久化作用域。</para>
+        /// </param>
         public static void RegisterModCloudPersistedSlot(string modId, string fileName, SaveScope scope)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(modId);
@@ -1674,6 +2155,18 @@ namespace STS2RitsuLib
         ///         可选布局：<see cref="ModSettingsUiPresentation.ParagraphMaxBodyHeight" />。
         ///     </para>
         /// </remarks>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Owning mod identifier.</para>
+        ///     <para xml:lang="zh-CN">所属模组标识符。</para>
+        /// </param>
+        /// <param name="configure">
+        ///     <para xml:lang="en">Builder callback used to define the page metadata, sections, and entries.</para>
+        ///     <para xml:lang="zh-CN">用于定义页面元数据、分区与设置项的构建器回调。</para>
+        /// </param>
+        /// <param name="pageId">
+        ///     <para xml:lang="en">Optional page identifier within <paramref name="modId" />; defaults to the mod's root page ID.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="modId" /> 内的可选页面标识符；省略时使用该模组的默认主页面 ID。</para>
+        /// </param>
         [MethodImpl(MethodImplOptions.NoInlining)]
         public static void RegisterModSettings(string modId, Action<ModSettingsPageBuilder> configure,
             string? pageId = null)
@@ -1689,6 +2182,20 @@ namespace STS2RitsuLib
         ///         注册一个基于反射的设置提供器类型，用于属性驱动的设置页。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TProvider">
+        ///     <para xml:lang="en">Annotated settings provider type to discover and mirror.</para>
+        ///     <para xml:lang="zh-CN">要发现并镜像的带特性标注设置提供器类型。</para>
+        /// </typeparam>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if <typeparamref name="TProvider" /> has a valid full name and was registered;
+        ///         otherwise, <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         若 <typeparamref name="TProvider" /> 具有有效的完整类型名并成功注册则返回 <see langword="true" />；否则返回
+        ///         <see langword="false" />。
+        ///     </para>
+        /// </returns>
         public static bool RegisterModSettingsReflectionProvider<TProvider>()
         {
             return RuntimeReflectionMirrorSource.RegisterProviderType<TProvider>();
@@ -1702,6 +2209,20 @@ namespace STS2RitsuLib
         ///         注册一个基于反射的设置提供器类型，用于属性驱动的设置页。
         ///     </para>
         /// </summary>
+        /// <param name="providerType">
+        ///     <para xml:lang="en">Annotated settings provider type to discover and mirror.</para>
+        ///     <para xml:lang="zh-CN">要发现并镜像的带特性标注设置提供器类型。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if <paramref name="providerType" /> has a valid full name and was registered;
+        ///         otherwise, <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         若 <paramref name="providerType" /> 具有有效的完整类型名并成功注册则返回 <see langword="true" />；否则返回
+        ///         <see langword="false" />。
+        ///     </para>
+        /// </returns>
         public static bool RegisterModSettingsReflectionProvider(Type providerType)
         {
             return RuntimeReflectionMirrorSource.RegisterProviderType(providerType);
@@ -1715,6 +2236,14 @@ namespace STS2RitsuLib
         ///         注册一个反射提供器，并立即尝试镜像注册其页面。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TProvider">
+        ///     <para xml:lang="en">Annotated settings provider type to register and mirror immediately.</para>
+        ///     <para xml:lang="zh-CN">要注册并立即镜像的带特性标注设置提供器类型。</para>
+        /// </typeparam>
+        /// <returns>
+        ///     <para xml:lang="en">Number of mirrored settings pages newly registered from <typeparamref name="TProvider" />.</para>
+        ///     <para xml:lang="zh-CN">从 <typeparamref name="TProvider" /> 新镜像注册的设置页数量。</para>
+        /// </returns>
         public static int RegisterModSettingsReflectionProviderAndTryRegister<TProvider>()
         {
             return RuntimeReflectionMirrorSource.RegisterProviderTypeAndTryRegister<TProvider>();
@@ -1728,6 +2257,14 @@ namespace STS2RitsuLib
         ///         注册一个反射提供器，并立即尝试镜像注册其页面。
         ///     </para>
         /// </summary>
+        /// <param name="providerType">
+        ///     <para xml:lang="en">Annotated settings provider type to register and mirror immediately.</para>
+        ///     <para xml:lang="zh-CN">要注册并立即镜像的带特性标注设置提供器类型。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Number of mirrored settings pages newly registered from <paramref name="providerType" />.</para>
+        ///     <para xml:lang="zh-CN">从 <paramref name="providerType" /> 新镜像注册的设置页数量。</para>
+        /// </returns>
         public static int RegisterModSettingsReflectionProviderAndTryRegister(Type providerType)
         {
             return RuntimeReflectionMirrorSource.RegisterProviderTypeAndTryRegister(providerType);
@@ -1735,17 +2272,24 @@ namespace STS2RitsuLib
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Sets ordering for this mod&apos;s group in the RitsuLib mod settings sidebar (lower first). Mods without a
-        ///         value use <c>0</c> and sort by display name. Prefer <see cref="ModSettingsPageBuilder.WithModSidebarOrder" />
-        ///         when
-        ///         registering pages.
+        ///         Sets ordering for this mod's group in the RitsuLib mod settings sidebar (lower values first). Mods
+        ///         without a value use <c>0</c> and sort by display name. Prefer
+        ///         <see cref="ModSettingsPageBuilder.WithModSidebarOrder" /> when registering pages.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         设置该模组分组在 RitsuLib 模组设置侧边栏中的排序（较小者在前）。未设置排序值的
-        ///         模组使用 <c>0</c> 并按显示名排序。注册页面时优先使用
+        ///         设置该模组分组在 RitsuLib 模组设置侧边栏中的排序（较小者在前）。未设置排序值的模组使用 <c>0</c>
+        ///         并按显示名排序。注册页面时优先使用
         ///         <see cref="ModSettingsPageBuilder.WithModSidebarOrder" />。
         ///     </para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Identifier of the mod whose sidebar group order is being set.</para>
+        ///     <para xml:lang="zh-CN">要设置侧边栏分组排序的模组标识符。</para>
+        /// </param>
+        /// <param name="order">
+        ///     <para xml:lang="en">Ascending sidebar sort order; lower values appear earlier.</para>
+        ///     <para xml:lang="zh-CN">升序侧边栏排序值；数值越小越靠前。</para>
+        /// </param>
         public static void RegisterModSettingsSidebarOrder(string modId, int order)
         {
             ModSettingsRegistry.RegisterModSidebarOrder(modId, order);
@@ -1759,6 +2303,18 @@ namespace STS2RitsuLib
         ///         覆盖已注册页面在同级页面中的排序（同一模组且同一父页面）。
         ///     </para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Owning mod identifier.</para>
+        ///     <para xml:lang="zh-CN">所属模组标识符。</para>
+        /// </param>
+        /// <param name="pageId">
+        ///     <para xml:lang="en">Identifier of the page whose sort order is overridden.</para>
+        ///     <para xml:lang="zh-CN">要覆盖排序的页面标识符。</para>
+        /// </param>
+        /// <param name="sortOrder">
+        ///     <para xml:lang="en">Ascending sibling sort order; lower values appear earlier.</para>
+        ///     <para xml:lang="zh-CN">同级页面的升序排序值；数值越小越靠前。</para>
+        /// </param>
         public static void RegisterModSettingsPageOrder(string modId, string pageId, int sortOrder)
         {
             ModSettingsRegistry.RegisterPageSortOrder(modId, pageId, sortOrder);
@@ -1772,6 +2328,32 @@ namespace STS2RitsuLib
         ///         将 <paramref name="pageId" /> 放在该模组的侧边栏中 <paramref name="afterPageId" /> 之后。
         ///     </para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Owning mod identifier.</para>
+        ///     <para xml:lang="zh-CN">所属模组标识符。</para>
+        /// </param>
+        /// <param name="pageId">
+        ///     <para xml:lang="en">Identifier of the page to position.</para>
+        ///     <para xml:lang="zh-CN">要定位的页面标识符。</para>
+        /// </param>
+        /// <param name="afterPageId">
+        ///     <para xml:lang="en">Identifier of the already-registered reference page within the same mod.</para>
+        ///     <para xml:lang="zh-CN">同一模组内已注册的参照页面标识符。</para>
+        /// </param>
+        /// <param name="gap">
+        ///     <para xml:lang="en">Positive offset added to <paramref name="afterPageId" />'s effective sort order.</para>
+        ///     <para xml:lang="zh-CN">叠加在 <paramref name="afterPageId" /> 有效排序值之后的正偏移量。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if <paramref name="afterPageId" /> is registered and the override was applied;
+        ///         otherwise, <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         若 <paramref name="afterPageId" /> 已注册并成功设置排序覆盖则返回 <see langword="true" />；否则返回
+        ///         <see langword="false" />。
+        ///     </para>
+        /// </returns>
         public static bool TryRegisterModSettingsPageOrderAfter(string modId, string pageId, string afterPageId,
             int gap = 1)
         {
@@ -1786,6 +2368,32 @@ namespace STS2RitsuLib
         ///         将 <paramref name="pageId" /> 放在该模组的侧边栏中 <paramref name="beforePageId" /> 之前。
         ///     </para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Owning mod identifier.</para>
+        ///     <para xml:lang="zh-CN">所属模组标识符。</para>
+        /// </param>
+        /// <param name="pageId">
+        ///     <para xml:lang="en">Identifier of the page to position.</para>
+        ///     <para xml:lang="zh-CN">要定位的页面标识符。</para>
+        /// </param>
+        /// <param name="beforePageId">
+        ///     <para xml:lang="en">Identifier of the already-registered reference page within the same mod.</para>
+        ///     <para xml:lang="zh-CN">同一模组内已注册的参照页面标识符。</para>
+        /// </param>
+        /// <param name="gap">
+        ///     <para xml:lang="en">Positive offset subtracted from <paramref name="beforePageId" />'s effective sort order.</para>
+        ///     <para xml:lang="zh-CN">从 <paramref name="beforePageId" /> 有效排序值中减去的正偏移量。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if <paramref name="beforePageId" /> is registered and the override was applied;
+        ///         otherwise, <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         若 <paramref name="beforePageId" /> 已注册并成功设置排序覆盖则返回 <see langword="true" />；否则返回
+        ///         <see langword="false" />。
+        ///     </para>
+        /// </returns>
         public static bool TryRegisterModSettingsPageOrderBefore(string modId, string pageId, string beforePageId,
             int gap = 1)
         {
@@ -1800,6 +2408,10 @@ namespace STS2RitsuLib
         ///         返回所有已注册的模组设置页（与 <see cref="ModSettingsRegistry.GetPages" /> 相同的快照）。
         ///     </para>
         /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en">Ordered immutable snapshot of all registered <see cref="ModSettingsPage" /> instances.</para>
+        ///     <para xml:lang="zh-CN">所有已注册 <see cref="ModSettingsPage" /> 实例的有序不可变快照。</para>
+        /// </returns>
         public static IReadOnlyList<ModSettingsPage> GetRegisteredModSettings()
         {
             return ModSettingsRegistry.GetPages();
@@ -1807,7 +2419,7 @@ namespace STS2RitsuLib
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Opens the Steam Workshop subscription import dialog for a text list of Workshop item ids or links.
+        ///         Opens the Steam Workshop subscription import dialog for a text list of Workshop item IDs or links.
         ///         The dialog previews the items, defaults every item to selected, and lets the player choose which ones
         ///         to subscribe to.
         ///     </para>
@@ -1818,7 +2430,7 @@ namespace STS2RitsuLib
         /// </summary>
         /// <param name="workshopItemIds">
         ///     <para xml:lang="en">
-        ///         Plain item ids, Steam Workshop links, or a copied list containing them.
+        ///         Plain item IDs, Steam Workshop links, or a copied text list containing them.
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         普通项目 ID、Steam 创意工坊链接，或包含它们的复制列表。
@@ -1834,7 +2446,8 @@ namespace STS2RitsuLib
         /// </param>
         /// <returns>
         ///     <para xml:lang="en">
-        ///         True when a dialog was opened; false when no Workshop ids were found or no scene tree is available.
+        ///         <see langword="true" /> when a dialog was opened; <see langword="false" /> when no Workshop IDs were
+        ///         found or no scene tree is available.
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         弹窗已打开时为 <see langword="true" />；未找到创意工坊 ID 或没有可用场景树时为
@@ -1854,6 +2467,10 @@ namespace STS2RitsuLib
         ///         注册一个遥测申请方；该申请方拥有自己的固定适配器/端点和数据申请。
         ///     </para>
         /// </summary>
+        /// <param name="applicant">
+        ///     <para xml:lang="en">Telemetry applicant definition to register or replace.</para>
+        ///     <para xml:lang="zh-CN">要注册或替换的遥测申请方定义。</para>
+        /// </param>
         public static void RegisterTelemetryApplicant(TelemetryApplicant applicant)
         {
             TelemetryRegistry.RegisterApplicant(applicant);
@@ -1867,6 +2484,10 @@ namespace STS2RitsuLib
         ///         注册一个共享遥测贡献提供器。
         ///     </para>
         /// </summary>
+        /// <param name="provider">
+        ///     <para xml:lang="en">Contribution provider to register or replace.</para>
+        ///     <para xml:lang="zh-CN">要注册或替换的遥测数据贡献提供器。</para>
+        /// </param>
         public static void RegisterTelemetryContributionProvider(ITelemetryContributionProvider provider)
         {
             TelemetryRegistry.RegisterContributionProvider(provider);
@@ -1880,6 +2501,14 @@ namespace STS2RitsuLib
         ///         返回 <paramref name="applicantId" /> 的遥测客户端。
         ///     </para>
         /// </summary>
+        /// <param name="applicantId">
+        ///     <para xml:lang="en">Registered telemetry applicant identifier.</para>
+        ///     <para xml:lang="zh-CN">已注册的遥测申请方标识符。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The <see cref="ITelemetryClient" /> bound to <paramref name="applicantId" />.</para>
+        ///     <para xml:lang="zh-CN">绑定到 <paramref name="applicantId" /> 的 <see cref="ITelemetryClient" />。</para>
+        /// </returns>
         public static ITelemetryClient GetTelemetryClient(string applicantId)
         {
             return TelemetryApi.GetClient(applicantId);
@@ -1893,6 +2522,23 @@ namespace STS2RitsuLib
         ///         设置遥测申请方授权。用于设置界面集成和显式用户操作。
         ///     </para>
         /// </summary>
+        /// <param name="applicantId">
+        ///     <para xml:lang="en">Telemetry applicant identifier whose consent is updated.</para>
+        ///     <para xml:lang="zh-CN">要更新授权状态的遥测申请方标识符。</para>
+        /// </param>
+        /// <param name="state">
+        ///     <para xml:lang="en">New consent state for the applicant.</para>
+        ///     <para xml:lang="zh-CN">申请方的新授权状态。</para>
+        /// </param>
+        /// <param name="grantedRequests">
+        ///     <para xml:lang="en">
+        ///         Optional request IDs authorized when <paramref name="state" /> grants consent; <see langword="null" />
+        ///         clears granted request IDs.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         当 <paramref name="state" /> 允许授权时授予的请求 ID 集合；传入 <see langword="null" /> 会清空已授权请求 ID。
+        ///     </para>
+        /// </param>
         public static void SetTelemetryApplicantConsent(
             string applicantId,
             TelemetryConsentState state,
@@ -1909,6 +2555,28 @@ namespace STS2RitsuLib
         ///         设置某申请方是否可接收另一个模组的共享贡献。
         ///     </para>
         /// </summary>
+        /// <param name="applicantId">
+        ///     <para xml:lang="en">Telemetry applicant identifier receiving the contribution.</para>
+        ///     <para xml:lang="zh-CN">接收共享贡献的遥测申请方标识符。</para>
+        /// </param>
+        /// <param name="contributorModId">
+        ///     <para xml:lang="en">Identifier of the mod supplying the shared contribution.</para>
+        ///     <para xml:lang="zh-CN">提供该共享贡献的模组标识符。</para>
+        /// </param>
+        /// <param name="contributionId">
+        ///     <para xml:lang="en">Contribution identifier within <paramref name="contributorModId" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="contributorModId" /> 内的贡献标识符。</para>
+        /// </param>
+        /// <param name="granted">
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> to permit sharing this contribution with <paramref name="applicantId" />;
+        ///         <see langword="false" /> to revoke permission.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         为 <see langword="true" /> 时允许向 <paramref name="applicantId" /> 共享此贡献；为
+        ///         <see langword="false" /> 时撤销许可。
+        ///     </para>
+        /// </param>
         public static void SetTelemetrySharedContributionConsent(
             string applicantId,
             string contributorModId,
@@ -1930,6 +2598,10 @@ namespace STS2RitsuLib
         ///         返回已注册的遥测申请方。
         ///     </para>
         /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en">Ordered snapshot of all registered <see cref="TelemetryApplicant" /> instances.</para>
+        ///     <para xml:lang="zh-CN">所有已注册 <see cref="TelemetryApplicant" /> 实例的有序快照。</para>
+        /// </returns>
         public static IReadOnlyList<TelemetryApplicant> GetTelemetryApplicants()
         {
             return TelemetryRegistry.GetApplicants();
@@ -1943,6 +2615,14 @@ namespace STS2RitsuLib
         ///         尝试发送所有已注册申请方排队的遥测。
         ///     </para>
         /// </summary>
+        /// <param name="cancellationToken">
+        ///     <para xml:lang="en">Token used to cancel pending flush operations.</para>
+        ///     <para xml:lang="zh-CN">用于取消待发送刷新操作的取消令牌。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A task that completes when flushing finishes for all registered applicants.</para>
+        ///     <para xml:lang="zh-CN">在所有已注册申请方的遥测刷新完成时结束的任务。</para>
+        /// </returns>
         public static Task FlushTelemetryAsync(CancellationToken cancellationToken = default)
         {
             return TelemetryQueue.FlushAllAsync(cancellationToken);
@@ -1950,12 +2630,24 @@ namespace STS2RitsuLib
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Creates a <c>MegaCrit.Sts2.Core.Logging.Logger</c> for <paramref name="modId" />.
+        ///         Creates a <see cref="MegaCrit.Sts2.Core.Logging.Logger" /> for <paramref name="modId" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         为 <paramref name="modId" /> 创建 <c>MegaCrit.Sts2.Core.Logging.Logger</c>。
+        ///         为 <paramref name="modId" /> 创建 <see cref="MegaCrit.Sts2.Core.Logging.Logger" />。
         ///     </para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Mod identifier used as the logger context prefix.</para>
+        ///     <para xml:lang="zh-CN">用作日志上下文前缀的模组标识符。</para>
+        /// </param>
+        /// <param name="logType">
+        ///     <para xml:lang="en">Log category assigned to the logger. Defaults to <see cref="LogType.Generic" />.</para>
+        ///     <para xml:lang="zh-CN">分配给该日志记录器的日志类别；默认为 <see cref="LogType.Generic" />。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A new <see cref="MegaCrit.Sts2.Core.Logging.Logger" /> scoped to <paramref name="modId" />.</para>
+        ///     <para xml:lang="zh-CN">限定于 <paramref name="modId" /> 的新 <see cref="MegaCrit.Sts2.Core.Logging.Logger" />。</para>
+        /// </returns>
         public static Logger CreateLogger(string modId, LogType logType = LogType.Generic)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(modId);
@@ -1970,6 +2662,14 @@ namespace STS2RitsuLib
         ///         将错误消息写入 Godot 的标准错误输出，且不会自动附加堆栈跟踪。
         ///     </para>
         /// </summary>
+        /// <param name="logger">
+        ///     <para xml:lang="en">Logger whose level filter and context prefix are applied.</para>
+        ///     <para xml:lang="zh-CN">提供日志级别过滤与上下文前缀的日志记录器。</para>
+        /// </param>
+        /// <param name="text">
+        ///     <para xml:lang="en">Error message text to output.</para>
+        ///     <para xml:lang="zh-CN">要输出的错误消息文本。</para>
+        /// </param>
         /// <remarks>
         ///     <para xml:lang="en">
         ///         Include an explicit stack trace in <paramref name="text" /> if one is needed.
@@ -1997,6 +2697,26 @@ namespace STS2RitsuLib
         ///         使用所属模组的专用日志记录器创建 <see cref="STS2RitsuLib.Patching.Core.ModPatcher" />。
         ///     </para>
         /// </summary>
+        /// <param name="ownerModId">
+        ///     <para xml:lang="en">Owning mod identifier used for the Harmony ID prefix and logger context.</para>
+        ///     <para xml:lang="zh-CN">用作 Harmony ID 前缀与日志上下文的所属模组标识符。</para>
+        /// </param>
+        /// <param name="patcherName">
+        ///     <para xml:lang="en">Logical patcher name appended to <paramref name="ownerModId" /> to form the Harmony ID.</para>
+        ///     <para xml:lang="zh-CN">追加在 <paramref name="ownerModId" /> 之后构成 Harmony ID 的逻辑补丁器名称。</para>
+        /// </param>
+        /// <param name="patcherLabel">
+        ///     <para xml:lang="en">Optional display label for log prefixes; defaults to <paramref name="patcherName" />.</para>
+        ///     <para xml:lang="zh-CN">用于日志前缀的可选显示标签；默认为 <paramref name="patcherName" />。</para>
+        /// </param>
+        /// <param name="logType">
+        ///     <para xml:lang="en">Log category for the patcher's dedicated logger. Defaults to <see cref="LogType.Generic" />.</para>
+        ///     <para xml:lang="zh-CN">补丁器专用日志记录器的日志类别；默认为 <see cref="LogType.Generic" />。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A newly created <see cref="ModPatcher" /> configured for <paramref name="ownerModId" />.</para>
+        ///     <para xml:lang="zh-CN">为 <paramref name="ownerModId" /> 配置的新 <see cref="ModPatcher" />。</para>
+        /// </returns>
         public static ModPatcher CreatePatcher(
             string ownerModId,
             string patcherName,
@@ -2022,9 +2742,38 @@ namespace STS2RitsuLib
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         创建 <see cref="STS2RitsuLib.Utils.I18N" /> 实例，可带可选的文件、嵌入资源和 PCK
-        ///         翻译根。
+        ///         翻译根目录。
         ///     </para>
         /// </summary>
+        /// <param name="instanceName">
+        ///     <para xml:lang="en">Display name used in localization diagnostic logs.</para>
+        ///     <para xml:lang="zh-CN">用于本地化诊断日志的实例名称。</para>
+        /// </param>
+        /// <param name="fileSystemFolders">
+        ///     <para xml:lang="en">Optional file-system or <c>user://</c> directories containing language JSON files.</para>
+        ///     <para xml:lang="zh-CN">可选的包含语言 JSON 文件的文件系统或 <c>user://</c> 目录集合。</para>
+        /// </param>
+        /// <param name="resourceFolders">
+        ///     <para xml:lang="en">Optional embedded-resource folder prefixes within <paramref name="resourceAssembly" />.</para>
+        ///     <para xml:lang="zh-CN">可选的 <paramref name="resourceAssembly" /> 中嵌入资源目录前缀集合。</para>
+        /// </param>
+        /// <param name="pckFolders">
+        ///     <para xml:lang="en">Optional Godot PCK (<c>res://</c>) directories containing language JSON files.</para>
+        ///     <para xml:lang="zh-CN">可选的包含语言 JSON 文件的 Godot PCK（<c>res://</c>）目录集合。</para>
+        /// </param>
+        /// <param name="resourceAssembly">
+        ///     <para xml:lang="en">
+        ///         Assembly searched for <paramref name="resourceFolders" />; defaults to the calling assembly when
+        ///         <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         用于查找 <paramref name="resourceFolders" /> 的程序集；为 <see langword="null" /> 时默认使用调用方程序集。
+        ///     </para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A configured <see cref="I18N" /> instance using default language fallback.</para>
+        ///     <para xml:lang="zh-CN">采用默认语言回退策略的已配置 <see cref="I18N" /> 实例。</para>
+        /// </returns>
         [MethodImpl(MethodImplOptions.NoInlining)]
         public static I18N CreateLocalization(
             string instanceName,
@@ -2047,6 +2796,44 @@ namespace STS2RitsuLib
         ///         使用显式回退语言创建 <see cref="STS2RitsuLib.Utils.I18N" /> 实例。
         ///     </para>
         /// </summary>
+        /// <param name="instanceName">
+        ///     <para xml:lang="en">Display name used in localization diagnostic logs.</para>
+        ///     <para xml:lang="zh-CN">用于本地化诊断日志的实例名称。</para>
+        /// </param>
+        /// <param name="fileSystemFolders">
+        ///     <para xml:lang="en">Optional file-system or <c>user://</c> directories containing language JSON files.</para>
+        ///     <para xml:lang="zh-CN">可选的包含语言 JSON 文件的文件系统或 <c>user://</c> 目录集合。</para>
+        /// </param>
+        /// <param name="resourceFolders">
+        ///     <para xml:lang="en">Optional embedded-resource folder prefixes within <paramref name="resourceAssembly" />.</para>
+        ///     <para xml:lang="zh-CN">可选的 <paramref name="resourceAssembly" /> 中嵌入资源目录前缀集合。</para>
+        /// </param>
+        /// <param name="pckFolders">
+        ///     <para xml:lang="en">Optional Godot PCK (<c>res://</c>) directories containing language JSON files.</para>
+        ///     <para xml:lang="zh-CN">可选的包含语言 JSON 文件的 Godot PCK（<c>res://</c>）目录集合。</para>
+        /// </param>
+        /// <param name="resourceAssembly">
+        ///     <para xml:lang="en">
+        ///         Assembly searched for <paramref name="resourceFolders" />; defaults to the calling assembly when
+        ///         <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         用于查找 <paramref name="resourceFolders" /> 的程序集；为 <see langword="null" /> 时默认使用调用方程序集。
+        ///     </para>
+        /// </param>
+        /// <param name="fallbackLanguage">
+        ///     <para xml:lang="en">
+        ///         Optional fallback language code used when a key is missing in the active language; defaults to
+        ///         <c>eng</c> when blank or <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         当前语言缺少键时使用的可选回退语言代码；为空白或 <see langword="null" /> 时默认回退至 <c>eng</c>。
+        ///     </para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A configured <see cref="I18N" /> instance using the requested fallback language.</para>
+        ///     <para xml:lang="zh-CN">使用指定回退语言的已配置 <see cref="I18N" /> 实例。</para>
+        /// </returns>
         [MethodImpl(MethodImplOptions.NoInlining)]
         public static I18N CreateLocalizationWithFallback(
             string instanceName,
@@ -2092,6 +2879,44 @@ namespace STS2RitsuLib
         ///         <c>user://&lt;platform&gt;/&lt;userId&gt;/mod_data/{modId}/localization</c>。
         ///     </para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Owning mod identifier used to derive the default override directory.</para>
+        ///     <para xml:lang="zh-CN">用于推导默认本地化覆写目录的所属模组标识符。</para>
+        /// </param>
+        /// <param name="instanceName">
+        ///     <para xml:lang="en">Display name used in localization diagnostic logs.</para>
+        ///     <para xml:lang="zh-CN">用于本地化诊断日志的实例名称。</para>
+        /// </param>
+        /// <param name="fileSystemFolders">
+        ///     <para xml:lang="en">
+        ///         Optional file-system override directories; when <see langword="null" />, defaults to the mod's account
+        ///         localization folder.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         可选的文件系统覆写目录集合；为 <see langword="null" /> 时默认使用该模组的账号本地化目录。
+        ///     </para>
+        /// </param>
+        /// <param name="resourceFolders">
+        ///     <para xml:lang="en">Optional embedded-resource folder prefixes within <paramref name="resourceAssembly" />.</para>
+        ///     <para xml:lang="zh-CN">可选的 <paramref name="resourceAssembly" /> 中嵌入资源目录前缀集合。</para>
+        /// </param>
+        /// <param name="pckFolders">
+        ///     <para xml:lang="en">Optional Godot PCK (<c>res://</c>) directories containing language JSON files.</para>
+        ///     <para xml:lang="zh-CN">可选的包含语言 JSON 文件的 Godot PCK（<c>res://</c>）目录集合。</para>
+        /// </param>
+        /// <param name="resourceAssembly">
+        ///     <para xml:lang="en">
+        ///         Assembly searched for <paramref name="resourceFolders" />; defaults to the calling assembly when
+        ///         <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         用于查找 <paramref name="resourceFolders" /> 的程序集；为 <see langword="null" /> 时默认使用调用方程序集。
+        ///     </para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A configured <see cref="I18N" /> instance for <paramref name="modId" />.</para>
+        ///     <para xml:lang="zh-CN">为 <paramref name="modId" /> 配置的 <see cref="I18N" /> 实例。</para>
+        /// </returns>
         [MethodImpl(MethodImplOptions.NoInlining)]
         public static I18N CreateModLocalization(
             string modId,
@@ -2114,6 +2939,56 @@ namespace STS2RitsuLib
         ///         使用显式回退语言为模组创建 <see cref="STS2RitsuLib.Utils.I18N" /> 实例。
         ///     </para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Owning mod identifier used to derive the default override directory.</para>
+        ///     <para xml:lang="zh-CN">用于推导默认本地化覆写目录的所属模组标识符。</para>
+        /// </param>
+        /// <param name="instanceName">
+        ///     <para xml:lang="en">Display name used in localization diagnostic logs.</para>
+        ///     <para xml:lang="zh-CN">用于本地化诊断日志的实例名称。</para>
+        /// </param>
+        /// <param name="fileSystemFolders">
+        ///     <para xml:lang="en">
+        ///         Optional file-system override directories; when <see langword="null" />, defaults to the mod's account
+        ///         localization folder.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         可选的文件系统覆写目录集合；为 <see langword="null" /> 时默认使用该模组的账号本地化目录。
+        ///     </para>
+        /// </param>
+        /// <param name="resourceFolders">
+        ///     <para xml:lang="en">Optional embedded-resource folder prefixes within <paramref name="resourceAssembly" />.</para>
+        ///     <para xml:lang="zh-CN">可选的 <paramref name="resourceAssembly" /> 中嵌入资源目录前缀集合。</para>
+        /// </param>
+        /// <param name="pckFolders">
+        ///     <para xml:lang="en">Optional Godot PCK (<c>res://</c>) directories containing language JSON files.</para>
+        ///     <para xml:lang="zh-CN">可选的包含语言 JSON 文件的 Godot PCK（<c>res://</c>）目录集合。</para>
+        /// </param>
+        /// <param name="resourceAssembly">
+        ///     <para xml:lang="en">
+        ///         Assembly searched for <paramref name="resourceFolders" />; defaults to the calling assembly when
+        ///         <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         用于查找 <paramref name="resourceFolders" /> 的程序集；为 <see langword="null" /> 时默认使用调用方程序集。
+        ///     </para>
+        /// </param>
+        /// <param name="fallbackLanguage">
+        ///     <para xml:lang="en">
+        ///         Optional fallback language code used when a key is missing in the active language; defaults to
+        ///         <c>eng</c> when blank or <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         当前语言缺少键时使用的可选回退语言代码；为空白或 <see langword="null" /> 时默认回退至 <c>eng</c>。
+        ///     </para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A configured <see cref="I18N" /> instance for <paramref name="modId" /> using the requested fallback
+        ///         language.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">为 <paramref name="modId" /> 配置并使用指定回退语言的 <see cref="I18N" /> 实例。</para>
+        /// </returns>
         [MethodImpl(MethodImplOptions.NoInlining)]
         public static I18N CreateModLocalizationWithFallback(
             string modId,
@@ -2148,14 +3023,26 @@ namespace STS2RitsuLib
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets the virtual <c>LocTable</c> ID for an <see cref="I18N" /> bridge table, using the standard
+        ///         Gets the virtual <see cref="LocTable" /> ID for an <see cref="I18N" /> bridge table, using the standard
         ///         <c>MODID_I18N_STEM</c> convention.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         获取 <see cref="I18N" /> 桥接表的虚拟 <c>LocTable</c> ID，采用标准的
+        ///         获取 <see cref="I18N" /> 桥接表的虚拟 <see cref="LocTable" /> ID，采用标准的
         ///         <c>MODID_I18N_STEM</c> 命名约定。
         ///     </para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Owning mod identifier.</para>
+        ///     <para xml:lang="zh-CN">所属模组标识符。</para>
+        /// </param>
+        /// <param name="stem">
+        ///     <para xml:lang="en">Table stem distinguishing multiple tables within the same mod. Defaults to <c>DEFAULT</c>.</para>
+        ///     <para xml:lang="zh-CN">用于区分同一模组下多张表的词干；默认为 <c>DEFAULT</c>。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Compound virtual localization-table ID for use with <see cref="LocString" />.</para>
+        ///     <para xml:lang="zh-CN">可供 <see cref="LocString" /> 使用的复合虚拟本地化表 ID。</para>
+        /// </returns>
         public static string GetI18NLocTableId(string modId, string stem = "DEFAULT")
         {
             return I18NLocTableBridge.GetTableId(modId, stem);
@@ -2163,14 +3050,46 @@ namespace STS2RitsuLib
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Registers an <see cref="I18N" /> instance as a virtual <c>LocTable</c> so the game-native
-        ///         <c>LocString</c> pipeline can resolve raw templates from it.
+        ///         Registers an <see cref="I18N" /> instance as a virtual <see cref="LocTable" /> so the game-native
+        ///         <see cref="LocString" /> pipeline can resolve raw templates from it.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         将 <see cref="I18N" /> 实例注册为虚拟 <c>LocTable</c>，使游戏原生
-        ///         <c>LocString</c> 管线可以从中解析原始模板。
+        ///         将 <see cref="I18N" /> 实例注册为虚拟 <see cref="LocTable" />，使游戏原生
+        ///         <see cref="LocString" /> 管线可以从中解析原始模板。
         ///     </para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Owning mod identifier.</para>
+        ///     <para xml:lang="zh-CN">所属模组标识符。</para>
+        /// </param>
+        /// <param name="i18N">
+        ///     <para xml:lang="en">Active <see cref="I18N" /> instance supplying translations for the virtual table.</para>
+        ///     <para xml:lang="zh-CN">为该虚拟表提供翻译内容的活动 <see cref="I18N" /> 实例。</para>
+        /// </param>
+        /// <param name="stem">
+        ///     <para xml:lang="en">Table stem distinguishing multiple tables within the same mod. Defaults to <c>DEFAULT</c>.</para>
+        ///     <para xml:lang="zh-CN">用于区分同一模组下多张表的词干；默认为 <c>DEFAULT</c>。</para>
+        /// </param>
+        /// <param name="replaceExisting">
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> to replace an existing registration for the same table ID;
+        ///         <see langword="false" /> to leave it intact. Defaults to <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         为 <see langword="true" /> 时替换同表 ID 的已有注册；为 <see langword="false" /> 时保留已有注册；默认为
+        ///         <see langword="false" />。
+        ///     </para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if the bridge was registered or replaced; <see langword="false" /> if the table
+        ///         ID already existed and <paramref name="replaceExisting" /> was <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         成功注册或替换桥接时返回 <see langword="true" />；若表 ID 已存在且 <paramref name="replaceExisting" /> 为
+        ///         <see langword="false" /> 则返回 <see langword="false" />。
+        ///     </para>
+        /// </returns>
         /// <remarks>
         ///     <para xml:lang="en">
         ///         The virtual table stays outside the game's table collection. Its snapshot is refreshed when
@@ -2192,14 +3111,26 @@ namespace STS2RitsuLib
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Unregisters a previously registered virtual <c>LocTable</c> for the given <paramref name="modId" /> and
-        ///         <paramref name="stem" />.
+        ///         Unregisters a previously registered virtual <see cref="LocTable" /> for the given
+        ///         <paramref name="modId" /> and <paramref name="stem" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         注销此前为给定 <paramref name="modId" /> 和
-        ///         <paramref name="stem" /> 注册的虚拟 <c>LocTable</c>。
+        ///         <paramref name="stem" /> 注册的虚拟 <see cref="LocTable" />。
         ///     </para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Owning mod identifier.</para>
+        ///     <para xml:lang="zh-CN">所属模组标识符。</para>
+        /// </param>
+        /// <param name="stem">
+        ///     <para xml:lang="en">Table stem registered with <paramref name="modId" />. Defaults to <c>DEFAULT</c>.</para>
+        ///     <para xml:lang="zh-CN">与 <paramref name="modId" /> 一同注册的表词干；默认为 <c>DEFAULT</c>。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en"><see langword="true" /> if the virtual table was removed; otherwise, <see langword="false" />.</para>
+        ///     <para xml:lang="zh-CN">成功移除虚拟表时返回 <see langword="true" />；否则返回 <see langword="false" />。</para>
+        /// </returns>
         public static bool UnregisterI18NLocTableBridge(string modId, string stem = "DEFAULT")
         {
             return I18NLocTableBridge.TryUnregister(modId, stem);
@@ -2213,6 +3144,14 @@ namespace STS2RitsuLib
         ///         将 <paramref name="assembly" /> 中的 C# 脚本注册到 Godot（每个程序集一次）。
         ///     </para>
         /// </summary>
+        /// <param name="assembly">
+        ///     <para xml:lang="en">Assembly whose Godot C# scripts should be registered.</para>
+        ///     <para xml:lang="zh-CN">要注册 Godot C# 脚本的程序集。</para>
+        /// </param>
+        /// <param name="logger">
+        ///     <para xml:lang="en">Optional logger receiving diagnostic messages during registration.</para>
+        ///     <para xml:lang="zh-CN">用于在注册期间输出诊断信息的可选日志记录器。</para>
+        /// </param>
         public static void EnsureGodotScriptsRegistered(Assembly assembly, Logger? logger = null)
         {
             ArgumentNullException.ThrowIfNull(assembly);
@@ -2355,14 +3294,40 @@ namespace STS2RitsuLib
         /// <summary>
         ///     <para xml:lang="en">
         ///         Applies all patches on <paramref name="patcher" />; on failure logs, invokes <paramref name="disableMod" />,
-        ///         and
-        ///         returns false.
+        ///         and returns <see langword="false" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         应用 <paramref name="patcher" /> 上的所有补丁；失败时记录日志，调用 <paramref name="disableMod" />，并
-        ///         返回 false。
+        ///         返回 <see langword="false" />。
         ///     </para>
         /// </summary>
+        /// <param name="patcher">
+        ///     <para xml:lang="en">Required <see cref="ModPatcher" /> whose patches must all succeed.</para>
+        ///     <para xml:lang="zh-CN">要求全部补丁必须成功的 <see cref="ModPatcher" />。</para>
+        /// </param>
+        /// <param name="disableMod">
+        ///     <para xml:lang="en">Callback invoked to disable the owning mod if patching fails.</para>
+        ///     <para xml:lang="zh-CN">补丁应用失败时用于禁用所属模组的回调。</para>
+        /// </param>
+        /// <param name="failureMessage">
+        ///     <para xml:lang="en">
+        ///         Optional custom error message logged on failure; a default message referencing the patcher name is used
+        ///         when <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         失败时记录的可选自定义错误消息；为 <see langword="null" /> 时使用包含补丁器名称的默认消息。
+        ///     </para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if all patches succeeded; otherwise, <see langword="false" /> after invoking
+        ///         <paramref name="disableMod" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         所有补丁成功时返回 <see langword="true" />；否则在调用 <paramref name="disableMod" /> 后返回
+        ///         <see langword="false" />。
+        ///     </para>
+        /// </returns>
         public static bool ApplyRequiredPatcher(ModPatcher patcher, Action disableMod, string? failureMessage = null)
         {
             ArgumentNullException.ThrowIfNull(patcher);

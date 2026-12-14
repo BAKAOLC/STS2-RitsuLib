@@ -385,8 +385,27 @@ namespace STS2RitsuLib.Ui.MainMenu
         }
 
         /// <summary>
-        ///     Hit-tests the routed event in button and scroller coordinates.
+        ///     <para xml:lang="en">Hit-tests the routed event in button and scroller coordinates.</para>
+        ///     <para xml:lang="zh-CN">在按钮与滚动容器坐标系中对路由后的鼠标事件执行命中测试。</para>
         /// </summary>
+        /// <param name="button">
+        ///     <para xml:lang="en">Main-menu button that received the routed event.</para>
+        ///     <para xml:lang="zh-CN">接收路由事件的主菜单按钮。</para>
+        /// </param>
+        /// <param name="mouseEvent">
+        ///     <para xml:lang="en">Mouse event in <paramref name="button" />'s local coordinate space.</para>
+        ///     <para xml:lang="zh-CN">位于 <paramref name="button" /> 局部坐标系中的鼠标事件。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> when the pointer lies within <paramref name="button" /> and, if scrolling is
+        ///         engaged, within the scroller bounds; otherwise, <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         指针位于 <paramref name="button" /> 范围内（且启用滚动时也位于滚动容器范围内）时返回
+        ///         <see langword="true" />；否则返回 <see langword="false" />。
+        ///     </para>
+        /// </returns>
         private bool IsPointerInsideMenu(NMainMenuTextButton button, InputEventMouse mouseEvent)
         {
             if (!new Rect2(Vector2.Zero, button.Size).HasPoint(mouseEvent.Position))
@@ -399,11 +418,32 @@ namespace STS2RitsuLib.Ui.MainMenu
         }
 
         /// <summary>
-        ///     Transform-aware hit test for code paths that have no input event at hand (e.g. the mouse
-        ///     mode switch). <c>GetLocalMousePosition()</c> is resolved in the button's local space, so
-        ///     scaled or rotated buttons behave the same way Godot itself hit-tests them. Pairing the
-        ///     canvas-space pointer with <c>GetGlobalRect()</c> instead ignores the button's own scale.
+        ///     <para xml:lang="en">
+        ///         Performs a transform-aware hit test for code paths without an input event, such as switching back to
+        ///         mouse mode. <c>GetLocalMousePosition()</c> resolves in the button's local space so scaled or rotated
+        ///         buttons match Godot's native hit testing, whereas pairing the canvas-space pointer with
+        ///         <c>GetGlobalRect()</c> ignores the button's own scale.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         在没有输入事件对象的代码路径（例如切回鼠标模式）中执行感知变换的命中测试。
+        ///         <c>GetLocalMousePosition()</c> 在按钮局部空间内解析坐标，从而使缩放或旋转后的按钮与
+        ///         Godot 原生命中测试保持一致；若改用画布空间指针搭配 <c>GetGlobalRect()</c>，则会忽略按钮自身的缩放。
+        ///     </para>
         /// </summary>
+        /// <param name="button">
+        ///     <para xml:lang="en">Main-menu button to hit-test against the current pointer position.</para>
+        ///     <para xml:lang="zh-CN">要与当前指针位置进行命中测试的主菜单按钮。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if the pointer currently overlaps <paramref name="button" />; otherwise,
+        ///         <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         当前指针位于 <paramref name="button" /> 之上时返回 <see langword="true" />；否则返回
+        ///         <see langword="false" />。
+        ///     </para>
+        /// </returns>
         private static bool IsPointerOverButton(NMainMenuTextButton button)
         {
             return new Rect2(Vector2.Zero, button.Size).HasPoint(button.GetLocalMousePosition());

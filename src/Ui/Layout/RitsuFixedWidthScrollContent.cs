@@ -7,7 +7,7 @@ namespace STS2RitsuLib.Ui.Layout
     ///         Constrains one owned content control to a scroll viewport's width while reserving a right
     ///         gutter. Use on the Godot main thread.
     ///     </para>
-    ///     <para xml:lang="zh-CN">将一个自有内容控件约束到滚动视口宽度，并预留右侧空白。请在 Godot 主线程使用。</para>
+    ///     <para xml:lang="zh-CN">将一个自有内容控件约束到滚动视口宽度，并预留右侧留白。请在 Godot 主线程使用。</para>
     /// </summary>
     public sealed partial class RitsuFixedWidthScrollContent : Control
     {
@@ -28,8 +28,8 @@ namespace STS2RitsuLib.Ui.Layout
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the reserved nonnegative right-side width in pixels.</para>
-        ///     <para xml:lang="zh-CN">获取右侧预留的非负像素宽度。</para>
+        ///     <para xml:lang="en">Reserved nonnegative right-side gutter width in pixels.</para>
+        ///     <para xml:lang="zh-CN">右侧预留的非负像素宽度。</para>
         /// </summary>
         public int RightGutter { get; private set; }
 
@@ -38,7 +38,7 @@ namespace STS2RitsuLib.Ui.Layout
         ///         Assigns the owned content control and gutter. Repeating with the same control is allowed;
         ///         replacing it requires a new wrapper. Parented or freed content is rejected.
         ///     </para>
-        ///     <para xml:lang="zh-CN">指定自有内容控件及右侧空白。允许重复指定同一控件；替换内容须使用新的包装控件。不接受已挂载到其他父节点或已释放的内容。</para>
+        ///     <para xml:lang="zh-CN">指定自有内容控件及右侧留白。允许重复指定同一控件；替换内容须使用新的包装控件。不接受已挂载到其他父节点或已释放的内容。</para>
         /// </summary>
         /// <param name="content">
         ///     <para xml:lang="en">Valid parentless content, or the content already owned by this wrapper.</para>
@@ -66,7 +66,7 @@ namespace STS2RitsuLib.Ui.Layout
 
         /// <summary>
         ///     <para xml:lang="en">Updates the right gutter; negative values are treated as zero.</para>
-        ///     <para xml:lang="zh-CN">更新右侧空白；负值按零处理。</para>
+        ///     <para xml:lang="zh-CN">更新右侧留白；负值按零处理。</para>
         /// </summary>
         /// <param name="rightGutter">
         ///     <para xml:lang="en">Reserved pixels on the right; negative values become zero.</para>
@@ -84,10 +84,10 @@ namespace STS2RitsuLib.Ui.Layout
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Updates the finite viewport dimensions. Widths at most one restore automatic width; negative
-        ///         heights are treated as zero.
+        ///         Updates the constrained viewport width from finite viewport dimensions. Widths less than or
+        ///         equal to 1 restore automatic width; both components must be finite.
         ///     </para>
-        ///     <para xml:lang="zh-CN">更新有限的视口尺寸。不大于一的宽度恢复自动宽度；负高度按零处理。</para>
+        ///     <para xml:lang="zh-CN">根据有限的视口尺寸更新受约束的视口宽度。宽度不大于 1 时恢复自动宽度；两个分量均须为有限值。</para>
         /// </summary>
         /// <param name="size">
         ///     <para xml:lang="en">Finite viewport dimensions.</para>

@@ -18,7 +18,7 @@ namespace STS2RitsuLib.Unlocks.Patches
     ///         characters.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         对模组角色应用已注册的首领战胜利纪元规则，取代游戏本体的十五次首领战规则。
+    ///         对模组角色应用已注册的首领战胜利历史节点规则，取代游戏本体的十五次首领战规则。
     ///     </para>
     /// </summary>
     internal class BossEpochCompatibilityPatch : IPatchMethod

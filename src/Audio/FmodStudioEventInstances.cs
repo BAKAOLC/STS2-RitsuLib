@@ -27,8 +27,8 @@ namespace STS2RitsuLib.Audio
         ///     <para xml:lang="zh-CN">尝试为基于路径或 GUID 的 Studio 音频源创建类型化事件句柄。</para>
         /// </summary>
         /// <param name="source">
-        ///     <para xml:lang="en">The source to create; unsupported source kinds produce no handle.</para>
-        ///     <para xml:lang="zh-CN">要创建的音频源；不支持的音频源类型不会生成句柄。</para>
+        ///     <para xml:lang="en">The Studio path or GUID source to instantiate; other source kinds return <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">要实例化的 Studio 路径或 GUID 音频源；其他音频源类型会返回 <see langword="null" />。</para>
         /// </param>
         /// <param name="options">
         ///     <para xml:lang="en">
@@ -39,8 +39,8 @@ namespace STS2RitsuLib.Audio
         /// </param>
         /// <returns>
         ///     <para xml:lang="en">
-        ///         A typed handle around the valid instance, or null when the source is unsupported or creation
-        ///         fails.
+        ///         A typed handle around the valid instance, or <see langword="null" /> when the source is
+        ///         unsupported or creation fails.
         ///     </para>
         ///     <para xml:lang="zh-CN">包装有效实例的类型化句柄；音频源不受支持或创建失败时为 <see langword="null" />。</para>
         /// </returns>
@@ -67,11 +67,14 @@ namespace STS2RitsuLib.Audio
         ///     <para xml:lang="zh-CN">尝试按路径创建有效的 Studio 事件或快照实例，并采用已注册的路径到 GUID 映射。</para>
         /// </summary>
         /// <param name="eventOrSnapshotPath">
-        ///     <para xml:lang="en">The nonblank FMOD Studio event or snapshot path.</para>
+        ///     <para xml:lang="en">The non-blank FMOD Studio event or snapshot path.</para>
         ///     <para xml:lang="zh-CN">非空白的 FMOD Studio 事件或快照路径。</para>
         /// </param>
         /// <returns>
-        ///     <para xml:lang="en">The valid instance, or null when neither mapped-GUID nor native-path creation succeeds.</para>
+        ///     <para xml:lang="en">
+        ///         The valid instance, or <see langword="null" /> when neither mapped-GUID nor native-path creation
+        ///         succeeds.
+        ///     </para>
         ///     <para xml:lang="zh-CN">有效实例；按映射 GUID 和原生路径均无法创建时为 <see langword="null" />。</para>
         /// </returns>
         /// <remarks>
@@ -113,8 +116,8 @@ namespace STS2RitsuLib.Audio
         /// </param>
         /// <returns>
         ///     <para xml:lang="en">
-        ///         <see langword="true" /> or <see langword="false" /> for a completed probe; null when invocation
-        ///         is unavailable or fails.
+        ///         <see langword="true" /> or <see langword="false" /> for a completed probe;
+        ///         <see langword="null" /> when invocation is unavailable or fails.
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         探测完成时为 <see langword="true" /> 或 <see langword="false" />；调用不可用或失败时为 <see langword="null" />
@@ -134,10 +137,9 @@ namespace STS2RitsuLib.Audio
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Attempts to create a valid Studio event or snapshot instance from a normalized GUID, using the
-        ///         same add-on entry point as its editor tools.
+        ///         Attempts to create a valid Studio event or snapshot instance from a normalized GUID.
         ///     </para>
-        ///     <para xml:lang="zh-CN">尝试根据规范化 GUID 创建有效的 Studio 事件或快照实例，使用与插件编辑器工具相同的入口点。</para>
+        ///     <para xml:lang="zh-CN">尝试根据规范化后的 GUID 创建有效的 Studio 事件或快照实例。</para>
         /// </summary>
         /// <param name="eventGuid">
         ///     <para xml:lang="en">The event or snapshot GUID string.</para>
@@ -145,8 +147,8 @@ namespace STS2RitsuLib.Audio
         /// </param>
         /// <returns>
         ///     <para xml:lang="en">
-        ///         The valid instance, or null when the GUID is blank, malformed, known to be absent, or cannot be
-        ///         created.
+        ///         The valid instance, or <see langword="null" /> when the GUID is blank, malformed, known to be
+        ///         absent, or cannot be created.
         ///     </para>
         ///     <para xml:lang="zh-CN">有效实例；GUID 为空白、格式错误、已确认不存在或无法创建时为 <see langword="null" />。</para>
         /// </returns>
@@ -264,7 +266,7 @@ namespace STS2RitsuLib.Audio
         ///     <para xml:lang="zh-CN">尝试为有效实例安排原生资源释放；缺少方法或调用失败时会记录日志。</para>
         /// </summary>
         /// <param name="instance">
-        ///     <para xml:lang="en">The FMOD event or snapshot instance; null or invalid instances are ignored.</para>
+        ///     <para xml:lang="en">The FMOD event or snapshot instance; <see langword="null" /> or invalid instances are ignored.</para>
         ///     <para xml:lang="zh-CN">FMOD 事件或快照实例；为 <see langword="null" /> 或无效时会被忽略。</para>
         /// </param>
         public static void TryRelease(GodotObject? instance)

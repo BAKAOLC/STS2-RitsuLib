@@ -100,7 +100,7 @@ namespace STS2RitsuLib.Models.Capabilities
     }
 
     /// <summary>
-    ///     <para xml:lang="en">Represents the mutable capability set attached to one model instance.</para>
+    ///     <para xml:lang="en">Represents the mutable capability set attached to a single model instance.</para>
     ///     <para xml:lang="zh-CN">表示附加到单个模型实例的可变能力集合。</para>
     /// </summary>
     public sealed class ModelCapabilitySet
@@ -122,8 +122,8 @@ namespace STS2RitsuLib.Models.Capabilities
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the owning model.</para>
-        ///     <para xml:lang="zh-CN">获取所属模型。</para>
+        ///     <para xml:lang="en">Gets the model instance that owns this capability set.</para>
+        ///     <para xml:lang="zh-CN">获取拥有此能力集合的模型实例。</para>
         /// </summary>
         public AbstractModel Owner { get; }
 
@@ -134,8 +134,12 @@ namespace STS2RitsuLib.Models.Capabilities
         public IReadOnlyList<IModelCapability> All => _readOnlyCapabilities;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets all attached capabilities in execution order.</para>
-        ///     <para xml:lang="zh-CN">获取按执行顺序排列的所有已附加能力。</para>
+        ///     <para xml:lang="en">
+        ///         Gets all attached capabilities in execution order (alias of <see cref="All" />).
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         获取按执行顺序排列的所有已附加能力（<see cref="All" /> 的别名）。
+        ///     </para>
         /// </summary>
         public IReadOnlyList<IModelCapability> Attached => _readOnlyCapabilities;
 
@@ -181,12 +185,30 @@ namespace STS2RitsuLib.Models.Capabilities
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Applies a capability, optionally merging it with an existing capability.
+        ///         Applies a capability to this set, optionally merging it additively or subtractively with an existing
+        ///         capability.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         应用能力，并可选择将其与已有能力合并。
+        ///         将能力应用到此集合，并可选择与已有能力执行加法或减法合并。
         ///     </para>
         /// </summary>
+        /// <param name="incoming">
+        ///     <para xml:lang="en">Capability instance to apply or merge.</para>
+        ///     <para xml:lang="zh-CN">要应用或合并的能力实例。</para>
+        /// </param>
+        /// <param name="options">
+        ///     <para xml:lang="en">Options controlling merge behavior and upgrade tracking.</para>
+        ///     <para xml:lang="zh-CN">控制合并行为与升级标记的选项。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The attached or merged capability, or <see langword="null" /> when a merge removes the capability or a
+        ///         subtractive merge finds no match.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         最终附加或合并后的能力实例；当合并移除了该能力或减法合并未匹配到目标时返回 <see langword="null" />。
+        ///     </para>
+        /// </returns>
         public IModelCapability? Apply(IModelCapability incoming, ApplyModelCapabilityOptions options = new())
         {
             ArgumentNullException.ThrowIfNull(incoming);
@@ -254,6 +276,28 @@ namespace STS2RitsuLib.Models.Capabilities
         ///     <para xml:lang="en">Applies a capability and returns the typed result.</para>
         ///     <para xml:lang="zh-CN">应用能力并返回类型化结果。</para>
         /// </summary>
+        /// <typeparam name="TCapability">
+        ///     <para xml:lang="en">Capability type to apply and return.</para>
+        ///     <para xml:lang="zh-CN">要应用并返回的能力类型。</para>
+        /// </typeparam>
+        /// <param name="incoming">
+        ///     <para xml:lang="en">Capability instance to apply or merge.</para>
+        ///     <para xml:lang="zh-CN">要应用或合并的能力实例。</para>
+        /// </param>
+        /// <param name="options">
+        ///     <para xml:lang="en">Options controlling merge behavior and upgrade tracking.</para>
+        ///     <para xml:lang="zh-CN">控制合并行为与升级标记的选项。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The resulting capability cast to <typeparamref name="TCapability" />, or <see langword="null" /> when
+        ///         removed, unmatched during subtractive merge, or replaced by a different type.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         转换为 <typeparamref name="TCapability" /> 的结果能力；当被移除、减法合并未匹配或合并为其他类型时返回
+        ///         <see langword="null" />。
+        ///     </para>
+        /// </returns>
         public TCapability? Apply<TCapability>(TCapability incoming, ApplyModelCapabilityOptions options = new())
             where TCapability : class, IModelCapability
         {
@@ -268,6 +312,23 @@ namespace STS2RitsuLib.Models.Capabilities
         ///         按顺序应用多个能力。后续操作抛出异常时，先前已应用的能力会保留。
         ///     </para>
         /// </summary>
+        /// <param name="capabilities">
+        ///     <para xml:lang="en">Ordered sequence of distinct, non-null capability instances to apply.</para>
+        ///     <para xml:lang="zh-CN">按顺序应用的非空且互不重复的能力实例序列。</para>
+        /// </param>
+        /// <param name="options">
+        ///     <para xml:lang="en">Options controlling merge behavior and upgrade tracking for each capability.</para>
+        ///     <para xml:lang="zh-CN">控制每个能力合并行为与升级标记的选项。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         Per-item results in input order, containing each attached or merged capability or
+        ///         <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         按输入顺序排列的逐项结果列表，每项为最终附加或合并后的能力实例，或 <see langword="null" />。
+        ///     </para>
+        /// </returns>
         public IReadOnlyList<IModelCapability?> ApplyRange(
             IEnumerable<IModelCapability> capabilities,
             ApplyModelCapabilityOptions options = new())
@@ -292,6 +353,18 @@ namespace STS2RitsuLib.Models.Capabilities
         ///         在 <paramref name="index" /> 插入 <paramref name="capability" />，不执行合并。
         ///     </para>
         /// </summary>
+        /// <param name="index">
+        ///     <para xml:lang="en">Zero-based insertion index from <c>0</c> through <see cref="Count" />.</para>
+        ///     <para xml:lang="zh-CN">从 <c>0</c> 到 <see cref="Count" /> 的零基插入索引。</para>
+        /// </param>
+        /// <param name="capability">
+        ///     <para xml:lang="en">Unattached capability instance to insert.</para>
+        ///     <para xml:lang="zh-CN">要插入的未附加能力实例。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The inserted <paramref name="capability" /> instance.</para>
+        ///     <para xml:lang="zh-CN">已插入的 <paramref name="capability" /> 实例。</para>
+        /// </returns>
         public IModelCapability Insert(int index, IModelCapability capability)
         {
             ArgumentNullException.ThrowIfNull(capability);
@@ -315,6 +388,22 @@ namespace STS2RitsuLib.Models.Capabilities
         ///         在 <paramref name="index" /> 插入 <paramref name="capability" />，不执行合并，并返回类型化能力。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TCapability">
+        ///     <para xml:lang="en">Capability type to insert and return.</para>
+        ///     <para xml:lang="zh-CN">要插入并返回的能力类型。</para>
+        /// </typeparam>
+        /// <param name="index">
+        ///     <para xml:lang="en">Zero-based insertion index from <c>0</c> through <see cref="Count" />.</para>
+        ///     <para xml:lang="zh-CN">从 <c>0</c> 到 <see cref="Count" /> 的零基插入索引。</para>
+        /// </param>
+        /// <param name="capability">
+        ///     <para xml:lang="en">Unattached capability instance to insert.</para>
+        ///     <para xml:lang="zh-CN">要插入的未附加能力实例。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The inserted <paramref name="capability" /> instance.</para>
+        ///     <para xml:lang="zh-CN">已插入的 <paramref name="capability" /> 实例。</para>
+        /// </returns>
         public TCapability Insert<TCapability>(int index, TCapability capability)
             where TCapability : class, IModelCapability
         {
@@ -329,6 +418,28 @@ namespace STS2RitsuLib.Models.Capabilities
         ///         将 <paramref name="capability" /> 插入到第一个已附加的 <typeparamref name="TExisting" /> 之前。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TExisting">
+        ///     <para xml:lang="en">Anchor capability type to insert before.</para>
+        ///     <para xml:lang="zh-CN">作为插入位置前锚点的已有能力类型。</para>
+        /// </typeparam>
+        /// <param name="capability">
+        ///     <para xml:lang="en">Unattached capability instance to insert.</para>
+        ///     <para xml:lang="zh-CN">要插入的未附加能力实例。</para>
+        /// </param>
+        /// <param name="missingAnchorPolicy">
+        ///     <para xml:lang="en">Behavior used when no <typeparamref name="TExisting" /> anchor is attached.</para>
+        ///     <para xml:lang="zh-CN">未找到 <typeparamref name="TExisting" /> 锚点时采取的处理策略。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The inserted <paramref name="capability" />, or <see langword="null" /> when the anchor is missing and
+        ///         <paramref name="missingAnchorPolicy" /> is <see cref="MissingModelCapabilityAnchorPolicy.Skip" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         已插入的 <paramref name="capability" />；当锚点缺失且 <paramref name="missingAnchorPolicy" /> 为
+        ///         <see cref="MissingModelCapabilityAnchorPolicy.Skip" /> 时返回 <see langword="null" />。
+        ///     </para>
+        /// </returns>
         public IModelCapability? InsertBefore<TExisting>(
             IModelCapability capability,
             MissingModelCapabilityAnchorPolicy missingAnchorPolicy = MissingModelCapabilityAnchorPolicy.Append)
@@ -345,6 +456,28 @@ namespace STS2RitsuLib.Models.Capabilities
         ///         将 <paramref name="capability" /> 插入到第一个已附加的 <typeparamref name="TExisting" /> 之后。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TExisting">
+        ///     <para xml:lang="en">Anchor capability type to insert after.</para>
+        ///     <para xml:lang="zh-CN">作为插入位置后锚点的已有能力类型。</para>
+        /// </typeparam>
+        /// <param name="capability">
+        ///     <para xml:lang="en">Unattached capability instance to insert.</para>
+        ///     <para xml:lang="zh-CN">要插入的未附加能力实例。</para>
+        /// </param>
+        /// <param name="missingAnchorPolicy">
+        ///     <para xml:lang="en">Behavior used when no <typeparamref name="TExisting" /> anchor is attached.</para>
+        ///     <para xml:lang="zh-CN">未找到 <typeparamref name="TExisting" /> 锚点时采取的处理策略。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The inserted <paramref name="capability" />, or <see langword="null" /> when the anchor is missing and
+        ///         <paramref name="missingAnchorPolicy" /> is <see cref="MissingModelCapabilityAnchorPolicy.Skip" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         已插入的 <paramref name="capability" />；当锚点缺失且 <paramref name="missingAnchorPolicy" /> 为
+        ///         <see cref="MissingModelCapabilityAnchorPolicy.Skip" /> 时返回 <see langword="null" />。
+        ///     </para>
+        /// </returns>
         public IModelCapability? InsertAfter<TExisting>(
             IModelCapability capability,
             MissingModelCapabilityAnchorPolicy missingAnchorPolicy = MissingModelCapabilityAnchorPolicy.Append)
@@ -357,6 +490,26 @@ namespace STS2RitsuLib.Models.Capabilities
         ///     <para xml:lang="en">Shorthand for <see cref="InsertBefore{TExisting}" />.</para>
         ///     <para xml:lang="zh-CN"><see cref="InsertBefore{TExisting}" /> 的简写。</para>
         /// </summary>
+        /// <typeparam name="TExisting">
+        ///     <para xml:lang="en">Anchor capability type to insert before.</para>
+        ///     <para xml:lang="zh-CN">作为插入位置前锚点的已有能力类型。</para>
+        /// </typeparam>
+        /// <param name="capability">
+        ///     <para xml:lang="en">Unattached capability instance to insert.</para>
+        ///     <para xml:lang="zh-CN">要插入的未附加能力实例。</para>
+        /// </param>
+        /// <param name="missingAnchorPolicy">
+        ///     <para xml:lang="en">Behavior used when no <typeparamref name="TExisting" /> anchor is attached.</para>
+        ///     <para xml:lang="zh-CN">未找到 <typeparamref name="TExisting" /> 锚点时采取的处理策略。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The inserted <paramref name="capability" />, or <see langword="null" /> when skipped.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         已插入的 <paramref name="capability" />；被跳过时返回 <see langword="null" />。
+        ///     </para>
+        /// </returns>
         public IModelCapability? Before<TExisting>(
             IModelCapability capability,
             MissingModelCapabilityAnchorPolicy missingAnchorPolicy = MissingModelCapabilityAnchorPolicy.Append)
@@ -369,6 +522,26 @@ namespace STS2RitsuLib.Models.Capabilities
         ///     <para xml:lang="en">Shorthand for <see cref="InsertAfter{TExisting}" />.</para>
         ///     <para xml:lang="zh-CN"><see cref="InsertAfter{TExisting}" /> 的简写。</para>
         /// </summary>
+        /// <typeparam name="TExisting">
+        ///     <para xml:lang="en">Anchor capability type to insert after.</para>
+        ///     <para xml:lang="zh-CN">作为插入位置后锚点的已有能力类型。</para>
+        /// </typeparam>
+        /// <param name="capability">
+        ///     <para xml:lang="en">Unattached capability instance to insert.</para>
+        ///     <para xml:lang="zh-CN">要插入的未附加能力实例。</para>
+        /// </param>
+        /// <param name="missingAnchorPolicy">
+        ///     <para xml:lang="en">Behavior used when no <typeparamref name="TExisting" /> anchor is attached.</para>
+        ///     <para xml:lang="zh-CN">未找到 <typeparamref name="TExisting" /> 锚点时采取的处理策略。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The inserted <paramref name="capability" />, or <see langword="null" /> when skipped.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         已插入的 <paramref name="capability" />；被跳过时返回 <see langword="null" />。
+        ///     </para>
+        /// </returns>
         public IModelCapability? After<TExisting>(
             IModelCapability capability,
             MissingModelCapabilityAnchorPolicy missingAnchorPolicy = MissingModelCapabilityAnchorPolicy.Append)
@@ -381,6 +554,26 @@ namespace STS2RitsuLib.Models.Capabilities
         ///     <para xml:lang="en">Adds a capability without subtractive merging.</para>
         ///     <para xml:lang="zh-CN">添加能力，不执行减法合并。</para>
         /// </summary>
+        /// <param name="capability">
+        ///     <para xml:lang="en">Capability instance to add or additively merge.</para>
+        ///     <para xml:lang="zh-CN">要添加或执行加法合并的能力实例。</para>
+        /// </param>
+        /// <param name="allowMerge">
+        ///     <para xml:lang="en">Whether an existing merge handler may absorb <paramref name="capability" />.</para>
+        ///     <para xml:lang="zh-CN">是否允许已有的合并处理程序吸收 <paramref name="capability" />。</para>
+        /// </param>
+        /// <param name="isUpgrade">
+        ///     <para xml:lang="en">Whether to mark capability dynamic variables as just upgraded.</para>
+        ///     <para xml:lang="zh-CN">是否将能力的动态变量标记为刚升级状态。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The attached or merged capability, or <see langword="null" /> when merging removes the capability.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         最终附加或合并后的能力实例；当合并移除了该能力时返回 <see langword="null" />。
+        ///     </para>
+        /// </returns>
         public IModelCapability? Add(IModelCapability capability, bool allowMerge = true, bool isUpgrade = false)
         {
             return Apply(capability, new(allowMerge, false, isUpgrade));
@@ -390,6 +583,22 @@ namespace STS2RitsuLib.Models.Capabilities
         ///     <para xml:lang="en">Adds a capability as part of an owner upgrade.</para>
         ///     <para xml:lang="zh-CN">添加能力，并将其视为所属模型升级的一部分。</para>
         /// </summary>
+        /// <param name="capability">
+        ///     <para xml:lang="en">Capability instance to add for the upgrade.</para>
+        ///     <para xml:lang="zh-CN">升级时要添加的能力实例。</para>
+        /// </param>
+        /// <param name="allowMerge">
+        ///     <para xml:lang="en">Whether an existing merge handler may absorb <paramref name="capability" />.</para>
+        ///     <para xml:lang="zh-CN">是否允许已有的合并处理程序吸收 <paramref name="capability" />。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The attached or merged capability, or <see langword="null" /> when merging removes the capability.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         最终附加或合并后的能力实例；当合并移除了该能力时返回 <see langword="null" />。
+        ///     </para>
+        /// </returns>
         public IModelCapability? AddForUpgrade(IModelCapability capability, bool allowMerge = true)
         {
             return Apply(capability, ApplyModelCapabilityOptions.Upgrade(allowMerge));
@@ -399,6 +608,32 @@ namespace STS2RitsuLib.Models.Capabilities
         ///     <para xml:lang="en">Adds a capability and returns the typed result.</para>
         ///     <para xml:lang="zh-CN">添加能力并返回类型化结果。</para>
         /// </summary>
+        /// <typeparam name="TCapability">
+        ///     <para xml:lang="en">Capability type to add and return.</para>
+        ///     <para xml:lang="zh-CN">要添加并返回的能力类型。</para>
+        /// </typeparam>
+        /// <param name="capability">
+        ///     <para xml:lang="en">Capability instance to add or additively merge.</para>
+        ///     <para xml:lang="zh-CN">要添加或执行加法合并的能力实例。</para>
+        /// </param>
+        /// <param name="allowMerge">
+        ///     <para xml:lang="en">Whether an existing merge handler may absorb <paramref name="capability" />.</para>
+        ///     <para xml:lang="zh-CN">是否允许已有的合并处理程序吸收 <paramref name="capability" />。</para>
+        /// </param>
+        /// <param name="isUpgrade">
+        ///     <para xml:lang="en">Whether to mark capability dynamic variables as just upgraded.</para>
+        ///     <para xml:lang="zh-CN">是否将能力的动态变量标记为刚升级状态。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The resulting capability cast to <typeparamref name="TCapability" />, or <see langword="null" /> when
+        ///         removed or replaced by a different type.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         转换为 <typeparamref name="TCapability" /> 的结果能力；当被移除或合并为其他类型时返回
+        ///         <see langword="null" />。
+        ///     </para>
+        /// </returns>
         public TCapability? Add<TCapability>(TCapability capability, bool allowMerge = true, bool isUpgrade = false)
             where TCapability : class, IModelCapability
         {
@@ -413,6 +648,28 @@ namespace STS2RitsuLib.Models.Capabilities
         ///         添加能力并将其视为所属模型升级的一部分，然后返回类型化结果。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TCapability">
+        ///     <para xml:lang="en">Capability type to add and return.</para>
+        ///     <para xml:lang="zh-CN">要添加并返回的能力类型。</para>
+        /// </typeparam>
+        /// <param name="capability">
+        ///     <para xml:lang="en">Capability instance to add for the upgrade.</para>
+        ///     <para xml:lang="zh-CN">升级时要添加的能力实例。</para>
+        /// </param>
+        /// <param name="allowMerge">
+        ///     <para xml:lang="en">Whether an existing merge handler may absorb <paramref name="capability" />.</para>
+        ///     <para xml:lang="zh-CN">是否允许已有的合并处理程序吸收 <paramref name="capability" />。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The resulting capability cast to <typeparamref name="TCapability" />, or <see langword="null" /> when
+        ///         removed or replaced by a different type.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         转换为 <typeparamref name="TCapability" /> 的结果能力；当被移除或合并为其他类型时返回
+        ///         <see langword="null" />。
+        ///     </para>
+        /// </returns>
         public TCapability? AddForUpgrade<TCapability>(TCapability capability, bool allowMerge = true)
             where TCapability : class, IModelCapability
         {
@@ -427,6 +684,24 @@ namespace STS2RitsuLib.Models.Capabilities
         ///         创建已注册能力，并将其作为所属模型升级的一部分应用。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TCapability">
+        ///     <para xml:lang="en">Registered capability type to instantiate and apply.</para>
+        ///     <para xml:lang="zh-CN">要实例化并应用的已注册能力类型。</para>
+        /// </typeparam>
+        /// <param name="allowMerge">
+        ///     <para xml:lang="en">Whether an existing merge handler may absorb the newly created capability.</para>
+        ///     <para xml:lang="zh-CN">是否允许已有的合并处理程序吸收新创建的能力。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The resulting capability cast to <typeparamref name="TCapability" />, or <see langword="null" /> when
+        ///         removed or replaced by a different type.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         转换为 <typeparamref name="TCapability" /> 的结果能力；当被移除或合并为其他类型时返回
+        ///         <see langword="null" />。
+        ///     </para>
+        /// </returns>
         public TCapability? AddUpgrade<TCapability>(bool allowMerge = true)
             where TCapability : class, IModelCapability
         {
@@ -439,6 +714,23 @@ namespace STS2RitsuLib.Models.Capabilities
         ///     <para xml:lang="en">Subtracts a capability through merge handlers.</para>
         ///     <para xml:lang="zh-CN">通过合并处理程序减去能力。</para>
         /// </summary>
+        /// <param name="capability">
+        ///     <para xml:lang="en">Capability value to subtract from an existing matching capability.</para>
+        ///     <para xml:lang="zh-CN">要从已有匹配能力中减去的能力值。</para>
+        /// </param>
+        /// <param name="isUpgrade">
+        ///     <para xml:lang="en">Whether to mark affected dynamic variables as just upgraded.</para>
+        ///     <para xml:lang="zh-CN">是否将受影响的动态变量标记为刚升级状态。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The updated capability after subtraction, or <see langword="null" /> when the capability was removed or
+        ///         no merge handler matched.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         减法合并后保留的能力实例；当该能力被移除或没有匹配的合并处理程序时返回 <see langword="null" />。
+        ///     </para>
+        /// </returns>
         public IModelCapability? Subtract(IModelCapability capability, bool isUpgrade = false)
         {
             return Apply(capability, new(true, true, isUpgrade));
@@ -448,6 +740,16 @@ namespace STS2RitsuLib.Models.Capabilities
         ///     <para xml:lang="en">Removes the first capability of type <typeparamref name="TCapability" />.</para>
         ///     <para xml:lang="zh-CN">移除第一个 <typeparamref name="TCapability" /> 类型的能力。</para>
         /// </summary>
+        /// <typeparam name="TCapability">
+        ///     <para xml:lang="en">Capability type to remove.</para>
+        ///     <para xml:lang="zh-CN">要移除的能力类型。</para>
+        /// </typeparam>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The removed capability instance, or <see langword="null" /> if none was attached.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">已移除的能力实例；若未附加匹配能力则返回 <see langword="null" />。</para>
+        /// </returns>
         public TCapability? Remove<TCapability>() where TCapability : class, IModelCapability
         {
             var index = _capabilities.FindIndex(static c => c is TCapability);
@@ -467,6 +769,16 @@ namespace STS2RitsuLib.Models.Capabilities
         ///     <para xml:lang="en">Removes the first capability with <paramref name="capabilityId" />.</para>
         ///     <para xml:lang="zh-CN">移除第一个 ID 为 <paramref name="capabilityId" /> 的能力。</para>
         /// </summary>
+        /// <param name="capabilityId">
+        ///     <para xml:lang="en">Ordinal capability identifier to match.</para>
+        ///     <para xml:lang="zh-CN">要按序号精确匹配的能力 ID。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The removed capability instance, or <see langword="null" /> if none matched.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">已移除的能力实例；若未找到匹配能力则返回 <see langword="null" />。</para>
+        /// </returns>
         public IModelCapability? Remove(string capabilityId)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(capabilityId);
@@ -489,6 +801,20 @@ namespace STS2RitsuLib.Models.Capabilities
         ///     <para xml:lang="en">Removes this exact capability instance.</para>
         ///     <para xml:lang="zh-CN">移除这一特定能力实例。</para>
         /// </summary>
+        /// <param name="capability">
+        ///     <para xml:lang="en">Exact capability instance to detach and remove by reference equality.</para>
+        ///     <para xml:lang="zh-CN">要按引用相等查找并分离移除的特定能力实例。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if <paramref name="capability" /> was attached and removed; otherwise
+        ///         <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         若 <paramref name="capability" /> 原本已附加并成功移除则返回 <see langword="true" />；否则返回
+        ///         <see langword="false" />。
+        ///     </para>
+        /// </returns>
         public bool Remove(IModelCapability capability)
         {
             ArgumentNullException.ThrowIfNull(capability);
@@ -514,6 +840,14 @@ namespace STS2RitsuLib.Models.Capabilities
         ///         保持移除状态。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TCapability">
+        ///     <para xml:lang="en">Capability type to remove.</para>
+        ///     <para xml:lang="zh-CN">要移除的能力类型。</para>
+        /// </typeparam>
+        /// <returns>
+        ///     <para xml:lang="en">The removed capabilities in their former attachment order.</para>
+        ///     <para xml:lang="zh-CN">按原附加顺序排列的已移除能力列表。</para>
+        /// </returns>
         public IReadOnlyList<TCapability> RemoveAll<TCapability>() where TCapability : class, IModelCapability
         {
             List<TCapability> removed = [];
@@ -547,6 +881,14 @@ namespace STS2RitsuLib.Models.Capabilities
         ///         保持移除状态。
         ///     </para>
         /// </summary>
+        /// <param name="capabilityId">
+        ///     <para xml:lang="en">Ordinal capability identifier to match.</para>
+        ///     <para xml:lang="zh-CN">要按序号精确匹配的能力 ID。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The removed capabilities in their former attachment order.</para>
+        ///     <para xml:lang="zh-CN">按原附加顺序排列的已移除能力列表。</para>
+        /// </returns>
         public IReadOnlyList<IModelCapability> RemoveAll(string capabilityId)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(capabilityId);
@@ -583,6 +925,10 @@ namespace STS2RitsuLib.Models.Capabilities
         ///         留在集合中，直到后续操作修复该状态。
         ///     </para>
         /// </summary>
+        /// <param name="unknownPolicy">
+        ///     <para xml:lang="en">Whether to preserve or remove preserved unknown saved capability entries.</para>
+        ///     <para xml:lang="zh-CN">指定是保留还是移除未知的已保存能力条目。</para>
+        /// </param>
         public void Clear(UnknownModelCapabilityPolicy unknownPolicy = UnknownModelCapabilityPolicy.Preserve)
         {
             if (_capabilities.Count == 0 &&
@@ -611,6 +957,14 @@ namespace STS2RitsuLib.Models.Capabilities
         ///         时，集合可能处于只完成部分替换的状态。
         ///     </para>
         /// </summary>
+        /// <param name="capabilities">
+        ///     <para xml:lang="en">Replacement sequence of distinct, non-null capability instances.</para>
+        ///     <para xml:lang="zh-CN">用于替换的非空且互不重复的能力实例序列。</para>
+        /// </param>
+        /// <param name="unknownPolicy">
+        ///     <para xml:lang="en">Whether to preserve or remove preserved unknown saved capability entries.</para>
+        ///     <para xml:lang="zh-CN">指定是保留还是移除未知的已保存能力条目。</para>
+        /// </param>
         public void ReplaceAll(
             IEnumerable<IModelCapability> capabilities,
             UnknownModelCapabilityPolicy unknownPolicy = UnknownModelCapabilityPolicy.Preserve)
@@ -649,6 +1003,16 @@ namespace STS2RitsuLib.Models.Capabilities
         ///     <para xml:lang="en">Gets the first capability of type <typeparamref name="TCapability" />.</para>
         ///     <para xml:lang="zh-CN">获取第一个 <typeparamref name="TCapability" /> 类型的能力。</para>
         /// </summary>
+        /// <typeparam name="TCapability">
+        ///     <para xml:lang="en">Capability type to look up.</para>
+        ///     <para xml:lang="zh-CN">要查找的能力类型。</para>
+        /// </typeparam>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The first matching capability, or <see langword="null" /> if none is attached.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">第一个匹配的能力实例；未附加时返回 <see langword="null" />。</para>
+        /// </returns>
         public TCapability? Get<TCapability>() where TCapability : class, IModelCapability
         {
             return _capabilities.OfType<TCapability>().FirstOrDefault();
@@ -662,6 +1026,27 @@ namespace STS2RitsuLib.Models.Capabilities
         ///         尝试获取第一个 <typeparamref name="TCapability" /> 类型的能力。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TCapability">
+        ///     <para xml:lang="en">Capability type to look up.</para>
+        ///     <para xml:lang="zh-CN">要查找的能力类型。</para>
+        /// </typeparam>
+        /// <param name="capability">
+        ///     <para xml:lang="en">
+        ///         When this method returns <see langword="true" />, receives the first matching capability; otherwise
+        ///         <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         返回 <see langword="true" /> 时接收第一个匹配的能力实例；否则为 <see langword="null" />。
+        ///     </para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if a matching capability is attached; otherwise <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         若已附加匹配能力则返回 <see langword="true" />；否则返回 <see langword="false" />。
+        ///     </para>
+        /// </returns>
         public bool TryGet<TCapability>(out TCapability capability) where TCapability : class, IModelCapability
         {
             capability = Get<TCapability>()!;
@@ -672,6 +1057,16 @@ namespace STS2RitsuLib.Models.Capabilities
         ///     <para xml:lang="en">Gets the first capability with <paramref name="capabilityId" />.</para>
         ///     <para xml:lang="zh-CN">获取第一个 ID 为 <paramref name="capabilityId" /> 的能力。</para>
         /// </summary>
+        /// <param name="capabilityId">
+        ///     <para xml:lang="en">Ordinal capability identifier to look up.</para>
+        ///     <para xml:lang="zh-CN">要按序号精确查找的能力 ID。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The first matching capability, or <see langword="null" /> if none is attached.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">第一个匹配的能力实例；未附加时返回 <see langword="null" />。</para>
+        /// </returns>
         public IModelCapability? Get(string capabilityId)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(capabilityId);
@@ -689,6 +1084,19 @@ namespace STS2RitsuLib.Models.Capabilities
         ///         至少附加一个 <typeparamref name="TCapability" /> 类型的能力时返回 <see langword="true" />。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TCapability">
+        ///     <para xml:lang="en">Capability type to test for.</para>
+        ///     <para xml:lang="zh-CN">要检查的能力类型。</para>
+        /// </typeparam>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if at least one matching capability is attached; otherwise
+        ///         <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         至少附加一个匹配能力时返回 <see langword="true" />；否则返回 <see langword="false" />。
+        ///     </para>
+        /// </returns>
         public bool Contains<TCapability>() where TCapability : class, IModelCapability
         {
             return _capabilities.Any(static c => c is TCapability);
@@ -703,6 +1111,19 @@ namespace STS2RitsuLib.Models.Capabilities
         ///         至少附加一个 ID 为 <paramref name="capabilityId" /> 的能力时返回 <see langword="true" />。
         ///     </para>
         /// </summary>
+        /// <param name="capabilityId">
+        ///     <para xml:lang="en">Ordinal capability identifier to test for.</para>
+        ///     <para xml:lang="zh-CN">要按序号精确检查的能力 ID。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if at least one matching capability is attached; otherwise
+        ///         <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         至少附加一个匹配能力时返回 <see langword="true" />；否则返回 <see langword="false" />。
+        ///     </para>
+        /// </returns>
         public bool Contains(string capabilityId)
         {
             return Get(capabilityId) != null;
@@ -712,6 +1133,14 @@ namespace STS2RitsuLib.Models.Capabilities
         ///     <para xml:lang="en">Gets all capabilities of type <typeparamref name="TCapability" />.</para>
         ///     <para xml:lang="zh-CN">获取所有 <typeparamref name="TCapability" /> 类型的能力。</para>
         /// </summary>
+        /// <typeparam name="TCapability">
+        ///     <para xml:lang="en">Capability type to collect.</para>
+        ///     <para xml:lang="zh-CN">要收集的能力类型。</para>
+        /// </typeparam>
+        /// <returns>
+        ///     <para xml:lang="en">Snapshot list of all matching capabilities in attachment order.</para>
+        ///     <para xml:lang="zh-CN">按附加顺序排列的所有匹配能力快照列表。</para>
+        /// </returns>
         public IReadOnlyList<TCapability> GetAll<TCapability>() where TCapability : class, IModelCapability
         {
             return [.. _capabilities.OfType<TCapability>()];
@@ -721,6 +1150,14 @@ namespace STS2RitsuLib.Models.Capabilities
         ///     <para xml:lang="en">Gets all capabilities with <paramref name="capabilityId" />.</para>
         ///     <para xml:lang="zh-CN">获取所有 ID 为 <paramref name="capabilityId" /> 的能力。</para>
         /// </summary>
+        /// <param name="capabilityId">
+        ///     <para xml:lang="en">Ordinal capability identifier to match.</para>
+        ///     <para xml:lang="zh-CN">要按序号精确匹配的能力 ID。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Snapshot list of all matching capabilities in attachment order.</para>
+        ///     <para xml:lang="zh-CN">按附加顺序排列的所有匹配能力快照列表。</para>
+        /// </returns>
         public IReadOnlyList<IModelCapability> GetAll(string capabilityId)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(capabilityId);
@@ -743,6 +1180,22 @@ namespace STS2RitsuLib.Models.Capabilities
         ///         <paramref name="factory" /> 创建的新能力。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TCapability">
+        ///     <para xml:lang="en">Capability type to retrieve or create.</para>
+        ///     <para xml:lang="zh-CN">要获取或创建的能力类型。</para>
+        /// </typeparam>
+        /// <param name="factory">
+        ///     <para xml:lang="en">Factory invoked to create a new capability when none is attached.</para>
+        ///     <para xml:lang="zh-CN">未附加匹配能力时用于创建新能力的工厂委托。</para>
+        /// </param>
+        /// <param name="options">
+        ///     <para xml:lang="en">Options used when applying the newly created capability.</para>
+        ///     <para xml:lang="zh-CN">应用新创建能力时使用的选项。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The existing or newly applied <typeparamref name="TCapability" /> instance.</para>
+        ///     <para xml:lang="zh-CN">已存在或新应用的 <typeparamref name="TCapability" /> 实例。</para>
+        /// </returns>
         public TCapability GetOrAdd<TCapability>(
             Func<TCapability> factory,
             ApplyModelCapabilityOptions options = new())
@@ -769,6 +1222,18 @@ namespace STS2RitsuLib.Models.Capabilities
         ///         <see cref="ModelCapabilityRegistry" /> 创建并应用一个新能力。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TCapability">
+        ///     <para xml:lang="en">Registered capability type to retrieve or create.</para>
+        ///     <para xml:lang="zh-CN">要获取或创建的已注册能力类型。</para>
+        /// </typeparam>
+        /// <param name="options">
+        ///     <para xml:lang="en">Options used when applying the newly created capability.</para>
+        ///     <para xml:lang="zh-CN">应用新创建能力时使用的选项。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The existing or newly applied <typeparamref name="TCapability" /> instance.</para>
+        ///     <para xml:lang="zh-CN">已存在或新应用的 <typeparamref name="TCapability" /> 实例。</para>
+        /// </returns>
         public TCapability GetOrCreate<TCapability>(ApplyModelCapabilityOptions options = new())
             where TCapability : class, IModelCapability
         {
@@ -790,6 +1255,18 @@ namespace STS2RitsuLib.Models.Capabilities
         ///         获取已有的已注册能力；不存在时，将新能力作为所属模型升级的一部分创建。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TCapability">
+        ///     <para xml:lang="en">Registered capability type to retrieve or create.</para>
+        ///     <para xml:lang="zh-CN">要获取或创建的已注册能力类型。</para>
+        /// </typeparam>
+        /// <param name="allowMerge">
+        ///     <para xml:lang="en">Whether an existing merge handler may absorb the newly created capability.</para>
+        ///     <para xml:lang="zh-CN">是否允许已有的合并处理程序吸收新创建的能力。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The existing or newly created <typeparamref name="TCapability" /> instance.</para>
+        ///     <para xml:lang="zh-CN">已存在或新创建的 <typeparamref name="TCapability" /> 实例。</para>
+        /// </returns>
         public TCapability GetOrCreateUpgrade<TCapability>(bool allowMerge = true)
             where TCapability : class, IModelCapability
         {
@@ -800,6 +1277,14 @@ namespace STS2RitsuLib.Models.Capabilities
         ///     <para xml:lang="en">Enumerates capabilities assignable to <typeparamref name="TCapability" />.</para>
         ///     <para xml:lang="zh-CN">枚举可赋值给 <typeparamref name="TCapability" /> 的能力。</para>
         /// </summary>
+        /// <typeparam name="TCapability">
+        ///     <para xml:lang="en">Capability class or interface type to filter by.</para>
+        ///     <para xml:lang="zh-CN">用于筛选的能力类或接口类型。</para>
+        /// </typeparam>
+        /// <returns>
+        ///     <para xml:lang="en">Deferred sequence of attached capabilities matching <typeparamref name="TCapability" />.</para>
+        ///     <para xml:lang="zh-CN">匹配 <typeparamref name="TCapability" /> 的已附加能力延迟枚举序列。</para>
+        /// </returns>
         public IEnumerable<TCapability> Capabilities<TCapability>() where TCapability : class
         {
             return _capabilities.OfType<TCapability>();

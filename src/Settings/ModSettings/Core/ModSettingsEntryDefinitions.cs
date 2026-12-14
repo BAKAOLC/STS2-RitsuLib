@@ -17,6 +17,18 @@ namespace STS2RitsuLib.Settings
         ///     </para>
         ///     <para xml:lang="zh-CN">使用稳定 ID、主要标签及可选说明初始化条目定义。</para>
         /// </summary>
+        /// <param name="id">
+        ///     <para xml:lang="en">The stable entry ID, unique within its section.</para>
+        ///     <para xml:lang="zh-CN">在所属节内唯一的稳定条目 ID。</para>
+        /// </param>
+        /// <param name="label">
+        ///     <para xml:lang="en">The primary label or body text, depending on the concrete entry type.</para>
+        ///     <para xml:lang="zh-CN">主要标签或正文文本，具体含义取决于具体的条目类型。</para>
+        /// </param>
+        /// <param name="description">
+        ///     <para xml:lang="en">The optional secondary description displayed by the settings UI.</para>
+        ///     <para xml:lang="zh-CN">设置界面显示的可选次级说明。</para>
+        /// </param>
         protected ModSettingsEntryDefinition(string id, ModSettingsText label, ModSettingsText? description)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(id);
@@ -35,7 +47,7 @@ namespace STS2RitsuLib.Settings
 
         /// <summary>
         ///     <para xml:lang="en">Gets the host surfaces on which this entry's interactive controls are read-only.</para>
-        ///     <para xml:lang="zh-CN">获取此条目的交互控件处于只读状态的宿主界面。</para>
+        ///     <para xml:lang="zh-CN">获取此条目的交互控件处于只读状态的宿主上下文。</para>
         /// </summary>
         public ModSettingsHostSurface ReadOnlyOnHostSurfaces { get; internal set; } = ModSettingsHostSurface.None;
 
@@ -62,20 +74,23 @@ namespace STS2RitsuLib.Settings
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets the optional visibility predicate. It is re-evaluated on UI refresh, and a false result hides
-        ///         the row.
+        ///         Gets the optional visibility predicate. It is re-evaluated on UI refresh, and a
+        ///         <see langword="false" /> result hides the row.
         ///     </para>
-        ///     <para xml:lang="zh-CN">获取可选的可见性谓词；界面刷新时会重新求值，结果为 false 时隐藏该行。</para>
+        ///     <para xml:lang="zh-CN">
+        ///         获取可选的可见性谓词；界面刷新时会重新求值，结果为 <see langword="false" /> 时隐藏该行。
+        ///     </para>
         /// </summary>
         public virtual Func<bool>? VisibilityPredicate => null;
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets the optional enabled-state predicate. It is re-evaluated on UI refresh, and a false result
-        ///         dims the row and disables interaction.
+        ///         Gets the optional enabled-state predicate. It is re-evaluated on UI refresh, and a
+        ///         <see langword="false" /> result dims the row and disables interaction.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         获取可选的启用状态谓词；界面刷新时会重新求值，结果为 false 时该行会变暗且不可交互。
+        ///         获取可选的启用状态谓词；界面刷新时会重新求值，结果为 <see langword="false" />
+        ///         时该行会变暗且不可交互。
         ///     </para>
         /// </summary>
         public virtual Func<bool>? EnabledPredicate => null;
@@ -129,6 +144,28 @@ namespace STS2RitsuLib.Settings
     ///     <para xml:lang="en">Defines an on/off toggle backed by <see cref="Binding" />.</para>
     ///     <para xml:lang="zh-CN">定义由 <see cref="Binding" /> 支持的开关控件。</para>
     /// </summary>
+    /// <param name="id">
+    ///     <para xml:lang="en">The stable entry ID, unique within its section.</para>
+    ///     <para xml:lang="zh-CN">在所属节内唯一的稳定条目 ID。</para>
+    /// </param>
+    /// <param name="label">
+    ///     <para xml:lang="en">The primary label displayed for the toggle row.</para>
+    ///     <para xml:lang="zh-CN">开关行显示的主要标签。</para>
+    /// </param>
+    /// <param name="binding">
+    ///     <para xml:lang="en">The binding that stores the toggle state.</para>
+    ///     <para xml:lang="zh-CN">存储开关状态的绑定。</para>
+    /// </param>
+    /// <param name="description">
+    ///     <para xml:lang="en">The optional secondary description displayed by the settings UI.</para>
+    ///     <para xml:lang="zh-CN">设置界面显示的可选次级说明。</para>
+    /// </param>
+    /// <param name="visibilityPredicate">
+    ///     <para xml:lang="en">
+    ///         The optional visibility predicate; returning <see langword="false" /> hides the row.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">可选的可见性谓词；返回 <see langword="false" /> 时隐藏该行。</para>
+    /// </param>
     public sealed class ToggleModSettingsEntryDefinition(
         string id,
         ModSettingsText label,
@@ -184,6 +221,38 @@ namespace STS2RitsuLib.Settings
     ///     </para>
     ///     <para xml:lang="zh-CN">定义在闭区间内按正步长调整数值的 <see cref="double" /> 滑块，并可指定显示格式化器。</para>
     /// </summary>
+    /// <param name="id">
+    ///     <para xml:lang="en">The stable entry ID, unique within its section.</para>
+    ///     <para xml:lang="zh-CN">在所属节内唯一的稳定条目 ID。</para>
+    /// </param>
+    /// <param name="label">
+    ///     <para xml:lang="en">The primary label displayed for the slider row.</para>
+    ///     <para xml:lang="zh-CN">滑块行显示的主要标签。</para>
+    /// </param>
+    /// <param name="binding">
+    ///     <para xml:lang="en">The binding that stores the slider value.</para>
+    ///     <para xml:lang="zh-CN">存储滑块数值的绑定。</para>
+    /// </param>
+    /// <param name="minValue">
+    ///     <para xml:lang="en">The finite inclusive minimum value.</para>
+    ///     <para xml:lang="zh-CN">有限的闭区间最小值。</para>
+    /// </param>
+    /// <param name="maxValue">
+    ///     <para xml:lang="en">The finite inclusive maximum value, greater than or equal to <paramref name="minValue" />.</para>
+    ///     <para xml:lang="zh-CN">有限的闭区间最大值，必须大于或等于 <paramref name="minValue" />。</para>
+    /// </param>
+    /// <param name="step">
+    ///     <para xml:lang="en">The finite positive step between selectable values.</para>
+    ///     <para xml:lang="zh-CN">可选数值之间有限的正步长。</para>
+    /// </param>
+    /// <param name="valueFormatter">
+    ///     <para xml:lang="en">The optional formatter for the displayed value.</para>
+    ///     <para xml:lang="zh-CN">显示数值使用的可选格式化器。</para>
+    /// </param>
+    /// <param name="description">
+    ///     <para xml:lang="en">The optional secondary description displayed by the settings UI.</para>
+    ///     <para xml:lang="zh-CN">设置界面显示的可选次级说明。</para>
+    /// </param>
     public sealed class SliderModSettingsEntryDefinition(
         string id,
         ModSettingsText label,
@@ -276,9 +345,41 @@ namespace STS2RitsuLib.Settings
     ///     </para>
     ///     <para xml:lang="zh-CN">
     ///         定义已过时 <c>ModSettingsSectionBuilder.AddSlider</c> 重载使用的旧版 <see cref="float" />
-    ///         滑块。独立的数值路径可避免 float 与 double 转换造成的偏差及刷新反馈循环。
+    ///         滑块。独立的数值路径可避免 <see cref="float" /> 与 <see cref="double" /> 转换造成的偏差及刷新反馈循环。
     ///     </para>
     /// </summary>
+    /// <param name="id">
+    ///     <para xml:lang="en">The stable entry ID, unique within its section.</para>
+    ///     <para xml:lang="zh-CN">在所属节内唯一的稳定条目 ID。</para>
+    /// </param>
+    /// <param name="label">
+    ///     <para xml:lang="en">The primary label displayed for the slider row.</para>
+    ///     <para xml:lang="zh-CN">滑块行显示的主要标签。</para>
+    /// </param>
+    /// <param name="binding">
+    ///     <para xml:lang="en">The binding that stores the slider value.</para>
+    ///     <para xml:lang="zh-CN">存储滑块数值的绑定。</para>
+    /// </param>
+    /// <param name="minValue">
+    ///     <para xml:lang="en">The finite inclusive minimum value.</para>
+    ///     <para xml:lang="zh-CN">有限的闭区间最小值。</para>
+    /// </param>
+    /// <param name="maxValue">
+    ///     <para xml:lang="en">The finite inclusive maximum value, greater than or equal to <paramref name="minValue" />.</para>
+    ///     <para xml:lang="zh-CN">有限的闭区间最大值，必须大于或等于 <paramref name="minValue" />。</para>
+    /// </param>
+    /// <param name="step">
+    ///     <para xml:lang="en">The finite positive step between selectable values.</para>
+    ///     <para xml:lang="zh-CN">可选数值之间有限的正步长。</para>
+    /// </param>
+    /// <param name="valueFormatter">
+    ///     <para xml:lang="en">The optional formatter for the displayed value.</para>
+    ///     <para xml:lang="zh-CN">显示数值使用的可选格式化器。</para>
+    /// </param>
+    /// <param name="description">
+    ///     <para xml:lang="en">The optional secondary description displayed by the settings UI.</para>
+    ///     <para xml:lang="zh-CN">设置界面显示的可选次级说明。</para>
+    /// </param>
     public sealed class FloatSliderModSettingsEntryDefinition(
         string id,
         ModSettingsText label,
@@ -373,6 +474,34 @@ namespace STS2RitsuLib.Settings
     ///         <see cref="OptionsProvider" />。
     ///     </para>
     /// </summary>
+    /// <typeparam name="TValue">
+    ///     <para xml:lang="en">The option value type.</para>
+    ///     <para xml:lang="zh-CN">选项值类型。</para>
+    /// </typeparam>
+    /// <param name="id">
+    ///     <para xml:lang="en">The stable entry ID, unique within its section.</para>
+    ///     <para xml:lang="zh-CN">在所属节内唯一的稳定条目 ID。</para>
+    /// </param>
+    /// <param name="label">
+    ///     <para xml:lang="en">The primary label displayed for the choice row.</para>
+    ///     <para xml:lang="zh-CN">选项行显示的主要标签。</para>
+    /// </param>
+    /// <param name="binding">
+    ///     <para xml:lang="en">The binding that stores the selected option value.</para>
+    ///     <para xml:lang="zh-CN">存储所选选项值的绑定。</para>
+    /// </param>
+    /// <param name="options">
+    ///     <para xml:lang="en">The initial ordered choice options, copied into an immutable snapshot.</para>
+    ///     <para xml:lang="zh-CN">初始有序选项列表，会被复制为不可变快照。</para>
+    /// </param>
+    /// <param name="presentation">
+    ///     <para xml:lang="en">The visual presentation used for the choices.</para>
+    ///     <para xml:lang="zh-CN">选项使用的视觉呈现方式。</para>
+    /// </param>
+    /// <param name="description">
+    ///     <para xml:lang="en">The optional secondary description displayed by the settings UI.</para>
+    ///     <para xml:lang="zh-CN">设置界面显示的可选次级说明。</para>
+    /// </param>
     public sealed class ChoiceModSettingsEntryDefinition<TValue>(
         string id,
         ModSettingsText label,
@@ -487,6 +616,30 @@ namespace STS2RitsuLib.Settings
         ///     <para xml:lang="en">Initializes a color entry with explicit alpha and intensity editing options.</para>
         ///     <para xml:lang="zh-CN">使用明确的透明度及强度编辑选项初始化颜色条目。</para>
         /// </summary>
+        /// <param name="id">
+        ///     <para xml:lang="en">The stable entry ID, unique within its section.</para>
+        ///     <para xml:lang="zh-CN">在所属节内唯一的稳定条目 ID。</para>
+        /// </param>
+        /// <param name="label">
+        ///     <para xml:lang="en">The primary label displayed for the color picker row.</para>
+        ///     <para xml:lang="zh-CN">颜色选择器行显示的主要标签。</para>
+        /// </param>
+        /// <param name="binding">
+        ///     <para xml:lang="en">The binding that stores the serialized color string.</para>
+        ///     <para xml:lang="zh-CN">存储序列化颜色字符串的绑定。</para>
+        /// </param>
+        /// <param name="description">
+        ///     <para xml:lang="en">The optional secondary description displayed by the settings UI.</para>
+        ///     <para xml:lang="zh-CN">设置界面显示的可选次级说明。</para>
+        /// </param>
+        /// <param name="editAlpha">
+        ///     <para xml:lang="en">Whether the picker exposes alpha-channel editing.</para>
+        ///     <para xml:lang="zh-CN">颜色选择器是否提供透明度通道编辑。</para>
+        /// </param>
+        /// <param name="editIntensity">
+        ///     <para xml:lang="en">Whether the picker enables HDR intensity editing.</para>
+        ///     <para xml:lang="zh-CN">颜色选择器是否启用 HDR 强度编辑。</para>
+        /// </param>
         public ColorModSettingsEntryDefinition(
             string id,
             ModSettingsText label,
@@ -565,6 +718,32 @@ namespace STS2RitsuLib.Settings
     ///     <para xml:lang="en">Provides the shared binding, placeholder, and length contract for text entries.</para>
     ///     <para xml:lang="zh-CN">为文本条目提供共享的绑定、占位文本及长度契约。</para>
     /// </summary>
+    /// <param name="id">
+    ///     <para xml:lang="en">The stable entry ID, unique within its section.</para>
+    ///     <para xml:lang="zh-CN">在所属节内唯一的稳定条目 ID。</para>
+    /// </param>
+    /// <param name="label">
+    ///     <para xml:lang="en">The primary label displayed for the text entry row.</para>
+    ///     <para xml:lang="zh-CN">文本条目行显示的主要标签。</para>
+    /// </param>
+    /// <param name="binding">
+    ///     <para xml:lang="en">The binding that stores the text value.</para>
+    ///     <para xml:lang="zh-CN">存储文本值的绑定。</para>
+    /// </param>
+    /// <param name="placeholder">
+    ///     <para xml:lang="en">The optional placeholder text displayed while the field is empty.</para>
+    ///     <para xml:lang="zh-CN">字段为空时显示的可选占位文本。</para>
+    /// </param>
+    /// <param name="maxLength">
+    ///     <para xml:lang="en">
+    ///         The optional positive maximum character count, or <see langword="null" /> for no limit.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">可选的正数最大字符数；为 <see langword="null" /> 时不限制长度。</para>
+    /// </param>
+    /// <param name="description">
+    ///     <para xml:lang="en">The optional secondary description displayed by the settings UI.</para>
+    ///     <para xml:lang="zh-CN">设置界面显示的可选次级说明。</para>
+    /// </param>
     public abstract class StringFieldModSettingsEntryDefinition(
         string id,
         ModSettingsText label,
@@ -624,6 +803,32 @@ namespace STS2RitsuLib.Settings
     ///     <para xml:lang="en">Defines a single-line text field.</para>
     ///     <para xml:lang="zh-CN">定义单行文本字段。</para>
     /// </summary>
+    /// <param name="id">
+    ///     <para xml:lang="en">The stable entry ID, unique within its section.</para>
+    ///     <para xml:lang="zh-CN">在所属节内唯一的稳定条目 ID。</para>
+    /// </param>
+    /// <param name="label">
+    ///     <para xml:lang="en">The primary label displayed for the text field row.</para>
+    ///     <para xml:lang="zh-CN">文本字段行显示的主要标签。</para>
+    /// </param>
+    /// <param name="binding">
+    ///     <para xml:lang="en">The binding that stores the text value.</para>
+    ///     <para xml:lang="zh-CN">存储文本值的绑定。</para>
+    /// </param>
+    /// <param name="placeholder">
+    ///     <para xml:lang="en">The optional placeholder text displayed while the field is empty.</para>
+    ///     <para xml:lang="zh-CN">字段为空时显示的可选占位文本。</para>
+    /// </param>
+    /// <param name="maxLength">
+    ///     <para xml:lang="en">
+    ///         The optional positive maximum character count, or <see langword="null" /> for no limit.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">可选的正数最大字符数；为 <see langword="null" /> 时不限制长度。</para>
+    /// </param>
+    /// <param name="description">
+    ///     <para xml:lang="en">The optional secondary description displayed by the settings UI.</para>
+    ///     <para xml:lang="zh-CN">设置界面显示的可选次级说明。</para>
+    /// </param>
     public sealed class StringModSettingsEntryDefinition(
         string id,
         ModSettingsText label,
@@ -635,12 +840,13 @@ namespace STS2RitsuLib.Settings
     {
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets an optional predicate that controls invalid-state styling for the current text. A false result
-        ///         does not block committing the value and mirrors ModConfig text-input validator styling.
+        ///         Gets an optional predicate that controls invalid-state styling for the current text. A
+        ///         <see langword="false" /> result does not block committing the value and mirrors ModConfig
+        ///         text-input validator styling.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         获取用于控制当前文本无效状态样式的可选谓词；结果为 false 不会阻止提交该值，其行为与 ModConfig
-        ///         文本输入校验器的样式提示一致。
+        ///         获取用于控制当前文本无效状态样式的可选谓词；结果为 <see langword="false" />
+        ///         不会阻止提交该值，其行为与 ModConfig 文本输入校验器的样式提示一致。
         ///     </para>
         /// </summary>
         public Func<string, bool>? ValueValidationVisual { get; init; }
@@ -657,6 +863,32 @@ namespace STS2RitsuLib.Settings
     ///     <para xml:lang="en">Defines a multiline text field.</para>
     ///     <para xml:lang="zh-CN">定义多行文本字段。</para>
     /// </summary>
+    /// <param name="id">
+    ///     <para xml:lang="en">The stable entry ID, unique within its section.</para>
+    ///     <para xml:lang="zh-CN">在所属节内唯一的稳定条目 ID。</para>
+    /// </param>
+    /// <param name="label">
+    ///     <para xml:lang="en">The primary label displayed for the multiline text field row.</para>
+    ///     <para xml:lang="zh-CN">多行文本字段行显示的主要标签。</para>
+    /// </param>
+    /// <param name="binding">
+    ///     <para xml:lang="en">The binding that stores the text value.</para>
+    ///     <para xml:lang="zh-CN">存储文本值的绑定。</para>
+    /// </param>
+    /// <param name="placeholder">
+    ///     <para xml:lang="en">The optional placeholder text displayed while the field is empty.</para>
+    ///     <para xml:lang="zh-CN">字段为空时显示的可选占位文本。</para>
+    /// </param>
+    /// <param name="maxLength">
+    ///     <para xml:lang="en">
+    ///         The optional positive maximum character count, or <see langword="null" /> for no limit.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">可选的正数最大字符数；为 <see langword="null" /> 时不限制长度。</para>
+    /// </param>
+    /// <param name="description">
+    ///     <para xml:lang="en">The optional secondary description displayed by the settings UI.</para>
+    ///     <para xml:lang="zh-CN">设置界面显示的可选次级说明。</para>
+    /// </param>
     public sealed class MultilineStringModSettingsEntryDefinition(
         string id,
         ModSettingsText label,
@@ -674,11 +906,38 @@ namespace STS2RitsuLib.Settings
 
     /// <summary>
     ///     <para xml:lang="en">
-    ///         Defines a keyboard binding capture row that writes a normalized token to <see cref="Binding" />
-    ///         .
+    ///         Defines a keyboard binding capture row that writes a normalized token to <see cref="Binding" />.
     ///     </para>
     ///     <para xml:lang="zh-CN">定义将规范化标记写入 <see cref="Binding" /> 的键盘绑定捕获行。</para>
     /// </summary>
+    /// <param name="id">
+    ///     <para xml:lang="en">The stable entry ID, unique within its section.</para>
+    ///     <para xml:lang="zh-CN">在所属节内唯一的稳定条目 ID。</para>
+    /// </param>
+    /// <param name="label">
+    ///     <para xml:lang="en">The primary label displayed for the key binding row.</para>
+    ///     <para xml:lang="zh-CN">键盘绑定行显示的主要标签。</para>
+    /// </param>
+    /// <param name="binding">
+    ///     <para xml:lang="en">The binding that stores the serialized keyboard binding.</para>
+    ///     <para xml:lang="zh-CN">存储序列化键盘绑定的绑定。</para>
+    /// </param>
+    /// <param name="allowModifierCombos">
+    ///     <para xml:lang="en">Whether modifier-and-key combinations can be captured.</para>
+    ///     <para xml:lang="zh-CN">是否允许捕获修饰键与普通按键的组合。</para>
+    /// </param>
+    /// <param name="allowModifierOnly">
+    ///     <para xml:lang="en">Whether a modifier key by itself can be captured.</para>
+    ///     <para xml:lang="zh-CN">是否允许单独捕获修饰键。</para>
+    /// </param>
+    /// <param name="distinguishModifierSides">
+    ///     <para xml:lang="en">Whether left and right modifier keys are distinguished.</para>
+    ///     <para xml:lang="zh-CN">是否区分左侧与右侧修饰键。</para>
+    /// </param>
+    /// <param name="description">
+    ///     <para xml:lang="en">The optional secondary description displayed by the settings UI.</para>
+    ///     <para xml:lang="zh-CN">设置界面显示的可选次级说明。</para>
+    /// </param>
     public sealed class KeyBindingModSettingsEntryDefinition(
         string id,
         ModSettingsText label,
@@ -753,6 +1012,38 @@ namespace STS2RitsuLib.Settings
     ///         定义将规范化键盘标记或 <c>action:&lt;name&gt;</c> 标记写入 <see cref="Binding" /> 的输入绑定捕获行。
     ///     </para>
     /// </summary>
+    /// <param name="id">
+    ///     <para xml:lang="en">The stable entry ID, unique within its section.</para>
+    ///     <para xml:lang="zh-CN">在所属节内唯一的稳定条目 ID。</para>
+    /// </param>
+    /// <param name="label">
+    ///     <para xml:lang="en">The primary label displayed for the input binding row.</para>
+    ///     <para xml:lang="zh-CN">输入绑定行显示的主要标签。</para>
+    /// </param>
+    /// <param name="binding">
+    ///     <para xml:lang="en">The binding that stores the serialized input binding.</para>
+    ///     <para xml:lang="zh-CN">存储序列化输入绑定的绑定。</para>
+    /// </param>
+    /// <param name="allowModifierCombos">
+    ///     <para xml:lang="en">Whether modifier-and-key combinations can be captured.</para>
+    ///     <para xml:lang="zh-CN">是否允许捕获修饰键与普通按键的组合。</para>
+    /// </param>
+    /// <param name="allowModifierOnly">
+    ///     <para xml:lang="en">Whether a modifier key by itself can be captured.</para>
+    ///     <para xml:lang="zh-CN">是否允许单独捕获修饰键。</para>
+    /// </param>
+    /// <param name="distinguishModifierSides">
+    ///     <para xml:lang="en">Whether left and right modifier keys are distinguished.</para>
+    ///     <para xml:lang="zh-CN">是否区分左侧与右侧修饰键。</para>
+    /// </param>
+    /// <param name="allowActionBindings">
+    ///     <para xml:lang="en">Whether Godot and Slay the Spire 2 input actions can be captured.</para>
+    ///     <para xml:lang="zh-CN">是否允许捕获 Godot 及《杀戮尖塔 2》输入动作。</para>
+    /// </param>
+    /// <param name="description">
+    ///     <para xml:lang="en">The optional secondary description displayed by the settings UI.</para>
+    ///     <para xml:lang="zh-CN">设置界面显示的可选次级说明。</para>
+    /// </param>
     public sealed class InputBindingModSettingsEntryDefinition(
         string id,
         ModSettingsText label,
@@ -834,6 +1125,34 @@ namespace STS2RitsuLib.Settings
     ///         定义在 <see cref="Binding" /> 中存储多个规范化绑定的键盘绑定捕获行。
     ///     </para>
     /// </summary>
+    /// <param name="id">
+    ///     <para xml:lang="en">The stable entry ID, unique within its section.</para>
+    ///     <para xml:lang="zh-CN">在所属节内唯一的稳定条目 ID。</para>
+    /// </param>
+    /// <param name="label">
+    ///     <para xml:lang="en">The primary label displayed for the multi-key binding row.</para>
+    ///     <para xml:lang="zh-CN">多键绑定行显示的主要标签。</para>
+    /// </param>
+    /// <param name="binding">
+    ///     <para xml:lang="en">The binding that stores the normalized keyboard binding list.</para>
+    ///     <para xml:lang="zh-CN">存储规范化键盘绑定列表的绑定。</para>
+    /// </param>
+    /// <param name="allowModifierCombos">
+    ///     <para xml:lang="en">Whether modifier-and-key combinations can be captured.</para>
+    ///     <para xml:lang="zh-CN">是否允许捕获修饰键与普通按键的组合。</para>
+    /// </param>
+    /// <param name="allowModifierOnly">
+    ///     <para xml:lang="en">Whether a modifier key by itself can be captured.</para>
+    ///     <para xml:lang="zh-CN">是否允许单独捕获修饰键。</para>
+    /// </param>
+    /// <param name="distinguishModifierSides">
+    ///     <para xml:lang="en">Whether left and right modifier keys are distinguished while recording.</para>
+    ///     <para xml:lang="zh-CN">录制绑定时是否区分左侧与右侧修饰键。</para>
+    /// </param>
+    /// <param name="description">
+    ///     <para xml:lang="en">The optional secondary description displayed by the settings UI.</para>
+    ///     <para xml:lang="zh-CN">设置界面显示的可选次级说明。</para>
+    /// </param>
     public sealed class MultiKeyBindingModSettingsEntryDefinition(
         string id,
         ModSettingsText label,
@@ -913,6 +1232,30 @@ namespace STS2RitsuLib.Settings
     ///     <para xml:lang="en">Defines a button that invokes <see cref="Action" /> without storing a setting value.</para>
     ///     <para xml:lang="zh-CN">定义调用 <see cref="Action" /> 且不存储设置值的按钮。</para>
     /// </summary>
+    /// <param name="id">
+    ///     <para xml:lang="en">The stable entry ID, unique within its section.</para>
+    ///     <para xml:lang="zh-CN">在所属节内唯一的稳定条目 ID。</para>
+    /// </param>
+    /// <param name="label">
+    ///     <para xml:lang="en">The primary label displayed for the button row.</para>
+    ///     <para xml:lang="zh-CN">按钮行显示的主要标签。</para>
+    /// </param>
+    /// <param name="buttonText">
+    ///     <para xml:lang="en">The text displayed on the button.</para>
+    ///     <para xml:lang="zh-CN">按钮上显示的文本。</para>
+    /// </param>
+    /// <param name="action">
+    ///     <para xml:lang="en">The callback invoked when the button is activated.</para>
+    ///     <para xml:lang="zh-CN">激活按钮时调用的回调。</para>
+    /// </param>
+    /// <param name="tone">
+    ///     <para xml:lang="en">The semantic visual tone applied to the button.</para>
+    ///     <para xml:lang="zh-CN">应用于按钮的语义视觉色调。</para>
+    /// </param>
+    /// <param name="description">
+    ///     <para xml:lang="en">The optional secondary description displayed by the settings UI.</para>
+    ///     <para xml:lang="zh-CN">设置界面显示的可选次级说明。</para>
+    /// </param>
     public sealed class ButtonModSettingsEntryDefinition(
         string id,
         ModSettingsText label,
@@ -956,6 +1299,30 @@ namespace STS2RitsuLib.Settings
     ///         定义回调可接收 <see cref="IModSettingsUiActionHost" /> 的按钮，以便在原生文件对话框等延迟工作完成后请求刷新。
     ///     </para>
     /// </summary>
+    /// <param name="id">
+    ///     <para xml:lang="en">The stable entry ID, unique within its section.</para>
+    ///     <para xml:lang="zh-CN">在所属节内唯一的稳定条目 ID。</para>
+    /// </param>
+    /// <param name="label">
+    ///     <para xml:lang="en">The primary label displayed for the button row.</para>
+    ///     <para xml:lang="zh-CN">按钮行显示的主要标签。</para>
+    /// </param>
+    /// <param name="buttonText">
+    ///     <para xml:lang="en">The text displayed on the button.</para>
+    ///     <para xml:lang="zh-CN">按钮上显示的文本。</para>
+    /// </param>
+    /// <param name="action">
+    ///     <para xml:lang="en">The callback invoked with the active action host when the button is activated.</para>
+    ///     <para xml:lang="zh-CN">激活按钮时调用并接收当前操作宿主的回调。</para>
+    /// </param>
+    /// <param name="tone">
+    ///     <para xml:lang="en">The semantic visual tone applied to the button.</para>
+    ///     <para xml:lang="zh-CN">应用于按钮的语义视觉色调。</para>
+    /// </param>
+    /// <param name="description">
+    ///     <para xml:lang="en">The optional secondary description displayed by the settings UI.</para>
+    ///     <para xml:lang="zh-CN">设置界面显示的可选次级说明。</para>
+    /// </param>
     public sealed class HostContextButtonModSettingsEntryDefinition(
         string id,
         ModSettingsText label,
@@ -1002,6 +1369,18 @@ namespace STS2RitsuLib.Settings
     ///     <para xml:lang="en">Defines a non-interactive heading within a settings section.</para>
     ///     <para xml:lang="zh-CN">定义设置节内不带交互控件的标题。</para>
     /// </summary>
+    /// <param name="id">
+    ///     <para xml:lang="en">The stable entry ID, unique within its section.</para>
+    ///     <para xml:lang="zh-CN">在所属节内唯一的稳定条目 ID。</para>
+    /// </param>
+    /// <param name="label">
+    ///     <para xml:lang="en">The heading text.</para>
+    ///     <para xml:lang="zh-CN">标题文本。</para>
+    /// </param>
+    /// <param name="description">
+    ///     <para xml:lang="en">The optional secondary description displayed below the heading.</para>
+    ///     <para xml:lang="zh-CN">标题下方显示的可选次级说明。</para>
+    /// </param>
     public sealed class HeaderModSettingsEntryDefinition(
         string id,
         ModSettingsText label,
@@ -1024,6 +1403,25 @@ namespace STS2RitsuLib.Settings
     ///         <see cref="ModSettingsEntryDefinition.Description" /> 为可选次级说明。
     ///     </para>
     /// </summary>
+    /// <param name="id">
+    ///     <para xml:lang="en">The stable entry ID, unique within its section.</para>
+    ///     <para xml:lang="zh-CN">在所属节内唯一的稳定条目 ID。</para>
+    /// </param>
+    /// <param name="label">
+    ///     <para xml:lang="en">The rich-text body displayed by the paragraph.</para>
+    ///     <para xml:lang="zh-CN">段落显示的富文本正文。</para>
+    /// </param>
+    /// <param name="description">
+    ///     <para xml:lang="en">The optional secondary description displayed by the settings UI.</para>
+    ///     <para xml:lang="zh-CN">设置界面显示的可选次级说明。</para>
+    /// </param>
+    /// <param name="maxBodyHeight">
+    ///     <para xml:lang="en">
+    ///         The optional maximum body height; a finite positive value enables internal scrolling, and other values
+    ///         leave the height uncapped.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">可选的正文最大高度；有限正值会启用内部滚动，其他值表示不限制高度。</para>
+    /// </param>
     public sealed class ParagraphModSettingsEntryDefinition(
         string id,
         ModSettingsText label,
@@ -1052,6 +1450,22 @@ namespace STS2RitsuLib.Settings
     ///     <para xml:lang="en">Defines a read-only information card with a title, optional subtitle, and rich-text body.</para>
     ///     <para xml:lang="zh-CN">定义包含标题、可选副标题及富文本正文的只读信息卡。</para>
     /// </summary>
+    /// <param name="id">
+    ///     <para xml:lang="en">The stable entry ID, unique within its section.</para>
+    ///     <para xml:lang="zh-CN">在所属节内唯一的稳定条目 ID。</para>
+    /// </param>
+    /// <param name="label">
+    ///     <para xml:lang="en">The title displayed on the information card.</para>
+    ///     <para xml:lang="zh-CN">信息卡显示的标题。</para>
+    /// </param>
+    /// <param name="body">
+    ///     <para xml:lang="en">The rich-text body displayed inside the card.</para>
+    ///     <para xml:lang="zh-CN">信息卡内显示的富文本正文。</para>
+    /// </param>
+    /// <param name="description">
+    ///     <para xml:lang="en">The optional subtitle displayed beneath the card title.</para>
+    ///     <para xml:lang="zh-CN">信息卡标题下方显示的可选副标题。</para>
+    /// </param>
     public sealed class InfoCardModSettingsEntryDefinition(
         string id,
         ModSettingsText label,
@@ -1078,6 +1492,26 @@ namespace STS2RitsuLib.Settings
     ///     </para>
     ///     <para xml:lang="zh-CN">定义只读的运行时热键摘要，左侧显示说明文本，右侧显示绑定标签。</para>
     /// </summary>
+    /// <param name="id">
+    ///     <para xml:lang="en">The stable entry ID, unique within its section.</para>
+    ///     <para xml:lang="zh-CN">在所属节内唯一的稳定条目 ID。</para>
+    /// </param>
+    /// <param name="label">
+    ///     <para xml:lang="en">The title displayed for the hotkey summary.</para>
+    ///     <para xml:lang="zh-CN">热键摘要显示的标题。</para>
+    /// </param>
+    /// <param name="body">
+    ///     <para xml:lang="en">The descriptive body displayed below the title.</para>
+    ///     <para xml:lang="zh-CN">标题下方显示的说明正文。</para>
+    /// </param>
+    /// <param name="bindings">
+    ///     <para xml:lang="en">The binding labels shown in the right column, copied into an immutable snapshot.</para>
+    ///     <para xml:lang="zh-CN">右侧栏显示的绑定标签集合，会被复制为不可变快照。</para>
+    /// </param>
+    /// <param name="idSuffix">
+    ///     <para xml:lang="en">The optional identifier suffix stored as the entry's secondary description.</para>
+    ///     <para xml:lang="zh-CN">作为条目次级说明存储的可选标识后缀。</para>
+    /// </param>
     public sealed class RuntimeHotkeySummaryModSettingsEntryDefinition(
         string id,
         ModSettingsText label,
@@ -1123,6 +1557,26 @@ namespace STS2RitsuLib.Settings
     ///     <para xml:lang="en">Defines an image preview sourced from <see cref="TextureProvider" /> when it is created.</para>
     ///     <para xml:lang="zh-CN">定义创建时由 <see cref="TextureProvider" /> 提供内容的图像预览。</para>
     /// </summary>
+    /// <param name="id">
+    ///     <para xml:lang="en">The stable entry ID, unique within its section.</para>
+    ///     <para xml:lang="zh-CN">在所属节内唯一的稳定条目 ID。</para>
+    /// </param>
+    /// <param name="label">
+    ///     <para xml:lang="en">The primary label displayed for the image preview row.</para>
+    ///     <para xml:lang="zh-CN">图像预览行显示的主要标签。</para>
+    /// </param>
+    /// <param name="textureProvider">
+    ///     <para xml:lang="en">The provider invoked when the preview control is created to supply the texture.</para>
+    ///     <para xml:lang="zh-CN">创建预览控件时调用以提供纹理的提供器。</para>
+    /// </param>
+    /// <param name="previewHeight">
+    ///     <para xml:lang="en">The finite positive preview height in pixels.</para>
+    ///     <para xml:lang="zh-CN">以像素为单位的有限正数预览高度。</para>
+    /// </param>
+    /// <param name="description">
+    ///     <para xml:lang="en">The optional secondary description displayed by the settings UI.</para>
+    ///     <para xml:lang="zh-CN">设置界面显示的可选次级说明。</para>
+    /// </param>
     public sealed class ImageModSettingsEntryDefinition(
         string id,
         ModSettingsText label,
@@ -1158,6 +1612,28 @@ namespace STS2RitsuLib.Settings
     ///     <para xml:lang="en">Defines a custom settings row created by a caller-provided control factory.</para>
     ///     <para xml:lang="zh-CN">定义由调用方提供的控件工厂创建的自定义设置行。</para>
     /// </summary>
+    /// <param name="id">
+    ///     <para xml:lang="en">The stable entry ID, unique within its section.</para>
+    ///     <para xml:lang="zh-CN">在所属节内唯一的稳定条目 ID。</para>
+    /// </param>
+    /// <param name="label">
+    ///     <para xml:lang="en">The primary label displayed for the custom row.</para>
+    ///     <para xml:lang="zh-CN">自定义行显示的主要标签。</para>
+    /// </param>
+    /// <param name="controlFactory">
+    ///     <para xml:lang="en">The factory invoked to build the row's Godot control.</para>
+    ///     <para xml:lang="zh-CN">用于构建该行 Godot 控件的工厂。</para>
+    /// </param>
+    /// <param name="description">
+    ///     <para xml:lang="en">The optional secondary description displayed by the settings UI.</para>
+    ///     <para xml:lang="zh-CN">设置界面显示的可选次级说明。</para>
+    /// </param>
+    /// <param name="visibilityPredicate">
+    ///     <para xml:lang="en">
+    ///         The optional visibility predicate; returning <see langword="false" /> hides the row.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">可选的可见性谓词；返回 <see langword="false" /> 时隐藏该行。</para>
+    /// </param>
     public sealed class CustomModSettingsEntryDefinition(
         string id,
         ModSettingsText label,

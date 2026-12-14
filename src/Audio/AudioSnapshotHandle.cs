@@ -15,7 +15,7 @@ namespace STS2RitsuLib.Audio
     ///     <para xml:lang="zh-CN">与句柄关联的生命周期作用域。</para>
     /// </param>
     /// <param name="rawInstance">
-    ///     <para xml:lang="en">The underlying FMOD Godot object, or null to create an invalid handle.</para>
+    ///     <para xml:lang="en">The underlying FMOD Godot object, or <see langword="null" /> to create an invalid handle.</para>
     ///     <para xml:lang="zh-CN">底层 FMOD Godot 对象；为 <see langword="null" /> 时创建无效句柄。</para>
     /// </param>
     public sealed class AudioSnapshotHandle(AudioSource source, AudioLifecycleScope scope, GodotObject? rawInstance)

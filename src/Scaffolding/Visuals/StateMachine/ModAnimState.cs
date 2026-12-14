@@ -30,6 +30,10 @@ namespace STS2RitsuLib.Scaffolding.Visuals.StateMachine
         ///     <para xml:lang="en">Whether the backend should be asked to loop playback.</para>
         ///     <para xml:lang="zh-CN">是否请求后端循环播放。</para>
         /// </param>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en"><paramref name="id" /> is <see langword="null" />, empty, or whitespace.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="id" /> 为 <see langword="null" />、空字符串或仅含空白。</para>
+        /// </exception>
         public ModAnimState(string id, bool isLooping = false)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(id);
@@ -40,9 +44,11 @@ namespace STS2RitsuLib.Scaffolding.Visuals.StateMachine
         /// <summary>
         ///     <para xml:lang="en">
         ///         Gets the backend animation ID, such as a Spine track, Godot animation name, cue key, or
-        ///         SpriteFrames animation name.
+        ///         <c>SpriteFrames</c> animation name.
         ///     </para>
-        ///     <para xml:lang="zh-CN">获取后端动画 ID，例如 Spine 轨道、Godot 动画名、视觉提示键或 SpriteFrames 动画名。</para>
+        ///     <para xml:lang="zh-CN">
+        ///         获取后端动画 ID，例如 Spine 轨道、Godot 动画名、视觉提示键或 <c>SpriteFrames</c> 动画名。
+        ///     </para>
         /// </summary>
         public string Id { get; }
 
@@ -93,6 +99,14 @@ namespace STS2RitsuLib.Scaffolding.Visuals.StateMachine
         ///     <para xml:lang="en">An optional predicate evaluated at trigger time; <see langword="null" /> always passes.</para>
         ///     <para xml:lang="zh-CN">在触发时求值的可选谓词；<see langword="null" /> 始终通过。</para>
         /// </param>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en"><paramref name="trigger" /> is <see langword="null" />, empty, or whitespace.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="trigger" /> 为 <see langword="null" />、空字符串或仅含空白。</para>
+        /// </exception>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en"><paramref name="target" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="target" /> 为 <see langword="null" />。</para>
+        /// </exception>
         public void AddBranch(string trigger, ModAnimState target, Func<bool>? condition = null)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(trigger);
@@ -114,6 +128,19 @@ namespace STS2RitsuLib.Scaffolding.Visuals.StateMachine
         ///     </para>
         ///     <para xml:lang="zh-CN">返回 <paramref name="trigger" /> 的第一个谓词通过的分支；没有时返回 <see langword="null" />。</para>
         /// </summary>
+        /// <param name="trigger">
+        ///     <para xml:lang="en">The ordinal trigger name to evaluate.</para>
+        ///     <para xml:lang="zh-CN">要按序数求值的触发器名称。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The target <see cref="ModAnimState" /> of the first passing branch, or <see langword="null" /> when no
+        ///         branch matches.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         第一个通过条件检查的分支目标 <see cref="ModAnimState" />；没有匹配分支时返回 <see langword="null" />。
+        ///     </para>
+        /// </returns>
         public ModAnimState? CallTrigger(string trigger)
         {
             return !_branches.TryGetValue(trigger, out var list)
@@ -126,6 +153,20 @@ namespace STS2RitsuLib.Scaffolding.Visuals.StateMachine
         ///     <para xml:lang="en">Returns whether at least one branch is registered for <paramref name="trigger" />.</para>
         ///     <para xml:lang="zh-CN">返回是否至少有一个分支注册到 <paramref name="trigger" />。</para>
         /// </summary>
+        /// <param name="trigger">
+        ///     <para xml:lang="en">The ordinal trigger name to check.</para>
+        ///     <para xml:lang="zh-CN">要检查的序数触发器名称。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if at least one branch exists for <paramref name="trigger" />; otherwise,
+        ///         <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         存在至少一个 <paramref name="trigger" /> 分支时返回 <see langword="true" />；否则返回
+        ///         <see langword="false" />。
+        ///     </para>
+        /// </returns>
         public bool HasTrigger(string trigger)
         {
             return _branches.ContainsKey(trigger);

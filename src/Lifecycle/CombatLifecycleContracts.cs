@@ -13,24 +13,24 @@ namespace STS2RitsuLib
     ///     <para xml:lang="en">
     ///         Raised after <c>CombatManager.SetUpCombat</c> binds a combat state (after <c>RunModel.OnCombatEntered</c>
     ///         and player combat-state reset), and before room-entry relic hooks (<c>Hook.AfterRoomEntered</c>) and
-    ///         <c>CombatStartingEvent</c>.
+    ///         <see cref="CombatStartingEvent" />.
     ///     </para>
     ///     <para xml:lang="zh-CN">
     ///         在 <c>CombatManager.SetUpCombat</c> 绑定战斗状态之后（晚于 <c>RunModel.OnCombatEntered</c> 与玩家战斗状态重置）、
-    ///         进房遗物钩子（<c>Hook.AfterRoomEntered</c>）与 <c>CombatStartingEvent</c> 之前引发。
+    ///         进房遗物钩子（<c>Hook.AfterRoomEntered</c>）与 <see cref="CombatStartingEvent" /> 之前引发。
     ///     </para>
     /// </summary>
     /// <param name="RunState">
     ///     <para xml:lang="en">Current run state.</para>
-    ///     <para xml:lang="zh-CN">当前局内状态。</para>
+    ///     <para xml:lang="zh-CN">当前单局状态。</para>
     /// </param>
     /// <param name="CombatState">
     ///     <para xml:lang="en">Combat state that was just set up.</para>
     ///     <para xml:lang="zh-CN">刚刚建立的战斗状态。</para>
     /// </param>
     /// <param name="OccurredAtUtc">
-    ///     <para xml:lang="en">When the event was raised.</para>
-    ///     <para xml:lang="zh-CN">事件触发的时间。</para>
+    ///     <para xml:lang="en">UTC timestamp when the event was raised.</para>
+    ///     <para xml:lang="zh-CN">事件触发时的 UTC 时间。</para>
     /// </param>
     public readonly record struct CombatSetUpEvent(
         IRunState RunState,
@@ -44,15 +44,15 @@ namespace STS2RitsuLib
     /// </summary>
     /// <param name="RunState">
     ///     <para xml:lang="en">Current run state.</para>
-    ///     <para xml:lang="zh-CN">当前局内状态。</para>
+    ///     <para xml:lang="zh-CN">当前单局状态。</para>
     /// </param>
     /// <param name="CombatState">
-    ///     <para xml:lang="en">Combat state when available.</para>
-    ///     <para xml:lang="zh-CN">可用时为战斗状态。</para>
+    ///     <para xml:lang="en">Active combat state, or <see langword="null" /> when unavailable.</para>
+    ///     <para xml:lang="zh-CN">当前战斗状态；不可用时为 <see langword="null" />。</para>
     /// </param>
     /// <param name="OccurredAtUtc">
-    ///     <para xml:lang="en">When the event was raised.</para>
-    ///     <para xml:lang="zh-CN">事件触发的时间。</para>
+    ///     <para xml:lang="en">UTC timestamp when the event was raised.</para>
+    ///     <para xml:lang="zh-CN">事件触发时的 UTC 时间。</para>
     /// </param>
     public readonly record struct CombatStartingEvent(
         IRunState RunState,
@@ -66,19 +66,19 @@ namespace STS2RitsuLib
     /// </summary>
     /// <param name="RunState">
     ///     <para xml:lang="en">Current run state.</para>
-    ///     <para xml:lang="zh-CN">当前局内状态。</para>
+    ///     <para xml:lang="zh-CN">当前单局状态。</para>
     /// </param>
     /// <param name="CombatState">
-    ///     <para xml:lang="en">Combat state when available.</para>
-    ///     <para xml:lang="zh-CN">可用时为战斗状态。</para>
+    ///     <para xml:lang="en">Combat state for the ended encounter, or <see langword="null" /> when unavailable.</para>
+    ///     <para xml:lang="zh-CN">已结束战斗的战斗状态；不可用时为 <see langword="null" />。</para>
     /// </param>
     /// <param name="Room">
     ///     <para xml:lang="en">Room that hosted the combat.</para>
     ///     <para xml:lang="zh-CN">承载该战斗的房间。</para>
     /// </param>
     /// <param name="OccurredAtUtc">
-    ///     <para xml:lang="en">When the event was raised.</para>
-    ///     <para xml:lang="zh-CN">事件触发的时间。</para>
+    ///     <para xml:lang="en">UTC timestamp when the event was raised.</para>
+    ///     <para xml:lang="zh-CN">事件触发时的 UTC 时间。</para>
     /// </param>
     public readonly record struct CombatEndedEvent(
         IRunState RunState,
@@ -93,19 +93,19 @@ namespace STS2RitsuLib
     /// </summary>
     /// <param name="RunState">
     ///     <para xml:lang="en">Current run state.</para>
-    ///     <para xml:lang="zh-CN">当前局内状态。</para>
+    ///     <para xml:lang="zh-CN">当前单局状态。</para>
     /// </param>
     /// <param name="CombatState">
-    ///     <para xml:lang="en">Combat state when available.</para>
-    ///     <para xml:lang="zh-CN">可用时为战斗状态。</para>
+    ///     <para xml:lang="en">Combat state for the won encounter, or <see langword="null" /> when unavailable.</para>
+    ///     <para xml:lang="zh-CN">获胜战斗的战斗状态；不可用时为 <see langword="null" />。</para>
     /// </param>
     /// <param name="Room">
     ///     <para xml:lang="en">Room that hosted the combat.</para>
     ///     <para xml:lang="zh-CN">承载该战斗的房间。</para>
     /// </param>
     /// <param name="OccurredAtUtc">
-    ///     <para xml:lang="en">When the event was raised.</para>
-    ///     <para xml:lang="zh-CN">事件触发的时间。</para>
+    ///     <para xml:lang="en">UTC timestamp when the event was raised.</para>
+    ///     <para xml:lang="zh-CN">事件触发时的 UTC 时间。</para>
     /// </param>
     public readonly record struct CombatVictoryEvent(
         IRunState RunState,
@@ -127,8 +127,8 @@ namespace STS2RitsuLib
     ///     <para xml:lang="zh-CN">即将开始回合的一方。</para>
     /// </param>
     /// <param name="OccurredAtUtc">
-    ///     <para xml:lang="en">When the event was raised.</para>
-    ///     <para xml:lang="zh-CN">事件触发的时间。</para>
+    ///     <para xml:lang="en">UTC timestamp when the event was raised.</para>
+    ///     <para xml:lang="zh-CN">事件触发时的 UTC 时间。</para>
     /// </param>
     public readonly record struct SideTurnStartingEvent(
         CombatStateCompat CombatState,
@@ -149,8 +149,8 @@ namespace STS2RitsuLib
     ///     <para xml:lang="zh-CN">当前处于活动状态的一方。</para>
     /// </param>
     /// <param name="OccurredAtUtc">
-    ///     <para xml:lang="en">When the event was raised.</para>
-    ///     <para xml:lang="zh-CN">事件触发的时间。</para>
+    ///     <para xml:lang="en">UTC timestamp when the event was raised.</para>
+    ///     <para xml:lang="zh-CN">事件触发时的 UTC 时间。</para>
     /// </param>
     public readonly record struct SideTurnStartedEvent(
         CombatStateCompat CombatState,
@@ -160,7 +160,7 @@ namespace STS2RitsuLib
 
     /// <summary>
     ///     <para xml:lang="en">A card is being played, before its full resolution completes.</para>
-    ///     <para xml:lang="zh-CN">一张牌正在被打出，此时其完整结算尚未完成。</para>
+    ///     <para xml:lang="zh-CN">一张卡牌正在被打出，此时其完整结算尚未完成。</para>
     /// </summary>
     /// <param name="CombatState">
     ///     <para xml:lang="en">Active combat state.</para>
@@ -171,8 +171,8 @@ namespace STS2RitsuLib
     ///     <para xml:lang="zh-CN">出牌上下文。</para>
     /// </param>
     /// <param name="OccurredAtUtc">
-    ///     <para xml:lang="en">When the event was raised.</para>
-    ///     <para xml:lang="zh-CN">事件触发的时间。</para>
+    ///     <para xml:lang="en">UTC timestamp when the event was raised.</para>
+    ///     <para xml:lang="zh-CN">事件触发时的 UTC 时间。</para>
     /// </param>
     public readonly record struct CardPlayingEvent(
         CombatStateCompat CombatState,
@@ -182,7 +182,7 @@ namespace STS2RitsuLib
 
     /// <summary>
     ///     <para xml:lang="en">A played card has finished resolving.</para>
-    ///     <para xml:lang="zh-CN">一张已打出的牌已完成结算。</para>
+    ///     <para xml:lang="zh-CN">一张已打出的卡牌已完成结算。</para>
     /// </summary>
     /// <param name="CombatState">
     ///     <para xml:lang="en">Active combat state.</para>
@@ -193,8 +193,8 @@ namespace STS2RitsuLib
     ///     <para xml:lang="zh-CN">出牌上下文。</para>
     /// </param>
     /// <param name="OccurredAtUtc">
-    ///     <para xml:lang="en">When the event was raised.</para>
-    ///     <para xml:lang="zh-CN">事件触发的时间。</para>
+    ///     <para xml:lang="en">UTC timestamp when the event was raised.</para>
+    ///     <para xml:lang="zh-CN">事件触发时的 UTC 时间。</para>
     /// </param>
     public readonly record struct CardPlayedEvent(
         CombatStateCompat CombatState,
@@ -204,15 +204,15 @@ namespace STS2RitsuLib
 
     /// <summary>
     ///     <para xml:lang="en">A card has moved from one pile to another.</para>
-    ///     <para xml:lang="zh-CN">一张牌已从一个牌堆移动到另一个牌堆。</para>
+    ///     <para xml:lang="zh-CN">一张卡牌已从一个牌堆移动到另一个牌堆。</para>
     /// </summary>
     /// <param name="RunState">
     ///     <para xml:lang="en">Current run state.</para>
-    ///     <para xml:lang="zh-CN">当前局内状态。</para>
+    ///     <para xml:lang="zh-CN">当前单局状态。</para>
     /// </param>
     /// <param name="CombatState">
-    ///     <para xml:lang="en">Combat state when in combat.</para>
-    ///     <para xml:lang="zh-CN">处于战斗中时的战斗状态。</para>
+    ///     <para xml:lang="en">Active combat state, or <see langword="null" /> outside combat.</para>
+    ///     <para xml:lang="zh-CN">处于战斗中时的战斗状态；非战斗场景下为 <see langword="null" />。</para>
     /// </param>
     /// <param name="Card">
     ///     <para xml:lang="en">Card that moved.</para>
@@ -223,12 +223,12 @@ namespace STS2RitsuLib
     ///     <para xml:lang="zh-CN">来源牌堆分类。</para>
     /// </param>
     /// <param name="Source">
-    ///     <para xml:lang="en">Optional model that caused the move.</para>
-    ///     <para xml:lang="zh-CN">导致移动的可选模型。</para>
+    ///     <para xml:lang="en">Model that caused the move, or <see langword="null" /> when not specified.</para>
+    ///     <para xml:lang="zh-CN">导致移动的模型；未指定时为 <see langword="null" />。</para>
     /// </param>
     /// <param name="OccurredAtUtc">
-    ///     <para xml:lang="en">When the event was raised.</para>
-    ///     <para xml:lang="zh-CN">事件触发的时间。</para>
+    ///     <para xml:lang="en">UTC timestamp when the event was raised.</para>
+    ///     <para xml:lang="zh-CN">事件触发时的 UTC 时间。</para>
     /// </param>
     public readonly record struct CardMovedBetweenPilesEvent(
         IRunState RunState,
@@ -241,7 +241,7 @@ namespace STS2RitsuLib
 
     /// <summary>
     ///     <para xml:lang="en">A card has been drawn.</para>
-    ///     <para xml:lang="zh-CN">一张牌已被抽取。</para>
+    ///     <para xml:lang="zh-CN">一张卡牌已被抽取。</para>
     /// </summary>
     /// <param name="CombatState">
     ///     <para xml:lang="en">Active combat state.</para>
@@ -252,12 +252,16 @@ namespace STS2RitsuLib
     ///     <para xml:lang="zh-CN">被抽取的卡牌。</para>
     /// </param>
     /// <param name="FromHandDraw">
-    ///     <para xml:lang="en">True when drawn via hand-draw rules.</para>
-    ///     <para xml:lang="zh-CN">如果通过手牌抽牌规则抽取则为 true。</para>
+    ///     <para xml:lang="en">
+    ///         <see langword="true" /> when drawn via normal hand-draw rules; otherwise, <see langword="false" />.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         若通过常规手牌抽牌规则抽取则为 <see langword="true" />；否则为 <see langword="false" />。
+    ///     </para>
     /// </param>
     /// <param name="OccurredAtUtc">
-    ///     <para xml:lang="en">When the event was raised.</para>
-    ///     <para xml:lang="zh-CN">事件触发的时间。</para>
+    ///     <para xml:lang="en">UTC timestamp when the event was raised.</para>
+    ///     <para xml:lang="zh-CN">事件触发时的 UTC 时间。</para>
     /// </param>
     public readonly record struct CardDrawnEvent(
         CombatStateCompat CombatState,
@@ -268,7 +272,7 @@ namespace STS2RitsuLib
 
     /// <summary>
     ///     <para xml:lang="en">A card has been discarded.</para>
-    ///     <para xml:lang="zh-CN">一张牌已被弃置。</para>
+    ///     <para xml:lang="zh-CN">一张卡牌已被弃置。</para>
     /// </summary>
     /// <param name="CombatState">
     ///     <para xml:lang="en">Active combat state.</para>
@@ -279,8 +283,8 @@ namespace STS2RitsuLib
     ///     <para xml:lang="zh-CN">被弃置的卡牌。</para>
     /// </param>
     /// <param name="OccurredAtUtc">
-    ///     <para xml:lang="en">When the event was raised.</para>
-    ///     <para xml:lang="zh-CN">事件触发的时间。</para>
+    ///     <para xml:lang="en">UTC timestamp when the event was raised.</para>
+    ///     <para xml:lang="zh-CN">事件触发时的 UTC 时间。</para>
     /// </param>
     public readonly record struct CardDiscardedEvent(
         CombatStateCompat CombatState,
@@ -290,7 +294,7 @@ namespace STS2RitsuLib
 
     /// <summary>
     ///     <para xml:lang="en">A card has been Exhausted.</para>
-    ///     <para xml:lang="zh-CN">一张牌已被消耗。</para>
+    ///     <para xml:lang="zh-CN">一张卡牌已被消耗。</para>
     /// </summary>
     /// <param name="CombatState">
     ///     <para xml:lang="en">Active combat state.</para>
@@ -301,12 +305,16 @@ namespace STS2RitsuLib
     ///     <para xml:lang="zh-CN">被消耗的卡牌。</para>
     /// </param>
     /// <param name="CausedByEthereal">
-    ///     <para xml:lang="en">True when ethereal timing caused the exhaust.</para>
-    ///     <para xml:lang="zh-CN">如果因虚无时机导致消耗则为 true。</para>
+    ///     <para xml:lang="en">
+    ///         <see langword="true" /> when Ethereal timing caused the exhaust; otherwise, <see langword="false" />.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         若因虚无效果在回合结束时触发消耗则为 <see langword="true" />；否则为 <see langword="false" />。
+    ///     </para>
     /// </param>
     /// <param name="OccurredAtUtc">
-    ///     <para xml:lang="en">When the event was raised.</para>
-    ///     <para xml:lang="zh-CN">事件触发的时间。</para>
+    ///     <para xml:lang="en">UTC timestamp when the event was raised.</para>
+    ///     <para xml:lang="zh-CN">事件触发时的 UTC 时间。</para>
     /// </param>
     public readonly record struct CardExhaustedEvent(
         CombatStateCompat CombatState,
@@ -328,8 +336,8 @@ namespace STS2RitsuLib
     ///     <para xml:lang="zh-CN">手牌即将被清空的玩家。</para>
     /// </param>
     /// <param name="OccurredAtUtc">
-    ///     <para xml:lang="en">When the event was raised.</para>
-    ///     <para xml:lang="zh-CN">事件触发的时间。</para>
+    ///     <para xml:lang="en">UTC timestamp when the event was raised.</para>
+    ///     <para xml:lang="zh-CN">事件触发时的 UTC 时间。</para>
     /// </param>
     public readonly record struct BeforeFlushEvent(
         CombatStateCompat CombatState,
@@ -358,16 +366,16 @@ namespace STS2RitsuLib
     ///     <para xml:lang="zh-CN">手牌已被清空的玩家。</para>
     /// </param>
     /// <param name="FlushedCards">
-    ///     <para xml:lang="en">Cards that left the hand during flush (non-retained).</para>
-    ///     <para xml:lang="zh-CN">清空期间离开手牌的卡牌（非保留）。</para>
+    ///     <para xml:lang="en">Non-retained cards that left the hand during the flush.</para>
+    ///     <para xml:lang="zh-CN">清空期间离开手牌且未被保留的卡牌。</para>
     /// </param>
     /// <param name="RetainedCards">
-    ///     <para xml:lang="en">Cards that stayed in the hand (retain semantics).</para>
-    ///     <para xml:lang="zh-CN">留在手牌中的卡牌（保留语义）。</para>
+    ///     <para xml:lang="en">Cards that remained in the hand due to Retain effects.</para>
+    ///     <para xml:lang="zh-CN">因保留效果留在手牌中的卡牌。</para>
     /// </param>
     /// <param name="OccurredAtUtc">
-    ///     <para xml:lang="en">When the event was raised.</para>
-    ///     <para xml:lang="zh-CN">事件触发的时间。</para>
+    ///     <para xml:lang="en">UTC timestamp when the event was raised.</para>
+    ///     <para xml:lang="zh-CN">事件触发时的 UTC 时间。</para>
     /// </param>
     public readonly record struct CardsFlushedEvent(
         CombatStateCompat CombatState,
@@ -383,19 +391,19 @@ namespace STS2RitsuLib
     /// </summary>
     /// <param name="RunState">
     ///     <para xml:lang="en">Current run state.</para>
-    ///     <para xml:lang="zh-CN">当前局内状态。</para>
+    ///     <para xml:lang="zh-CN">当前单局状态。</para>
     /// </param>
     /// <param name="CombatState">
-    ///     <para xml:lang="en">Combat state when in combat.</para>
-    ///     <para xml:lang="zh-CN">处于战斗中时的战斗状态。</para>
+    ///     <para xml:lang="en">Active combat state, or <see langword="null" /> outside combat.</para>
+    ///     <para xml:lang="zh-CN">处于战斗中时的战斗状态；非战斗场景下为 <see langword="null" />。</para>
     /// </param>
     /// <param name="Creature">
     ///     <para xml:lang="en">Creature that is dying.</para>
     ///     <para xml:lang="zh-CN">正在死亡的生物。</para>
     /// </param>
     /// <param name="OccurredAtUtc">
-    ///     <para xml:lang="en">When the event was raised.</para>
-    ///     <para xml:lang="zh-CN">事件触发的时间。</para>
+    ///     <para xml:lang="en">UTC timestamp when the event was raised.</para>
+    ///     <para xml:lang="zh-CN">事件触发时的 UTC 时间。</para>
     /// </param>
     public readonly record struct CreatureDyingEvent(
         IRunState RunState,
@@ -410,27 +418,31 @@ namespace STS2RitsuLib
     /// </summary>
     /// <param name="RunState">
     ///     <para xml:lang="en">Current run state.</para>
-    ///     <para xml:lang="zh-CN">当前局内状态。</para>
+    ///     <para xml:lang="zh-CN">当前单局状态。</para>
     /// </param>
     /// <param name="CombatState">
-    ///     <para xml:lang="en">Combat state when in combat.</para>
-    ///     <para xml:lang="zh-CN">处于战斗中时的战斗状态。</para>
+    ///     <para xml:lang="en">Active combat state, or <see langword="null" /> outside combat.</para>
+    ///     <para xml:lang="zh-CN">处于战斗中时的战斗状态；非战斗场景下为 <see langword="null" />。</para>
     /// </param>
     /// <param name="Creature">
     ///     <para xml:lang="en">Creature that died or was spared.</para>
     ///     <para xml:lang="zh-CN">死亡或被豁免的生物。</para>
     /// </param>
     /// <param name="WasRemovalPrevented">
-    ///     <para xml:lang="en">True if death was cancelled by effects.</para>
-    ///     <para xml:lang="zh-CN">如果死亡被效果取消则为 true。</para>
+    ///     <para xml:lang="en">
+    ///         <see langword="true" /> if death removal was prevented by an effect; otherwise, <see langword="false" />.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         若死亡移除被效果阻止则为 <see langword="true" />；否则为 <see langword="false" />。
+    ///     </para>
     /// </param>
     /// <param name="DeathAnimationDurationSeconds">
-    ///     <para xml:lang="en">Suggested VFX duration.</para>
-    ///     <para xml:lang="zh-CN">建议的视觉效果持续时间。</para>
+    ///     <para xml:lang="en">Suggested death animation duration in seconds.</para>
+    ///     <para xml:lang="zh-CN">建议的死亡动画持续时间（秒）。</para>
     /// </param>
     /// <param name="OccurredAtUtc">
-    ///     <para xml:lang="en">When the event was raised.</para>
-    ///     <para xml:lang="zh-CN">事件触发的时间。</para>
+    ///     <para xml:lang="en">UTC timestamp when the event was raised.</para>
+    ///     <para xml:lang="zh-CN">事件触发时的 UTC 时间。</para>
     /// </param>
     public readonly record struct CreatureDiedEvent(
         IRunState RunState,

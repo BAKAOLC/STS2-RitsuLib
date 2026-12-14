@@ -26,6 +26,20 @@ namespace STS2RitsuLib.Scaffolding.Content
         ///         房间生成时使用的共享先古之民子集中排除。
         ///     </para>
         /// </summary>
+        /// <param name="act">
+        ///     <para xml:lang="en">The act whose Ancient selection pool is being built.</para>
+        ///     <para xml:lang="zh-CN">正在构建先古之民选择池的阶段。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if this Ancient may appear in <paramref name="act" />; otherwise,
+        ///         <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         若此先古之民可出现在 <paramref name="act" /> 中则为 <see langword="true" />；否则为
+        ///         <see langword="false" />。
+        ///     </para>
+        /// </returns>
         bool IsValidForAct(ActModel act);
     }
 }

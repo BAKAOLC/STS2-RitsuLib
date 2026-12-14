@@ -58,22 +58,36 @@ namespace STS2RitsuLib.Combat.Rewards
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the localization table used by <see cref="Description" />.</para>
-        ///     <para xml:lang="zh-CN">获取 <see cref="Description" /> 使用的本地化表。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the localization table used by <see cref="Description" />. Defaults to <c>gameplay_ui</c>.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         获取 <see cref="Description" /> 使用的本地化表，默认为 <c>gameplay_ui</c>。
+        ///     </para>
         /// </summary>
         protected virtual string DescriptionLocTable => "gameplay_ui";
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the localization key used by <see cref="Description" />.</para>
-        ///     <para xml:lang="zh-CN">获取 <see cref="Description" /> 使用的本地化键。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the localization key used by <see cref="Description" />. Defaults to the registered reward ID
+        ///         when available, or the string representation of <see cref="ModRewardType" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         获取 <see cref="Description" /> 使用的本地化键。默认优先使用已注册的奖励 ID，否则回退为
+        ///         <see cref="ModRewardType" /> 的字符串表示。
+        ///     </para>
         /// </summary>
         protected virtual string DescriptionLocKey => ModRewardRegistry.TryGetId(ModRewardType, out var id)
             ? id
             : ModRewardType.ToString();
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the optional Godot resource path for the reward icon.</para>
-        ///     <para xml:lang="zh-CN">获取奖励图标的可选 Godot 资源路径。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the optional Godot resource path for the reward icon. Defaults to <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         获取奖励图标的可选 Godot 资源路径，默认为 <see langword="null" />。
+        ///     </para>
         /// </summary>
         protected virtual string? RewardIconPath => null;
 

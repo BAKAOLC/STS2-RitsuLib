@@ -34,6 +34,14 @@ namespace STS2RitsuLib.Patching.Compat
         private static string? _lastInstallError;
         private static long _preservedMethodCount;
 
+        /// <summary>
+        ///     <para xml:lang="en">
+        ///         Installs the reflection-importer compatibility patches if they have not yet been installed.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         在尚未安装时安装反射导入器兼容性补丁。
+        ///     </para>
+        /// </summary>
         public static void Install()
         {
             EnsureInstalled(false);

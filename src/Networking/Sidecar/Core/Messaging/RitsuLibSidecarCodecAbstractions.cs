@@ -6,6 +6,10 @@ namespace STS2RitsuLib.Networking.Sidecar
     ///     <para xml:lang="en">Binary codec for one message type and opcode.</para>
     ///     <para xml:lang="zh-CN">用于一种消息类型和操作码的二进制编解码器。</para>
     /// </summary>
+    /// <typeparam name="T">
+    ///     <para xml:lang="en">Decoded message payload type.</para>
+    ///     <para xml:lang="zh-CN">解码后的消息载荷类型。</para>
+    /// </typeparam>
     public interface IRitsuLibSidecarMessageCodec<T>
         where T : notnull
     {
@@ -30,6 +34,10 @@ namespace STS2RitsuLib.Networking.Sidecar
         ///     <para xml:lang="en">Set when the return value is <see langword="true" />.</para>
         ///     <para xml:lang="zh-CN">返回值为 <see langword="true" /> 时设置。</para>
         /// </param>
+        /// <returns>
+        ///     <para xml:lang="en"><see langword="true" /> when decoding succeeds; otherwise <see langword="false" />.</para>
+        ///     <para xml:lang="zh-CN">解码成功时返回 <see langword="true" />，否则返回 <see langword="false" />。</para>
+        /// </returns>
         bool TryDecode(ReadOnlySpan<byte> input, out T? message);
 
         /// <summary>
@@ -59,9 +67,17 @@ namespace STS2RitsuLib.Networking.Sidecar
     ///         Sidecar 接收线程上运行。
     ///     </para>
     /// </summary>
+    /// <typeparam name="T">
+    ///     <para xml:lang="en">Decoded message payload type handled by this processor.</para>
+    ///     <para xml:lang="zh-CN">此处理器负责处理的解码后消息载荷类型。</para>
+    /// </typeparam>
     public interface IRitsuLibSidecarSyncProcessor<in T>
         where T : notnull
     {
+        /// <summary>
+        ///     <para xml:lang="en">Applies a decoded Sidecar message using its dispatch metadata.</para>
+        ///     <para xml:lang="zh-CN">结合分发元数据应用一条已解码的 Sidecar 消息。</para>
+        /// </summary>
         /// <param name="message">
         ///     <para xml:lang="en">Value from <see cref="IRitsuLibSidecarMessageCodec{T}.TryDecode" />.</para>
         ///     <para xml:lang="zh-CN">来自 <see cref="IRitsuLibSidecarMessageCodec{T}.TryDecode" /> 的值。</para>

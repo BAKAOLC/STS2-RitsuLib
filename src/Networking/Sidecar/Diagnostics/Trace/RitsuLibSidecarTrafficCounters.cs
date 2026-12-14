@@ -96,7 +96,7 @@ namespace STS2RitsuLib.Networking.Sidecar
 
         /// <summary>
         ///     <para xml:lang="en">Queued frames discarded because their session epoch was no longer current.</para>
-        ///     <para xml:lang="zh-CN">因所属会话纪元不再有效而被丢弃的排队帧数。</para>
+        ///     <para xml:lang="zh-CN">因所属会话代次不再有效而被丢弃的排队帧数。</para>
         /// </summary>
         public static long RoutedEndpointStaleSessionFrames =>
             RitsuLibSidecarOutboundScheduler.StaleSessionFrames;
@@ -158,8 +158,8 @@ namespace STS2RitsuLib.Networking.Sidecar
         public static long BulkCommittedInboundBytes => RitsuLibSidecarBulkTransferManager.CommittedInboundBytes;
 
         /// <summary>
-        ///     <para xml:lang="en">Sets all counters to zero (e.g. diagnostics or tests).</para>
-        ///     <para xml:lang="zh-CN">将所有计数器置零（例如用于诊断或测试）。</para>
+        ///     <para xml:lang="en">Resets all Sidecar traffic counters to zero, such as for diagnostics or testing.</para>
+        ///     <para xml:lang="zh-CN">将所有 Sidecar 流量计数器归零，例如用于诊断或测试。</para>
         /// </summary>
         public static void Reset()
         {

@@ -19,7 +19,7 @@ namespace STS2RitsuLib.Scaffolding.Content
     ///         <c>_bg_</c> 与 <c>_fg_</c> 场景的可选战斗背景图层目录。
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         若要复用现有章节的资源，请让 <see cref="AssetProfile" /> 返回由
+    ///         若要复用现有阶段的资源，请让 <see cref="AssetProfile" /> 返回由
     ///         <see cref="ContentAssetProfiles.FromVanillaActId" /> 创建的配置，并使用游戏本体的资源文件夹名称，
     ///         而不是此模型的 ID。
     ///     </para>

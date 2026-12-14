@@ -7,8 +7,8 @@ using STS2RitsuLib.Ui.Shell.Theme;
 namespace STS2RitsuLib.Settings
 {
     /// <summary>
-    ///     <para xml:lang="en">A themed numeric slider with a text editor. Create and use it on the Godot main thread.</para>
-    ///     <para xml:lang="zh-CN">带文本编辑器的主题数值滑块。请在 Godot 主线程创建和使用。</para>
+    ///     <para xml:lang="en">A themed numeric slider paired with an editable value box. Must be created and used on the Godot main thread.</para>
+    ///     <para xml:lang="zh-CN">带有可编辑数值框的主题数值滑块。必须在 Godot 主线程上创建和使用。</para>
     /// </summary>
     public sealed partial class ModSettingsSliderControl : Control
     {
@@ -26,39 +26,51 @@ namespace STS2RitsuLib.Settings
         private LineEdit? _valueEdit;
 
         /// <summary>
-        ///     <para xml:lang="en">Creates and configures the control on the Godot main thread.</para>
-        ///     <para xml:lang="zh-CN">在 Godot 主线程创建并配置此控件。</para>
+        ///     <para xml:lang="en">Creates and configures a numeric slider control on the Godot main thread.</para>
+        ///     <para xml:lang="zh-CN">在 Godot 主线程上创建并配置数值滑块控件。</para>
         /// </summary>
         /// <param name="initialValue">
-        ///     <para xml:lang="en">Finite initial value; it is clamped and snapped to the range.</para>
-        ///     <para xml:lang="zh-CN">有限初始值；会被限制在范围内并按步进对齐。</para>
+        ///     <para xml:lang="en">The finite initial value, which is clamped to the configured range and snapped to <paramref name="step" />.</para>
+        ///     <para xml:lang="zh-CN">有限初始值，会被截断到配置范围并按 <paramref name="step" /> 步进对齐。</para>
         /// </param>
         /// <param name="minValue">
-        ///     <para xml:lang="en">Finite inclusive minimum, at most maxValue.</para>
-        ///     <para xml:lang="zh-CN">有限的范围下限，不得大于 maxValue。</para>
+        ///     <para xml:lang="en">The finite inclusive lower bound, which must not exceed <paramref name="maxValue" />.</para>
+        ///     <para xml:lang="zh-CN">有限的包含性下限，不得大于 <paramref name="maxValue" />。</para>
         /// </param>
         /// <param name="maxValue">
-        ///     <para xml:lang="en">Finite inclusive maximum, at least minValue.</para>
-        ///     <para xml:lang="zh-CN">有限的范围上限，不得小于 minValue。</para>
+        ///     <para xml:lang="en">The finite inclusive upper bound, which must be greater than or equal to <paramref name="minValue" />.</para>
+        ///     <para xml:lang="zh-CN">有限的包含性上限，不得小于 <paramref name="minValue" />。</para>
         /// </param>
         /// <param name="step">
-        ///     <para xml:lang="en">Finite nonnegative step; zero disables snapping.</para>
-        ///     <para xml:lang="zh-CN">有限的非负步进；零表示不进行步进对齐。</para>
+        ///     <para xml:lang="en">The finite non-negative step increment; zero disables snapping.</para>
+        ///     <para xml:lang="zh-CN">有限的非负步进增量；为零时禁用步进对齐。</para>
         /// </param>
         /// <param name="formatter">
         ///     <para xml:lang="en">
-        ///         Display formatter, invoked on the main thread. Recoverable failures fall back to invariant
-        ///         numeric text.
+        ///         Display formatter invoked on the main thread. Recoverable exceptions fall back to invariant numeric
+        ///         formatting.
         ///     </para>
-        ///     <para xml:lang="zh-CN">在主线程调用的显示格式器。可恢复的失败会回退为固定区域数值文本。</para>
+        ///     <para xml:lang="zh-CN">在主线程上调用的显示格式化回调。遇到可恢复异常时会回退为固定区域性数值文本。</para>
         /// </param>
         /// <param name="onChanged">
-        ///     <para xml:lang="en">Called on the main thread after a user value change; exceptions propagate.</para>
-        ///     <para xml:lang="zh-CN">用户修改值后在主线程调用；异常会继续传播。</para>
+        ///     <para xml:lang="en">Callback invoked on the main thread after the user changes the value; exceptions propagate.</para>
+        ///     <para xml:lang="zh-CN">用户修改数值后在主线程上调用的回调；异常会直接向外传播。</para>
         /// </param>
         /// <exception cref="ArgumentNullException">
-        ///     <para xml:lang="en">A required reference argument is null.</para>
-        ///     <para xml:lang="zh-CN">必需的引用参数为 null。</para>
+        ///     <para xml:lang="en"><paramref name="formatter" /> or <paramref name="onChanged" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="formatter" /> 或 <paramref name="onChanged" /> 为 <see langword="null" />。</para>
+        /// </exception>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     <para xml:lang="en">
+        ///         <paramref name="initialValue" />, <paramref name="minValue" />, <paramref name="maxValue" />, or
+        ///         <paramref name="step" /> is not finite, <paramref name="maxValue" /> is less than
+        ///         <paramref name="minValue" />, or <paramref name="step" /> is negative.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="initialValue" />、<paramref name="minValue" />、<paramref name="maxValue" /> 或
+        ///         <paramref name="step" /> 不是有限数值，<paramref name="maxValue" /> 小于 <paramref name="minValue" />，或
+        ///         <paramref name="step" /> 为负数。
+        ///     </para>
         /// </exception>
         public ModSettingsSliderControl(
             double initialValue,
@@ -122,8 +134,8 @@ namespace STS2RitsuLib.Settings
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Initializes the control for Godot scene deserialization.</para>
-        ///     <para xml:lang="zh-CN">为 Godot 场景反序列化初始化此控件。</para>
+        ///     <para xml:lang="en">Initializes an unconfigured slider control for Godot scene deserialization.</para>
+        ///     <para xml:lang="zh-CN">为 Godot 场景反序列化初始化未配置的滑块控件。</para>
         /// </summary>
         public ModSettingsSliderControl()
         {
@@ -225,15 +237,19 @@ namespace STS2RitsuLib.Settings
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Sets the displayed value, clamps and snaps it to the configured range, without invoking the
-        ///         change callback. An unconfigured control ignores the value.
+        ///         Updates the displayed value, clamping and snapping it to the configured range without invoking the
+        ///         change callback. Has no effect on an unconfigured control.
         ///     </para>
-        ///     <para xml:lang="zh-CN">设置显示值，并按已配置范围进行限制和步进对齐，不调用变更回调。未配置的控件会忽略此值。</para>
+        ///     <para xml:lang="zh-CN">更新显示数值，并按已配置范围进行截断与步进对齐，不触发变更回调。对未配置的控件无效。</para>
         /// </summary>
         /// <param name="value">
-        ///     <para xml:lang="en">Finite value to display.</para>
+        ///     <para xml:lang="en">The finite numeric value to display.</para>
         ///     <para xml:lang="zh-CN">要显示的有限数值。</para>
         /// </param>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     <para xml:lang="en"><paramref name="value" /> is not finite.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="value" /> 不是有限数值。</para>
+        /// </exception>
         public void SetValue(double value)
         {
             if (!double.IsFinite(value))

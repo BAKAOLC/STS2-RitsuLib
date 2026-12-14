@@ -28,11 +28,11 @@ namespace STS2RitsuLib.Networking.Sidecar
         /// </param>
         /// <param name="mode">
         ///     <para xml:lang="en">The resulting transport mode.</para>
-        ///     <para xml:lang="zh-CN">生成的传输模式。</para>
+        ///     <para xml:lang="zh-CN">映射得到的传输模式。</para>
         /// </param>
         /// <param name="channel">
         ///     <para xml:lang="en">The resulting channel index.</para>
-        ///     <para xml:lang="zh-CN">生成的通道索引。</para>
+        ///     <para xml:lang="zh-CN">映射得到的通道索引。</para>
         /// </param>
         public static void GetNetworkParameters(
             RitsuLibSidecarDeliverySemantics semantics,

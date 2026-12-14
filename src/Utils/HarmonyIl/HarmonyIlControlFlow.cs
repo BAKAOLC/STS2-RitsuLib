@@ -22,8 +22,8 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         Branch,
 
         /// <summary>
-        ///     <para xml:lang="en">One target of a switch instruction.</para>
-        ///     <para xml:lang="zh-CN">switch 指令的一个目标分支。</para>
+        ///     <para xml:lang="en">One target of a <c>switch</c> instruction.</para>
+        ///     <para xml:lang="zh-CN"><c>switch</c> 指令的一个目标分支。</para>
         /// </summary>
         Switch,
 
@@ -38,6 +38,18 @@ namespace STS2RitsuLib.Utils.HarmonyIl
     ///     <para xml:lang="en">A directed edge between two basic blocks.</para>
     ///     <para xml:lang="zh-CN">两个基本块之间的有向边。</para>
     /// </summary>
+    /// <param name="SourceBlockIndex">
+    ///     <para xml:lang="en">Zero-based index of the source basic block.</para>
+    ///     <para xml:lang="zh-CN">源基本块的零基索引。</para>
+    /// </param>
+    /// <param name="TargetBlockIndex">
+    ///     <para xml:lang="en">Zero-based index of the target basic block.</para>
+    ///     <para xml:lang="zh-CN">目标基本块的零基索引。</para>
+    /// </param>
+    /// <param name="Kind">
+    ///     <para xml:lang="en">Control-flow transition kind represented by this edge.</para>
+    ///     <para xml:lang="zh-CN">此边所表示的控制流跳转类型。</para>
+    /// </param>
     public sealed record HarmonyIlFlowEdge(
         int SourceBlockIndex,
         int TargetBlockIndex,
@@ -47,6 +59,14 @@ namespace STS2RitsuLib.Utils.HarmonyIl
     ///     <para xml:lang="en">One diagnostic produced while constructing a control-flow graph.</para>
     ///     <para xml:lang="zh-CN">构建控制流图时产生的一条诊断。</para>
     /// </summary>
+    /// <param name="InstructionIndex">
+    ///     <para xml:lang="en">Zero-based index of the instruction where the diagnostic occurred.</para>
+    ///     <para xml:lang="zh-CN">产生该诊断的指令的零基索引。</para>
+    /// </param>
+    /// <param name="Message">
+    ///     <para xml:lang="en">Human-readable diagnostic description.</para>
+    ///     <para xml:lang="zh-CN">可读的诊断描述信息。</para>
+    /// </param>
     public sealed record HarmonyIlControlFlowDiagnostic(
         int InstructionIndex,
         string Message);
@@ -168,8 +188,11 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         public IReadOnlyList<int> InstructionBlockIndexes { get; }
 
         /// <summary>
-        ///     <para xml:lang="en">True when all branch targets were resolved.</para>
-        ///     <para xml:lang="zh-CN">所有分支目标均已解析时为 true。</para>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> when all branch targets were resolved without diagnostics; otherwise,
+        ///         <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">所有分支目标均已解析且无诊断时为 <see langword="true" />，否则为 <see langword="false" />。</para>
         /// </summary>
         public bool IsComplete => Diagnostics.Count == 0;
 
@@ -177,6 +200,14 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     <para xml:lang="en">Builds a basic-block control-flow graph from original Harmony instructions.</para>
         ///     <para xml:lang="zh-CN">从原始 Harmony 指令构建基本块控制流图。</para>
         /// </summary>
+        /// <param name="methodBody">
+        ///     <para xml:lang="en">Original IL method body to partition into basic blocks.</para>
+        ///     <para xml:lang="zh-CN">要划分为基本块的原始 IL 方法体。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A control-flow graph built from the instructions in <paramref name="methodBody" />.</para>
+        ///     <para xml:lang="zh-CN">基于 <paramref name="methodBody" /> 中指令构建的控制流图。</para>
+        /// </returns>
         public static HarmonyIlControlFlowGraph Build(HarmonyIlMethodBody methodBody)
         {
             ArgumentNullException.ThrowIfNull(methodBody);

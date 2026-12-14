@@ -25,6 +25,22 @@ namespace STS2RitsuLib.Scaffolding.Content
         ///         使用主场景路径、有序的视差背景图层列表和可选前景图层创建战斗背景资源。
         ///     </para>
         /// </summary>
+        /// <param name="backgroundScenePath">
+        ///     <para xml:lang="en">The <c>res://</c> path to the main combat background scene.</para>
+        ///     <para xml:lang="zh-CN">战斗主背景场景的 <c>res://</c> 路径。</para>
+        /// </param>
+        /// <param name="bgLayers">
+        ///     <para xml:lang="en">The ordered list of parallax background layer scene paths.</para>
+        ///     <para xml:lang="zh-CN">按顺序排列的视差背景图层场景路径列表。</para>
+        /// </param>
+        /// <param name="fgLayer">
+        ///     <para xml:lang="en">The optional foreground layer scene path, or <see langword="null" /> if none.</para>
+        ///     <para xml:lang="zh-CN">可选的前景图层场景路径；无需前景时为 <see langword="null" />。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A <see cref="BackgroundAssets" /> instance populated with the supplied paths.</para>
+        ///     <para xml:lang="zh-CN">包含所提供路径的 <see cref="BackgroundAssets" /> 实例。</para>
+        /// </returns>
         public static BackgroundAssets Create(string backgroundScenePath, IReadOnlyList<string> bgLayers,
             string? fgLayer = null)
         {

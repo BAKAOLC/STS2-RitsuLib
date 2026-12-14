@@ -18,14 +18,17 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
     public interface IModMonsterAssetOverrides
     {
         /// <summary>
-        ///     <para xml:lang="en">Gets the monster asset profile.</para>
-        ///     <para xml:lang="zh-CN">获取怪物资源配置。</para>
+        ///     <para xml:lang="en">Gets the monster asset profile supplying the default combat-visual scene path.</para>
+        ///     <para xml:lang="zh-CN">获取提供默认战斗视觉场景路径的怪物资源配置。</para>
         /// </summary>
         MonsterAssetProfile AssetProfile => MonsterAssetProfile.Empty;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the combat-visual <see cref="PackedScene" /> path override.</para>
-        ///     <para xml:lang="zh-CN">获取战斗视觉 <see cref="PackedScene" /> 路径覆盖。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the combat-visual <see cref="PackedScene" /> path override, or <see langword="null" /> to use
+        ///         the default visuals.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取战斗视觉 <see cref="PackedScene" /> 路径覆盖；为 <see langword="null" /> 时使用默认视觉场景。</para>
         /// </summary>
         string? CustomVisualsPath => AssetProfile.VisualsScenePath;
     }

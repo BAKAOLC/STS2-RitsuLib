@@ -7,7 +7,7 @@ namespace STS2RitsuLib.Settings
 {
     /// <summary>
     ///     <para xml:lang="en">Provides shared Godot theme overrides and compact editor-control factories for settings UI.</para>
-    ///     <para xml:lang="zh-CN">提供设置界面共用的 Godot 主题覆盖和紧凑编辑控件工厂。</para>
+    ///     <para xml:lang="zh-CN">提供设置界面共用的 Godot 主题覆盖辅助方法与紧凑编辑控件工厂。</para>
     /// </summary>
     public static class ModSettingsUiControlTheming
     {
@@ -218,8 +218,11 @@ namespace STS2RitsuLib.Settings
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Applies one shared surface style to the button's normal, hover, pressed, and focus states.</para>
-        ///     <para xml:lang="zh-CN">将同一个共用表面样式应用到按钮的常态、悬停、按下和焦点状态。</para>
+        ///     <para xml:lang="en">
+        ///         Applies themed interactive surface styles to a button's normal, hover, pressed, focus, and disabled
+        ///         states.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">为按钮的常态、悬停、按下、焦点与禁用状态应用主题交互表面样式。</para>
         /// </summary>
         /// <param name="control">
         ///     <para xml:lang="en">The button to style.</para>
@@ -239,8 +242,11 @@ namespace STS2RitsuLib.Settings
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Applies one shared swatch-frame style to every interactive state of a color-picker button.</para>
-        ///     <para xml:lang="zh-CN">将同一个共用色样边框样式应用到颜色选择按钮的所有交互状态。</para>
+        ///     <para xml:lang="en">
+        ///         Applies themed swatch-frame styles to the normal, hover, pressed, focus, and disabled states of a
+        ///         <see cref="ColorPickerButton" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">为 <see cref="ColorPickerButton" /> 的常态、悬停、按下、焦点与禁用状态应用主题色样边框样式。</para>
         /// </summary>
         /// <param name="picker">
         ///     <para xml:lang="en">The color-picker button to style.</para>
@@ -296,20 +302,20 @@ namespace STS2RitsuLib.Settings
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Applies the standard font, colors, and framed value-field states to a <see cref="LineEdit" />.</para>
-        ///     <para xml:lang="zh-CN">将标准字体、颜色和带框数值字段状态应用到 <see cref="LineEdit" />。</para>
+        ///     <para xml:lang="en">Applies the settings font, colors, caret styling, and framed value-field states to a <see cref="LineEdit" />.</para>
+        ///     <para xml:lang="zh-CN">将设置界面的字体、配色、光标样式及带框数值字段状态应用到 <see cref="LineEdit" />。</para>
         /// </summary>
         /// <param name="edit">
-        ///     <para xml:lang="en">The single-line editor to style.</para>
-        ///     <para xml:lang="zh-CN">要设置样式的单行编辑器。</para>
+        ///     <para xml:lang="en">The single-line text editor to style.</para>
+        ///     <para xml:lang="zh-CN">要设置样式的单行文本编辑器。</para>
         /// </param>
         /// <param name="font">
-        ///     <para xml:lang="en">The font used for the value text.</para>
-        ///     <para xml:lang="zh-CN">数值文本使用的字体。</para>
+        ///     <para xml:lang="en">The font used for the editor text.</para>
+        ///     <para xml:lang="zh-CN">编辑器文本使用的字体。</para>
         /// </param>
         /// <param name="fontSize">
-        ///     <para xml:lang="en">The value-text font size.</para>
-        ///     <para xml:lang="zh-CN">数值文本的字号。</para>
+        ///     <para xml:lang="en">The editor text font size.</para>
+        ///     <para xml:lang="zh-CN">编辑器文本的字号。</para>
         /// </param>
         public static void ApplyEntryLineEditValueFieldTheme(LineEdit edit, Font font, int fontSize = 17)
         {
@@ -348,20 +354,20 @@ namespace STS2RitsuLib.Settings
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Applies the standard font, colors, and framed value-field states to a <see cref="TextEdit" />.</para>
-        ///     <para xml:lang="zh-CN">将标准字体、颜色和带框数值字段状态应用到 <see cref="TextEdit" />。</para>
+        ///     <para xml:lang="en">Applies the settings font, colors, caret styling, and framed value-field states to a <see cref="TextEdit" />.</para>
+        ///     <para xml:lang="zh-CN">将设置界面的字体、配色、光标样式及带框数值字段状态应用到 <see cref="TextEdit" />。</para>
         /// </summary>
         /// <param name="edit">
-        ///     <para xml:lang="en">The multiline editor to style.</para>
-        ///     <para xml:lang="zh-CN">要设置样式的多行编辑器。</para>
+        ///     <para xml:lang="en">The multiline text editor to style.</para>
+        ///     <para xml:lang="zh-CN">要设置样式的多行文本编辑器。</para>
         /// </param>
         /// <param name="font">
-        ///     <para xml:lang="en">The font used for the value text.</para>
-        ///     <para xml:lang="zh-CN">数值文本使用的字体。</para>
+        ///     <para xml:lang="en">The font used for the editor text.</para>
+        ///     <para xml:lang="zh-CN">编辑器文本使用的字体。</para>
         /// </param>
         /// <param name="fontSize">
-        ///     <para xml:lang="en">The value-text font size.</para>
-        ///     <para xml:lang="zh-CN">数值文本的字号。</para>
+        ///     <para xml:lang="en">The editor text font size.</para>
+        ///     <para xml:lang="zh-CN">编辑器文本的字号。</para>
         /// </param>
         public static void ApplyEntryTextEditValueFieldTheme(TextEdit edit, Font font, int fontSize = 17)
         {
@@ -392,16 +398,16 @@ namespace STS2RitsuLib.Settings
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Applies settings fonts, colors, spacing, panel, and hover styles to a popup menu.</para>
-        ///     <para xml:lang="zh-CN">将设置界面的字体、颜色、间距、面板和悬停样式应用到弹出菜单。</para>
+        ///     <para xml:lang="en">Applies settings fonts, colors, spacing, panel, and hover styles to a <see cref="PopupMenu" />.</para>
+        ///     <para xml:lang="zh-CN">将设置界面的字体、配色、间距、面板与悬停样式应用到 <see cref="PopupMenu" />。</para>
         /// </summary>
         /// <param name="popup">
         ///     <para xml:lang="en">The popup menu to style.</para>
         ///     <para xml:lang="zh-CN">要设置样式的弹出菜单。</para>
         /// </param>
         /// <param name="fontSize">
-        ///     <para xml:lang="en">The font size used by menu rows.</para>
-        ///     <para xml:lang="zh-CN">菜单行使用的字号。</para>
+        ///     <para xml:lang="en">The font size used by menu items.</para>
+        ///     <para xml:lang="zh-CN">菜单项使用的字号。</para>
         /// </param>
         public static void ApplyPopupMenuListTheme(PopupMenu popup, int fontSize)
         {
@@ -428,16 +434,16 @@ namespace STS2RitsuLib.Settings
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Creates a horizontal row containing the supplied segmented buttons with themed spacing.</para>
-        ///     <para xml:lang="zh-CN">创建包含所给分段按钮并采用主题间距的水平行。</para>
+        ///     <para xml:lang="en">Creates a horizontal container populated with the supplied segmented buttons using themed spacing.</para>
+        ///     <para xml:lang="zh-CN">创建包含所给分段按钮并采用主题间距的水平容器。</para>
         /// </summary>
         /// <param name="buttons">
-        ///     <para xml:lang="en">The buttons to add in order.</para>
-        ///     <para xml:lang="zh-CN">按顺序添加的按钮。</para>
+        ///     <para xml:lang="en">The buttons to add to the row in order.</para>
+        ///     <para xml:lang="zh-CN">按顺序添加到行中的按钮。</para>
         /// </param>
         /// <returns>
-        ///     <para xml:lang="en">The populated horizontal container.</para>
-        ///     <para xml:lang="zh-CN">填充后的水平容器。</para>
+        ///     <para xml:lang="en">A configured <see cref="HBoxContainer" /> containing <paramref name="buttons" />.</para>
+        ///     <para xml:lang="zh-CN">包含 <paramref name="buttons" /> 的水平容器。</para>
         /// </returns>
         public static HBoxContainer CreateSegmentedButtonRow(params Button[] buttons)
         {
@@ -450,24 +456,24 @@ namespace STS2RitsuLib.Settings
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Creates an expanding toggle button with the standard segmented-control minimum size.</para>
-        ///     <para xml:lang="zh-CN">创建采用标准分段控件最小尺寸、可水平扩展的切换按钮。</para>
+        ///     <para xml:lang="en">Creates a horizontally expanding toggle button sized for segmented controls and bound to the current theme.</para>
+        ///     <para xml:lang="zh-CN">创建适配分段控件尺寸、可水平扩展并绑定当前主题的切换按钮。</para>
         /// </summary>
         /// <param name="text">
-        ///     <para xml:lang="en">The button label.</para>
-        ///     <para xml:lang="zh-CN">按钮标签。</para>
+        ///     <para xml:lang="en">The button label text.</para>
+        ///     <para xml:lang="zh-CN">按钮显示的标签文本。</para>
         /// </param>
         /// <param name="pressed">
-        ///     <para xml:lang="en">Whether the button is initially pressed.</para>
-        ///     <para xml:lang="zh-CN">按钮初始是否处于按下状态。</para>
+        ///     <para xml:lang="en"><see langword="true" /> to initialize the button as pressed; otherwise <see langword="false" />.</para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时初始处于按下状态；否则为 <see langword="false" />。</para>
         /// </param>
         /// <param name="group">
-        ///     <para xml:lang="en">An optional button group that controls exclusivity.</para>
-        ///     <para xml:lang="zh-CN">用于控制互斥关系的可选按钮组。</para>
+        ///     <para xml:lang="en">Optional <see cref="ButtonGroup" /> controlling exclusive selection, or <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">用于控制互斥选中的可选 <see cref="ButtonGroup" />；可为 <see langword="null" />。</para>
         /// </param>
         /// <returns>
-        ///     <para xml:lang="en">The configured toggle button.</para>
-        ///     <para xml:lang="zh-CN">配置完成的切换按钮。</para>
+        ///     <para xml:lang="en">The configured segmented toggle button.</para>
+        ///     <para xml:lang="zh-CN">配置完成的分段切换按钮。</para>
         /// </returns>
         public static Button CreateSegmentedToggleButton(string text, bool pressed, ButtonGroup? group = null)
         {
@@ -487,19 +493,22 @@ namespace STS2RitsuLib.Settings
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Creates an expanding settings toggle whose style follows its on, hover, and focus state.</para>
-        ///     <para xml:lang="zh-CN">创建可水平扩展的设置切换按钮，其样式会随开启、悬停和焦点状态更新。</para>
+        ///     <para xml:lang="en">
+        ///         Creates a horizontally expanding settings toggle button whose style tracks its pressed, hover, focus,
+        ///         and theme state.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">创建可水平扩展的设置切换按钮，其样式会随开启、悬停、焦点与主题变化自动更新。</para>
         /// </summary>
         /// <param name="text">
-        ///     <para xml:lang="en">The button label.</para>
-        ///     <para xml:lang="zh-CN">按钮标签。</para>
+        ///     <para xml:lang="en">The button label text.</para>
+        ///     <para xml:lang="zh-CN">按钮显示的标签文本。</para>
         /// </param>
         /// <param name="pressed">
-        ///     <para xml:lang="en">Whether the toggle is initially on.</para>
-        ///     <para xml:lang="zh-CN">切换按钮初始是否开启。</para>
+        ///     <para xml:lang="en"><see langword="true" /> to initialize the toggle as on; otherwise <see langword="false" />.</para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时初始处于开启状态；否则为 <see langword="false" />。</para>
         /// </param>
         /// <returns>
-        ///     <para xml:lang="en">The configured settings toggle.</para>
+        ///     <para xml:lang="en">The configured settings toggle button.</para>
         ///     <para xml:lang="zh-CN">配置完成的设置切换按钮。</para>
         /// </returns>
         public static Button CreateSettingsToggleButton(string text, bool pressed)
@@ -519,19 +528,19 @@ namespace STS2RitsuLib.Settings
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Creates a start-aligned settings toggle sized for list headers and other dense layouts.</para>
-        ///     <para xml:lang="zh-CN">创建适用于列表标题等紧凑布局、靠起始侧对齐的设置切换按钮。</para>
+        ///     <para xml:lang="en">Creates a start-aligned settings toggle button sized for list headers and other dense layouts.</para>
+        ///     <para xml:lang="zh-CN">创建靠起始侧对齐、适用于列表标题等紧凑布局的设置切换按钮。</para>
         /// </summary>
         /// <param name="text">
-        ///     <para xml:lang="en">The button label.</para>
-        ///     <para xml:lang="zh-CN">按钮标签。</para>
+        ///     <para xml:lang="en">The button label text.</para>
+        ///     <para xml:lang="zh-CN">按钮显示的标签文本。</para>
         /// </param>
         /// <param name="pressed">
-        ///     <para xml:lang="en">Whether the toggle is initially on.</para>
-        ///     <para xml:lang="zh-CN">切换按钮初始是否开启。</para>
+        ///     <para xml:lang="en"><see langword="true" /> to initialize the toggle as on; otherwise <see langword="false" />.</para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时初始处于开启状态；否则为 <see langword="false" />。</para>
         /// </param>
         /// <returns>
-        ///     <para xml:lang="en">The configured compact settings toggle.</para>
+        ///     <para xml:lang="en">The configured compact settings toggle button.</para>
         ///     <para xml:lang="zh-CN">配置完成的紧凑设置切换按钮。</para>
         /// </returns>
         public static Button CreateCompactSettingsToggleButton(string text, bool pressed)
@@ -622,20 +631,20 @@ namespace STS2RitsuLib.Settings
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Creates an expanding <see cref="ModSettingsToggleControl" /> sized for a compact editor field.</para>
-        ///     <para xml:lang="zh-CN">创建适合紧凑编辑字段、可水平扩展的 <see cref="ModSettingsToggleControl" />。</para>
+        ///     <para xml:lang="en">Creates a horizontally expanding <see cref="ModSettingsToggleControl" /> sized for a compact editor field.</para>
+        ///     <para xml:lang="zh-CN">创建适配紧凑编辑字段尺寸、可水平扩展的 <see cref="ModSettingsToggleControl" />。</para>
         /// </summary>
         /// <param name="initialValue">
-        ///     <para xml:lang="en">The initial toggle value.</para>
-        ///     <para xml:lang="zh-CN">切换控件的初始值。</para>
+        ///     <para xml:lang="en"><see langword="true" /> to start in the on state; <see langword="false" /> for the off state.</para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时初始为开启状态；为 <see langword="false" /> 时初始为关闭状态。</para>
         /// </param>
         /// <param name="onChanged">
-        ///     <para xml:lang="en">The callback invoked when the control changes the value.</para>
-        ///     <para xml:lang="zh-CN">控件更改值时调用的回调。</para>
+        ///     <para xml:lang="en">Callback invoked with the new state when the user toggles the control.</para>
+        ///     <para xml:lang="zh-CN">用户切换控件后以新状态调用的回调。</para>
         /// </param>
         /// <returns>
         ///     <para xml:lang="en">The configured toggle control.</para>
-        ///     <para xml:lang="zh-CN">配置完成的切换控件。</para>
+        ///     <para xml:lang="zh-CN">配置完成的开关控件。</para>
         /// </returns>
         public static ModSettingsToggleControl CreateCompactStateToggle(bool initialValue, Action<bool> onChanged)
         {
@@ -649,20 +658,20 @@ namespace STS2RitsuLib.Settings
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Stacks a description label above an editor for use in compact layouts.</para>
-        ///     <para xml:lang="zh-CN">将说明标签置于编辑器上方，组成适用于紧凑布局的字段。</para>
+        ///     <para xml:lang="en">Stacks an inline description label above an editor control for compact layouts.</para>
+        ///     <para xml:lang="zh-CN">将行内说明标签置于编辑控件上方，组成适用于紧凑布局的字段容器。</para>
         /// </summary>
         /// <param name="labelText">
         ///     <para xml:lang="en">The label shown above the editor.</para>
-        ///     <para xml:lang="zh-CN">显示在编辑器上方的标签。</para>
+        ///     <para xml:lang="zh-CN">显示在编辑控件上方的说明标签文本。</para>
         /// </param>
         /// <param name="editor">
         ///     <para xml:lang="en">The editor placed below the label.</para>
         ///     <para xml:lang="zh-CN">放置在标签下方的编辑控件。</para>
         /// </param>
         /// <returns>
-        ///     <para xml:lang="en">The vertical field container.</para>
-        ///     <para xml:lang="zh-CN">组成字段的垂直容器。</para>
+        ///     <para xml:lang="en">A vertical container holding the label and <paramref name="editor" />.</para>
+        ///     <para xml:lang="zh-CN">包含标签与 <paramref name="editor" /> 的垂直容器。</para>
         /// </returns>
         public static Control CreateCompactEditorField(string labelText, Control editor)
         {
@@ -678,16 +687,16 @@ namespace STS2RitsuLib.Settings
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Creates a themed grid containing the supplied editor controls.</para>
-        ///     <para xml:lang="zh-CN">创建包含所给编辑控件并采用主题间距的网格。</para>
+        ///     <para xml:lang="en">Creates a themed <see cref="GridContainer" /> populated with the supplied editor controls.</para>
+        ///     <para xml:lang="zh-CN">创建包含所给编辑控件并采用主题间距的 <see cref="GridContainer" />。</para>
         /// </summary>
         /// <param name="columns">
         ///     <para xml:lang="en">The number of grid columns.</para>
         ///     <para xml:lang="zh-CN">网格的列数。</para>
         /// </param>
         /// <param name="controls">
-        ///     <para xml:lang="en">The controls to add in order.</para>
-        ///     <para xml:lang="zh-CN">按顺序添加的控件。</para>
+        ///     <para xml:lang="en">The controls to add to the grid in order.</para>
+        ///     <para xml:lang="zh-CN">按顺序添加到网格中的控件。</para>
         /// </param>
         /// <returns>
         ///     <para xml:lang="en">The populated grid container.</para>
@@ -710,20 +719,20 @@ namespace STS2RitsuLib.Settings
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Stacks a description label above a toggle for use in compact layouts.</para>
-        ///     <para xml:lang="zh-CN">将说明标签置于切换控件上方，组成适用于紧凑布局的字段。</para>
+        ///     <para xml:lang="en">Stacks an inline description label above a toggle control for compact layouts.</para>
+        ///     <para xml:lang="zh-CN">将行内说明标签置于开关控件上方，组成适用于紧凑布局的字段容器。</para>
         /// </summary>
         /// <param name="labelText">
         ///     <para xml:lang="en">The label shown above the toggle.</para>
-        ///     <para xml:lang="zh-CN">显示在切换控件上方的标签。</para>
+        ///     <para xml:lang="zh-CN">显示在开关控件上方的说明标签文本。</para>
         /// </param>
         /// <param name="toggle">
         ///     <para xml:lang="en">The toggle placed below the label.</para>
-        ///     <para xml:lang="zh-CN">放置在标签下方的切换控件。</para>
+        ///     <para xml:lang="zh-CN">放置在标签下方的开关控件。</para>
         /// </param>
         /// <returns>
-        ///     <para xml:lang="en">The vertical field container.</para>
-        ///     <para xml:lang="zh-CN">组成字段的垂直容器。</para>
+        ///     <para xml:lang="en">A vertical container holding the label and <paramref name="toggle" />.</para>
+        ///     <para xml:lang="zh-CN">包含标签与 <paramref name="toggle" /> 的垂直容器。</para>
         /// </returns>
         public static Control CreateCompactToggleField(string labelText, Control toggle)
         {
@@ -731,16 +740,16 @@ namespace STS2RitsuLib.Settings
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Creates a three-column themed grid containing the supplied toggle fields.</para>
-        ///     <para xml:lang="zh-CN">创建包含所给切换字段并采用主题间距的三列网格。</para>
+        ///     <para xml:lang="en">Creates a three-column themed grid populated with the supplied toggle fields.</para>
+        ///     <para xml:lang="zh-CN">创建包含所给开关字段并采用主题间距的三列网格容器。</para>
         /// </summary>
         /// <param name="controls">
-        ///     <para xml:lang="en">The fields to add in order.</para>
-        ///     <para xml:lang="zh-CN">按顺序添加的字段。</para>
+        ///     <para xml:lang="en">The toggle fields to add to the grid in order.</para>
+        ///     <para xml:lang="zh-CN">按顺序添加到网格中的开关字段。</para>
         /// </param>
         /// <returns>
-        ///     <para xml:lang="en">The populated three-column grid.</para>
-        ///     <para xml:lang="zh-CN">填充后的三列网格。</para>
+        ///     <para xml:lang="en">The populated three-column grid container.</para>
+        ///     <para xml:lang="zh-CN">填充后的三列网格容器。</para>
         /// </returns>
         public static Control CreateCompactToggleRow(params Control[] controls)
         {
@@ -748,32 +757,32 @@ namespace STS2RitsuLib.Settings
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Creates a themed single-line editor and assigns its initial text.</para>
-        ///     <para xml:lang="zh-CN">创建采用主题样式的单行编辑器并设置其初始文本。</para>
+        ///     <para xml:lang="en">Creates a themed single-line text editor prefilled with initial text.</para>
+        ///     <para xml:lang="zh-CN">创建绑定当前主题并预填初始文本的单行文本编辑器。</para>
         /// </summary>
         /// <param name="text">
-        ///     <para xml:lang="en">The initial text.</para>
-        ///     <para xml:lang="zh-CN">初始文本。</para>
+        ///     <para xml:lang="en">The initial text assigned to the editor.</para>
+        ///     <para xml:lang="zh-CN">设置到编辑器中的初始文本。</para>
         /// </param>
         /// <param name="placeholder">
         ///     <para xml:lang="en">The placeholder shown while the field is empty.</para>
         ///     <para xml:lang="zh-CN">字段为空时显示的占位文本。</para>
         /// </param>
         /// <param name="width">
-        ///     <para xml:lang="en">The fallback minimum width in pixels.</para>
-        ///     <para xml:lang="zh-CN">以像素为单位的回退最小宽度。</para>
+        ///     <para xml:lang="en">The fallback minimum width in pixels when not overridden by the theme.</para>
+        ///     <para xml:lang="zh-CN">主题未覆盖时使用的回退最小宽度（像素）。</para>
         /// </param>
         /// <param name="height">
-        ///     <para xml:lang="en">The fallback minimum height in pixels.</para>
-        ///     <para xml:lang="zh-CN">以像素为单位的回退最小高度。</para>
+        ///     <para xml:lang="en">The fallback minimum height in pixels when not overridden by the theme.</para>
+        ///     <para xml:lang="zh-CN">主题未覆盖时使用的回退最小高度（像素）。</para>
         /// </param>
         /// <param name="fontSize">
-        ///     <para xml:lang="en">The editor font size.</para>
-        ///     <para xml:lang="zh-CN">编辑器的字号。</para>
+        ///     <para xml:lang="en">The editor text font size.</para>
+        ///     <para xml:lang="zh-CN">编辑器文本的字号。</para>
         /// </param>
         /// <returns>
-        ///     <para xml:lang="en">The configured editor.</para>
-        ///     <para xml:lang="zh-CN">配置完成的编辑器。</para>
+        ///     <para xml:lang="en">The configured <see cref="LineEdit" /> control.</para>
+        ///     <para xml:lang="zh-CN">配置完成的 <see cref="LineEdit" /> 控件。</para>
         /// </returns>
         public static LineEdit CreateStyledLineEdit(string text, string placeholder, float width = 220f,
             float height = 44f,
@@ -785,20 +794,20 @@ namespace STS2RitsuLib.Settings
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Applies settings-toggle fonts, colors, and state styles for the supplied visual state.</para>
-        ///     <para xml:lang="zh-CN">根据所给视觉状态应用设置切换按钮的字体、颜色和状态样式。</para>
+        ///     <para xml:lang="en">Applies settings toggle fonts, colors, and state styles matching the specified toggle and emphasis state.</para>
+        ///     <para xml:lang="zh-CN">根据指定的开关与强调状态，为切换按钮应用设置界面的字体、配色和状态样式。</para>
         /// </summary>
         /// <param name="button">
         ///     <para xml:lang="en">The toggle button to style.</para>
         ///     <para xml:lang="zh-CN">要设置样式的切换按钮。</para>
         /// </param>
         /// <param name="on">
-        ///     <para xml:lang="en">Whether the toggle is on.</para>
-        ///     <para xml:lang="zh-CN">切换按钮是否开启。</para>
+        ///     <para xml:lang="en"><see langword="true" /> to style the button as on; <see langword="false" /> for the off state.</para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时按开启状态设置样式；为 <see langword="false" /> 时按关闭状态设置样式。</para>
         /// </param>
         /// <param name="hovered">
-        ///     <para xml:lang="en">Whether to use the emphasized hover or focus appearance.</para>
-        ///     <para xml:lang="zh-CN">是否使用强调的悬停或焦点外观。</para>
+        ///     <para xml:lang="en"><see langword="true" /> to use the emphasized hover or focus appearance; otherwise <see langword="false" />.</para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时使用强调的悬停或焦点外观；否则为 <see langword="false" />。</para>
         /// </param>
         public static void ApplySettingsToggleButtonStyle(Button button, bool on, bool hovered)
         {
@@ -836,20 +845,20 @@ namespace STS2RitsuLib.Settings
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the cached flat style for a settings toggle's on and emphasis state.</para>
-        ///     <para xml:lang="zh-CN">获取设置切换按钮对应开启状态与强调状态的缓存扁平样式。</para>
+        ///     <para xml:lang="en">Gets the cached flat style for a settings toggle button's on and emphasis state.</para>
+        ///     <para xml:lang="zh-CN">获取设置切换按钮在指定开关与强调状态下的缓存扁平样式。</para>
         /// </summary>
         /// <param name="on">
-        ///     <para xml:lang="en">Whether the toggle is on.</para>
-        ///     <para xml:lang="zh-CN">切换按钮是否开启。</para>
+        ///     <para xml:lang="en"><see langword="true" /> for the on state; <see langword="false" /> for the off state.</para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时对应开启状态；为 <see langword="false" /> 时对应关闭状态。</para>
         /// </param>
         /// <param name="hovered">
-        ///     <para xml:lang="en">Whether to use the emphasized hover or focus appearance.</para>
-        ///     <para xml:lang="zh-CN">是否使用强调的悬停或焦点外观。</para>
+        ///     <para xml:lang="en"><see langword="true" /> for the emphasized hover or focus appearance; otherwise <see langword="false" />.</para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时对应强调的悬停或焦点外观；否则为 <see langword="false" />。</para>
         /// </param>
         /// <returns>
-        ///     <para xml:lang="en">The shared style instance for the requested state.</para>
-        ///     <para xml:lang="zh-CN">所请求状态对应的共享样式实例。</para>
+        ///     <para xml:lang="en">The cached shared <see cref="StyleBoxFlat" /> instance; callers must not mutate it.</para>
+        ///     <para xml:lang="zh-CN">缓存的共享 <see cref="StyleBoxFlat" /> 实例；调用方不得修改。</para>
         /// </returns>
         public static StyleBoxFlat CreateSettingsToggleButtonStyle(bool on, bool hovered)
         {
@@ -942,28 +951,28 @@ namespace STS2RitsuLib.Settings
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Creates an empty themed single-line editor with a placeholder and theme-resolved minimum size.</para>
-        ///     <para xml:lang="zh-CN">创建带占位文本、采用主题解析最小尺寸的空单行编辑器。</para>
+        ///     <para xml:lang="en">Creates an empty themed single-line text editor with a placeholder and theme-resolved minimum size.</para>
+        ///     <para xml:lang="zh-CN">创建带占位文本、按主题解析最小尺寸并绑定实时主题的空单行文本编辑器。</para>
         /// </summary>
         /// <param name="placeholder">
         ///     <para xml:lang="en">The placeholder shown while the field is empty.</para>
         ///     <para xml:lang="zh-CN">字段为空时显示的占位文本。</para>
         /// </param>
         /// <param name="width">
-        ///     <para xml:lang="en">The fallback minimum width in pixels.</para>
-        ///     <para xml:lang="zh-CN">以像素为单位的回退最小宽度。</para>
+        ///     <para xml:lang="en">The fallback minimum width in pixels when not overridden by the theme.</para>
+        ///     <para xml:lang="zh-CN">主题未覆盖时使用的回退最小宽度（像素）。</para>
         /// </param>
         /// <param name="height">
-        ///     <para xml:lang="en">The fallback minimum height in pixels.</para>
-        ///     <para xml:lang="zh-CN">以像素为单位的回退最小高度。</para>
+        ///     <para xml:lang="en">The fallback minimum height in pixels when not overridden by the theme.</para>
+        ///     <para xml:lang="zh-CN">主题未覆盖时使用的回退最小高度（像素）。</para>
         /// </param>
         /// <param name="fontSize">
-        ///     <para xml:lang="en">The editor font size.</para>
-        ///     <para xml:lang="zh-CN">编辑器的字号。</para>
+        ///     <para xml:lang="en">The editor text font size.</para>
+        ///     <para xml:lang="zh-CN">编辑器文本的字号。</para>
         /// </param>
         /// <returns>
-        ///     <para xml:lang="en">The configured editor.</para>
-        ///     <para xml:lang="zh-CN">配置完成的编辑器。</para>
+        ///     <para xml:lang="en">The configured <see cref="LineEdit" /> control.</para>
+        ///     <para xml:lang="zh-CN">配置完成的 <see cref="LineEdit" /> 控件。</para>
         /// </returns>
         public static LineEdit CreateStyledLineEdit(string placeholder, float width = 220f, float height = 44f,
             int fontSize = 17)
@@ -984,10 +993,10 @@ namespace STS2RitsuLib.Settings
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Applies the settings scrollbar track, grabber states, width, separation, and optional minimum
-        ///         grabber length to a scroll container.
+        ///         Applies the settings vertical scrollbar track, grabber states, width, separation, and optional minimum
+        ///         grabber length to a <see cref="ScrollContainer" />.
         ///     </para>
-        ///     <para xml:lang="zh-CN">将设置界面的滚动条轨道、滑块状态、宽度、间距和可选滑块最小长度应用到滚动容器。</para>
+        ///     <para xml:lang="zh-CN">将设置界面的垂直滚动条轨道、滑块状态、宽度、间距及可选滑块最小长度应用到 <see cref="ScrollContainer" />。</para>
         /// </summary>
         /// <param name="container">
         ///     <para xml:lang="en">The scroll container to style.</para>
@@ -1012,17 +1021,17 @@ namespace STS2RitsuLib.Settings
         /// <summary>
         ///     <para xml:lang="en">
         ///         Calculates the right content gutter from theme defaults and, when available, the scroll
-        ///         container's actual bar width and separation.
+        ///         container's actual scrollbar width and separation.
         ///     </para>
-        ///     <para xml:lang="zh-CN">根据主题默认值以及可用时滚动容器的实际滚动条宽度与间距，计算内容右侧留白。</para>
+        ///     <para xml:lang="zh-CN">根据主题默认值以及可用时滚动容器的实际滚动条宽度与间距，计算内容区右侧留白。</para>
         /// </summary>
         /// <param name="container">
-        ///     <para xml:lang="en">The themed scroll container, or <see langword="null" /> to use theme defaults only.</para>
-        ///     <para xml:lang="zh-CN">已应用主题的滚动容器；传入 <see langword="null" /> 时仅使用主题默认值。</para>
+        ///     <para xml:lang="en">The themed scroll container, or <see langword="null" /> to calculate from theme defaults only.</para>
+        ///     <para xml:lang="zh-CN">已应用主题的滚动容器；传入 <see langword="null" /> 时仅按主题默认值计算。</para>
         /// </param>
         /// <returns>
-        ///     <para xml:lang="en">The required nonnegative right gutter in pixels.</para>
-        ///     <para xml:lang="zh-CN">以像素为单位、所需的非负右侧留白。</para>
+        ///     <para xml:lang="en">The required non-negative right gutter in pixels.</para>
+        ///     <para xml:lang="zh-CN">所需的非负右侧留白宽度（像素）。</para>
         /// </returns>
         public static int ResolveSettingsScrollContentRightGutter(ScrollContainer? container)
         {
@@ -1055,10 +1064,10 @@ namespace STS2RitsuLib.Settings
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Applies the settings scrollbar theme using dropdown-specific width and separation tokens with
-        ///         global scrollbar fallbacks.
+        ///         Applies the settings vertical scrollbar theme using dropdown-specific width and separation tokens,
+        ///         falling back to global scrollbar tokens when unspecified.
         ///     </para>
-        ///     <para xml:lang="zh-CN">使用下拉列表专用的宽度与间距主题项应用设置滚动条主题，并以全局滚动条配置作为回退。</para>
+        ///     <para xml:lang="zh-CN">使用下拉列表专用的宽度与间距主题项为 <see cref="ScrollContainer" /> 应用设置滚动条主题，未指定时回退至全局滚动条配置。</para>
         /// </summary>
         /// <param name="container">
         ///     <para xml:lang="en">The dropdown-list scroll container to style.</para>

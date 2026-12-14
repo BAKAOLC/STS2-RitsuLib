@@ -178,6 +178,13 @@ namespace STS2RitsuLib.Scaffolding.Characters.Visuals
         ///         <see cref="IModCharacterAssetOverrides.WorldProceduralVisuals" /> 中的商人或休息处提示集合。
         ///     </para>
         /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if a visual cue or Godot animation was applied; otherwise,
+        ///         <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">成功应用形象提示或 Godot 动画时返回 <see langword="true" />；否则返回 <see langword="false" />。</para>
+        /// </returns>
         public static bool TryPlayOnVisualRoot(Node root, CharacterModel? character, string animName, bool loop = false,
             VisualCueSet? cueSetOverride = null)
         {
@@ -202,6 +209,14 @@ namespace STS2RitsuLib.Scaffolding.Characters.Visuals
         ///         <see cref="NCreature.Visuals" /> 上播放。
         ///     </para>
         /// </summary>
+        /// <param name="creature">
+        ///     <para xml:lang="en">Combat creature node whose visuals should play the mapped cue.</para>
+        ///     <para xml:lang="zh-CN">要播放映射后提示的战斗生物节点。</para>
+        /// </param>
+        /// <param name="trigger">
+        ///     <para xml:lang="en">Creature animator trigger name to map to a logical visual cue.</para>
+        ///     <para xml:lang="zh-CN">要映射为逻辑形象提示的生物动画器触发器名称。</para>
+        /// </param>
         /// <returns>
         ///     <para xml:lang="en">
         ///         <see langword="true" /> if the mapped cue was played; otherwise, <see langword="false" />. A
@@ -265,13 +280,26 @@ namespace STS2RitsuLib.Scaffolding.Characters.Visuals
         /// <summary>
         ///     <para xml:lang="en">
         ///         Resolves the owning <see cref="CharacterModel" /> for a merchant-booth
-        ///         <see cref="NMerchantCharacter" /> in either <see cref="NMerchantRoom" /> or the Fake Merchant event.
+        ///         <see cref="NMerchantCharacter" /> in either <see cref="NMerchantRoom" /> or the
+        ///         <see cref="NFakeMerchant" /> event.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         解析 <see cref="NMerchantRoom" /> 或“伪装商人”事件中摊位
+        ///         解析 <see cref="NMerchantRoom" /> 或 <see cref="NFakeMerchant" /> 事件中摊位
         ///         <see cref="NMerchantCharacter" /> 所属的 <see cref="CharacterModel" />。
         ///     </para>
         /// </summary>
+        /// <param name="visual">
+        ///     <para xml:lang="en">Merchant character visual node to look up.</para>
+        ///     <para xml:lang="zh-CN">要查找的商人角色形象节点。</para>
+        /// </param>
+        /// <param name="character">
+        ///     <para xml:lang="en">Resolved owning <see cref="CharacterModel" />, or <see langword="null" /> when not found.</para>
+        ///     <para xml:lang="zh-CN">解析得到的所属 <see cref="CharacterModel" />；未找到时为 <see langword="null" />。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en"><see langword="true" /> if the owning character was resolved; otherwise, <see langword="false" />.</para>
+        ///     <para xml:lang="zh-CN">成功解析所属角色时返回 <see langword="true" />；否则返回 <see langword="false" />。</para>
+        /// </returns>
         internal static bool TryResolveMerchantCharacterModel(NMerchantCharacter visual,
             out CharacterModel? character)
         {

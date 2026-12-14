@@ -21,6 +21,10 @@ namespace STS2RitsuLib.Scaffolding.Content
         ///         在 <see cref="ModContentPackBuilder.Apply" /> 期间应用此步骤。
         ///     </para>
         /// </summary>
+        /// <param name="context">
+        ///     <para xml:lang="en">The content-pack context exposing registries and mod metadata for this step.</para>
+        ///     <para xml:lang="zh-CN">为此步骤提供各类注册表与模组元数据的内容包上下文。</para>
+        /// </param>
         void Apply(ModContentPackContext context);
     }
 }

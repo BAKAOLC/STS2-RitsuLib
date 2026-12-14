@@ -104,8 +104,8 @@ namespace STS2RitsuLib.Ui.Catalog
         ///     <para xml:lang="zh-CN">选项或筛选组无效时抛出。</para>
         /// </exception>
         /// <exception cref="ArgumentNullException">
-        ///     <para xml:lang="en">Thrown when <paramref name="options" /> is null.</para>
-        ///     <para xml:lang="zh-CN">当 <paramref name="options" /> 为 null 时抛出。</para>
+        ///     <para xml:lang="en">Thrown when <paramref name="options" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">当 <paramref name="options" /> 为 <see langword="null" /> 时抛出。</para>
         /// </exception>
         public RitsuCatalogBrowser(
             RitsuCatalogBrowserOptions options,
@@ -118,14 +118,14 @@ namespace STS2RitsuLib.Ui.Catalog
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets an immutable snapshot of all items supplied to the browser.</para>
-        ///     <para xml:lang="zh-CN">获取提供给浏览器的全部目录项的不可变快照。</para>
+        ///     <para xml:lang="en">Immutable snapshot of all items supplied to the browser.</para>
+        ///     <para xml:lang="zh-CN">提供给浏览器的全部目录项的不可变快照。</para>
         /// </summary>
         public IReadOnlyList<RitsuCatalogItem> Items { get; private set; } = [];
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the selected item, or null when no current item has the selected stable ID.</para>
-        ///     <para xml:lang="zh-CN">获取选中的目录项；当前没有对应稳定 ID 的目录项时为 null。</para>
+        ///     <para xml:lang="en">Currently selected item, or <see langword="null" /> when no current item matches the selected stable ID.</para>
+        ///     <para xml:lang="zh-CN">当前选中的目录项；当前没有对应稳定 ID 的目录项时为 <see langword="null" />。</para>
         /// </summary>
         public RitsuCatalogItem? SelectedItem => FindItem(_selectedItemId);
 
@@ -220,16 +220,16 @@ namespace STS2RitsuLib.Ui.Catalog
         ///     </para>
         /// </summary>
         /// <param name="items">
-        ///     <para xml:lang="en">Up to <see cref="MaximumItemCount" /> non-null items.</para>
-        ///     <para xml:lang="zh-CN">不超过 <see cref="MaximumItemCount" /> 个非 null 目录项。</para>
+        ///     <para xml:lang="en">Up to <see cref="MaximumItemCount" /> non-<see langword="null" /> items.</para>
+        ///     <para xml:lang="zh-CN">不超过 <see cref="MaximumItemCount" /> 个非 <see langword="null" /> 目录项。</para>
         /// </param>
         /// <exception cref="ArgumentException">
-        ///     <para xml:lang="en">Thrown for too many items, null entries, or duplicate IDs.</para>
-        ///     <para xml:lang="zh-CN">目录项过多、包含 null 或 ID 重复时抛出。</para>
+        ///     <para xml:lang="en">Thrown for too many items, <see langword="null" /> entries, or duplicate IDs.</para>
+        ///     <para xml:lang="zh-CN">目录项过多、包含 <see langword="null" /> 或 ID 重复时抛出。</para>
         /// </exception>
         /// <exception cref="ArgumentNullException">
-        ///     <para xml:lang="en">Thrown when <paramref name="items" /> is null.</para>
-        ///     <para xml:lang="zh-CN">当 <paramref name="items" /> 为 null 时抛出。</para>
+        ///     <para xml:lang="en">Thrown when <paramref name="items" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">当 <paramref name="items" /> 为 <see langword="null" /> 时抛出。</para>
         /// </exception>
         public void SetItems(IReadOnlyList<RitsuCatalogItem> items)
         {
@@ -271,16 +271,16 @@ namespace STS2RitsuLib.Ui.Catalog
         ///     <para xml:lang="zh-CN">替换全部筛选组，并将各组重置为不筛选选项。</para>
         /// </summary>
         /// <param name="filters">
-        ///     <para xml:lang="en">Up to eight non-null filter groups with unique IDs.</para>
-        ///     <para xml:lang="zh-CN">不超过八个、非 null 且 ID 唯一的筛选组。</para>
+        ///     <para xml:lang="en">Up to eight non-<see langword="null" /> filter groups with unique IDs.</para>
+        ///     <para xml:lang="zh-CN">不超过八个、非 <see langword="null" /> 且 ID 唯一的筛选组。</para>
         /// </param>
         /// <exception cref="ArgumentException">
-        ///     <para xml:lang="en">Thrown for too many groups, null entries, or duplicate IDs.</para>
-        ///     <para xml:lang="zh-CN">筛选组过多、包含 null 或 ID 重复时抛出。</para>
+        ///     <para xml:lang="en">Thrown for too many groups, <see langword="null" /> entries, or duplicate IDs.</para>
+        ///     <para xml:lang="zh-CN">筛选组过多、包含 <see langword="null" /> 或 ID 重复时抛出。</para>
         /// </exception>
         /// <exception cref="ArgumentNullException">
-        ///     <para xml:lang="en">Thrown when <paramref name="filters" /> is null.</para>
-        ///     <para xml:lang="zh-CN">当 <paramref name="filters" /> 为 null 时抛出。</para>
+        ///     <para xml:lang="en">Thrown when <paramref name="filters" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">当 <paramref name="filters" /> 为 <see langword="null" /> 时抛出。</para>
         /// </exception>
         /// <exception cref="InvalidOperationException">
         ///     <para xml:lang="en">Thrown when filters are replaced after the control enters the scene tree.</para>
@@ -296,18 +296,24 @@ namespace STS2RitsuLib.Ui.Catalog
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Selects an item by stable ID without changing the search or filters. A null ID clears the selection;
-        ///         an unknown ID is rejected without changing it.
+        ///         Selects an item by stable ID without changing the search or filters. A <see langword="null" /> ID
+        ///         clears the selection; an unknown ID is rejected without changing it.
         ///     </para>
-        ///     <para xml:lang="zh-CN">按稳定 ID 选择目录项且不更改搜索或筛选。null 会清除选择；未知 ID 会被拒绝且不改变当前选择。</para>
+        ///     <para xml:lang="zh-CN">
+        ///         按稳定 ID 选择目录项且不更改搜索或筛选。<see langword="null" /> 会清除选择；未知 ID 会被拒绝且不改变当前选择。
+        ///     </para>
         /// </summary>
         /// <param name="itemId">
-        ///     <para xml:lang="en">The stable item ID, or null to clear the selection.</para>
-        ///     <para xml:lang="zh-CN">稳定目录项 ID；传入 null 可清除选择。</para>
+        ///     <para xml:lang="en">The stable item ID, or <see langword="null" /> to clear the selection.</para>
+        ///     <para xml:lang="zh-CN">稳定目录项 ID；传入 <see langword="null" /> 可清除选择。</para>
         /// </param>
         /// <returns>
-        ///     <para xml:lang="en">True when the requested selection was accepted; otherwise false.</para>
-        ///     <para xml:lang="zh-CN">请求的选择被接受时为 true，否则为 false。</para>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> when the requested selection was accepted; otherwise <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         请求的选择被接受时为 <see langword="true" />，否则为 <see langword="false" />。
+        ///     </para>
         /// </returns>
         public bool SelectItem(string? itemId)
         {

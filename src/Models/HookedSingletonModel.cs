@@ -30,13 +30,13 @@ namespace STS2RitsuLib.Models
     {
         /// <summary>
         ///     <para xml:lang="en">Selects a legacy hook stream on STS2 0.111. STS2 0.113 uses native run-model hooks.</para>
-        ///     <para xml:lang="zh-CN">选择 STS2 0.111 的旧版钩子流；0.113 使用原生局内模型钩子。</para>
+        ///     <para xml:lang="zh-CN">选择 STS2 0.111 的旧版钩子流；STS2 0.113 使用原生单局模型钩子。</para>
         /// </summary>
         public enum HookType
         {
             /// <summary>
             ///     <para xml:lang="en">Does not subscribe the singleton to run or combat hooks.</para>
-            ///     <para xml:lang="zh-CN">不将单例订阅到一局游戏或战斗钩子。</para>
+            ///     <para xml:lang="zh-CN">不将单例订阅到单局或战斗钩子。</para>
             /// </summary>
             None,
 
@@ -48,14 +48,14 @@ namespace STS2RitsuLib.Models
 
             /// <summary>
             ///     <para xml:lang="en">Subscribes the singleton to run-state hooks.</para>
-            ///     <para xml:lang="zh-CN">将单例订阅到局内状态钩子。</para>
+            ///     <para xml:lang="zh-CN">将单例订阅到单局状态钩子。</para>
             /// </summary>
             Run,
         }
 
         /// <summary>
         ///     <para xml:lang="en">Selects the hook stream without subscribing or binding a run.</para>
-        ///     <para xml:lang="zh-CN">选择钩子流；构造时不订阅钩子，也不绑定对局。</para>
+        ///     <para xml:lang="zh-CN">选择钩子流；构造时不订阅钩子，也不绑定单局。</para>
         /// </summary>
         /// <param name="hookType">
         ///     <para xml:lang="en">The legacy hook stream. Ignored on STS2 0.113, where all native model hooks apply.</para>
@@ -78,8 +78,8 @@ namespace STS2RitsuLib.Models
 #endif
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the owning run, or null for a canonical or released instance.</para>
-        ///     <para xml:lang="zh-CN">获取所属对局；规范实例或已释放实例返回 null。</para>
+        ///     <para xml:lang="en">Gets the owning run state, or <see langword="null" /> for a canonical or released instance.</para>
+        ///     <para xml:lang="zh-CN">获取所属单局状态；规范实例或已释放实例返回 <see langword="null" />。</para>
         /// </summary>
 #if STS2_AT_LEAST_0_113_0
         protected IRunState? CurrentRunState => IsCanonical ? null : RunState;
@@ -88,8 +88,8 @@ namespace STS2RitsuLib.Models
 #endif
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the current combat, or null outside combat.</para>
-        ///     <para xml:lang="zh-CN">获取当前战斗；不在战斗中时返回 null。</para>
+        ///     <para xml:lang="en">Gets the current combat state, or <see langword="null" /> outside combat.</para>
+        ///     <para xml:lang="zh-CN">获取当前战斗状态；不在战斗中时返回 <see langword="null" />。</para>
         /// </summary>
 #if STS2_AT_LEAST_0_113_0
         protected CombatState? CurrentCombatState => CombatState;
@@ -100,7 +100,7 @@ namespace STS2RitsuLib.Models
 #if !STS2_AT_LEAST_0_113_0
         /// <summary>
         ///     <para xml:lang="en">Called once after a new run is initialized. Not called for loaded runs.</para>
-        ///     <para xml:lang="zh-CN">新局初始化后调用一次；读档时不调用。</para>
+        ///     <para xml:lang="zh-CN">新一局游戏初始化后调用一次；读档时不调用。</para>
         /// </summary>
         public virtual void AfterRunCreated()
         {
@@ -108,7 +108,7 @@ namespace STS2RitsuLib.Models
 
         /// <summary>
         ///     <para xml:lang="en">Called once after a saved run is initialized. Restore persisted data explicitly.</para>
-        ///     <para xml:lang="zh-CN">存档对局初始化后调用一次；持久数据需显式恢复。</para>
+        ///     <para xml:lang="zh-CN">读档后的单局初始化完成时调用一次；持久数据需显式恢复。</para>
         /// </summary>
         public virtual void AfterRunLoaded()
         {

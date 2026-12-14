@@ -23,6 +23,10 @@ namespace STS2RitsuLib.Networking.Sidecar
         ///         或 <see cref="RitsuLibSidecarHighLevelSend" /> 在标头扩展中记录投递语义。
         ///     </para>
         /// </summary>
+        /// <typeparam name="T">
+        ///     <para xml:lang="en">Decoded message payload type handled by <paramref name="codec" /> and <paramref name="processor" />.</para>
+        ///     <para xml:lang="zh-CN">由 <paramref name="codec" /> 和 <paramref name="processor" /> 处理的解码后消息载荷类型。</para>
+        /// </typeparam>
         /// <param name="codec">
         ///     <para xml:lang="en">Encodes and decodes the payload for this opcode.</para>
         ///     <para xml:lang="zh-CN">为此操作码编码和解码载荷。</para>
@@ -64,6 +68,18 @@ namespace STS2RitsuLib.Networking.Sidecar
         ///         与 <see cref="Register{T}" /> 相同。
         ///     </para>
         /// </summary>
+        /// <typeparam name="T">
+        ///     <para xml:lang="en">Decoded message payload type handled by <paramref name="codec" /> and <paramref name="processor" />.</para>
+        ///     <para xml:lang="zh-CN">由 <paramref name="codec" /> 和 <paramref name="processor" /> 处理的解码后消息载荷类型。</para>
+        /// </typeparam>
+        /// <param name="codec">
+        ///     <para xml:lang="en">Encodes and decodes the payload for this opcode.</para>
+        ///     <para xml:lang="zh-CN">为此操作码编码和解码载荷。</para>
+        /// </param>
+        /// <param name="processor">
+        ///     <para xml:lang="en">Processes decoded messages on the Godot main loop when posting succeeds.</para>
+        ///     <para xml:lang="zh-CN">投递成功时在 Godot 主循环处理已解码消息的处理器。</para>
+        /// </param>
         public static void RegisterForGodotMainLoop<T>(
             IRitsuLibSidecarMessageCodec<T> codec,
             IRitsuLibSidecarSyncProcessor<T> processor)

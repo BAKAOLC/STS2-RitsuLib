@@ -11,6 +11,22 @@ namespace STS2RitsuLib.Scaffolding.Content
     ///     <para xml:lang="en">Provides runtime context to card-pool deck-view style callbacks.</para>
     ///     <para xml:lang="zh-CN">为牌池的牌组查看界面样式回调提供运行时上下文。</para>
     /// </summary>
+    /// <param name="Player">
+    ///     <para xml:lang="en">The player whose deck is being displayed.</para>
+    ///     <para xml:lang="zh-CN">当前正在查看其牌组的玩家。</para>
+    /// </param>
+    /// <param name="Character">
+    ///     <para xml:lang="en">The character model associated with <paramref name="Player" />.</para>
+    ///     <para xml:lang="zh-CN">与 <paramref name="Player" /> 关联的角色模型。</para>
+    /// </param>
+    /// <param name="CardPool">
+    ///     <para xml:lang="en">The card pool whose deck-view style is being resolved.</para>
+    ///     <para xml:lang="zh-CN">正在解析牌组查看界面样式的牌池。</para>
+    /// </param>
+    /// <param name="Screen">
+    ///     <para xml:lang="en">The deck-view screen instance receiving the style overrides.</para>
+    ///     <para xml:lang="zh-CN">接收外观替换的牌组查看界面实例。</para>
+    /// </param>
     public sealed record CardPoolDeckViewStyleContext(
         Player Player,
         CharacterModel Character,
@@ -155,6 +171,28 @@ namespace STS2RitsuLib.Scaffolding.Content
         ///         <paramref name="fallback" />。
         ///     </para>
         /// </summary>
+        /// <param name="fallback">
+        ///     <para xml:lang="en">
+        ///         The base profile supplying fallback values, or <see langword="null" /> to treat as
+        ///         <see cref="CardPoolAssetProfile.Empty" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         提供回退值的基础配置；为 <see langword="null" /> 时视为 <see cref="CardPoolAssetProfile.Empty" />。
+        ///     </para>
+        /// </param>
+        /// <param name="profile">
+        ///     <para xml:lang="en">
+        ///         The higher-priority override profile, or <see langword="null" /> to treat as
+        ///         <see cref="CardPoolAssetProfile.Empty" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         优先级更高的覆盖配置；为 <see langword="null" /> 时视为 <see cref="CardPoolAssetProfile.Empty" />。
+        ///     </para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A merged <see cref="CardPoolAssetProfile" /> combining both inputs.</para>
+        ///     <para xml:lang="zh-CN">合并两份输入后得到的 <see cref="CardPoolAssetProfile" />。</para>
+        /// </returns>
         public static CardPoolAssetProfile Merge(CardPoolAssetProfile? fallback, CardPoolAssetProfile? profile)
         {
             fallback ??= CardPoolAssetProfile.Empty;
@@ -545,12 +583,12 @@ namespace STS2RitsuLib.Scaffolding.Content
     ///         Defines optional act background, map, rest-site, and treasure-chest assets.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         定义可选的章节背景、地图、休息处和宝箱资源。
+    ///         定义可选的阶段背景、地图、休息处和宝箱资源。
     ///     </para>
     /// </summary>
     /// <param name="BackgroundScenePath">
     ///     <para xml:lang="en">The main act-background scene path.</para>
-    ///     <para xml:lang="zh-CN">章节主背景场景路径。</para>
+    ///     <para xml:lang="zh-CN">阶段主背景场景路径。</para>
     /// </param>
     /// <param name="RestSiteBackgroundPath">
     ///     <para xml:lang="en">The rest-site background scene path.</para>
@@ -558,15 +596,15 @@ namespace STS2RitsuLib.Scaffolding.Content
     /// </param>
     /// <param name="MapTopBgPath">
     ///     <para xml:lang="en">The top act-map background texture path.</para>
-    ///     <para xml:lang="zh-CN">章节地图顶层背景纹理路径。</para>
+    ///     <para xml:lang="zh-CN">阶段地图顶层背景纹理路径。</para>
     /// </param>
     /// <param name="MapMidBgPath">
     ///     <para xml:lang="en">The middle act-map background texture path.</para>
-    ///     <para xml:lang="zh-CN">章节地图中层背景纹理路径。</para>
+    ///     <para xml:lang="zh-CN">阶段地图中层背景纹理路径。</para>
     /// </param>
     /// <param name="MapBotBgPath">
     ///     <para xml:lang="en">The bottom act-map background texture path.</para>
-    ///     <para xml:lang="zh-CN">章节地图底层背景纹理路径。</para>
+    ///     <para xml:lang="zh-CN">阶段地图底层背景纹理路径。</para>
     /// </param>
     /// <param name="ChestSpineResourcePath">
     ///     <para xml:lang="en">The treasure-room chest Spine resource path.</para>
@@ -601,10 +639,10 @@ namespace STS2RitsuLib.Scaffolding.Content
     /// <summary>
     ///     <para xml:lang="en">
     ///         Defines an optional creature-visuals scene path for
-    ///         <see cref="MegaCrit.Sts2.Core.Models.MonsterModel" />.
+    ///         <see cref="MonsterModel" />.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         定义 <see cref="MegaCrit.Sts2.Core.Models.MonsterModel" /> 的可选生物形象场景路径。
+    ///         定义 <see cref="MonsterModel" /> 的可选生物形象场景路径。
     ///     </para>
     /// </summary>
     /// <param name="VisualsScenePath">
@@ -776,7 +814,7 @@ namespace STS2RitsuLib.Scaffolding.Content
 
     /// <summary>
     ///     <para xml:lang="en">Defines optional timeline epoch portrait paths.</para>
-    ///     <para xml:lang="zh-CN">定义可选的时间线纪元肖像路径。</para>
+    ///     <para xml:lang="zh-CN">定义可选的时间线历史节点肖像路径。</para>
     /// </summary>
     /// <param name="PackedPortraitPath">
     ///     <para xml:lang="en">The atlas-sprite resource path for the small timeline portrait.</para>
@@ -784,7 +822,7 @@ namespace STS2RitsuLib.Scaffolding.Content
     /// </param>
     /// <param name="BigPortraitPath">
     ///     <para xml:lang="en">The large epoch portrait texture path.</para>
-    ///     <para xml:lang="zh-CN">纪元大型肖像纹理路径。</para>
+    ///     <para xml:lang="zh-CN">历史节点大型肖像纹理路径。</para>
     /// </param>
     public sealed record EpochAssetProfile(
         string? PackedPortraitPath = null,
@@ -820,6 +858,18 @@ namespace STS2RitsuLib.Scaffolding.Content
         ///         测试版卡图和覆盖层路径。
         ///     </para>
         /// </summary>
+        /// <param name="poolEntry">
+        ///     <para xml:lang="en">The base-game card-pool folder name.</para>
+        ///     <para xml:lang="zh-CN">游戏本体的牌池文件夹名称。</para>
+        /// </param>
+        /// <param name="cardEntry">
+        ///     <para xml:lang="en">The base-game card asset entry name.</para>
+        ///     <para xml:lang="zh-CN">游戏本体的卡牌资源条目名称。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A <see cref="CardAssetProfile" /> populated with base-game-style card paths.</para>
+        ///     <para xml:lang="zh-CN">填充了游戏本体风格卡牌路径的 <see cref="CardAssetProfile" />。</para>
+        /// </returns>
         public static CardAssetProfile Card(string poolEntry, string cardEntry)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(poolEntry);
@@ -842,6 +892,27 @@ namespace STS2RitsuLib.Scaffolding.Content
         ///         为先古卡牌创建游戏本体风格的肖像、覆盖层、边框、标题横幅和文本背景路径。
         ///     </para>
         /// </summary>
+        /// <param name="poolEntry">
+        ///     <para xml:lang="en">The base-game card-pool folder name.</para>
+        ///     <para xml:lang="zh-CN">游戏本体的牌池文件夹名称。</para>
+        /// </param>
+        /// <param name="cardEntry">
+        ///     <para xml:lang="en">The base-game card asset entry name.</para>
+        ///     <para xml:lang="zh-CN">游戏本体的卡牌资源条目名称。</para>
+        /// </param>
+        /// <param name="cardType">
+        ///     <para xml:lang="en">The card type used to select the matching Ancient text-background sprite.</para>
+        ///     <para xml:lang="zh-CN">用于选择对应先古文本背景精灵的卡牌类型。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A <see cref="CardAssetProfile" /> configured with Ancient layout assets and
+        ///         <see cref="CardVisualStyle.Ancient" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         配置了先古布局资源及 <see cref="CardVisualStyle.Ancient" /> 的 <see cref="CardAssetProfile" />。
+        ///     </para>
+        /// </returns>
         public static CardAssetProfile AncientCard(string poolEntry, string cardEntry, CardType cardType)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(poolEntry);
@@ -866,6 +937,14 @@ namespace STS2RitsuLib.Scaffolding.Content
         ///     <para xml:lang="en">Builds base-game-style relic icon paths for <paramref name="relicEntry" />.</para>
         ///     <para xml:lang="zh-CN">为 <paramref name="relicEntry" /> 创建游戏本体风格的遗物图标路径。</para>
         /// </summary>
+        /// <param name="relicEntry">
+        ///     <para xml:lang="en">The base-game relic asset entry name.</para>
+        ///     <para xml:lang="zh-CN">游戏本体的遗物资源条目名称。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A <see cref="RelicAssetProfile" /> populated with base-game-style relic icon paths.</para>
+        ///     <para xml:lang="zh-CN">填充了游戏本体风格遗物图标路径的 <see cref="RelicAssetProfile" />。</para>
+        /// </returns>
         public static RelicAssetProfile Relic(string relicEntry)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(relicEntry);
@@ -881,6 +960,14 @@ namespace STS2RitsuLib.Scaffolding.Content
         ///     <para xml:lang="en">Builds base-game-style power icon paths for <paramref name="powerEntry" />.</para>
         ///     <para xml:lang="zh-CN">为 <paramref name="powerEntry" /> 创建游戏本体风格的能力图标路径。</para>
         /// </summary>
+        /// <param name="powerEntry">
+        ///     <para xml:lang="en">The base-game power asset entry name.</para>
+        ///     <para xml:lang="zh-CN">游戏本体的能力资源条目名称。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A <see cref="PowerAssetProfile" /> populated with base-game-style power icon paths.</para>
+        ///     <para xml:lang="zh-CN">填充了游戏本体风格能力图标路径的 <see cref="PowerAssetProfile" />。</para>
+        /// </returns>
         public static PowerAssetProfile Power(string powerEntry)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(powerEntry);
@@ -899,6 +986,14 @@ namespace STS2RitsuLib.Scaffolding.Content
         ///         为 <paramref name="orbEntry" /> 创建游戏本体风格的充能球图标和战斗形象路径。
         ///     </para>
         /// </summary>
+        /// <param name="orbEntry">
+        ///     <para xml:lang="en">The base-game orb asset entry name.</para>
+        ///     <para xml:lang="zh-CN">游戏本体的充能球资源条目名称。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">An <see cref="OrbAssetProfile" /> populated with base-game-style orb paths.</para>
+        ///     <para xml:lang="zh-CN">填充了游戏本体风格充能球路径的 <see cref="OrbAssetProfile" />。</para>
+        /// </returns>
         public static OrbAssetProfile Orb(string orbEntry)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(orbEntry);
@@ -913,6 +1008,14 @@ namespace STS2RitsuLib.Scaffolding.Content
         ///     <para xml:lang="en">Builds base-game-style potion image paths for <paramref name="potionEntry" />.</para>
         ///     <para xml:lang="zh-CN">为 <paramref name="potionEntry" /> 创建游戏本体风格的药水图像路径。</para>
         /// </summary>
+        /// <param name="potionEntry">
+        ///     <para xml:lang="en">The base-game potion asset entry name.</para>
+        ///     <para xml:lang="zh-CN">游戏本体的药水资源条目名称。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A <see cref="PotionAssetProfile" /> populated with base-game-style potion paths.</para>
+        ///     <para xml:lang="zh-CN">填充了游戏本体风格药水路径的 <see cref="PotionAssetProfile" />。</para>
+        /// </returns>
         public static PotionAssetProfile Potion(string potionEntry)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(potionEntry);
@@ -928,9 +1031,21 @@ namespace STS2RitsuLib.Scaffolding.Content
         ///         Builds a base-game-style affliction overlay path for <paramref name="afflictionEntry" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         为 <paramref name="afflictionEntry" /> 创建原版游戏风格的侵蚀覆盖层路径。
+        ///         为 <paramref name="afflictionEntry" /> 创建游戏本体风格的侵蚀覆盖层路径。
         ///     </para>
         /// </summary>
+        /// <param name="afflictionEntry">
+        ///     <para xml:lang="en">The base-game affliction asset entry name.</para>
+        ///     <para xml:lang="zh-CN">游戏本体的侵蚀资源条目名称。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         An <see cref="AfflictionAssetProfile" /> populated with the base-game-style overlay scene path.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         填充了游戏本体风格覆盖层场景路径的 <see cref="AfflictionAssetProfile" />。
+        ///     </para>
+        /// </returns>
         public static AfflictionAssetProfile Affliction(string afflictionEntry)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(afflictionEntry);
@@ -948,6 +1063,18 @@ namespace STS2RitsuLib.Scaffolding.Content
         ///         为 <paramref name="enchantmentEntry" /> 创建游戏本体风格的附魔图标路径。
         ///     </para>
         /// </summary>
+        /// <param name="enchantmentEntry">
+        ///     <para xml:lang="en">The base-game enchantment asset entry name.</para>
+        ///     <para xml:lang="zh-CN">游戏本体的附魔资源条目名称。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         An <see cref="EnchantmentAssetProfile" /> populated with the base-game-style icon path.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         填充了游戏本体风格图标路径的 <see cref="EnchantmentAssetProfile" />。
+        ///     </para>
+        /// </returns>
         public static EnchantmentAssetProfile Enchantment(string enchantmentEntry)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(enchantmentEntry);
@@ -965,6 +1092,18 @@ namespace STS2RitsuLib.Scaffolding.Content
         ///         为 <paramref name="modifierEntry" /> 创建游戏本体风格的一局游戏修正项图标路径。
         ///     </para>
         /// </summary>
+        /// <param name="modifierEntry">
+        ///     <para xml:lang="en">The base-game run-modifier asset entry name.</para>
+        ///     <para xml:lang="zh-CN">游戏本体的修正项资源条目名称。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A <see cref="ModifierAssetProfile" /> populated with the base-game-style icon path.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         填充了游戏本体风格图标路径的 <see cref="ModifierAssetProfile" />。
+        ///     </para>
+        /// </returns>
         public static ModifierAssetProfile Modifier(string modifierEntry)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(modifierEntry);
@@ -981,10 +1120,18 @@ namespace STS2RitsuLib.Scaffolding.Content
         ///         base-game folder name such as <c>hive</c>, not a mod model ID.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         为游戏本体的章节文件夹创建完整 <see cref="ActAssetProfile" />，包括主背景、图层目录、地图纹理、
+        ///         为游戏本体的阶段文件夹创建完整 <see cref="ActAssetProfile" />，包括主背景、图层目录、地图纹理、
         ///         休息处和宝箱 Spine 资源。参数应为 <c>hive</c> 等游戏本体文件夹名称，而不是模组模型 ID。
         ///     </para>
         /// </summary>
+        /// <param name="vanillaActId">
+        ///     <para xml:lang="en">The base-game act folder name, such as <c>hive</c>.</para>
+        ///     <para xml:lang="zh-CN">游戏本体的阶段文件夹名称，例如 <c>hive</c>。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A complete <see cref="ActAssetProfile" /> targeting the base-game act folder.</para>
+        ///     <para xml:lang="zh-CN">指向该游戏本体阶段文件夹的完整 <see cref="ActAssetProfile" />。</para>
+        /// </returns>
         public static ActAssetProfile FromVanillaActId(string vanillaActId)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(vanillaActId);
@@ -1001,9 +1148,22 @@ namespace STS2RitsuLib.Scaffolding.Content
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Calls <see cref="FromVanillaActId" />.</para>
-        ///     <para xml:lang="zh-CN">调用 <see cref="FromVanillaActId" />。</para>
+        ///     <para xml:lang="en">
+        ///         Alias for <see cref="FromVanillaActId" /> that builds a complete <see cref="ActAssetProfile" /> for
+        ///         a base-game act folder.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <see cref="FromVanillaActId" /> 的别名，为游戏本体阶段文件夹创建完整的 <see cref="ActAssetProfile" />。
+        ///     </para>
         /// </summary>
+        /// <param name="actEntry">
+        ///     <para xml:lang="en">The base-game act folder name, such as <c>hive</c>.</para>
+        ///     <para xml:lang="zh-CN">游戏本体的阶段文件夹名称，例如 <c>hive</c>。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A complete <see cref="ActAssetProfile" /> targeting the base-game act folder.</para>
+        ///     <para xml:lang="zh-CN">指向该游戏本体阶段文件夹的完整 <see cref="ActAssetProfile" />。</para>
+        /// </returns>
         public static ActAssetProfile Act(string actEntry)
         {
             return FromVanillaActId(actEntry);
@@ -1020,8 +1180,16 @@ namespace STS2RitsuLib.Scaffolding.Content
         /// </summary>
         /// <param name="vanillaActFolderName">
         ///     <para xml:lang="en">The base-game act folder name, such as <c>hive</c>.</para>
-        ///     <para xml:lang="zh-CN">游戏本体的章节文件夹名称，例如 <c>hive</c>。</para>
+        ///     <para xml:lang="zh-CN">游戏本体的阶段文件夹名称，例如 <c>hive</c>。</para>
         /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The <c>res://scenes/backgrounds/&lt;act&gt;/layers</c> directory path for the specified act folder.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         指定阶段文件夹对应的 <c>res://scenes/backgrounds/&lt;act&gt;/layers</c> 目录路径。
+        ///     </para>
+        /// </returns>
         public static string ActVanillaBackgroundLayersDirectory(string vanillaActFolderName)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(vanillaActFolderName);
@@ -1061,6 +1229,14 @@ namespace STS2RitsuLib.Scaffolding.Content
         ///         <paramref name="encounterEntry" /> 推导路径。
         ///     </para>
         /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         An <see cref="EncounterAssetProfile" /> populated with base-game-style encounter paths.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         填充了游戏本体风格遭遇路径的 <see cref="EncounterAssetProfile" />。
+        ///     </para>
+        /// </returns>
         public static EncounterAssetProfile Encounter(string encounterEntry,
             string? runHistoryIconPath = null,
             string? runHistoryIconOutlinePath = null)
@@ -1088,6 +1264,18 @@ namespace STS2RitsuLib.Scaffolding.Content
         ///         创建游戏本体的遭遇战斗背景图层目录。
         ///     </para>
         /// </summary>
+        /// <param name="encounterEntry">
+        ///     <para xml:lang="en">The base-game encounter folder slug.</para>
+        ///     <para xml:lang="zh-CN">游戏本体的遭遇文件夹短名称。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The <c>res://scenes/backgrounds/&lt;encounter&gt;/layers</c> directory path for the encounter.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         该遭遇对应的 <c>res://scenes/backgrounds/&lt;encounter&gt;/layers</c> 目录路径。
+        ///     </para>
+        /// </returns>
         public static string EncounterVanillaBackgroundLayersDirectory(string encounterEntry)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(encounterEntry);
@@ -1102,6 +1290,18 @@ namespace STS2RitsuLib.Scaffolding.Content
         ///         为 <paramref name="monsterEntry" /> 创建游戏本体风格的生物形象路径。
         ///     </para>
         /// </summary>
+        /// <param name="monsterEntry">
+        ///     <para xml:lang="en">The base-game monster visuals entry name.</para>
+        ///     <para xml:lang="zh-CN">游戏本体的怪物形象条目名称。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A <see cref="MonsterAssetProfile" /> populated with the base-game-style visuals scene path.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         填充了游戏本体风格形象场景路径的 <see cref="MonsterAssetProfile" />。
+        ///     </para>
+        /// </returns>
         public static MonsterAssetProfile Monster(string monsterEntry)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(monsterEntry);
@@ -1117,6 +1317,14 @@ namespace STS2RitsuLib.Scaffolding.Content
         ///         为使用默认布局或战斗风格的事件创建游戏本体风格的肖像、背景和特效路径。
         ///     </para>
         /// </summary>
+        /// <param name="eventEntry">
+        ///     <para xml:lang="en">The base-game event asset entry name.</para>
+        ///     <para xml:lang="zh-CN">游戏本体的事件资源条目名称。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">An <see cref="EventAssetProfile" /> populated with base-game-style event paths.</para>
+        ///     <para xml:lang="zh-CN">填充了游戏本体风格事件路径的 <see cref="EventAssetProfile" />。</para>
+        /// </returns>
         public static EventAssetProfile Event(string eventEntry)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(eventEntry);
@@ -1136,6 +1344,14 @@ namespace STS2RitsuLib.Scaffolding.Content
         ///         为 <paramref name="eventEntry" /> 创建游戏本体的自定义布局场景路径。
         ///     </para>
         /// </summary>
+        /// <param name="eventEntry">
+        ///     <para xml:lang="en">The base-game custom-event layout entry name.</para>
+        ///     <para xml:lang="zh-CN">游戏本体的自定义事件布局条目名称。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The packed-scene path for the custom event layout.</para>
+        ///     <para xml:lang="zh-CN">自定义事件布局的打包场景路径。</para>
+        /// </returns>
         public static string EventCustomLayoutScenePath(string eventEntry)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(eventEntry);
@@ -1150,6 +1366,19 @@ namespace STS2RitsuLib.Scaffolding.Content
         ///         为 <paramref name="ancientEntry" /> 创建游戏本体风格的先古之民地图和游戏历史路径。
         ///     </para>
         /// </summary>
+        /// <param name="ancientEntry">
+        ///     <para xml:lang="en">The base-game Ancient asset entry name.</para>
+        ///     <para xml:lang="zh-CN">游戏本体的先古之民资源条目名称。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         An <see cref="AncientEventPresentationAssetProfile" /> populated with base-game-style map and
+        ///         game-history icon paths.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         填充了游戏本体风格地图与游戏历史图标路径的 <see cref="AncientEventPresentationAssetProfile" />。
+        ///     </para>
+        /// </returns>
         public static AncientEventPresentationAssetProfile AncientPresentation(string ancientEntry)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(ancientEntry);
@@ -1167,9 +1396,21 @@ namespace STS2RitsuLib.Scaffolding.Content
         ///         Builds base-game-style timeline portrait paths for <paramref name="epochId" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         为 <paramref name="epochId" /> 创建游戏本体风格的时间线纪元肖像路径。
+        ///         为 <paramref name="epochId" /> 创建游戏本体风格的时间线历史节点肖像路径。
         ///     </para>
         /// </summary>
+        /// <param name="epochId">
+        ///     <para xml:lang="en">The base-game epoch asset entry name.</para>
+        ///     <para xml:lang="zh-CN">游戏本体的历史节点资源条目名称。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         An <see cref="EpochAssetProfile" /> populated with base-game-style timeline portrait paths.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         填充了游戏本体风格时间线肖像路径的 <see cref="EpochAssetProfile" />。
+        ///     </para>
+        /// </returns>
         public static EpochAssetProfile Epoch(string epochId)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(epochId);

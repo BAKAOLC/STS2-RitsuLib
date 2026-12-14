@@ -78,11 +78,12 @@ namespace STS2RitsuLib.CardPiles
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Opens the current pile in the vanilla <see cref="NCardPileScreen" />, using the registered
-        ///         hotkeys when present.
+        ///         Opens the current pile in the vanilla <see cref="NCardPileScreen" /> and binds any
+        ///         registered hotkeys to close it on key release.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         使用原版 <see cref="NCardPileScreen" /> 打开当前牌堆，并在已注册快捷键时使用这些快捷键。
+        ///         使用原版 <see cref="NCardPileScreen" /> 打开当前牌堆，并在存在已注册快捷键时将其绑定为
+        ///         松开按键关闭界面。
         ///     </para>
         /// </summary>
         public void ShowDefaultPileScreen()
@@ -156,14 +157,22 @@ namespace STS2RitsuLib.CardPiles
         /// </summary>
         /// <remarks>
         ///     <para xml:lang="en">
-        ///         Any currently open capstone screen is closed before the requested screen is shown.
+        ///         Replaces any other currently open capstone screen. Does nothing if
+        ///         <paramref name="screen" /> is already open or the capstone container is unavailable.
         ///     </para>
-        ///     <para xml:lang="zh-CN">显示指定界面前会先关闭当前打开的顶层界面。</para>
+        ///     <para xml:lang="zh-CN">
+        ///         若当前已打开其他顶层界面，则会将其替换；如果 <paramref name="screen" /> 已是当前界面
+        ///         或顶层界面容器不可用，则不执行任何操作。
+        ///     </para>
         /// </remarks>
         /// <param name="screen">
         ///     <para xml:lang="en">The custom capstone screen to open.</para>
         ///     <para xml:lang="zh-CN">要打开的自定义顶层界面。</para>
         /// </param>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en"><paramref name="screen" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="screen" /> 为 <see langword="null" />。</para>
+        /// </exception>
         public void OpenCapstoneScreen(ICapstoneScreen screen)
         {
             ModScreenService.Open(screen);

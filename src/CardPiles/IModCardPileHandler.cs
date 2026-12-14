@@ -25,16 +25,16 @@ namespace STS2RitsuLib.CardPiles
     {
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Handles a nonempty pile after its UI button is released. See
+        ///         Handles opening a non-empty pile after its UI button is released. See
         ///         <see cref="ModCardPileSpec.OnOpen" /> for the complete invocation contract.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         牌堆界面按钮释放后处理非空牌堆。完整调用约定参见 <see cref="ModCardPileSpec.OnOpen" />。
+        ///         在牌堆界面按钮释放后处理非空牌堆的打开操作。完整调用约定参见 <see cref="ModCardPileSpec.OnOpen" />。
         ///     </para>
         /// </summary>
         /// <param name="context">
-        ///     <para xml:lang="en">The pile, player, definition, and button associated with the request.</para>
-        ///     <para xml:lang="zh-CN">与请求关联的牌堆、玩家、定义和按钮。</para>
+        ///     <para xml:lang="en">The pile, player, definition, and button context associated with the request.</para>
+        ///     <para xml:lang="zh-CN">与本次打开请求关联的牌堆、玩家、定义与按钮上下文。</para>
         /// </param>
         void OnOpen(ModCardPileOpenContext context);
     }

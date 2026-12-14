@@ -21,20 +21,23 @@ namespace STS2RitsuLib.CardPiles
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets the built-in card arrangement. The default uses the base-game hand layout.
+        ///         Gets the built-in card arrangement. Defaults to <see cref="ModExtraHandLayoutDirection.VanillaHand" />.
         ///     </para>
-        ///     <para xml:lang="zh-CN">获取内置卡牌排列方式。默认使用游戏原有的手牌布局。</para>
+        ///     <para xml:lang="zh-CN">
+        ///         获取内置卡牌排列方式。默认为 <see cref="ModExtraHandLayoutDirection.VanillaHand" />（原版手牌布局）。
+        ///     </para>
         /// </summary>
         public ModExtraHandLayoutDirection Direction { get; init; } = ModExtraHandLayoutDirection.VanillaHand;
 
         /// <summary>
         ///     <para xml:lang="en">
         ///         Gets the distance in pixels between adjacent card-holder origins in horizontal and vertical
-        ///         layouts. The default is <c>110</c>; the base-game hand layout ignores this value.
+        ///         layouts. The default is <c>110</c>; <see cref="ModExtraHandLayoutDirection.VanillaHand" /> ignores
+        ///         this value.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         获取水平和垂直布局中相邻卡牌容器原点之间的像素距离。默认值为 <c>110</c>；游戏原有的
-        ///         手牌布局会忽略该值。
+        ///         获取水平和垂直布局中相邻卡牌容器原点之间的像素距离。默认值为 <c>110</c>；
+        ///         <see cref="ModExtraHandLayoutDirection.VanillaHand" /> 布局会忽略该值。
         ///     </para>
         /// </summary>
         public float Spacing { get; init; } = 110f;
@@ -42,11 +45,11 @@ namespace STS2RitsuLib.CardPiles
         /// <summary>
         ///     <para xml:lang="en">
         ///         Gets the normal card scale for horizontal and vertical layouts. Both axes default to
-        ///         <c>0.65</c>; the base-game hand layout ignores this value.
+        ///         <c>0.65</c>; <see cref="ModExtraHandLayoutDirection.VanillaHand" /> ignores this value.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         获取水平和垂直布局中的卡牌常态缩放比例。两轴默认均为 <c>0.65</c>；游戏原有的手牌布局
-        ///         会忽略该值。
+        ///         获取水平和垂直布局中的卡牌常态缩放比例。两轴默认均为 <c>0.65</c>；
+        ///         <see cref="ModExtraHandLayoutDirection.VanillaHand" /> 布局会忽略该值。
         ///     </para>
         /// </summary>
         public Vector2 CardScale { get; init; } = Vector2.One * 0.65f;
@@ -54,11 +57,11 @@ namespace STS2RitsuLib.CardPiles
         /// <summary>
         ///     <para xml:lang="en">
         ///         Gets the focused-card scale for horizontal and vertical layouts. The default is
-        ///         <see cref="Vector2.One" />; the base-game hand layout ignores this value.
+        ///         <see cref="Vector2.One" />; <see cref="ModExtraHandLayoutDirection.VanillaHand" /> ignores this value.
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         获取水平和垂直布局中卡牌获得焦点时的缩放比例。默认值为 <see cref="Vector2.One" />；
-        ///         游戏原有的手牌布局会忽略该值。
+        ///         <see cref="ModExtraHandLayoutDirection.VanillaHand" /> 布局会忽略该值。
         ///     </para>
         /// </summary>
         public Vector2 HoverScale { get; init; } = Vector2.One;
@@ -88,8 +91,8 @@ namespace STS2RitsuLib.CardPiles
         ///     <para xml:lang="zh-CN">
         ///         获取此牌堆是否具备通过游戏原有目标选择、行动队列、与手牌一致的求值及资源支付、卡牌钩子
         ///         与目标牌堆流程手动出牌的能力。费用显示、出牌验证及支付期间的手牌身份是此能力必须保证的
-        ///         不变量，而不是可单独选择的行为。允许打出的卡牌会自动参与核心空手及可打出卡牌查询，并始终
-        ///         由卡牌节点表示。该值也会初始化每个新容器的
+        ///         不变量，而不是可单独选择的行为。允许打出的卡牌会自动参与核心空手牌及可打出卡牌查询，并始终
+        ///         以卡牌节点呈现。该值也会初始化每个新容器的
         ///         <see cref="NModExtraHand.CardPlayEnabled" />。默认值为
         ///         <see langword="true" />。运行时可用性可以临时禁用并恢复已授予的能力，但不能启用定义中未
         ///         允许出牌的牌堆。
@@ -99,14 +102,15 @@ namespace STS2RitsuLib.CardPiles
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets the optional base-game hand semantics applied to cards in this pile. The default does not
-        ///         add semantics beyond those required by <see cref="AllowCardPlay" />. Presentation,
+        ///         Gets the optional base-game hand semantics applied to cards in this pile. Defaults to
+        ///         <see cref="ModExtraHandBehavior.None" />, adding no semantics beyond those required by
+        ///         <see cref="AllowCardPlay" />. Presentation,
         ///         multiplayer synchronization, vanilla action execution, and card-node animation remain mandatory
         ///         invariants rather than optional behaviors. Extra-hand cards never count toward the base-game
         ///         maximum hand size or reduce its draw capacity.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         获取应用于此牌堆卡牌的可选游戏原有手牌语义。默认不添加
+        ///         获取应用于此牌堆卡牌的可选游戏原有手牌语义。默认为 <see cref="ModExtraHandBehavior.None" />，不添加
         ///         <see cref="AllowCardPlay" /> 所要求语义之外的行为。表现、多人同步、原版行动执行及卡牌节点
         ///         动画属于必须保证的不变量，而不是可选行为。额外手牌卡牌不会计入游戏原有最大手牌数量，也不会
         ///         减少其抽牌容量。
@@ -236,7 +240,7 @@ namespace STS2RitsuLib.CardPiles
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         获取对应卡牌的手牌入场动画稳定到当前布局后调用的可选回调。跳过逐卡动画或使用聚合洗牌
-        ///         动画的加牌操作不会调用该回调；回调异常会从到达回调中传播。
+        ///         动画的加牌操作不会调用该回调；回调抛出的异常会直接传播。
         ///     </para>
         /// </summary>
         public Action<ModExtraHandCardContext>? OnCardArrived { get; init; }

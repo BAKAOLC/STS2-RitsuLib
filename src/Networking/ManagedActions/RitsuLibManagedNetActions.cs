@@ -15,6 +15,10 @@ namespace STS2RitsuLib.Networking.ManagedActions
     ///     <para xml:lang="en">Describes a RitsuLib-managed action carried by a vanilla action-enqueue message.</para>
     ///     <para xml:lang="zh-CN">描述由原版动作入队消息承载的 RitsuLib 托管动作。</para>
     /// </summary>
+    /// <typeparam name="T">
+    ///     <para xml:lang="en">Typed payload carried by the managed action.</para>
+    ///     <para xml:lang="zh-CN">托管动作承载的强类型载荷。</para>
+    /// </typeparam>
     /// <param name="ModuleId">
     ///     <para xml:lang="en">Stable owner ID used to derive the opcode.</para>
     ///     <para xml:lang="zh-CN">用于派生操作码的稳定所有者 ID。</para>
@@ -51,6 +55,10 @@ namespace STS2RitsuLib.Networking.ManagedActions
     ///     <para xml:lang="en">Provides runtime context to a managed net-action executor.</para>
     ///     <para xml:lang="zh-CN">向托管网络动作执行器提供运行时上下文。</para>
     /// </summary>
+    /// <typeparam name="T">
+    ///     <para xml:lang="en">Typed payload carried by the managed action.</para>
+    ///     <para xml:lang="zh-CN">托管动作承载的强类型载荷。</para>
+    /// </typeparam>
     /// <param name="Message">
     ///     <para xml:lang="en">Typed action payload.</para>
     ///     <para xml:lang="zh-CN">强类型动作载荷。</para>
@@ -104,6 +112,18 @@ namespace STS2RitsuLib.Networking.ManagedActions
         ///         注册托管网络动作描述符并返回其稳定操作码。以相同模块、动作键、类型和动作类型重复注册是幂等的；操作码冲突会抛出异常。
         ///     </para>
         /// </summary>
+        /// <typeparam name="T">
+        ///     <para xml:lang="en">Typed payload handled by <paramref name="descriptor" />.</para>
+        ///     <para xml:lang="zh-CN">由 <paramref name="descriptor" /> 处理的强类型载荷。</para>
+        /// </typeparam>
+        /// <param name="descriptor">
+        ///     <para xml:lang="en">Descriptor defining identity, codecs, executor, and vanilla queue action type.</para>
+        ///     <para xml:lang="zh-CN">定义标识、编解码器、执行器与原版队列动作类型的描述符。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Stable 64-bit opcode derived from the descriptor's module ID and action key.</para>
+        ///     <para xml:lang="zh-CN">根据描述符模块 ID 与动作键派生的稳定 64 位操作码。</para>
+        /// </returns>
         public static ulong Register<T>(RitsuLibManagedNetActionDescriptor<T> descriptor)
         {
             ArgumentNullException.ThrowIfNull(descriptor);
@@ -150,6 +170,45 @@ namespace STS2RitsuLib.Networking.ManagedActions
         ///         序列化并通过原版动作队列同步器请求托管动作。返回 <see langword="true" /> 表示已发出入队请求，不表示其执行器已经成功运行。
         ///     </para>
         /// </summary>
+        /// <typeparam name="T">
+        ///     <para xml:lang="en">Typed payload serialized for the action request.</para>
+        ///     <para xml:lang="zh-CN">为该动作请求序列化的强类型载荷。</para>
+        /// </typeparam>
+        /// <param name="runManager">
+        ///     <para xml:lang="en">
+        ///         Target <see cref="RunManager" />, or <see langword="null" /> to use <see cref="RunManager.Instance" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         目标 <see cref="RunManager" />；为 <see langword="null" /> 时使用 <see cref="RunManager.Instance" />。
+        ///     </para>
+        /// </param>
+        /// <param name="descriptor">
+        ///     <para xml:lang="en">Descriptor registered and used to serialize and execute the action.</para>
+        ///     <para xml:lang="zh-CN">用于注册、序列化并执行该动作的描述符。</para>
+        /// </param>
+        /// <param name="message">
+        ///     <para xml:lang="en">Typed payload serialized into the queued action.</para>
+        ///     <para xml:lang="zh-CN">序列化到队列动作中的强类型载荷。</para>
+        /// </param>
+        /// <param name="ownerNetId">
+        ///     <para xml:lang="en">
+        ///         Optional owning player's network ID, which must match the local peer; <see langword="null" /> defaults
+        ///         to the local peer ID.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         可选的动作所属玩家网络 ID，必须与本地对等端一致；为 <see langword="null" /> 时默认使用本地对等端 ID。
+        ///     </para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if the enqueue request was submitted; <see langword="false" /> if no active run,
+        ///         unsupported peers, invalid owner, or oversized payload prevented submission.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         已提交入队请求时返回 <see langword="true" />；若无活动单局、对等端不支持、所有者无效或载荷超限则返回
+        ///         <see langword="false" />。
+        ///     </para>
+        /// </returns>
         public static bool Request<T>(
             RunManager? runManager,
             RitsuLibManagedNetActionDescriptor<T> descriptor,
@@ -450,6 +509,22 @@ namespace STS2RitsuLib.Networking.ManagedActions
     ///         可恢复的执行器失败还会在继续抛出前连同 RitsuLib 描述符上下文写入日志。
     ///     </para>
     /// </summary>
+    /// <param name="player">
+    ///     <para xml:lang="en">Player that owns this queued action.</para>
+    ///     <para xml:lang="zh-CN">拥有此队列动作的玩家。</para>
+    /// </param>
+    /// <param name="descriptorOpcode">
+    ///     <para xml:lang="en">Stable descriptor opcode identifying the registered action executor.</para>
+    ///     <para xml:lang="zh-CN">标识已注册动作执行器的稳定描述符操作码。</para>
+    /// </param>
+    /// <param name="actionType">
+    ///     <para xml:lang="en">Vanilla queue action type under which this action executes.</para>
+    ///     <para xml:lang="zh-CN">执行此动作时使用的原版队列动作类型。</para>
+    /// </param>
+    /// <param name="payload">
+    ///     <para xml:lang="en">Serialized action payload passed to the descriptor deserializer.</para>
+    ///     <para xml:lang="zh-CN">传给描述符反序列化器的序列化动作载荷。</para>
+    /// </param>
     public sealed class RitsuLibManagedGameAction(
         Player player,
         ulong descriptorOpcode,

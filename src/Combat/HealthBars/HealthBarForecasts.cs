@@ -417,26 +417,48 @@ namespace STS2RitsuLib.Combat.HealthBars
         ///     <para xml:lang="zh-CN">应用于覆盖层的可选材质。</para>
         /// </param>
         /// <param name="overlaySelfModulate">
-        ///     <para xml:lang="en">The overlay tint. When null, the overlay uses <paramref name="color" />.</para>
-        ///     <para xml:lang="zh-CN">覆盖层的调制色；为空时使用 <paramref name="color" />。</para>
+        ///     <para xml:lang="en">
+        ///         The overlay tint. When <see langword="null" />, the overlay uses <paramref name="color" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">覆盖层的调制色；为 <see langword="null" /> 时使用 <paramref name="color" />。</para>
         /// </param>
         /// <param name="leftOriginLayout">
-        ///     <para xml:lang="en">How FromLeft segments share the empty edge.</para>
-        ///     <para xml:lang="zh-CN">FromLeft 片段共享空白侧边缘时使用的布局。</para>
+        ///     <para xml:lang="en">
+        ///         How <see cref="HealthBarForecastGrowthDirection.FromLeft" /> segments share the empty edge.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <see cref="HealthBarForecastGrowthDirection.FromLeft" /> 片段共享空白侧边缘时使用的布局。
+        ///     </para>
         /// </param>
         /// <param name="leftExclusiveZGroup">
         ///     <para xml:lang="en">
-        ///         The draw group for overlapping FromLeft or InwardFromMaxHp bands. Higher groups draw on top.
+        ///         The draw group for overlapping <see cref="HealthBarForecastGrowthDirection.FromLeft" /> or
+        ///         <see cref="HealthBarForecastGrowthDirection.InwardFromMaxHp" /> bands. Higher groups draw on top.
         ///     </para>
-        ///     <para xml:lang="zh-CN">重叠的 FromLeft 片段或 InwardFromMaxHp 片段所属的绘制组。组值越大，绘制层越靠上。</para>
+        ///     <para xml:lang="zh-CN">
+        ///         重叠的 <see cref="HealthBarForecastGrowthDirection.FromLeft" /> 片段或
+        ///         <see cref="HealthBarForecastGrowthDirection.InwardFromMaxHp" /> 片段所属的绘制组。组值越大，绘制层越靠上。
+        ///     </para>
         /// </param>
         /// <param name="affectsHpLabel">
-        ///     <para xml:lang="en">Whether lethal FromRight or FromLeft damage may recolor the HP label.</para>
-        ///     <para xml:lang="zh-CN">FromRight 或 FromLeft 片段预测致命时是否可以改变生命值文本颜色。</para>
+        ///     <para xml:lang="en">
+        ///         Whether lethal <see cref="HealthBarForecastGrowthDirection.FromRight" /> or
+        ///         <see cref="HealthBarForecastGrowthDirection.FromLeft" /> damage may recolor the HP label.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <see cref="HealthBarForecastGrowthDirection.FromRight" /> 或
+        ///         <see cref="HealthBarForecastGrowthDirection.FromLeft" /> 片段预测致命时是否可以改变生命值文本颜色。
+        ///     </para>
         /// </param>
         /// <param name="timing">
-        ///     <para xml:lang="en">The turn phase for FromRight damage, or null for an untimed segment.</para>
-        ///     <para xml:lang="zh-CN">FromRight 伤害段的可选结算时机；为空时归入未指定时机的分组。</para>
+        ///     <para xml:lang="en">
+        ///         The turn phase for <see cref="HealthBarForecastGrowthDirection.FromRight" /> damage, or
+        ///         <see langword="null" /> for an untimed segment.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <see cref="HealthBarForecastGrowthDirection.FromRight" /> 伤害段的可选结算时机；为
+        ///         <see langword="null" /> 时归入未指定时机的分组。
+        ///     </para>
         /// </param>
         /// <returns>
         ///     <para xml:lang="en">This builder.</para>

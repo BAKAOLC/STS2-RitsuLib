@@ -105,8 +105,9 @@ namespace STS2RitsuLib.Interop.AutoRegistration
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         X coordinate in the mount parent's local space where the point selected by
-        ///         <see cref="AnchorCustomPivotX" /> and <see cref="AnchorCustomPivotY" /> is placed.
+        ///         When <see cref="AnchorKind" /> is <see cref="ModCardPileAnchorKind.Custom" />, the X coordinate
+        ///         in the mount parent's local space where the point selected by <see cref="AnchorCustomPivotX" />
+        ///         and <see cref="AnchorCustomPivotY" /> is placed.
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         使用 <see cref="ModCardPileAnchorKind.Custom" /> 时，所选基准点在挂载父节点局部坐标系中的
@@ -117,7 +118,8 @@ namespace STS2RitsuLib.Interop.AutoRegistration
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Y coordinate in the mount parent's local space where the selected pivot point is placed.
+        ///         When <see cref="AnchorKind" /> is <see cref="ModCardPileAnchorKind.Custom" />, the Y coordinate
+        ///         in the mount parent's local space where the selected pivot point is placed.
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         使用 <see cref="ModCardPileAnchorKind.Custom" /> 时，所选基准点在挂载父节点局部坐标系中的 Y 坐标。
@@ -151,10 +153,12 @@ namespace STS2RitsuLib.Interop.AutoRegistration
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Godot resource path for the pile icon (for example, <c>res://my_mod/icons/my_pile.png</c>).
+        ///         Optional Godot resource path for the pile icon (for example, <c>res://my_mod/icons/my_pile.png</c>),
+        ///         or <see langword="null" /> to use the placeholder texture.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         牌堆图标的 Godot 资源路径（例如 <c>res://my_mod/icons/my_pile.png</c>）。
+        ///         牌堆图标的可选 Godot 资源路径（例如 <c>res://my_mod/icons/my_pile.png</c>）；省略或为
+        ///         <see langword="null" /> 时使用占位贴图。
         ///     </para>
         /// </summary>
         public string? IconPath { get; set; }
@@ -177,18 +181,24 @@ namespace STS2RitsuLib.Interop.AutoRegistration
         ///         Only meaningful for <see cref="ModCardPileUiStyle.ExtraHand" />: when
         ///         <see langword="true" />, cards in the pile are rendered as <c>NCard</c> nodes inside its container.
         ///         <see cref="ExtraHandAllowCardPlay" /> forces this behavior for a play-enabled extra hand.
+        ///         Defaults to <see langword="false" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         仅对 <see cref="ModCardPileUiStyle.ExtraHand" /> 有意义：为 <see langword="true" /> 时，
         ///         牌堆中的卡牌会在容器内渲染为 <c>NCard</c> 节点。对于允许打出的额外手牌，
-        ///         <see cref="ExtraHandAllowCardPlay" /> 会强制启用此行为。
+        ///         <see cref="ExtraHandAllowCardPlay" /> 会强制启用此行为。默认为 <see langword="false" />。
         ///     </para>
         /// </summary>
         public bool CardShouldBeVisible { get; set; }
 
         /// <summary>
-        ///     <para xml:lang="en">Built-in extra-hand arrangement direction. Defaults to the vanilla hand layout.</para>
-        ///     <para xml:lang="zh-CN">额外手牌的内置排列方向。默认为原版手牌布局。</para>
+        ///     <para xml:lang="en">
+        ///         Built-in extra-hand arrangement direction. Defaults to
+        ///         <see cref="ModExtraHandLayoutDirection.VanillaHand" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         额外手牌的内置排列方向。默认为 <see cref="ModExtraHandLayoutDirection.VanillaHand" />。
+        ///     </para>
         /// </summary>
         public ModExtraHandLayoutDirection ExtraHandDirection { get; set; }
             = ModExtraHandLayoutDirection.VanillaHand;
@@ -226,8 +236,7 @@ namespace STS2RitsuLib.Interop.AutoRegistration
         ///         Whether the extra-hand pile has manual-card-play capability through the vanilla pipeline,
         ///         including hand-consistent cost display, validation, and payment. Play-enabled cards automatically
         ///         participate in core empty-hand and playable-card queries and are represented by card nodes.
-        ///         This also determines each new
-        ///         container's initial runtime availability. Defaults to
+        ///         This also determines each new container's initial runtime availability. Defaults to
         ///         <see langword="true" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
@@ -245,9 +254,9 @@ namespace STS2RitsuLib.Interop.AutoRegistration
         ///         never count toward the base-game maximum hand size or reduce its draw capacity.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         应用于额外手牌牌堆卡牌的可选游戏原有手牌语义。默认不添加
-        ///         <see cref="ExtraHandAllowCardPlay" /> 所要求语义之外的行为。额外手牌卡牌不会计入游戏原有
-        ///         最大手牌数量，也不会减少其抽牌容量。
+        ///         应用于额外手牌牌堆卡牌的可选原版手牌语义。默认不添加
+        ///         <see cref="ExtraHandAllowCardPlay" /> 所要求语义之外的行为。额外手牌卡牌不会计入原版
+        ///         最大手牌上限，也不会减少其抽牌容量。
         ///     </para>
         /// </summary>
         /// <exception cref="ArgumentOutOfRangeException">
@@ -283,8 +292,14 @@ namespace STS2RitsuLib.Interop.AutoRegistration
         public float HoverTipOffsetY { get; set; }
 
         /// <summary>
-        ///     <para xml:lang="en">Hover-tip placement relative to the pile button.</para>
-        ///     <para xml:lang="zh-CN">悬停提示相对于牌堆按钮的放置位置。</para>
+        ///     <para xml:lang="en">
+        ///         Hover-tip placement relative to the pile button. Defaults to
+        ///         <see cref="ModCardPileHoverTipPlacement.Auto" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         悬停提示相对于牌堆按钮的放置位置。默认为
+        ///         <see cref="ModCardPileHoverTipPlacement.Auto" />。
+        ///     </para>
         /// </summary>
         public ModCardPileHoverTipPlacement HoverTipPlacement { get; set; }
     }

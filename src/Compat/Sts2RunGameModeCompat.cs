@@ -13,7 +13,7 @@ namespace STS2RitsuLib.Compat
     ///     <para xml:lang="en">
     ///         Provides epoch-related game-mode checks for serialized and active runs.
     ///     </para>
-    ///     <para xml:lang="zh-CN">提供针对已序列化及当前游戏局的纪元相关游戏模式检查。</para>
+    ///     <para xml:lang="zh-CN">提供针对已序列化单局与进行中单局的历史节点相关游戏模式检查。</para>
     /// </summary>
     internal static class Sts2RunGameModeCompat
     {

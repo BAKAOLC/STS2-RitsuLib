@@ -61,18 +61,18 @@ namespace STS2RitsuLib.Utils
         ///     <para xml:lang="en">
         ///         The first read or enumeration validates the header and index. Version 1 supports at most 100,000 entries,
         ///         a 16 MiB index, and 4,096 UTF-8 bytes per path. Names are case-sensitive and duplicates are rejected.
-        ///         Invalid or unsupported pack data throws InvalidDataException; file access errors propagate normally.
+        ///         Invalid or unsupported pack data throws <see cref="InvalidDataException" />; file access errors propagate normally.
         ///         Entries may be stored directly or compressed individually with zlib. No files are extracted to disk.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         首次读取或枚举时验证文件头与索引。版本 1 最多支持 100,000 个条目、16 MiB 索引及每条路径 4,096 个 UTF-8 字节。
-        ///         名称区分大小写，拒绝重名条目。无效或不支持的数据抛出 InvalidDataException；文件访问错误正常传播。
+        ///         首次读取或枚举时验证文件头与索引。版本 1 最多支持 100000 个条目、16 MiB 索引及每条路径 4096 个 UTF-8 字节。
+        ///         名称区分大小写，拒绝重名条目。无效或不支持的数据抛出 <see cref="InvalidDataException" />；文件访问错误正常传播。
         ///         条目可直接存储或单独使用 zlib 压缩，不会向磁盘展开文件。
         ///     </para>
         /// </remarks>
         /// <exception cref="ArgumentException">
-        ///     <para xml:lang="en">The path is null, blank, or invalid.</para>
-        ///     <para xml:lang="zh-CN">路径为 null、空白或无效。</para>
+        ///     <para xml:lang="en">The path is <see langword="null" />, blank, or invalid.</para>
+        ///     <para xml:lang="zh-CN">路径为 <see langword="null" />、空白或无效。</para>
         /// </exception>
         public static ResourcePack FromFile(string path)
         {
@@ -92,8 +92,8 @@ namespace STS2RitsuLib.Utils
         ///     <para xml:lang="zh-CN">由调用方持有并负责释放的读取器。</para>
         /// </returns>
         /// <exception cref="ArgumentException">
-        ///     <para xml:lang="en">The path is null, blank, or invalid.</para>
-        ///     <para xml:lang="zh-CN">路径为 null、空白或无效。</para>
+        ///     <para xml:lang="en">The path is <see langword="null" />, blank, or invalid.</para>
+        ///     <para xml:lang="zh-CN">路径为 <see langword="null" />、空白或无效。</para>
         /// </exception>
         public static ResourcePack FromZip(string path)
         {
@@ -113,8 +113,8 @@ namespace STS2RitsuLib.Utils
         ///     <para xml:lang="zh-CN">由调用方持有并负责释放的读取器。</para>
         /// </returns>
         /// <exception cref="ArgumentException">
-        ///     <para xml:lang="en">The path is null, blank, or invalid.</para>
-        ///     <para xml:lang="zh-CN">路径为 null、空白或无效。</para>
+        ///     <para xml:lang="en">The path is <see langword="null" />, blank, or invalid.</para>
+        ///     <para xml:lang="zh-CN">路径为 <see langword="null" />、空白或无效。</para>
         /// </exception>
         public static ResourcePack FromDirectory(string path)
         {
@@ -261,8 +261,8 @@ namespace STS2RitsuLib.Utils
         ///     <para xml:lang="zh-CN">资源相对路径，规则与 <see cref="ReadAllBytes"/> 相同。</para>
         /// </param>
         /// <param name="encoding">
-        ///     <para xml:lang="en">Encoding used when no BOM is present; null selects UTF-8.</para>
-        ///     <para xml:lang="zh-CN">没有 BOM 时使用的编码；null 表示 UTF-8。</para>
+        ///     <para xml:lang="en">Encoding used when no BOM is present; <see langword="null" /> selects UTF-8.</para>
+        ///     <para xml:lang="zh-CN">没有 BOM 时使用的编码；<see langword="null" /> 表示 UTF-8。</para>
         /// </param>
         /// <returns>
         ///     <para xml:lang="en">Decoded text; read errors propagate as documented by <see cref="ReadAllBytes"/>.</para>

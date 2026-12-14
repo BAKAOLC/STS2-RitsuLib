@@ -3,13 +3,10 @@ namespace STS2RitsuLib
     /// <summary>
     ///     <para xml:lang="en">
     ///         Defines the base type for framework lifecycle notifications published through
-    ///         <c>RitsuLibFramework.SubscribeLifecycle</c>
-    ///         .
+    ///         <c>RitsuLibFramework.SubscribeLifecycle</c>.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         定义通过
-    ///         <c>RitsuLibFramework.SubscribeLifecycle</c>
-    ///         发布的框架生命周期通知的基类型。
+    ///         定义通过 <c>RitsuLibFramework.SubscribeLifecycle</c> 发布的框架生命周期通知的基类型。
     ///     </para>
     /// </summary>
     public interface IFrameworkLifecycleEvent
@@ -43,8 +40,8 @@ namespace STS2RitsuLib
     ///     <para xml:lang="zh-CN">框架程序集或包版本字符串。</para>
     /// </param>
     /// <param name="OccurredAtUtc">
-    ///     <para xml:lang="en">Time when the event was raised.</para>
-    ///     <para xml:lang="zh-CN">引发事件的时间。</para>
+    ///     <para xml:lang="en">UTC timestamp when the event was raised.</para>
+    ///     <para xml:lang="zh-CN">引发事件时的 UTC 时间戳。</para>
     /// </param>
     public readonly record struct FrameworkInitializingEvent(
         string FrameworkModId,
@@ -65,8 +62,8 @@ namespace STS2RitsuLib
     ///     <para xml:lang="zh-CN">框架是否认为自身在本会话中处于活动状态。</para>
     /// </param>
     /// <param name="OccurredAtUtc">
-    ///     <para xml:lang="en">Time when the event was raised.</para>
-    ///     <para xml:lang="zh-CN">引发事件的时间。</para>
+    ///     <para xml:lang="en">UTC timestamp when the event was raised.</para>
+    ///     <para xml:lang="zh-CN">引发事件时的 UTC 时间戳。</para>
     /// </param>
     public readonly record struct FrameworkInitializedEvent(
         string FrameworkModId,
@@ -79,8 +76,8 @@ namespace STS2RitsuLib
     ///     <para xml:lang="zh-CN">在档案作用域服务初始化前引发。</para>
     /// </summary>
     /// <param name="OccurredAtUtc">
-    ///     <para xml:lang="en">Time when the event was raised.</para>
-    ///     <para xml:lang="zh-CN">引发事件的时间。</para>
+    ///     <para xml:lang="en">UTC timestamp when the event was raised.</para>
+    ///     <para xml:lang="zh-CN">引发事件时的 UTC 时间戳。</para>
     /// </param>
     public readonly record struct ProfileServicesInitializingEvent(
         DateTimeOffset OccurredAtUtc
@@ -95,8 +92,8 @@ namespace STS2RitsuLib
     ///     <para xml:lang="zh-CN">活动档案标识符。</para>
     /// </param>
     /// <param name="OccurredAtUtc">
-    ///     <para xml:lang="en">Time when the event was raised.</para>
-    ///     <para xml:lang="zh-CN">引发事件的时间。</para>
+    ///     <para xml:lang="en">UTC timestamp when the event was raised.</para>
+    ///     <para xml:lang="zh-CN">引发事件时的 UTC 时间戳。</para>
     /// </param>
     public readonly record struct ProfileServicesInitializedEvent(
         int ProfileId,
@@ -106,13 +103,10 @@ namespace STS2RitsuLib
     /// <summary>
     ///     <para xml:lang="en">
     ///         Receives strongly typed lifecycle events from
-    ///         <c>RitsuLibFramework.SubscribeLifecycle</c>
-    ///         .
+    ///         <see cref="RitsuLibFramework.SubscribeLifecycle(ILifecycleObserver, bool)" />.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         接收来自
-    ///         <c>RitsuLibFramework.SubscribeLifecycle</c>
-    ///         的强类型生命周期事件。
+    ///         接收来自 <see cref="RitsuLibFramework.SubscribeLifecycle(ILifecycleObserver, bool)" /> 的强类型生命周期事件。
     ///     </para>
     /// </summary>
     public interface ILifecycleObserver

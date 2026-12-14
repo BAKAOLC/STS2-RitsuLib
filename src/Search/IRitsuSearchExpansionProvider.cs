@@ -8,7 +8,7 @@
     ///     </para>
     ///     <para xml:lang="zh-CN">
     ///         为 RitsuLib 的本地文本搜索提供长度受限的可选表示。实现必须确定、线程安全且不会阻塞。元数据
-    ///         getter 与 <see cref="Expand" /> 均不得执行网络或文件系统操作；应先取得重型数据，再通知注册失效。
+    ///         属性的读取与 <see cref="Expand" /> 均不得执行网络或文件系统操作；应先加载所需数据，再通知注册失效。
     ///     </para>
     /// </summary>
     public interface IRitsuSearchExpansionProvider
@@ -20,7 +20,7 @@
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         获取全局唯一且稳定的提供器 ID。ID 可包含 ASCII 字母、数字、句点、连字符和下划线，并应以所属
-        ///         mod ID 为前缀。
+        ///         模组 ID 为前缀。
         ///     </para>
         /// </summary>
         string Id { get; }
@@ -55,7 +55,7 @@
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         为 <paramref name="text" /> 生成可选搜索形式。文本或语言环境不受支持时返回空列表。RitsuLib 每次
-        ///         调用最多接受 64 个唯一扩展和总计 8,192 个扩展字符；超出部分及不区分大小写的重复项会被忽略，
+        ///         调用最多接受 64 个唯一扩展和总计 8192 个扩展字符；超出部分及不区分大小写的重复项会被忽略，
         ///         结果顺序不属于公开契约。回调可能并发执行，且不得保留或修改 <paramref name="context" />。可恢复
         ///         故障会写入日志并按无扩展处理；不可恢复异常会继续传播。
         ///     </para>
@@ -69,8 +69,8 @@
         ///     <para xml:lang="zh-CN">当前搜索扩展上下文。</para>
         /// </param>
         /// <returns>
-        ///     <para xml:lang="en">A non-null, finite list of searchable expansions.</para>
-        ///     <para xml:lang="zh-CN">非 null 且数量有限的可搜索扩展列表。</para>
+        ///     <para xml:lang="en">A non-<see langword="null" />, finite list of searchable expansions.</para>
+        ///     <para xml:lang="zh-CN">非 <see langword="null" /> 且数量有限的可搜索扩展列表。</para>
         /// </returns>
         IReadOnlyList<RitsuSearchExpansion> Expand(string text, RitsuSearchExpansionContext context);
     }

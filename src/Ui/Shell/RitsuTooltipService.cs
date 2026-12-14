@@ -8,12 +8,49 @@ namespace STS2RitsuLib.Ui.Shell
     ///     <para xml:lang="en">Represents one label/value detail row inside a <see cref="RitsuTooltipContent" /> card.</para>
     ///     <para xml:lang="zh-CN">表示 <see cref="RitsuTooltipContent" /> 提示卡中的一行键值明细。</para>
     /// </summary>
+    /// <param name="Label">
+    ///     <para xml:lang="en">Left-aligned row label text.</para>
+    ///     <para xml:lang="zh-CN">左对齐的行标签文本。</para>
+    /// </param>
+    /// <param name="Value">
+    ///     <para xml:lang="en">Right-aligned row value text.</para>
+    ///     <para xml:lang="zh-CN">右对齐的行数值文本。</para>
+    /// </param>
+    /// <param name="ValueColor">
+    ///     <para xml:lang="en">
+    ///         Optional override color for <paramref name="Value" />; <see langword="null" /> uses the theme's primary
+    ///         label color.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         <paramref name="Value" /> 的可选覆盖颜色；为 <see langword="null" /> 时使用主题的主标签色。
+    ///     </para>
+    /// </param>
     public sealed record RitsuTooltipRow(string Label, string Value, Color? ValueColor = null);
 
     /// <summary>
     ///     <para xml:lang="en">Describes structured rich content rendered by <see cref="RitsuTooltipService" />.</para>
     ///     <para xml:lang="zh-CN">描述由 <see cref="RitsuTooltipService" /> 渲染的结构化提示内容。</para>
     /// </summary>
+    /// <param name="Title">
+    ///     <para xml:lang="en">Primary heading text displayed at the top of the tooltip card.</para>
+    ///     <para xml:lang="zh-CN">显示在提示卡顶部的主标题文本。</para>
+    /// </param>
+    /// <param name="Body">
+    ///     <para xml:lang="en">Optional body text displayed below the header; omitted when <see langword="null" /> or whitespace.</para>
+    ///     <para xml:lang="zh-CN">显示在标题区域下方的可选正文文本；为 <see langword="null" /> 或空白时省略。</para>
+    /// </param>
+    /// <param name="Subtitle">
+    ///     <para xml:lang="en">Optional subtitle displayed beneath <paramref name="Title" />; omitted when <see langword="null" /> or whitespace.</para>
+    ///     <para xml:lang="zh-CN">显示在 <paramref name="Title" /> 下方的可选副标题文本；为 <see langword="null" /> 或空白时省略。</para>
+    /// </param>
+    /// <param name="AccentColor">
+    ///     <para xml:lang="en">Optional accent bar color; <see langword="null" /> uses the theme's accent color.</para>
+    ///     <para xml:lang="zh-CN">可选的左侧强调条颜色；为 <see langword="null" /> 时使用主题强调色。</para>
+    /// </param>
+    /// <param name="Rows">
+    ///     <para xml:lang="en">Optional label/value detail rows rendered below a divider when non-empty.</para>
+    ///     <para xml:lang="zh-CN">可选的键值明细行集合；非空时显示在分隔线下方。</para>
+    /// </param>
     public sealed record RitsuTooltipContent(
         string Title,
         string? Body = null,
@@ -31,6 +68,15 @@ namespace STS2RitsuLib.Ui.Shell
         ///     <para xml:lang="en">Returns the tooltip content to display, or <see langword="null" /> to suppress display.</para>
         ///     <para xml:lang="zh-CN">返回要显示的提示内容；返回 <see langword="null" /> 表示不显示。</para>
         /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         Structured <see cref="RitsuTooltipContent" /> to render, or <see langword="null" /> to suppress the
+        ///         tooltip.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         要渲染的结构化 <see cref="RitsuTooltipContent" />；返回 <see langword="null" /> 表示抑制提示显示。
+        ///     </para>
+        /// </returns>
         RitsuTooltipContent? GetTooltipContent();
     }
 
@@ -58,6 +104,18 @@ namespace STS2RitsuLib.Ui.Shell
         ///     <para xml:lang="en">Shows a structured tooltip anchored to <paramref name="anchor" />.</para>
         ///     <para xml:lang="zh-CN">显示锚定到 <paramref name="anchor" /> 的结构化提示卡。</para>
         /// </summary>
+        /// <param name="anchor">
+        ///     <para xml:lang="en">Control inside the scene tree that owns the tooltip and determines its viewport.</para>
+        ///     <para xml:lang="zh-CN">位于场景树内、作为提示卡锚点并决定所在视口的控件。</para>
+        /// </param>
+        /// <param name="content">
+        ///     <para xml:lang="en">Structured tooltip content to render.</para>
+        ///     <para xml:lang="zh-CN">要渲染的结构化提示内容。</para>
+        /// </param>
+        /// <param name="themeScope">
+        ///     <para xml:lang="en">Optional module theme scope; <see langword="null" /> uses the global shell theme.</para>
+        ///     <para xml:lang="zh-CN">可选的模块主题作用域；为 <see langword="null" /> 时使用全局 Shell 主题。</para>
+        /// </param>
         public static void Show(
             Control anchor,
             RitsuTooltipContent content,
@@ -80,6 +138,22 @@ namespace STS2RitsuLib.Ui.Shell
         ///     <para xml:lang="en">Shows a structured tooltip at a specific viewport global position.</para>
         ///     <para xml:lang="zh-CN">在指定视口全局坐标处显示结构化提示卡。</para>
         /// </summary>
+        /// <param name="viewport">
+        ///     <para xml:lang="en">Target <see cref="Viewport" /> in which the tooltip overlay is hosted.</para>
+        ///     <para xml:lang="zh-CN">承载提示卡叠层的目标 <see cref="Viewport" />。</para>
+        /// </param>
+        /// <param name="globalPosition">
+        ///     <para xml:lang="en">Reference pointer position in viewport coordinates used for cursor-avoidance placement.</para>
+        ///     <para xml:lang="zh-CN">视口坐标系下的参考指针位置，用于计算光标避让后的放置坐标。</para>
+        /// </param>
+        /// <param name="content">
+        ///     <para xml:lang="en">Structured tooltip content to render.</para>
+        ///     <para xml:lang="zh-CN">要渲染的结构化提示内容。</para>
+        /// </param>
+        /// <param name="themeScope">
+        ///     <para xml:lang="en">Optional module theme scope; <see langword="null" /> uses the global shell theme.</para>
+        ///     <para xml:lang="zh-CN">可选的模块主题作用域；为 <see langword="null" /> 时使用全局 Shell 主题。</para>
+        /// </param>
         public static void ShowAt(
             Viewport viewport,
             Vector2 globalPosition,
@@ -99,6 +173,15 @@ namespace STS2RitsuLib.Ui.Shell
         ///     <para xml:lang="en">Hides the active tooltip, optionally only when owned by <paramref name="anchor" />.</para>
         ///     <para xml:lang="zh-CN">隐藏当前活动提示卡；若传入 <paramref name="anchor" /> 则仅在该控件为当前锚点时隐藏。</para>
         /// </summary>
+        /// <param name="anchor">
+        ///     <para xml:lang="en">
+        ///         Optional anchor control filter; pass <see langword="null" /> to hide active tooltips regardless of
+        ///         owner.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         可选的锚点控件过滤条件；传入 <see langword="null" /> 时无论归属均隐藏当前活动提示卡。
+        ///     </para>
+        /// </param>
         public static void Hide(Control? anchor = null)
         {
             foreach (var host in HostsByViewport.Values.ToArray())
@@ -115,6 +198,43 @@ namespace STS2RitsuLib.Ui.Shell
         ///         为 <paramref name="control" /> 附加自动延迟悬停提示，并返回用于解绑的租约句柄。
         ///     </para>
         /// </summary>
+        /// <param name="control">
+        ///     <para xml:lang="en">Control whose hover and visibility events trigger tooltip display and dismissal.</para>
+        ///     <para xml:lang="zh-CN">通过其悬停与可见性事件触发提示卡显示与隐藏的目标控件。</para>
+        /// </param>
+        /// <param name="contentProvider">
+        ///     <para xml:lang="en">
+        ///         Callback invoked when the hover delay elapses to produce <see cref="RitsuTooltipContent" />, or
+        ///         <see langword="null" /> to suppress display.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         悬停延迟结束后调用的回调，返回要显示的 <see cref="RitsuTooltipContent" />；返回
+        ///         <see langword="null" /> 时不显示。
+        ///     </para>
+        /// </param>
+        /// <param name="themeScope">
+        ///     <para xml:lang="en">Optional module theme scope; <see langword="null" /> uses the global shell theme.</para>
+        ///     <para xml:lang="zh-CN">可选的模块主题作用域；为 <see langword="null" /> 时使用全局 Shell 主题。</para>
+        /// </param>
+        /// <param name="delaySeconds">
+        ///     <para xml:lang="en">
+        ///         Hover delay in seconds before showing the tooltip, clamped to the inclusive range 0 to 1.5;
+        ///         non-finite values fall back to 0.16.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         显示提示前的悬停延迟（秒），将被钳制在 0 到 1.5 之间（含边界）；非有限值回退为 0.16。
+        ///     </para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         An idempotent <see cref="IDisposable" /> lease that unsubscribes hover handlers and hides any tooltip
+        ///         owned by <paramref name="control" /> when disposed.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         释放时解绑悬停事件并隐藏由 <paramref name="control" /> 持有的提示卡的幂等
+        ///         <see cref="IDisposable" /> 租约。
+        ///     </para>
+        /// </returns>
         public static IDisposable Attach(
             Control control,
             Func<RitsuTooltipContent?> contentProvider,

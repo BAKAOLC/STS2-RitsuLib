@@ -4,7 +4,7 @@ namespace STS2RitsuLib.Content
     ///     <para xml:lang="en">
     ///         Provides the Godot unique node names of vanilla card-library compendium pool filters.
     ///     </para>
-    ///     <para xml:lang="zh-CN">提供原版卡牌库图鉴牌池筛选器的 Godot 唯一节点名称。</para>
+    ///     <para xml:lang="zh-CN">提供原版卡牌库百科大全牌池筛选器的 Godot 唯一节点名称。</para>
     /// </summary>
     public static class CardLibraryCompendiumVanillaFilterNames
     {
@@ -64,10 +64,10 @@ namespace STS2RitsuLib.Content
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets all vanilla filter names in their left-to-right compendium-strip order.
+        ///         All vanilla filter names in their left-to-right compendium-strip order.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         获取全部原版筛选器名称，并按其在图鉴筛选器条中的从左到右顺序排列。
+        ///         按百科大全筛选器条从左到右顺序排列的全部原版筛选器名称。
         ///     </para>
         /// </summary>
         public static ReadOnlySpan<string> AllInStripOrder => AllInStripOrderArray;

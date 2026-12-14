@@ -32,8 +32,8 @@ namespace STS2RitsuLib.Search
         ///     </para>
         /// </summary>
         /// <exception cref="ArgumentNullException">
-        ///     <para xml:lang="en">The dictionary is null.</para>
-        ///     <para xml:lang="zh-CN">字典为 null。</para>
+        ///     <para xml:lang="en">The dictionary is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">字典为 <see langword="null" />。</para>
         /// </exception>
         /// <exception cref="ArgumentException">
         ///     <para xml:lang="en">
@@ -82,32 +82,37 @@ namespace STS2RitsuLib.Search
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets or initializes full pinyin matching, including alternate readings. Null follows the pinyin
-        ///         provider override, or the user's setting when absent. This choice is independent of initials.
+        ///         Gets or initializes full pinyin matching, including alternate readings. <see langword="null" />
+        ///         follows the pinyin provider override, or the user's setting when absent. This choice is independent of
+        ///         initials.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         获取或初始化包含多音字读音的全拼匹配。null 遵循拼音提供器覆盖值，未覆盖时使用用户设置；与首字母选项独立。
+        ///         获取或初始化包含多音字读音的全拼匹配。<see langword="null" /> 遵循拼音提供器覆盖值，未覆盖时使用用户设置；
+        ///         与首字母选项独立。
         ///     </para>
         /// </summary>
         public bool? Pinyin { get; init; }
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets or initializes pinyin-initial matching; null follows the provider override, or the user's setting when
-        ///         absent.
+        ///         Gets or initializes pinyin-initial matching; <see langword="null" /> follows the provider override, or
+        ///         the user's setting when absent.
         ///     </para>
-        ///     <para xml:lang="zh-CN">获取或初始化拼音首字母匹配；null 遵循提供器覆盖值，未覆盖时使用用户设置。</para>
+        ///     <para xml:lang="zh-CN">
+        ///         获取或初始化拼音首字母匹配；<see langword="null" /> 遵循提供器覆盖值，未覆盖时使用用户设置。
+        ///     </para>
         /// </summary>
         public bool? PinyinInitials { get; init; }
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets or initializes whether other user-enabled expansion providers may run. Defaults to true;
-        ///         false excludes providers without an explicit override, without changing registration or user settings.
+        ///         Gets or initializes whether other user-enabled expansion providers may run. Defaults to
+        ///         <see langword="true" />; <see langword="false" /> excludes providers without an explicit override,
+        ///         without changing registration or user settings.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         获取或初始化是否允许其他已由用户启用的扩展提供器运行。默认为 true；false 排除没有显式覆盖值的提供器，
-        ///         不改变注册及用户设置。
+        ///         获取或初始化是否允许其他已由用户启用的扩展提供器运行。默认为 <see langword="true" />；
+        ///         <see langword="false" /> 会排除没有显式覆盖值的提供器，且不改变注册或用户设置。
         ///     </para>
         /// </summary>
         public bool UseOtherProviders { get; init; } = true;

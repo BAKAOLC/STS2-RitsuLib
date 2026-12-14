@@ -10,7 +10,7 @@ namespace STS2RitsuLib.CardPiles
     ///         it was registered.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         描述已注册的模组卡牌牌堆，以及注册时保存的展示与交互选项。
+    ///         描述已注册的模组牌堆，以及注册时保存的展示与交互选项。
     ///     </para>
     /// </summary>
     /// <remarks>
@@ -31,7 +31,7 @@ namespace STS2RitsuLib.CardPiles
 
         /// <summary>
         ///     <para xml:lang="en">Initializes a card-pile definition and its optional presentation capabilities.</para>
-        ///     <para xml:lang="zh-CN">初始化卡牌牌堆定义及其可选展示能力。</para>
+        ///     <para xml:lang="zh-CN">初始化牌堆定义及其可选展示能力。</para>
         /// </summary>
         /// <param name="modId">
         ///     <para xml:lang="en">The ID of the mod that owns the registry.</para>
@@ -62,8 +62,12 @@ namespace STS2RitsuLib.CardPiles
         ///     <para xml:lang="zh-CN">牌堆图标的可选 Godot 资源路径。</para>
         /// </param>
         /// <param name="hotkeys">
-        ///     <para xml:lang="en">Optional input-action IDs copied with the contract of ModCardPileSpec.Hotkeys.</para>
-        ///     <para xml:lang="zh-CN">按 ModCardPileSpec.Hotkeys 的约定复制的可选输入动作 ID。</para>
+        ///     <para xml:lang="en">
+        ///         Optional input-action IDs copied according to the contract of <see cref="ModCardPileSpec.Hotkeys" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         按 <see cref="ModCardPileSpec.Hotkeys" /> 的约定复制的可选输入动作 ID。
+        ///     </para>
         /// </param>
         /// <param name="cardShouldBeVisible">
         ///     <para xml:lang="en">
@@ -105,8 +109,14 @@ namespace STS2RitsuLib.CardPiles
         ///     <para xml:lang="zh-CN">默认牌堆界面的可选扩展能力。</para>
         /// </param>
         /// <param name="extraHand">
-        ///     <para xml:lang="en">Optional extra-hand presentation settings.</para>
-        ///     <para xml:lang="zh-CN">可选的额外手牌展示设置。</para>
+        ///     <para xml:lang="en">
+        ///         Optional extra-hand presentation settings; <see langword="null" /> creates a default
+        ///         <see cref="ModCardPileExtraHandSpec" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         可选的额外手牌展示设置；为 <see langword="null" /> 时创建默认的
+        ///         <see cref="ModCardPileExtraHandSpec" />。
+        ///     </para>
         /// </param>
         /// <exception cref="ArgumentException">
         ///     <para xml:lang="en">A hotkey action ID is blank, has surrounding whitespace, or is duplicated.</para>
@@ -187,8 +197,13 @@ namespace STS2RitsuLib.CardPiles
         public ModCardPileAnchor Anchor { get; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the optional Godot resource path of the pile icon.</para>
-        ///     <para xml:lang="zh-CN">获取牌堆图标的可选 Godot 资源路径。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the optional Godot resource path of the pile icon, or <see langword="null" /> when no custom
+        ///         icon path was specified.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         获取牌堆图标的可选 Godot 资源路径；未指定自定义图标路径时为 <see langword="null" />。
+        ///     </para>
         /// </summary>
         public string? IconPath { get; }
 
@@ -230,10 +245,12 @@ namespace STS2RitsuLib.CardPiles
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets a copy of the registered input-action IDs. See ModCardPileSpec.Hotkeys for routing and lifecycle.
+        ///         Gets a copy of the registered input-action IDs, or <see langword="null" /> when no hotkeys were
+        ///         configured. See <see cref="ModCardPileSpec.Hotkeys" /> for routing and lifecycle.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         获取已注册输入动作 ID 的副本。路由及生命周期约定见 ModCardPileSpec.Hotkeys。
+        ///         获取已注册输入动作 ID 的副本；未配置快捷键时为 <see langword="null" />。路由与生命周期约定参见
+        ///         <see cref="ModCardPileSpec.Hotkeys" />。
         ///     </para>
         /// </summary>
         public string[]? Hotkeys => _hotkeys == null ? null : [.. _hotkeys];

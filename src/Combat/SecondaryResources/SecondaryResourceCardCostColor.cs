@@ -61,6 +61,43 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     <para xml:lang="en">Gets the display color state for a resolved payment entry.</para>
         ///     <para xml:lang="zh-CN">获取已解析支付条目的显示颜色状态。</para>
         /// </summary>
+        /// <param name="line">
+        ///     <para xml:lang="en">The resolved secondary-resource payment entry to classify.</para>
+        ///     <para xml:lang="zh-CN">要判定显示颜色的已解析次级资源支付条目。</para>
+        /// </param>
+        /// <param name="pileType">
+        ///     <para xml:lang="en">The card pile currently containing the card.</para>
+        ///     <para xml:lang="zh-CN">卡牌当前所在的牌堆类型。</para>
+        /// </param>
+        /// <param name="previewMode">
+        ///     <para xml:lang="en">The active card preview mode, such as normal or upgrade preview.</para>
+        ///     <para xml:lang="zh-CN">当前的卡牌预览模式，例如常规显示或升级预览。</para>
+        /// </param>
+        /// <param name="pretendCardCanBePlayed">
+        ///     <para xml:lang="en">
+        ///         When <see langword="true" />, suppresses the insufficient-resources color for unplayable required
+        ///         costs. Defaults to <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         为 <see langword="true" /> 时，对无法支付的必需费用不显示资源不足颜色；默认为
+        ///         <see langword="false" />。
+        ///     </para>
+        /// </param>
+        /// <param name="includeOptionalUnavailable">
+        ///     <para xml:lang="en">
+        ///         When <see langword="true" />, classifies inactive optional payments as
+        ///         <see cref="SecondaryResourceCardCostColor.OptionalUnavailable" />. Defaults to
+        ///         <see langword="true" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         为 <see langword="true" /> 时，将未激活的可选支付归类为
+        ///         <see cref="SecondaryResourceCardCostColor.OptionalUnavailable" />；默认为 <see langword="true" />。
+        ///     </para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The display color state for <paramref name="line" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="line" /> 对应的显示颜色状态。</para>
+        /// </returns>
         public static SecondaryResourceCardCostColor GetCostColor(
             SecondaryResourcePaymentLine line,
             PileType pileType,

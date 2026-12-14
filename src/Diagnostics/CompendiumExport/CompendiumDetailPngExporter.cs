@@ -19,12 +19,12 @@ namespace STS2RitsuLib.Diagnostics.CompendiumExport
     /// <summary>
     ///     <para xml:lang="en">
     ///         Renders compendium-style relic inspection and potion-lab focus panels in an offscreen
-    ///         <see cref="SubViewport" />. Each capture attempt releases its temporary scene subtree in a
-    ///         <c>finally</c> path, including after capture or frame-wait failures.
+    ///         <see cref="SubViewport" /> and saves them as PNG images. Each capture attempt cleans up its temporary
+    ///         scene subtree even if rendering or frame waiting fails.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         在离屏 <see cref="SubViewport" /> 中渲染图鉴风格的遗物查看面板和药水实验室聚焦面板。每次捕获尝试都会在
-    ///         <c>finally</c> 路径中释放临时场景子树，包括捕获或等待帧失败后。
+    ///         在离屏 <see cref="SubViewport" /> 中渲染百科大全风格的遗物查看面板与药水实验室聚焦面板并导出为 PNG
+    ///         图像。每次捕获尝试即使在渲染或等待帧失败后也会清理其临时场景子树。
     ///     </para>
     /// </summary>
     public static class CompendiumDetailPngExporter
@@ -60,10 +60,26 @@ namespace STS2RitsuLib.Diagnostics.CompendiumExport
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Starts the requested compendium-detail batch export when no other compendium export is running.
+        ///         Queues an asynchronous compendium-detail batch export on Godot's main thread when the game is loaded and
+        ///         no other compendium export is already running.
         ///     </para>
-        ///     <para xml:lang="zh-CN">在没有其他图鉴导出运行时启动请求的图鉴详情批量导出。</para>
+        ///     <para xml:lang="zh-CN">
+        ///         当游戏已加载且当前没有其他百科大全导出正在运行时，在 Godot 主线程排队启动异步百科大全详情批量导出。
+        ///     </para>
         /// </summary>
+        /// <param name="request">
+        ///     <para xml:lang="en">The export options specifying output directory, scale, filters, and target item types.</para>
+        ///     <para xml:lang="zh-CN">指定输出目录、缩放比例、筛选条件与目标导出类别的导出选项。</para>
+        /// </param>
+        /// <param name="log">
+        ///     <para xml:lang="en">
+        ///         An optional callback that receives progress, validation, and error messages; pass
+        ///         <see langword="null" /> to suppress log callbacks.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         用于接收进度、校验与错误消息的可选回调；传入 <see langword="null" /> 时不输出日志回调。
+        ///     </para>
+        /// </param>
         public static void BeginExport(CompendiumPngExportRequest request, Action<string>? log = null)
         {
             if (NGame.Instance == null)

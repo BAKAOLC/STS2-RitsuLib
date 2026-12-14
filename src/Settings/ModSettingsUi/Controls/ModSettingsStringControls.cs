@@ -35,26 +35,27 @@ namespace STS2RitsuLib.Settings
         /// </summary>
         /// <param name="initialValue">
         ///     <para xml:lang="en">
-        ///         Initial text. <see langword="null" /> is treated as an empty string.
+        ///         Initial text, clamped to <paramref name="maxLength" /> when configured. <see langword="null" /> is
+        ///         treated as an empty string.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         初始文本；<see langword="null" /> 按空字符串处理。
+        ///         初始文本，配置了长度上限时会按 <paramref name="maxLength" /> 截断；<see langword="null" /> 按空字符串处理。
         ///     </para>
         /// </param>
         /// <param name="placeholder">
         ///     <para xml:lang="en">
-        ///         Placeholder shown while the field is empty.
+        ///         Optional placeholder shown while the field is empty.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         字段为空时显示的占位文本。
+        ///         字段为空时显示的可选占位文本。
         ///     </para>
         /// </param>
         /// <param name="maxLength">
         ///     <para xml:lang="en">
-        ///         Optional maximum text length. Values below one disable the limit.
+        ///         Optional maximum text length. <see langword="null" /> or values less than 1 disable the limit.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         可选的最大文本长度；小于一时不限制长度。
+        ///         可选的最大文本长度；为 <see langword="null" /> 或小于 1 时不限制长度。
         ///     </para>
         /// </param>
         /// <param name="onChanged">
@@ -82,26 +83,27 @@ namespace STS2RitsuLib.Settings
         /// </summary>
         /// <param name="initialValue">
         ///     <para xml:lang="en">
-        ///         Initial text. <see langword="null" /> is treated as an empty string.
+        ///         Initial text, clamped to <paramref name="maxLength" /> when configured. <see langword="null" /> is
+        ///         treated as an empty string.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         初始文本；<see langword="null" /> 按空字符串处理。
+        ///         初始文本，配置了长度上限时会按 <paramref name="maxLength" /> 截断；<see langword="null" /> 按空字符串处理。
         ///     </para>
         /// </param>
         /// <param name="placeholder">
         ///     <para xml:lang="en">
-        ///         Placeholder shown while the field is empty.
+        ///         Optional placeholder shown while the field is empty.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         字段为空时显示的占位文本。
+        ///         字段为空时显示的可选占位文本。
         ///     </para>
         /// </param>
         /// <param name="maxLength">
         ///     <para xml:lang="en">
-        ///         Optional maximum text length. Values below one disable the limit.
+        ///         Optional maximum text length. <see langword="null" /> or values less than 1 disable the limit.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         可选的最大文本长度；小于一时不限制长度。
+        ///         可选的最大文本长度；为 <see langword="null" /> 或小于 1 时不限制长度。
         ///     </para>
         /// </param>
         /// <param name="onChanged">
@@ -190,11 +192,11 @@ namespace STS2RitsuLib.Settings
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Updates the displayed and committed value without invoking the change callback or recreating the
-        ///         control.
+        ///         Updates the displayed and committed value, clamping to the configured maximum length, without invoking
+        ///         the change callback or recreating the control.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         更新显示值和已提交值，不调用变更回调，也不重新创建控件。
+        ///         更新显示值和已提交值（按配置的最大长度截断），不调用变更回调，也不重新创建控件。
         ///     </para>
         /// </summary>
         /// <param name="value">
@@ -388,26 +390,27 @@ namespace STS2RitsuLib.Settings
         /// </summary>
         /// <param name="initialValue">
         ///     <para xml:lang="en">
-        ///         Initial text. <see langword="null" /> is treated as an empty string.
+        ///         Initial text, clamped to <paramref name="maxLength" /> when configured. <see langword="null" /> is
+        ///         treated as an empty string.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         初始文本；<see langword="null" /> 按空字符串处理。
+        ///         初始文本，配置了长度上限时会按 <paramref name="maxLength" /> 截断；<see langword="null" /> 按空字符串处理。
         ///     </para>
         /// </param>
         /// <param name="placeholder">
         ///     <para xml:lang="en">
-        ///         Placeholder shown while the field is empty.
+        ///         Optional placeholder shown while the field is empty.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         字段为空时显示的占位文本。
+        ///         字段为空时显示的可选占位文本。
         ///     </para>
         /// </param>
         /// <param name="maxLength">
         ///     <para xml:lang="en">
-        ///         Optional maximum text length. Values below one disable the limit.
+        ///         Optional maximum text length. <see langword="null" /> or values less than 1 disable the limit.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         可选的最大文本长度；小于一时不限制长度。
+        ///         可选的最大文本长度；为 <see langword="null" /> 或小于 1 时不限制长度。
         ///     </para>
         /// </param>
         /// <param name="onChanged">
@@ -477,11 +480,11 @@ namespace STS2RitsuLib.Settings
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Updates the displayed and committed value without invoking the change callback or recreating the
-        ///         control.
+        ///         Updates the displayed and committed value, clamping to the configured maximum length, without invoking
+        ///         the change callback or recreating the control.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         更新显示值和已提交值，不调用变更回调，也不重新创建控件。
+        ///         更新显示值和已提交值（按配置的最大长度截断），不调用变更回调，也不重新创建控件。
         ///     </para>
         /// </summary>
         /// <param name="value">

@@ -47,6 +47,14 @@ namespace STS2RitsuLib.Timeline
         ///         这可避免在扩展发生前首次打开时间线时便显示所有模组故事列。
         ///     </para>
         /// </summary>
+        /// <param name="progress">
+        ///     <para xml:lang="en">The current save's progression state, or <see langword="null" /> if unavailable.</para>
+        ///     <para xml:lang="zh-CN">当前存档的进度状态；不可用时为 <see langword="null" />。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en"><see langword="true" /> once Neow's primary timeline expansion has recorded slots; otherwise <see langword="false" />.</para>
+        ///     <para xml:lang="zh-CN">若涅奥的主时间线扩展已写入槽位则返回 <see langword="true" />，否则返回 <see langword="false" />。</para>
+        /// </returns>
         internal static bool HasVanillaNeowTimelineExpansionStarted(ProgressState? progress)
         {
             return progress != null && progress.HasEpoch(EpochModel.GetId<Colorless1Epoch>());
@@ -149,9 +157,13 @@ namespace STS2RitsuLib.Timeline
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         处理 <see cref="EpochModel.QueueTimelineExpansion" /> 的后置补丁。当主扩展由
-        ///         <see cref="NeowEpoch.QueueUnlocks" /> 发起时，为符合条件的模组纪元解锁槽位，并安排其动画合并。
+        ///         <see cref="NeowEpoch.QueueUnlocks" /> 发起时，为符合条件的模组历史节点解锁槽位，并安排其动画合并。
         ///     </para>
         /// </summary>
+        /// <param name="vanillaEpochs">
+        ///     <para xml:lang="en">The base-game epochs passed into the timeline expansion call.</para>
+        ///     <para xml:lang="zh-CN">传入时间线扩展调用的游戏本体历史节点数组。</para>
+        /// </param>
         internal static void OnQueueTimelineExpansionPostfix(EpochModel[] vanillaEpochs)
         {
             if (!IsInsideNeowQueueUnlocks)

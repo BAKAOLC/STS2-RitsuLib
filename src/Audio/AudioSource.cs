@@ -80,7 +80,7 @@ namespace STS2RitsuLib.Audio
         /// </summary>
         /// <param name="resourcePath">
         ///     <para xml:lang="en">The Godot resource path materialized during playback.</para>
-        ///     <para xml:lang="zh-CN">播放时物化的 Godot 资源路径。</para>
+        ///     <para xml:lang="zh-CN">播放时提取并缓存的 Godot 资源路径。</para>
         /// </param>
         /// <returns>
         ///     <para xml:lang="en">The resource sound source descriptor.</para>
@@ -114,7 +114,7 @@ namespace STS2RitsuLib.Audio
         /// </summary>
         /// <param name="resourcePath">
         ///     <para xml:lang="en">The Godot resource path materialized during playback.</para>
-        ///     <para xml:lang="zh-CN">播放时物化的 Godot 资源路径。</para>
+        ///     <para xml:lang="zh-CN">播放时提取并缓存的 Godot 资源路径。</para>
         /// </param>
         /// <returns>
         ///     <para xml:lang="en">The resource streaming source descriptor.</para>
@@ -179,7 +179,7 @@ namespace STS2RitsuLib.Audio
     /// </summary>
     /// <param name="ResourcePath">
     ///     <para xml:lang="en">The Godot resource path materialized during playback.</para>
-    ///     <para xml:lang="zh-CN">播放时物化的 Godot 资源路径。</para>
+    ///     <para xml:lang="zh-CN">播放时提取并缓存的 Godot 资源路径。</para>
     /// </param>
     public sealed record ResourceSoundFileSource(string ResourcePath) : AudioSource;
 
@@ -199,7 +199,7 @@ namespace STS2RitsuLib.Audio
     /// </summary>
     /// <param name="ResourcePath">
     ///     <para xml:lang="en">The Godot resource path materialized during playback.</para>
-    ///     <para xml:lang="zh-CN">播放时物化的 Godot 资源路径。</para>
+    ///     <para xml:lang="zh-CN">播放时提取并缓存的 Godot 资源路径。</para>
     /// </param>
     public sealed record StreamingResourceMusicSource(string ResourcePath) : AudioSource;
 

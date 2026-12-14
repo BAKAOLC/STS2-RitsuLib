@@ -16,10 +16,10 @@ namespace STS2RitsuLib.Content
         /// </param>
         /// <param name="displayName">
         ///     <para xml:lang="en">
-        ///         The optional display name. RitsuLib resolves a missing name from known mod metadata.
+        ///         Optional display name, or <see langword="null" /> to resolve from known mod metadata.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         可选显示名称。未提供时，RitsuLib 会根据已知模组元数据解析名称。
+        ///         可选显示名称；为 <see langword="null" /> 时根据已知模组元数据解析。
         ///     </para>
         /// </param>
         public ContentSourceDescriptor(string modId, string? displayName = null)
@@ -29,14 +29,16 @@ namespace STS2RitsuLib.Content
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the source mod ID, or <c>Vanilla</c> for base-game content.</para>
-        ///     <para xml:lang="zh-CN">获取来源模组 ID；原版内容使用 <c>Vanilla</c>。</para>
+        ///     <para xml:lang="en">Source mod ID, or <c>Vanilla</c> for base-game content.</para>
+        ///     <para xml:lang="zh-CN">来源模组 ID；原版内容使用 <c>Vanilla</c>。</para>
         /// </summary>
         public string ModId { get; init; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the optional source display name.</para>
-        ///     <para xml:lang="zh-CN">获取可选的来源显示名称。</para>
+        ///     <para xml:lang="en">
+        ///         Optional source display name, or <see langword="null" /> to resolve from known mod metadata.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">可选的来源显示名称；为 <see langword="null" /> 时根据已知模组元数据解析。</para>
         /// </summary>
         public string? DisplayName { get; init; }
     }
@@ -45,13 +47,13 @@ namespace STS2RitsuLib.Content
     ///     <para xml:lang="en">
     ///         Allows a model to override the content-source metadata displayed by the UI.
     ///     </para>
-    ///     <para xml:lang="zh-CN">允许模型覆盖界面显示的内容来源信息。</para>
+    ///     <para xml:lang="zh-CN">允许模型覆盖界面显示的内容来源元数据。</para>
     /// </summary>
     public interface IContentSourceSupplier
     {
         /// <summary>
-        ///     <para xml:lang="en">Gets the content-source metadata to display.</para>
-        ///     <para xml:lang="zh-CN">获取要显示的内容来源信息。</para>
+        ///     <para xml:lang="en">Content-source metadata to display for this model.</para>
+        ///     <para xml:lang="zh-CN">为此模型显示的内容来源元数据。</para>
         /// </summary>
         ContentSourceDescriptor ContentSource { get; }
     }

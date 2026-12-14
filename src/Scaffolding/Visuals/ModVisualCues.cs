@@ -15,18 +15,35 @@ namespace STS2RitsuLib.Scaffolding.Visuals
     public static class ModVisualCues
     {
         /// <summary>
-        ///     <para xml:lang="en">Starts a <see cref="VisualCueSet" /> builder.</para>
-        ///     <para xml:lang="zh-CN">创建 <see cref="VisualCueSet" /> 构建器。</para>
+        ///     <para xml:lang="en">
+        ///         Creates a new <see cref="VisualCueSetBuilder" /> for configuring a <see cref="VisualCueSet" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         创建用于配置 <see cref="VisualCueSet" /> 的新 <see cref="VisualCueSetBuilder" />。
+        ///     </para>
         /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en">A new <see cref="VisualCueSetBuilder" /> instance.</para>
+        ///     <para xml:lang="zh-CN">新的 <see cref="VisualCueSetBuilder" /> 实例。</para>
+        /// </returns>
         public static VisualCueSetBuilder CueSet()
         {
             return VisualCueSetBuilder.Create();
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Starts a <see cref="VisualFrameSequence" /> builder.</para>
-        ///     <para xml:lang="zh-CN">创建 <see cref="VisualFrameSequence" /> 构建器。</para>
+        ///     <para xml:lang="en">
+        ///         Creates a new <see cref="VisualFrameSequenceBuilder" /> for configuring a
+        ///         <see cref="VisualFrameSequence" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         创建用于配置 <see cref="VisualFrameSequence" /> 的新 <see cref="VisualFrameSequenceBuilder" />。
+        ///     </para>
         /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en">A new <see cref="VisualFrameSequenceBuilder" /> instance.</para>
+        ///     <para xml:lang="zh-CN">新的 <see cref="VisualFrameSequenceBuilder" /> 实例。</para>
+        /// </returns>
         public static VisualFrameSequenceBuilder FrameSequence()
         {
             return VisualFrameSequenceBuilder.Create();

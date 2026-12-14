@@ -126,7 +126,7 @@ namespace STS2RitsuLib.Networking.MessageExtensions
         ///         and control characters are not allowed; the encoded ID is limited to 256 bytes.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         归属于注册 Mod、使用 UTF-8 编码且在此消息类型中唯一并区分大小写的 ID；不得包含空白或控制
+        ///         归属于注册模组、使用 UTF-8 编码且在此消息类型中唯一并区分大小写的 ID；不得包含空白或控制
         ///         字符，编码后不得超过 256 字节。
         ///     </para>
         /// </param>
@@ -136,11 +136,11 @@ namespace STS2RitsuLib.Networking.MessageExtensions
         /// </param>
         /// <param name="writePayload">
         ///     <para xml:lang="en">
-        ///         Creates the outgoing payload; null or an empty array omits the entry. Payloads over 4 MiB are
-        ///         logged and omitted.
+        ///         Creates the outgoing payload; <see langword="null" /> or an empty array omits the entry. Payloads over
+        ///         4 MiB are logged and omitted.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         创建发出载荷；返回 null 或空数组时省略此条目。超过 4 MiB 的载荷会被记录并省略。
+        ///         创建发出载荷；返回 <see langword="null" /> 或空数组时省略此条目。超过 4 MiB 的载荷会被记录并省略。
         ///     </para>
         /// </param>
         /// <param name="readPayload">
@@ -154,8 +154,8 @@ namespace STS2RitsuLib.Networking.MessageExtensions
         ///     <para xml:lang="zh-CN">扩展 ID 为空、格式无效或包含不允许的字符。</para>
         /// </exception>
         /// <exception cref="ArgumentNullException">
-        ///     <para xml:lang="en">The extension ID or a payload callback is null.</para>
-        ///     <para xml:lang="zh-CN">扩展 ID 或载荷回调为 null。</para>
+        ///     <para xml:lang="en">The extension ID or a payload callback is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">扩展 ID 或载荷回调为 <see langword="null" />。</para>
         /// </exception>
         /// <exception cref="ArgumentOutOfRangeException">
         ///     <para xml:lang="en">The extension ID exceeds 256 encoded bytes, or the version does not fit in one byte.</para>
@@ -204,8 +204,8 @@ namespace STS2RitsuLib.Networking.MessageExtensions
         ///     <para xml:lang="zh-CN">提供给已注册载荷写入回调的消息。</para>
         /// </param>
         /// <exception cref="ArgumentNullException">
-        ///     <para xml:lang="en">The writer or message is null.</para>
-        ///     <para xml:lang="zh-CN">写入器或消息为 null。</para>
+        ///     <para xml:lang="en">The writer or message is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">写入器或消息为 <see langword="null" />。</para>
         /// </exception>
         /// <remarks>
         ///     <para xml:lang="en">
@@ -381,8 +381,8 @@ namespace STS2RitsuLib.Networking.MessageExtensions
         ///     <para xml:lang="zh-CN">位于原版消息体末尾之后的读取器。</para>
         /// </param>
         /// <exception cref="ArgumentNullException">
-        ///     <para xml:lang="en">The reader is null.</para>
-        ///     <para xml:lang="zh-CN">读取器为 null。</para>
+        ///     <para xml:lang="en">The reader is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">读取器为 <see langword="null" />。</para>
         /// </exception>
         /// <remarks>
         ///     <para xml:lang="en">

@@ -5,20 +5,23 @@ using STS2RitsuLib.Patching.Models;
 namespace STS2RitsuLib.Scaffolding.Content.Patches
 {
     /// <summary>
-    ///     <para xml:lang="en">Defines optional icon-path overrides for <see cref="ModifierModel" />.</para>
+    ///     <para xml:lang="en">Defines an optional icon path override for a <see cref="ModifierModel" />.</para>
     ///     <para xml:lang="zh-CN">定义 <see cref="ModifierModel" /> 的可选图标路径覆盖。</para>
     /// </summary>
     public interface IModModifierAssetOverrides
     {
         /// <summary>
-        ///     <para xml:lang="en">Gets the modifier asset profile.</para>
-        ///     <para xml:lang="zh-CN">获取修饰符资源配置。</para>
+        ///     <para xml:lang="en">Gets the modifier asset profile supplying the default icon path.</para>
+        ///     <para xml:lang="zh-CN">获取提供默认图标路径的修饰符资源配置。</para>
         /// </summary>
         ModifierAssetProfile AssetProfile => ModifierAssetProfile.Empty;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the icon-path override used by custom-run and daily-run UI.</para>
-        ///     <para xml:lang="zh-CN">获取自定义模式和每日挑战界面使用的图标路径覆盖。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the icon texture path override used by custom-run and daily-run UI, or
+        ///         <see langword="null" /> to use the default icon.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取自定义模式和每日挑战界面使用的图标纹理路径覆盖；为 <see langword="null" /> 时使用默认图标。</para>
         /// </summary>
         string? CustomIconPath => AssetProfile.IconPath;
     }

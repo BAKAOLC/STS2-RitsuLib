@@ -49,12 +49,20 @@ namespace STS2RitsuLib.TopBar
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets the registry for <paramref name="modId" />, creating it on first use.
+        ///         Returns the registry for <paramref name="modId" />, creating it on first use.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         获取 <paramref name="modId" /> 的注册表；首次使用时创建该注册表。
+        ///         返回 <paramref name="modId" /> 对应的注册表；首次使用时自动创建。
         ///     </para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Non-empty mod identifier used to scope registered buttons.</para>
+        ///     <para xml:lang="zh-CN">用于限定已注册按钮归属的非空模组 ID。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The <see cref="ModTopBarButtonRegistry" /> instance bound to <paramref name="modId" />.</para>
+        ///     <para xml:lang="zh-CN">绑定到 <paramref name="modId" /> 的 <see cref="ModTopBarButtonRegistry" /> 实例。</para>
+        /// </returns>
         public static ModTopBarButtonRegistry For(string modId)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(modId);
@@ -80,6 +88,18 @@ namespace STS2RitsuLib.TopBar
         ///         注册一个全局 ID 由当前注册表的模组 ID 和 <paramref name="localStem" /> 派生的按钮。
         ///     </para>
         /// </summary>
+        /// <param name="localStem">
+        ///     <para xml:lang="en">Mod-local stem combined with the owning mod ID to produce the global button ID.</para>
+        ///     <para xml:lang="zh-CN">与所属模组 ID 组合生成全局按钮 ID 的模组本地标识符片段。</para>
+        /// </param>
+        /// <param name="spec">
+        ///     <para xml:lang="en">Button presentation metadata, callbacks, and layout options.</para>
+        ///     <para xml:lang="zh-CN">按钮的呈现元数据、回调与布局选项。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The newly registered or existing <see cref="ModTopBarButtonDefinition" /> owned by this mod.</para>
+        ///     <para xml:lang="zh-CN">新注册的或已归属当前模组的 <see cref="ModTopBarButtonDefinition" /> 实例。</para>
+        /// </returns>
         public ModTopBarButtonDefinition RegisterOwned(string localStem, ModTopBarButtonSpec spec)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(localStem);
@@ -98,6 +118,18 @@ namespace STS2RitsuLib.TopBar
         ///         使用全局 ID 注册顶部栏按钮。建议使用 <see cref="RegisterOwned" /> 派生带模组限定的 ID。
         ///     </para>
         /// </summary>
+        /// <param name="id">
+        ///     <para xml:lang="en">Non-empty global button ID.</para>
+        ///     <para xml:lang="zh-CN">非空的全局按钮 ID。</para>
+        /// </param>
+        /// <param name="spec">
+        ///     <para xml:lang="en">Button presentation metadata, callbacks, and layout options.</para>
+        ///     <para xml:lang="zh-CN">按钮的呈现元数据、回调与布局选项。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The newly registered or existing <see cref="ModTopBarButtonDefinition" /> owned by this mod.</para>
+        ///     <para xml:lang="zh-CN">新注册的或已归属当前模组的 <see cref="ModTopBarButtonDefinition" /> 实例。</para>
+        /// </returns>
         public ModTopBarButtonDefinition Register(string id, ModTopBarButtonSpec spec)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(id);
@@ -110,6 +142,23 @@ namespace STS2RitsuLib.TopBar
         ///     <para xml:lang="en">Looks up a definition by ID.</para>
         ///     <para xml:lang="zh-CN">按 ID 查找定义。</para>
         /// </summary>
+        /// <param name="id">
+        ///     <para xml:lang="en">Global top-bar button ID to look up.</para>
+        ///     <para xml:lang="zh-CN">要查找的全局顶部栏按钮 ID。</para>
+        /// </param>
+        /// <param name="definition">
+        ///     <para xml:lang="en">
+        ///         When this method returns <see langword="true" />, receives the matching button definition;
+        ///         otherwise <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         当此方法返回 <see langword="true" /> 时接收匹配的按钮定义；否则为 <see langword="null" />。
+        ///     </para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en"><see langword="true" /> if a button with <paramref name="id" /> is registered; otherwise <see langword="false" />.</para>
+        ///     <para xml:lang="zh-CN">若存在以 <paramref name="id" /> 注册的按钮则返回 <see langword="true" />，否则返回 <see langword="false" />。</para>
+        /// </returns>
         public static bool TryGet(string id, out ModTopBarButtonDefinition definition)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(id);
@@ -129,6 +178,14 @@ namespace STS2RitsuLib.TopBar
         ///         返回所有已注册按钮的快照，依次按 <see cref="ModTopBarButtonDefinition.Order" /> 和 ID 排序。
         ///     </para>
         /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         An array containing all registered <see cref="ModTopBarButtonDefinition" /> entries in display order.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         按显示顺序排列的全部已注册 <see cref="ModTopBarButtonDefinition" /> 数组。
+        ///     </para>
+        /// </returns>
         public static ModTopBarButtonDefinition[] GetDefinitionsSnapshot()
         {
             lock (SyncRoot)

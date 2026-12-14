@@ -135,7 +135,7 @@ namespace STS2RitsuLib.Data
 
         /// <summary>
         ///     <para xml:lang="en">Gets whether invalid epoch grants are skipped with warnings instead of throwing.</para>
-        ///     <para xml:lang="zh-CN">获取无效的纪元授予是否会被跳过并输出警告，而不是抛出异常。</para>
+        ///     <para xml:lang="zh-CN">获取无效的历史节点授予是否会被跳过并输出警告，而不是抛出异常。</para>
         /// </summary>
         internal static bool IsUnlockEpochCompatEnabled()
         {

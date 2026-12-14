@@ -17,24 +17,23 @@ namespace STS2RitsuLib.Interop.AutoRegistration
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         When <see langword="true" /> on an attribute declared on a base type, the registration is available to concrete
-        ///         derived
-        ///         types. The nearest declaration wins per logical registration slot: a direct declaration can replace
-        ///         inherited configuration such as a pool, count, path, placement, or threshold, while registrations for
-        ///         distinct target IDs or scopes remain additive.
+        ///         When <see langword="true" /> on an attribute declared on a base type, the registration is available to
+        ///         concrete derived types. The nearest declaration wins per logical registration slot: a direct
+        ///         declaration can replace inherited configuration such as a pool, count, path, placement, or threshold,
+        ///         while registrations for distinct target IDs or scopes remain additive.
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         当基类型上声明的特性将此项设为 <see langword="true" /> 时，该注册可应用到具体派生类型。
         ///         每个逻辑注册槽位采用距离派生类型最近的声明：
-        ///         直接声明可以替换继承的卡池、数量、路径、位置或阈值等配置，而不同目标 ID 或作用域的注册仍会累加。
+        ///         直接声明可以替换继承的所属池、数量、路径、位置或阈值等配置，而不同目标 ID 或作用域的注册仍会累加。
         ///     </para>
         /// </summary>
         public bool Inherit { get; set; }
     }
 
     /// <summary>
-    ///     <para xml:lang="en">Base metadata for content registrations dispatched through <c>ModContentRegistry</c>.</para>
-    ///     <para xml:lang="zh-CN">通过 <c>ModContentRegistry</c> 分发的内容注册基础元数据。</para>
+    ///     <para xml:lang="en">Base metadata for content registrations dispatched through <see cref="Content.ModContentRegistry" />.</para>
+    ///     <para xml:lang="zh-CN">通过 <see cref="Content.ModContentRegistry" /> 分发的内容注册基础元数据。</para>
     /// </summary>
     public abstract class ContentRegistrationAttribute : AutoRegistrationAttribute;
 
@@ -95,8 +94,8 @@ namespace STS2RitsuLib.Interop.AutoRegistration
     public sealed class RegisterAchievementAttribute : ContentRegistrationAttribute;
 
     /// <summary>
-    ///     <para xml:lang="en">Registers a native run model on STS2 0.113, or a singleton model on older hosts.</para>
-    ///     <para xml:lang="zh-CN">注册 STS2 0.113 的原生局内模型，或旧版游戏的单例模型。</para>
+    ///     <para xml:lang="en">Registers a native run model on STS2 0.113 and later, or a singleton model on older hosts.</para>
+    ///     <para xml:lang="zh-CN">在 STS2 0.113 及更高版本上注册原生局内模型，在更早版本上注册单例模型。</para>
     /// </summary>
     [AttributeUsage(AttributeTargets.Class, AllowMultiple = true, Inherited = false)]
     public sealed class RegisterSingletonAttribute : ContentRegistrationAttribute;
@@ -109,14 +108,24 @@ namespace STS2RitsuLib.Interop.AutoRegistration
     public sealed class RegisterModelCapabilityAttribute : ContentRegistrationAttribute
     {
         /// <summary>
-        ///     <para xml:lang="en">Optional stable, author-chosen capability ID and public-entry stem.</para>
-        ///     <para xml:lang="zh-CN">可选的、由作者指定的稳定能力 ID 与公共条目词干。</para>
+        ///     <para xml:lang="en">
+        ///         Optional stable, author-chosen capability ID and public-entry stem. Cannot be combined with
+        ///         <see cref="FullPublicEntry" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         可选的、由作者指定的稳定能力 ID 与公共条目词干。不可与 <see cref="FullPublicEntry" /> 同时指定。
+        ///     </para>
         /// </summary>
         public string? StableEntryStem { get; set; }
 
         /// <summary>
-        ///     <para xml:lang="en">Optional complete fixed public-entry and capability-ID override.</para>
-        ///     <para xml:lang="zh-CN">可选的完整固定公共条目及能力 ID 覆盖值。</para>
+        ///     <para xml:lang="en">
+        ///         Optional complete fixed public-entry and capability-ID override. Cannot be combined with
+        ///         <see cref="StableEntryStem" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         可选的完整固定公共条目及能力 ID 覆盖值。不可与 <see cref="StableEntryStem" /> 同时指定。
+        ///     </para>
         /// </summary>
         public string? FullPublicEntry { get; set; }
     }
@@ -143,7 +152,7 @@ namespace STS2RitsuLib.Interop.AutoRegistration
         ///         Optional stable modifier ID. By default, RitsuLib derives a mod-scoped ID from the capability
         ///         and target types.
         ///     </para>
-        ///     <para xml:lang="zh-CN">可选的稳定特效 ID。默认由 RitsuLib 根据能力类型和目标类型派生模组作用域 ID。</para>
+        ///     <para xml:lang="zh-CN">可选的稳定修改器 ID。默认由 RitsuLib 根据能力类型和目标类型派生模组作用域 ID。</para>
         /// </summary>
         public string? ModifierId { get; set; }
     }
@@ -193,6 +202,14 @@ namespace STS2RitsuLib.Interop.AutoRegistration
         ///     <para xml:lang="en">Creates a group containing the annotated modifier type and <paramref name="memberTypes" />.</para>
         ///     <para xml:lang="zh-CN">创建包含标注特效类型及 <paramref name="memberTypes" /> 的互斥组。</para>
         /// </summary>
+        /// <param name="memberTypes">
+        ///     <para xml:lang="en">Additional modifier types belonging to the same exclusivity group.</para>
+        ///     <para xml:lang="zh-CN">属于同一互斥组的其他特效类型。</para>
+        /// </param>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en"><paramref name="memberTypes" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="memberTypes" /> 为 <see langword="null" />。</para>
+        /// </exception>
         public RegisterMutuallyExclusiveModifierGroupAttribute(params Type[] memberTypes)
         {
             MemberTypes = memberTypes ?? throw new ArgumentNullException(nameof(memberTypes));
@@ -264,14 +281,24 @@ namespace STS2RitsuLib.Interop.AutoRegistration
         public Type PoolType { get; } = poolType;
 
         /// <summary>
-        ///     <para xml:lang="en">Optional stable, author-chosen type-name stem.</para>
-        ///     <para xml:lang="zh-CN">可选的、由作者指定的稳定类型名词干。</para>
+        ///     <para xml:lang="en">
+        ///         Optional stable, author-chosen type-name stem. Cannot be combined with
+        ///         <see cref="FullPublicEntry" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         可选的、由作者指定的稳定类型名词干。不可与 <see cref="FullPublicEntry" /> 同时指定。
+        ///     </para>
         /// </summary>
         public string? StableEntryStem { get; set; }
 
         /// <summary>
-        ///     <para xml:lang="en">Optional full fixed public entry override.</para>
-        ///     <para xml:lang="zh-CN">可选的完整固定公共条目覆盖。</para>
+        ///     <para xml:lang="en">
+        ///         Optional full fixed public entry override. Cannot be combined with
+        ///         <see cref="StableEntryStem" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         可选的完整固定公共条目覆盖。不可与 <see cref="StableEntryStem" /> 同时指定。
+        ///     </para>
         /// </summary>
         public string? FullPublicEntry { get; set; }
     }
@@ -332,8 +359,8 @@ namespace STS2RitsuLib.Interop.AutoRegistration
     ///     <para xml:lang="zh-CN">目标角色模型类型。</para>
     /// </param>
     /// <param name="count">
-    ///     <para xml:lang="en">How many copies to register.</para>
-    ///     <para xml:lang="zh-CN">要注册的份数。</para>
+    ///     <para xml:lang="en">Number of copies to register. Must be positive; defaults to <c>1</c>.</para>
+    ///     <para xml:lang="zh-CN">要注册的份数。必须为正数，默认为 <c>1</c>。</para>
     /// </param>
     public abstract class CharacterStarterRegistrationAttributeBase(Type characterType, int count = 1)
         : ContentRegistrationAttribute
@@ -360,8 +387,8 @@ namespace STS2RitsuLib.Interop.AutoRegistration
     ///     <para xml:lang="zh-CN">目标角色模型类型。</para>
     /// </param>
     /// <param name="count">
-    ///     <para xml:lang="en">How many copies to register.</para>
-    ///     <para xml:lang="zh-CN">要注册的份数。</para>
+    ///     <para xml:lang="en">Number of copies to register. Must be positive; defaults to <c>1</c>.</para>
+    ///     <para xml:lang="zh-CN">要注册的份数。必须为正数，默认为 <c>1</c>。</para>
     /// </param>
     [AttributeUsage(AttributeTargets.Class, AllowMultiple = true, Inherited = false)]
     public sealed class RegisterCharacterStarterCardAttribute(Type characterType, int count = 1)
@@ -376,8 +403,8 @@ namespace STS2RitsuLib.Interop.AutoRegistration
     ///     <para xml:lang="zh-CN">目标角色模型类型。</para>
     /// </param>
     /// <param name="count">
-    ///     <para xml:lang="en">How many copies to register.</para>
-    ///     <para xml:lang="zh-CN">要注册的份数。</para>
+    ///     <para xml:lang="en">Number of copies to register. Must be positive; defaults to <c>1</c>.</para>
+    ///     <para xml:lang="zh-CN">要注册的份数。必须为正数，默认为 <c>1</c>。</para>
     /// </param>
     [AttributeUsage(AttributeTargets.Class, AllowMultiple = true, Inherited = false)]
     public sealed class RegisterCharacterStarterRelicAttribute(Type characterType, int count = 1)
@@ -392,8 +419,8 @@ namespace STS2RitsuLib.Interop.AutoRegistration
     ///     <para xml:lang="zh-CN">目标角色模型类型。</para>
     /// </param>
     /// <param name="count">
-    ///     <para xml:lang="en">How many copies to register.</para>
-    ///     <para xml:lang="zh-CN">要注册的份数。</para>
+    ///     <para xml:lang="en">Number of copies to register. Must be positive; defaults to <c>1</c>.</para>
+    ///     <para xml:lang="zh-CN">要注册的份数。必须为正数，默认为 <c>1</c>。</para>
     /// </param>
     [AttributeUsage(AttributeTargets.Class, AllowMultiple = true, Inherited = false)]
     public sealed class RegisterCharacterStarterPotionAttribute(Type characterType, int count = 1)
@@ -466,8 +493,8 @@ namespace STS2RitsuLib.Interop.AutoRegistration
         public string LocalKeywordStem { get; } = localKeywordStem;
 
         /// <summary>
-        ///     <para xml:lang="en">Localization table containing the title key.</para>
-        ///     <para xml:lang="zh-CN">包含标题键的本地化表。</para>
+        ///     <para xml:lang="en">Localization table containing the title key. Defaults to <c>"card_keywords"</c>.</para>
+        ///     <para xml:lang="zh-CN">包含标题键的本地化表。默认为 <c>"card_keywords"</c>。</para>
         /// </summary>
         public string TitleTable { get; set; } = "card_keywords";
 
@@ -509,8 +536,14 @@ namespace STS2RitsuLib.Interop.AutoRegistration
         : KeywordRegistrationAttributeBase(localKeywordStem)
     {
         /// <summary>
-        ///     <para xml:lang="en">Optional placement for inline card-description injection.</para>
-        ///     <para xml:lang="zh-CN">内联卡牌描述注入使用的可选位置。</para>
+        ///     <para xml:lang="en">
+        ///         Optional placement for inline card-description injection. Defaults to
+        ///         <see cref="ModKeywordCardDescriptionPlacement.None" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         内联卡牌描述注入使用的可选位置。默认为
+        ///         <see cref="ModKeywordCardDescriptionPlacement.None" />。
+        ///     </para>
         /// </summary>
         public ModKeywordCardDescriptionPlacement CardDescriptionPlacement { get; set; } =
             ModKeywordCardDescriptionPlacement.None;
@@ -547,8 +580,14 @@ namespace STS2RitsuLib.Interop.AutoRegistration
         public string? IconPath { get; set; }
 
         /// <summary>
-        ///     <para xml:lang="en">Optional placement for inline card-description injection.</para>
-        ///     <para xml:lang="zh-CN">内联卡牌描述注入使用的可选位置。</para>
+        ///     <para xml:lang="en">
+        ///         Optional placement for inline card-description injection. Defaults to
+        ///         <see cref="ModKeywordCardDescriptionPlacement.None" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         内联卡牌描述注入使用的可选位置。默认为
+        ///         <see cref="ModKeywordCardDescriptionPlacement.None" />。
+        ///     </para>
         /// </summary>
         public ModKeywordCardDescriptionPlacement CardDescriptionPlacement { get; set; } =
             ModKeywordCardDescriptionPlacement.None;
@@ -565,8 +604,13 @@ namespace STS2RitsuLib.Interop.AutoRegistration
     ///     <para xml:lang="zh-CN">注册归属于模组的自定义 <see cref="MegaCrit.Sts2.Core.Entities.Cards.CardTag" /> ID。</para>
     /// </summary>
     /// <param name="localCardTagStem">
-    ///     <para xml:lang="en">Local stem combined with the mod ID through <c>GetQualifiedCardTagId</c>.</para>
-    ///     <para xml:lang="zh-CN">通过 <c>GetQualifiedCardTagId</c> 与模组 ID 组合的本地词干。</para>
+    ///     <para xml:lang="en">
+    ///         Local stem combined with the mod ID through
+    ///         <see cref="Content.ModContentRegistry.GetQualifiedCardTagId" />.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         通过 <see cref="Content.ModContentRegistry.GetQualifiedCardTagId" /> 与模组 ID 组合的本地词干。
+    ///     </para>
     /// </param>
     [AttributeUsage(AttributeTargets.Class, AllowMultiple = true, Inherited = false)]
     public sealed class RegisterOwnedCardTagAttribute(string localCardTagStem) : AutoRegistrationAttribute
@@ -650,6 +694,10 @@ namespace STS2RitsuLib.Interop.AutoRegistration
     ///     <para xml:lang="en">Places the annotated mod epoch in the nearest free column before the reference epoch's column.</para>
     ///     <para xml:lang="zh-CN">将标注的模组历史节点放入参考历史节点所在列之前最近的空闲时间线列。</para>
     /// </summary>
+    /// <param name="referenceEpochType">
+    ///     <para xml:lang="en">Reference epoch type whose column anchors the placement.</para>
+    ///     <para xml:lang="zh-CN">以其所在列作为位置锚点的参考历史节点类型。</para>
+    /// </param>
     [AttributeUsage(AttributeTargets.Class, AllowMultiple = true, Inherited = false)]
     public sealed class AutoTimelineSlotBeforeEpochColumnAttribute(Type referenceEpochType) : AutoRegistrationAttribute
     {
@@ -664,6 +712,10 @@ namespace STS2RitsuLib.Interop.AutoRegistration
     ///     <para xml:lang="en">Places the annotated mod epoch in the nearest free column after the anchor era.</para>
     ///     <para xml:lang="zh-CN">将标注的模组历史节点放入锚点历史时期之后最近的空闲时间线列。</para>
     /// </summary>
+    /// <param name="anchorEra">
+    ///     <para xml:lang="en">Era used as the placement anchor.</para>
+    ///     <para xml:lang="zh-CN">用作位置锚点的历史时期。</para>
+    /// </param>
     [AttributeUsage(AttributeTargets.Class, AllowMultiple = true, Inherited = false)]
     public sealed class AutoTimelineSlotAfterColumnAttribute(EpochEra anchorEra) : AutoRegistrationAttribute
     {
@@ -678,6 +730,10 @@ namespace STS2RitsuLib.Interop.AutoRegistration
     ///     <para xml:lang="en">Places the annotated mod epoch in the nearest free column after the reference epoch's column.</para>
     ///     <para xml:lang="zh-CN">将标注的模组历史节点放入参考历史节点所在列之后最近的空闲时间线列。</para>
     /// </summary>
+    /// <param name="referenceEpochType">
+    ///     <para xml:lang="en">Reference epoch type whose column anchors the placement.</para>
+    ///     <para xml:lang="zh-CN">以其所在列作为位置锚点的参考历史节点类型。</para>
+    /// </param>
     [AttributeUsage(AttributeTargets.Class, AllowMultiple = true, Inherited = false)]
     public sealed class AutoTimelineSlotAfterEpochColumnAttribute(Type referenceEpochType) : AutoRegistrationAttribute
     {
@@ -692,6 +748,10 @@ namespace STS2RitsuLib.Interop.AutoRegistration
     ///     <para xml:lang="en">Places the annotated mod epoch in the anchor era's timeline column.</para>
     ///     <para xml:lang="zh-CN">将标注的模组历史节点放入锚点历史时期所在的时间线列。</para>
     /// </summary>
+    /// <param name="anchorEra">
+    ///     <para xml:lang="en">Era whose timeline column is used.</para>
+    ///     <para xml:lang="zh-CN">使用其时间线列的历史时期。</para>
+    /// </param>
     [AttributeUsage(AttributeTargets.Class, AllowMultiple = true, Inherited = false)]
     public sealed class AutoTimelineSlotInColumnAttribute(EpochEra anchorEra) : AutoRegistrationAttribute
     {
@@ -706,6 +766,10 @@ namespace STS2RitsuLib.Interop.AutoRegistration
     ///     <para xml:lang="en">Places the annotated mod epoch in the reference epoch's timeline column.</para>
     ///     <para xml:lang="zh-CN">将标注的模组历史节点放入参考历史节点所在的同一列。</para>
     /// </summary>
+    /// <param name="referenceEpochType">
+    ///     <para xml:lang="en">Reference epoch type whose column should be shared.</para>
+    ///     <para xml:lang="zh-CN">应与其共享列的参考历史节点类型。</para>
+    /// </param>
     [AttributeUsage(AttributeTargets.Class, AllowMultiple = true, Inherited = false)]
     public sealed class AutoTimelineSlotInEpochColumnAttribute(Type referenceEpochType) : AutoRegistrationAttribute
     {
@@ -723,6 +787,10 @@ namespace STS2RitsuLib.Interop.AutoRegistration
     ///     </para>
     ///     <para xml:lang="zh-CN">注册由“古老牙齿”将标注初始卡牌转化为指定先古卡牌的超越映射。</para>
     /// </summary>
+    /// <param name="ancientCardType">
+    ///     <para xml:lang="en">Ancient card type produced by transcendence.</para>
+    ///     <para xml:lang="zh-CN">超越产生的先古卡牌类型。</para>
+    /// </param>
     [AttributeUsage(AttributeTargets.Class, AllowMultiple = true, Inherited = false)]
     public sealed class RegisterArchaicToothTranscendenceAttribute(Type ancientCardType) : AutoRegistrationAttribute
     {
@@ -737,6 +805,10 @@ namespace STS2RitsuLib.Interop.AutoRegistration
     ///     <para xml:lang="en">Registers the annotated ancient card as a preferred Dusty Tome candidate for a character.</para>
     ///     <para xml:lang="zh-CN">将标注先古卡牌注册为指定角色的“尘封魔典”优先候选。</para>
     /// </summary>
+    /// <param name="characterType">
+    ///     <para xml:lang="en">Character type whose Dusty Tome candidates include the annotated card.</para>
+    ///     <para xml:lang="zh-CN">其“尘封魔典”候选池应包含标注卡牌的角色类型。</para>
+    /// </param>
     [AttributeUsage(AttributeTargets.Class, AllowMultiple = true, Inherited = false)]
     public sealed class RegisterDustyTomeCardAttribute(Type characterType) : AutoRegistrationAttribute
     {
@@ -754,6 +826,10 @@ namespace STS2RitsuLib.Interop.AutoRegistration
     ///     </para>
     ///     <para xml:lang="zh-CN">注册由“欧洛巴斯之触”将标注初始遗物变为指定升级遗物的精炼映射。</para>
     /// </summary>
+    /// <param name="upgradedRelicType">
+    ///     <para xml:lang="en">Upgraded relic type produced by refinement.</para>
+    ///     <para xml:lang="zh-CN">精炼产生的升级遗物类型。</para>
+    /// </param>
     [AttributeUsage(AttributeTargets.Class, AllowMultiple = true, Inherited = false)]
     public sealed class RegisterTouchOfOrobasRefinementAttribute(Type upgradedRelicType) : AutoRegistrationAttribute
     {
@@ -915,8 +991,8 @@ namespace STS2RitsuLib.Interop.AutoRegistration
     ///     <para xml:lang="zh-CN">目标历史节点类型。</para>
     /// </param>
     /// <param name="requiredEliteWins">
-    ///     <para xml:lang="en">Required elite victories.</para>
-    ///     <para xml:lang="zh-CN">所需精英击败次数。</para>
+    ///     <para xml:lang="en">Required elite victories. Must be positive; defaults to <c>15</c>.</para>
+    ///     <para xml:lang="zh-CN">所需精英击败次数。必须为正数，默认为 <c>15</c>。</para>
     /// </param>
     [AttributeUsage(AttributeTargets.Class, AllowMultiple = true, Inherited = false)]
     public sealed class UnlockEpochAfterEliteVictoriesAttribute(Type epochType, int requiredEliteWins = 15)
@@ -938,8 +1014,8 @@ namespace STS2RitsuLib.Interop.AutoRegistration
     ///     <para xml:lang="zh-CN">目标历史节点类型。</para>
     /// </param>
     /// <param name="requiredBossWins">
-    ///     <para xml:lang="en">Required boss victories.</para>
-    ///     <para xml:lang="zh-CN">所需 Boss 击败次数。</para>
+    ///     <para xml:lang="en">Required boss victories. Must be positive; defaults to <c>15</c>.</para>
+    ///     <para xml:lang="zh-CN">所需 Boss 击败次数。必须为正数，默认为 <c>15</c>。</para>
     /// </param>
     [AttributeUsage(AttributeTargets.Class, AllowMultiple = true, Inherited = false)]
     public sealed class UnlockEpochAfterBossVictoriesAttribute(Type epochType, int requiredBossWins = 15)

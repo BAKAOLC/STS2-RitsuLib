@@ -45,6 +45,10 @@ namespace STS2RitsuLib.Networking.Sidecar
         ///         分配进程内单调递增的流 ID。
         ///     </para>
         /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en">A newly allocated nonzero stream identifier unique within the current process.</para>
+        ///     <para xml:lang="zh-CN">在当前进程内唯一的新分配非零流标识符。</para>
+        /// </returns>
         public static ulong AllocateStreamId()
         {
             return (ulong)Interlocked.Increment(ref _streamIdMonotonic);
@@ -58,6 +62,42 @@ namespace STS2RitsuLib.Networking.Sidecar
         ///         尝试将 <paramref name="full" /> 作为分块流发送到主机。
         ///     </para>
         /// </summary>
+        /// <param name="runManager">
+        ///     <para xml:lang="en">
+        ///         The active <see cref="RunManager" /> providing the network service, or <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">提供网络服务的当前 <see cref="RunManager" />；可为 <see langword="null" />。</para>
+        /// </param>
+        /// <param name="userOpcode">
+        ///     <para xml:lang="en">Logical user opcode delivered to the receiver after reassembly completes.</para>
+        ///     <para xml:lang="zh-CN">重组完成后投递给接收方的逻辑用户操作码。</para>
+        /// </param>
+        /// <param name="full">
+        ///     <para xml:lang="en">Complete logical payload bytes to split and transmit; empty payloads are ignored.</para>
+        ///     <para xml:lang="zh-CN">要拆分并发送的完整逻辑载荷字节；空载荷会被忽略。</para>
+        /// </param>
+        /// <param name="semantics">
+        ///     <para xml:lang="en">Delivery semantics used when sending each chunk frame.</para>
+        ///     <para xml:lang="zh-CN">发送每个分块帧时使用的投递语义。</para>
+        /// </param>
+        /// <param name="maxSegment">
+        ///     <para xml:lang="en">
+        ///         Maximum payload bytes per segment, between <c>1</c> and <see cref="ushort.MaxValue" /> inclusive.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">每个分段的最大载荷字节数，范围为 <c>1</c> 至 <see cref="ushort.MaxValue" />（含）。</para>
+        /// </param>
+        /// <param name="progress">
+        ///     <para xml:lang="en">Optional progress observer notified after each segment send succeeds.</para>
+        ///     <para xml:lang="zh-CN">可选的进度观察器，在每个分段发送成功后收到通知。</para>
+        /// </param>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     <para xml:lang="en">
+        ///         <paramref name="maxSegment" /> is less than <c>1</c> or greater than <see cref="ushort.MaxValue" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="maxSegment" /> 小于 <c>1</c> 或大于 <see cref="ushort.MaxValue" />。
+        ///     </para>
+        /// </exception>
         public static void TrySendToHost(
             RunManager? runManager,
             ulong userOpcode,
@@ -85,6 +125,46 @@ namespace STS2RitsuLib.Networking.Sidecar
         ///         尝试从主机向一个对等端发送分块流。
         ///     </para>
         /// </summary>
+        /// <param name="runManager">
+        ///     <para xml:lang="en">
+        ///         The active <see cref="RunManager" /> providing the host network service, or <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">提供主机网络服务的当前 <see cref="RunManager" />；可为 <see langword="null" />。</para>
+        /// </param>
+        /// <param name="peerNetId">
+        ///     <para xml:lang="en">Network identifier of the target peer.</para>
+        ///     <para xml:lang="zh-CN">目标对等端的网络标识符。</para>
+        /// </param>
+        /// <param name="userOpcode">
+        ///     <para xml:lang="en">Logical user opcode delivered to the receiver after reassembly completes.</para>
+        ///     <para xml:lang="zh-CN">重组完成后投递给接收方的逻辑用户操作码。</para>
+        /// </param>
+        /// <param name="full">
+        ///     <para xml:lang="en">Complete logical payload bytes to split and transmit; empty payloads are ignored.</para>
+        ///     <para xml:lang="zh-CN">要拆分并发送的完整逻辑载荷字节；空载荷会被忽略。</para>
+        /// </param>
+        /// <param name="semantics">
+        ///     <para xml:lang="en">Delivery semantics used when sending each chunk frame.</para>
+        ///     <para xml:lang="zh-CN">发送每个分块帧时使用的投递语义。</para>
+        /// </param>
+        /// <param name="maxSegment">
+        ///     <para xml:lang="en">
+        ///         Maximum payload bytes per segment, between <c>1</c> and <see cref="ushort.MaxValue" /> inclusive.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">每个分段的最大载荷字节数，范围为 <c>1</c> 至 <see cref="ushort.MaxValue" />（含）。</para>
+        /// </param>
+        /// <param name="progress">
+        ///     <para xml:lang="en">Optional progress observer notified after each segment send succeeds.</para>
+        ///     <para xml:lang="zh-CN">可选的进度观察器，在每个分段发送成功后收到通知。</para>
+        /// </param>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     <para xml:lang="en">
+        ///         <paramref name="maxSegment" /> is less than <c>1</c> or greater than <see cref="ushort.MaxValue" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="maxSegment" /> 小于 <c>1</c> 或大于 <see cref="ushort.MaxValue" />。
+        ///     </para>
+        /// </exception>
         public static void TrySendToPeer(
             RunManager? runManager,
             ulong peerNetId,
@@ -113,6 +193,42 @@ namespace STS2RitsuLib.Networking.Sidecar
         ///         尝试从主机向所有符合条件的对等端广播分块流。
         ///     </para>
         /// </summary>
+        /// <param name="runManager">
+        ///     <para xml:lang="en">
+        ///         The active <see cref="RunManager" /> providing the host network service, or <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">提供主机网络服务的当前 <see cref="RunManager" />；可为 <see langword="null" />。</para>
+        /// </param>
+        /// <param name="userOpcode">
+        ///     <para xml:lang="en">Logical user opcode delivered to each receiver after reassembly completes.</para>
+        ///     <para xml:lang="zh-CN">重组完成后投递给各接收方的逻辑用户操作码。</para>
+        /// </param>
+        /// <param name="full">
+        ///     <para xml:lang="en">Complete logical payload bytes to split and broadcast; empty payloads are ignored.</para>
+        ///     <para xml:lang="zh-CN">要拆分并广播的完整逻辑载荷字节；空载荷会被忽略。</para>
+        /// </param>
+        /// <param name="semantics">
+        ///     <para xml:lang="en">Delivery semantics used when sending each chunk frame.</para>
+        ///     <para xml:lang="zh-CN">发送每个分块帧时使用的投递语义。</para>
+        /// </param>
+        /// <param name="maxSegment">
+        ///     <para xml:lang="en">
+        ///         Maximum payload bytes per segment, between <c>1</c> and <see cref="ushort.MaxValue" /> inclusive.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">每个分段的最大载荷字节数，范围为 <c>1</c> 至 <see cref="ushort.MaxValue" />（含）。</para>
+        /// </param>
+        /// <param name="progress">
+        ///     <para xml:lang="en">Optional progress observer notified after each segment broadcast succeeds.</para>
+        ///     <para xml:lang="zh-CN">可选的进度观察器，在每个分段广播成功后收到通知。</para>
+        /// </param>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     <para xml:lang="en">
+        ///         <paramref name="maxSegment" /> is less than <c>1</c> or greater than <see cref="ushort.MaxValue" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="maxSegment" /> 小于 <c>1</c> 或大于 <see cref="ushort.MaxValue" />。
+        ///     </para>
+        /// </exception>
         public static void TrySendBroadcast(
             RunManager? runManager,
             ulong userOpcode,

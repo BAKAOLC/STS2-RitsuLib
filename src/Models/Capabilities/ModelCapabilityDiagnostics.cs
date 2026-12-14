@@ -3,8 +3,8 @@ using MegaCrit.Sts2.Core.Models;
 namespace STS2RitsuLib.Models.Capabilities
 {
     /// <summary>
-    ///     <para xml:lang="en">Controls optional model capability diagnostic logging.</para>
-    ///     <para xml:lang="zh-CN">控制可选的模型能力诊断日志。</para>
+    ///     <para xml:lang="en">Controls diagnostic logging for conflicts between capability-provided values.</para>
+    ///     <para xml:lang="zh-CN">控制能力所提供值之间冲突的诊断日志记录模式。</para>
     /// </summary>
     public enum ModelCapabilityConflictLogMode
     {
@@ -15,21 +15,26 @@ namespace STS2RitsuLib.Models.Capabilities
         Off,
 
         /// <summary>
-        ///     <para xml:lang="en">Logs each distinct conflict once.</para>
-        ///     <para xml:lang="zh-CN">每个不同冲突只记录一次。</para>
+        ///     <para xml:lang="en">
+        ///         Logs each distinct conflict once until
+        ///         <see cref="ModelCapabilityDiagnostics.ClearConflictLogCache" /> is called.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         每个不同的冲突仅记录一次，直到调用 <see cref="ModelCapabilityDiagnostics.ClearConflictLogCache" />。
+        ///     </para>
         /// </summary>
         WarnOnce,
 
         /// <summary>
         ///     <para xml:lang="en">Logs every observed conflict.</para>
-        ///     <para xml:lang="zh-CN">每次观察到冲突都记录。</para>
+        ///     <para xml:lang="zh-CN">每次检测到冲突都记录警告日志。</para>
         /// </summary>
         WarnEveryTime,
     }
 
     /// <summary>
-    ///     <para xml:lang="en">Runtime diagnostics for model capabilities.</para>
-    ///     <para xml:lang="zh-CN">模型能力运行时诊断。</para>
+    ///     <para xml:lang="en">Runtime diagnostic settings and helpers for model capabilities.</para>
+    ///     <para xml:lang="zh-CN">模型能力的运行时诊断设置与辅助方法。</para>
     /// </summary>
     public static class ModelCapabilityDiagnostics
     {
@@ -38,12 +43,13 @@ namespace STS2RitsuLib.Models.Capabilities
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Optional conflict logging for single-winner values such as card type, rarity, target type, and
-        ///         result pile. Defaults to <see cref="ModelCapabilityConflictLogMode.Off" /> to avoid hot-path log spam.
+        ///         Controls conflict logging for single-winner or override capability surfaces such as card type,
+        ///         rarity, target type, playability, base-title replacement, and result pile. Defaults to
+        ///         <see cref="ModelCapabilityConflictLogMode.Off" /> to avoid hot-path log spam.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         可选择记录卡牌类型、稀有度、目标类型及结果牌堆等仅采用一个值的冲突。
-        ///         默认为关闭，以免热路径产生大量日志。
+        ///         控制单值胜出或覆盖类能力接口（如卡牌类型、稀有度、目标类型、可打出状态、基础标题替换及目标牌堆）的冲突日志记录。
+        ///         默认为 <see cref="ModelCapabilityConflictLogMode.Off" />，以避免在热路径产生大量日志。
         ///     </para>
         /// </summary>
         public static ModelCapabilityConflictLogMode ConflictLogs { get; set; } =
@@ -53,11 +59,11 @@ namespace STS2RitsuLib.Models.Capabilities
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Clears the cache of conflicts already logged by
+        ///         Clears the deduplication cache of conflicts already logged under
         ///         <see cref="ModelCapabilityConflictLogMode.WarnOnce" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         清空 <see cref="ModelCapabilityConflictLogMode.WarnOnce" /> 已记录冲突的缓存。
+        ///         清空在 <see cref="ModelCapabilityConflictLogMode.WarnOnce" /> 模式下已记录冲突的去重缓存。
         ///     </para>
         /// </summary>
         public static void ClearConflictLogCache()

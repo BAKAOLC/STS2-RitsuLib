@@ -8,7 +8,7 @@ namespace STS2RitsuLib.Interop
     ///         JSON Pointer, full-text, and root-object access.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         键控 JSON 文档的可选反射绑定操作，包括合并补丁、JSON Patch、JSON Pointer、完整文本和根对象访问。
+    ///         键控 JSON 文档的可选反射绑定操作，包括合并补丁、RFC 6902 JSON 补丁、JSON Pointer、完整文本和根对象访问。
     ///     </para>
     /// </summary>
     /// <param name="GetMergePatch">
@@ -52,8 +52,8 @@ namespace STS2RitsuLib.Interop
     ///         document for a key, or is <see langword="null" /> when unbound.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         获取指定键的 <see href="https://www.rfc-editor.org/rfc/rfc6902">RFC 6902 JSON Patch</see>
-    ///         文档；未绑定时为 <see langword="null" />。
+    ///         获取指定键的 <see href="https://www.rfc-editor.org/rfc/rfc6902">RFC 6902 JSON 补丁</see>文档；
+    ///         未绑定时为 <see langword="null" />。
     ///     </para>
     /// </param>
     /// <param name="SetRootObject">
@@ -101,7 +101,7 @@ namespace STS2RitsuLib.Interop
     ///         Applies an RFC 6902 JSON Patch document to a key, or is <see langword="null" /> when unbound.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         将 RFC 6902 JSON Patch 文档应用到指定键；未绑定时为 <see langword="null" />。
+    ///         将 RFC 6902 JSON 补丁文档应用到指定键；未绑定时为 <see langword="null" />。
     ///     </para>
     /// </param>
     public sealed record JsonDomChannelDelegates(

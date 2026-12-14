@@ -17,8 +17,8 @@ namespace STS2RitsuLib.Ui.Shell
         private static readonly Dictionary<CanvasLayer, LayerRegistration> Registrations = [];
 
         /// <summary>
-        ///     <para xml:lang="en">Gets a monotonic generation counter incremented when active blocking layers change.</para>
-        ///     <para xml:lang="zh-CN">获取在活动阻塞叠层集合变化时单调递增的代际计数。</para>
+        ///     <para xml:lang="en">Monotonic generation counter incremented whenever the set of active blocking overlays changes.</para>
+        ///     <para xml:lang="zh-CN">活动阻塞叠层集合发生变化时单调递增的代际计数。</para>
         /// </summary>
         public static long Generation { get; private set; }
 
@@ -37,6 +37,18 @@ namespace STS2RitsuLib.Ui.Shell
         ///     <para xml:lang="en">Registers <paramref name="layer" /> as an active blocking overlay and returns a lease to unregister it.</para>
         ///     <para xml:lang="zh-CN">将 <paramref name="layer" /> 注册为活动阻塞叠层，并返回用于注销的租约。</para>
         /// </summary>
+        /// <param name="layer">
+        ///     <para xml:lang="en">Blocking <see cref="CanvasLayer" /> to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的阻塞式 <see cref="CanvasLayer" />。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         An idempotent <see cref="IDisposable" /> lease that releases this registration when disposed.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         释放时解除本次注册的幂等 <see cref="IDisposable" /> 租约。
+        ///     </para>
+        /// </returns>
         public static IDisposable Acquire(CanvasLayer layer)
         {
             ArgumentNullException.ThrowIfNull(layer);
@@ -52,6 +64,10 @@ namespace STS2RitsuLib.Ui.Shell
         ///     <para xml:lang="en">Registers <paramref name="layer" /> as an active blocking overlay.</para>
         ///     <para xml:lang="zh-CN">将 <paramref name="layer" /> 注册为活动阻塞叠层。</para>
         /// </summary>
+        /// <param name="layer">
+        ///     <para xml:lang="en">Blocking <see cref="CanvasLayer" /> to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的阻塞式 <see cref="CanvasLayer" />。</para>
+        /// </param>
         public static void Register(CanvasLayer layer)
         {
             ArgumentNullException.ThrowIfNull(layer);
@@ -69,6 +85,10 @@ namespace STS2RitsuLib.Ui.Shell
         ///     <para xml:lang="en">Unregisters <paramref name="layer" /> from active blocking overlays.</para>
         ///     <para xml:lang="zh-CN">将 <paramref name="layer" /> 从活动阻塞叠层中注销。</para>
         /// </summary>
+        /// <param name="layer">
+        ///     <para xml:lang="en">Blocking <see cref="CanvasLayer" /> to remove from explicit registration.</para>
+        ///     <para xml:lang="zh-CN">要取消显式注册的阻塞式 <see cref="CanvasLayer" />。</para>
+        /// </param>
         public static void Unregister(CanvasLayer layer)
         {
             ArgumentNullException.ThrowIfNull(layer);
@@ -92,6 +112,24 @@ namespace STS2RitsuLib.Ui.Shell
         ///     <para xml:lang="en">Returns whether any visible blocking overlay is currently active in <paramref name="viewport" />.</para>
         ///     <para xml:lang="zh-CN">返回 <paramref name="viewport" /> 中当前是否存在可见的活动阻塞叠层。</para>
         /// </summary>
+        /// <param name="viewport">
+        ///     <para xml:lang="en">
+        ///         Target <see cref="Viewport" /> to query, or <see langword="null" /> to match any viewport.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         要查询的目标 <see cref="Viewport" />；为 <see langword="null" /> 时匹配任意视口。
+        ///     </para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if at least one registered blocking overlay is in the scene tree and visible
+        ///         in the queried viewport; otherwise, <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         若所查询视口中至少存在一个已注册、位于场景树内且可见的阻塞叠层，则返回
+        ///         <see langword="true" />；否则返回 <see langword="false" />。
+        ///     </para>
+        /// </returns>
         public static bool HasActiveBlockingOverlay(Viewport? viewport)
         {
             if (Registrations.Count == 0)
@@ -142,6 +180,20 @@ namespace STS2RitsuLib.Ui.Shell
         ///     <para xml:lang="en">Returns whether <paramref name="control" /> is hosted inside an active visible blocking overlay.</para>
         ///     <para xml:lang="zh-CN">返回 <paramref name="control" /> 是否位于某个活动且可见的阻塞叠层之内。</para>
         /// </summary>
+        /// <param name="control">
+        ///     <para xml:lang="en">Control whose ancestor chain is inspected, or <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">要检查祖先链的控件，可为 <see langword="null" />。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if <paramref name="control" /> is valid and descends from a registered,
+        ///         visible blocking <see cref="CanvasLayer" /> in the scene tree; otherwise, <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         若 <paramref name="control" /> 有效且位于某个已注册、在场景树内且可见的阻塞
+        ///         <see cref="CanvasLayer" /> 下，则返回 <see langword="true" />；否则返回 <see langword="false" />。
+        ///     </para>
+        /// </returns>
         public static bool IsFocusUnderActiveBlockingOverlay(Control? control)
         {
             if (control == null || Registrations.Count == 0 || !GodotObject.IsInstanceValid(control))

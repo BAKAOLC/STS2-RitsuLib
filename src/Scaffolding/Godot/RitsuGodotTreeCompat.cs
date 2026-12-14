@@ -23,6 +23,14 @@ namespace STS2RitsuLib.Scaffolding.Godot
         ///         立即添加子节点或延迟调用。
         ///     </para>
         /// </summary>
+        /// <param name="parent">
+        ///     <para xml:lang="en">The parent node receiving <paramref name="child" />. No-op when invalid.</para>
+        ///     <para xml:lang="zh-CN">接收 <paramref name="child" /> 的父节点；若实例无效则不执行任何操作。</para>
+        /// </param>
+        /// <param name="child">
+        ///     <para xml:lang="en">The child node to add. No-op when <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">要添加的子节点；为 <see langword="null" /> 时不执行任何操作。</para>
+        /// </param>
         public static void AddChildSafely(Node parent, Node? child)
         {
             if (child == null || !GodotObject.IsInstanceValid(parent))
@@ -47,6 +55,18 @@ namespace STS2RitsuLib.Scaffolding.Godot
         ///         立即移动子节点或延迟调用。
         ///     </para>
         /// </summary>
+        /// <param name="parent">
+        ///     <para xml:lang="en">The parent node whose child order is modified. No-op when invalid.</para>
+        ///     <para xml:lang="zh-CN">要调整子节点顺序的父节点；若实例无效则不执行任何操作。</para>
+        /// </param>
+        /// <param name="child">
+        ///     <para xml:lang="en">The child node to move. No-op when <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">要移动的子节点；为 <see langword="null" /> 时不执行任何操作。</para>
+        /// </param>
+        /// <param name="index">
+        ///     <para xml:lang="en">The target child index within <paramref name="parent" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="parent" /> 下的目标子节点索引。</para>
+        /// </param>
         public static void MoveChildSafely(Node parent, Node? child, int index)
         {
             if (child == null || !GodotObject.IsInstanceValid(parent))

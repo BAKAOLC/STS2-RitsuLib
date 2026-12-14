@@ -8,10 +8,10 @@ namespace STS2RitsuLib.Models.Capabilities
 {
     /// <summary>
     ///     <para xml:lang="en">
-    ///         Stable LocString variable names for capability-owned dynamic variables used in shared model
-    ///         text.
+    ///         Stable <see cref="LocString" /> variable names for capability-owned dynamic variables used in shared
+    ///         model text.
     ///     </para>
-    ///     <para xml:lang="zh-CN">共享模型文本中能力自有动态变量的稳定 LocString 变量名。</para>
+    ///     <para xml:lang="zh-CN">共享模型文本中能力自有动态变量的稳定 <see cref="LocString" /> 变量名。</para>
     /// </summary>
     public static class ModelCapabilityDynamicVarNames
     {
@@ -31,6 +31,22 @@ namespace STS2RitsuLib.Models.Capabilities
         ///         字母、数字和下划线以外的字符会替换为下划线。
         ///     </para>
         /// </summary>
+        /// <param name="capabilityId">
+        ///     <para xml:lang="en">Capability identifier used as the fallback scope name.</para>
+        ///     <para xml:lang="zh-CN">作为回退作用域名称的能力 ID。</para>
+        /// </param>
+        /// <param name="requestedScope">
+        ///     <para xml:lang="en">
+        ///         Optional explicit scope name; when non-blank, takes precedence over <paramref name="capabilityId" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         可选的显式作用域名称；非空白时优先于 <paramref name="capabilityId" />。
+        ///     </para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Normalized scope segment containing only ASCII letters, digits, and underscores.</para>
+        ///     <para xml:lang="zh-CN">仅包含 ASCII 字母、数字与下划线的规范化作用域名称。</para>
+        /// </returns>
         public static string GetScopeName(string capabilityId, string? requestedScope = null)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(capabilityId);
@@ -42,6 +58,14 @@ namespace STS2RitsuLib.Models.Capabilities
         ///     <para xml:lang="en">Returns a selector-safe dynamic-variable name within a capability scope.</para>
         ///     <para xml:lang="zh-CN">返回能力作用域内可安全用于选择器的动态变量名称。</para>
         /// </summary>
+        /// <param name="dynamicVarName">
+        ///     <para xml:lang="en">Raw dynamic-variable name to normalize.</para>
+        ///     <para xml:lang="zh-CN">要规范化的原始动态变量名称。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Normalized variable segment containing only ASCII letters, digits, and underscores.</para>
+        ///     <para xml:lang="zh-CN">仅包含 ASCII 字母、数字与下划线的规范化变量名称。</para>
+        /// </returns>
         public static string GetVariableName(string dynamicVarName)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(dynamicVarName);
@@ -98,6 +122,18 @@ namespace STS2RitsuLib.Models.Capabilities
     ///     <para xml:lang="en">Context passed to model asset path capabilities.</para>
     ///     <para xml:lang="zh-CN">传给模型资源路径能力的上下文。</para>
     /// </summary>
+    /// <param name="Model">
+    ///     <para xml:lang="en">Model instance whose asset paths are being queried.</para>
+    ///     <para xml:lang="zh-CN">正在查询资源路径的模型实例。</para>
+    /// </param>
+    /// <param name="Scope">
+    ///     <para xml:lang="en">Asset-path query scope describing where the assets will be used.</para>
+    ///     <para xml:lang="zh-CN">描述资源使用场景的资源路径查询作用域。</para>
+    /// </param>
+    /// <param name="RuntimeContext">
+    ///     <para xml:lang="en">Optional runtime object supplied by the querying adapter, or <see langword="null" />.</para>
+    ///     <para xml:lang="zh-CN">查询适配器提供的可选运行时上下文对象，或 <see langword="null" />。</para>
+    /// </param>
     public readonly record struct ModelAssetPathContext(
         AbstractModel Model,
         ModelAssetPathScope Scope,
@@ -134,6 +170,14 @@ namespace STS2RitsuLib.Models.Capabilities
         ///     <para xml:lang="en">Returns the capability-owned dynamic-var set for <paramref name="model" />.</para>
         ///     <para xml:lang="zh-CN">返回 <paramref name="model" /> 对应的能力自有动态变量集合。</para>
         /// </summary>
+        /// <param name="model">
+        ///     <para xml:lang="en">Owning model whose localized text is being populated.</para>
+        ///     <para xml:lang="zh-CN">正在填充本地化文本的所属模型。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Capability-owned dynamic-variable set for <paramref name="model" />.</para>
+        ///     <para xml:lang="zh-CN">对应 <paramref name="model" /> 的能力自有动态变量集合。</para>
+        /// </returns>
         DynamicVarSet GetDynamicVars(AbstractModel model);
     }
 
@@ -147,6 +191,14 @@ namespace STS2RitsuLib.Models.Capabilities
         ///     <para xml:lang="en">Returns additional hover tips for <paramref name="model" />.</para>
         ///     <para xml:lang="zh-CN">返回 <paramref name="model" /> 的额外悬停提示。</para>
         /// </summary>
+        /// <param name="model">
+        ///     <para xml:lang="en">Model whose hover tips are being gathered.</para>
+        ///     <para xml:lang="zh-CN">正在收集悬停提示的模型。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Additional hover tips to append for <paramref name="model" />.</para>
+        ///     <para xml:lang="zh-CN">要为 <paramref name="model" /> 追加的额外悬停提示。</para>
+        /// </returns>
         IEnumerable<IHoverTip> GetHoverTips(AbstractModel model);
     }
 
@@ -154,12 +206,24 @@ namespace STS2RitsuLib.Models.Capabilities
     ///     <para xml:lang="en">Optional typed model capability that contributes hover tips for <typeparamref name="TModel" />.</para>
     ///     <para xml:lang="zh-CN">可选类型化能力：为 <typeparamref name="TModel" /> 贡献悬停提示。</para>
     /// </summary>
+    /// <typeparam name="TModel">
+    ///     <para xml:lang="en">Model type supported by this hover-tip contributor.</para>
+    ///     <para xml:lang="zh-CN">此悬停提示贡献者支持的模型类型。</para>
+    /// </typeparam>
     public interface IModelHoverTipContributor<in TModel> where TModel : AbstractModel
     {
         /// <summary>
         ///     <para xml:lang="en">Returns additional hover tips for <paramref name="model" />.</para>
         ///     <para xml:lang="zh-CN">返回 <paramref name="model" /> 的额外悬停提示。</para>
         /// </summary>
+        /// <param name="model">
+        ///     <para xml:lang="en">Typed model whose hover tips are being gathered.</para>
+        ///     <para xml:lang="zh-CN">正在收集悬停提示的类型化模型。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Additional hover tips to append for <paramref name="model" />.</para>
+        ///     <para xml:lang="zh-CN">要为 <paramref name="model" /> 追加的额外悬停提示。</para>
+        /// </returns>
         IEnumerable<IHoverTip> GetHoverTips(TModel model);
     }
 
@@ -173,6 +237,14 @@ namespace STS2RitsuLib.Models.Capabilities
         ///     <para xml:lang="en">Returns additional asset paths.</para>
         ///     <para xml:lang="zh-CN">返回额外资源路径。</para>
         /// </summary>
+        /// <param name="context">
+        ///     <para xml:lang="en">Query context describing the model, scope, and optional runtime context.</para>
+        ///     <para xml:lang="zh-CN">描述模型、查询作用域与可选运行时上下文的查询信息。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Additional resource paths required for the queried scope.</para>
+        ///     <para xml:lang="zh-CN">查询作用域所需的额外资源路径。</para>
+        /// </returns>
         IEnumerable<string> GetAssetPaths(ModelAssetPathContext context);
     }
 
@@ -183,12 +255,28 @@ namespace STS2RitsuLib.Models.Capabilities
     ///     </para>
     ///     <para xml:lang="zh-CN">可选类型化能力：为 <typeparamref name="TModel" /> 贡献资源路径。</para>
     /// </summary>
+    /// <typeparam name="TModel">
+    ///     <para xml:lang="en">Model type supported by this asset-path contributor.</para>
+    ///     <para xml:lang="zh-CN">此资源路径贡献者支持的模型类型。</para>
+    /// </typeparam>
     public interface IModelAssetPathContributor<in TModel> where TModel : AbstractModel
     {
         /// <summary>
         ///     <para xml:lang="en">Returns additional asset paths.</para>
         ///     <para xml:lang="zh-CN">返回额外资源路径。</para>
         /// </summary>
+        /// <param name="model">
+        ///     <para xml:lang="en">Typed model whose asset paths are being queried.</para>
+        ///     <para xml:lang="zh-CN">正在查询资源路径的类型化模型。</para>
+        /// </param>
+        /// <param name="context">
+        ///     <para xml:lang="en">Query context describing the model, scope, and optional runtime context.</para>
+        ///     <para xml:lang="zh-CN">描述模型、查询作用域与可选运行时上下文的查询信息。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Additional resource paths required for the queried scope.</para>
+        ///     <para xml:lang="zh-CN">查询作用域所需的额外资源路径。</para>
+        /// </returns>
         IEnumerable<string> GetAssetPaths(TModel model, ModelAssetPathContext context);
     }
 

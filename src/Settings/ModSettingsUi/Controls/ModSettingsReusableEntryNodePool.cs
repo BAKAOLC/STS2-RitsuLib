@@ -162,10 +162,6 @@ namespace STS2RitsuLib.Settings
         }
     }
 
-    /// <summary>
-    ///     <para xml:lang="en">Creates the reusable layout, page chrome, and controls used by RitsuLib settings pages.</para>
-    ///     <para xml:lang="zh-CN">创建 RitsuLib 设置页面使用的可复用布局、页面框架与控件。</para>
-    /// </summary>
     public static partial class ModSettingsUiFactory
     {
         internal sealed partial class ReusableSettingLine : FastSettingLine

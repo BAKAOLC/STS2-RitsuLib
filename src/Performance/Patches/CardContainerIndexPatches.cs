@@ -11,9 +11,16 @@ using STS2RitsuLib.Utils.HarmonyIl;
 namespace STS2RitsuLib.Performance.Patches
 {
     /// <summary>
-    ///     Accelerates <see cref="CardPile" />, <see cref="CardModel.Pile" />, <see cref="CombatState.ContainsCard" />,
-    ///     and <see cref="RunState.ContainsCard" /> with atomically maintained version-validated hash indices via
-    ///     targeted <see cref="HarmonyIlRewriter" /> transpilers.
+    ///     <para xml:lang="en">
+    ///         Accelerates <see cref="CardPile" />, <see cref="CardModel.Pile" />, <see cref="CombatState.ContainsCard" />,
+    ///         and <see cref="RunState.ContainsCard" /> with atomically maintained version-validated hash indices via
+    ///         targeted <see cref="HarmonyIlRewriter" /> transpilers.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         通过精准的 <see cref="HarmonyIlRewriter" /> 指令转换器与原子维护、带版本校验的哈希索引，加速
+    ///         <see cref="CardPile" />、<see cref="CardModel.Pile" />、<see cref="CombatState.ContainsCard" /> 及
+    ///         <see cref="RunState.ContainsCard" /> 的查询。
+    ///     </para>
     /// </summary>
     internal static class CardContainerIndexPatches
     {

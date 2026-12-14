@@ -6,13 +6,17 @@ namespace STS2RitsuLib.Content
     ///     <para xml:lang="en">
     ///         Resolves stable content-source metadata independently of content-source hover-tip preferences.
     ///     </para>
-    ///     <para xml:lang="zh-CN">独立于内容来源悬浮提示偏好，解析稳定的内容来源元数据。</para>
+    ///     <para xml:lang="zh-CN">独立于内容来源悬停提示偏好，解析稳定的内容来源元数据。</para>
     /// </summary>
     public static class ContentSourceResolver
     {
         /// <summary>
-        ///     <para xml:lang="en">Resolves the source of a model, including a model-supplied override when present.</para>
-        ///     <para xml:lang="zh-CN">解析模型的来源；模型提供来源覆盖时优先使用该覆盖。</para>
+        ///     <para xml:lang="en">
+        ///         Resolves the source of a model, honoring <see cref="IContentSourceSupplier" /> overrides when present.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         解析模型的来源；模型实现 <see cref="IContentSourceSupplier" /> 覆盖时优先使用该覆盖。
+        ///     </para>
         /// </summary>
         /// <param name="model">
         ///     <para xml:lang="en">The model to inspect.</para>
@@ -25,8 +29,8 @@ namespace STS2RitsuLib.Content
         ///     <para xml:lang="zh-CN">规范化后的描述；无法解析的来源会使用 <c>Unknown</c> 作为 ID 和显示名称。</para>
         /// </returns>
         /// <exception cref="ArgumentNullException">
-        ///     <para xml:lang="en">Thrown when <paramref name="model" /> is null.</para>
-        ///     <para xml:lang="zh-CN">当 <paramref name="model" /> 为 null 时抛出。</para>
+        ///     <para xml:lang="en">Thrown when <paramref name="model" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">当 <paramref name="model" /> 为 <see langword="null" /> 时抛出。</para>
         /// </exception>
         public static ContentSourceDescriptor Resolve(AbstractModel model)
         {
@@ -52,8 +56,8 @@ namespace STS2RitsuLib.Content
         ///     <para xml:lang="zh-CN">规范化后的描述；无法解析的来源会使用 <c>Unknown</c> 作为 ID 和显示名称。</para>
         /// </returns>
         /// <exception cref="ArgumentNullException">
-        ///     <para xml:lang="en">Thrown when <paramref name="modelType" /> is null.</para>
-        ///     <para xml:lang="zh-CN">当 <paramref name="modelType" /> 为 null 时抛出。</para>
+        ///     <para xml:lang="en">Thrown when <paramref name="modelType" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">当 <paramref name="modelType" /> 为 <see langword="null" /> 时抛出。</para>
         /// </exception>
         /// <exception cref="ArgumentException">
         ///     <para xml:lang="en">Thrown when <paramref name="modelType" /> is not an <see cref="AbstractModel" /> type.</para>

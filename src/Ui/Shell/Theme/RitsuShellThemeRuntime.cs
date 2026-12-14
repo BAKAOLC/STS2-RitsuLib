@@ -7,11 +7,13 @@ namespace STS2RitsuLib.Ui.Shell.Theme
 {
     /// <summary>
     ///     <para xml:lang="en">
-    ///         Manages the current shell-theme snapshot, theme application and reloads, change notifications,
-    ///         and mod token registrations. Public state transitions are synchronized and published atomically.
+    ///         Manages the active global shell-theme snapshot, theme application and reloads, change notifications,
+    ///         mod token registrations, and module theme scopes. Public state transitions are synchronized and
+    ///         published atomically.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         管理当前 Shell 主题快照、主题应用与重新加载、变更通知及模组令牌注册。公开的状态转换均会同步并原子发布。
+    ///         管理当前活动的全局 Shell 主题快照、主题应用与重载、变更通知、模组令牌注册及模块主题作用域。
+    ///         公开的状态转换均经过同步并原子发布。
     ///     </para>
     /// </summary>
     public static class RitsuShellThemeRuntime
@@ -64,6 +66,19 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         ///         首次创建作用域时使用的可选初始主题标识符；默认值为 <see cref="RitsuShellThemeScope.FollowShellThemeId" />。
         ///     </para>
         /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The existing or newly created <see cref="RitsuShellThemeScope" /> associated with
+        ///         <paramref name="moduleId" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         与 <paramref name="moduleId" /> 关联的已有或新建 <see cref="RitsuShellThemeScope" />。
+        ///     </para>
+        /// </returns>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en"><paramref name="moduleId" /> is <see langword="null" /> or whitespace.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="moduleId" /> 为 <see langword="null" /> 或空白。</para>
+        /// </exception>
         public static RitsuShellThemeScope GetOrCreateModuleScope(string moduleId, string? defaultThemeId = null)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(moduleId);
@@ -75,21 +90,21 @@ namespace STS2RitsuLib.Ui.Shell.Theme
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets the normalized identifier of the active snapshot. The initial value is <c>default</c>.
+        ///         Gets the normalized identifier of the active global snapshot. The initial value is <c>default</c>.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         获取当前活动快照的规范化标识符；初始值为 <c>default</c>。
+        ///         获取当前活动全局主题快照的规范化标识符；初始值为 <c>default</c>。
         ///     </para>
         /// </summary>
         public static string ActiveThemeId => Volatile.Read(ref _published)?.ThemeId ?? DefaultThemeId;
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets the current theme snapshot via a lock-free atomic read. The first access builds
+        ///         Gets the current global theme snapshot via a lock-free atomic read. The first access builds
         ///         <c>default</c> when necessary.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         通过无锁原子读取获取当前主题快照。首次访问会在需要时构建 <c>default</c>。
+        ///         通过无锁原子读取获取当前全局主题快照；首次访问会在需要时构建 <c>default</c>。
         ///     </para>
         /// </summary>
         public static RitsuShellTheme Current
@@ -112,10 +127,11 @@ namespace STS2RitsuLib.Ui.Shell.Theme
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Occurs after <see cref="ApplyThemeId" /> successfully publishes a snapshot.
+        ///         Occurs after a new global theme snapshot is published, including theme switches, reloads,
+        ///         catalog or mod-token updates, and font refreshes.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         在 <see cref="ApplyThemeId" /> 成功发布主题快照后发生。
+        ///         在发布新的全局主题快照后发生，包括主题切换、重新加载、目录或模组令牌更新以及字体刷新。
         ///     </para>
         /// </summary>
         public static event Action? ThemeChanged;
@@ -150,13 +166,13 @@ namespace STS2RitsuLib.Ui.Shell.Theme
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Applies a theme by identifier. A <see langword="null" /> or blank value selects
+        ///         Applies a global theme by identifier. A <see langword="null" /> or blank value selects
         ///         <c>default</c>. If the requested theme cannot be built, the method tries <c>default</c>;
         ///         if that also fails, the current snapshot is preserved.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         按标识符应用主题。<see langword="null" /> 或空白值选择 <c>default</c>。请求的主题无法构建时，
-        ///         方法会尝试 <c>default</c>；若后者也失败，则保留当前快照。
+        ///         按标识符应用全局主题。传入 <see langword="null" /> 或空白值会选择 <c>default</c>；若请求的主题无法构建，
+        ///         则会回退尝试 <c>default</c>，若仍失败则保留当前快照。
         ///     </para>
         /// </summary>
         /// <param name="themeId">
@@ -188,19 +204,19 @@ namespace STS2RitsuLib.Ui.Shell.Theme
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Clears cached fonts and reapplies <see cref="ActiveThemeId" />, optionally invalidating the
-        ///         catalog first so disk changes are loaded.
+        ///         Clears cached fonts and reapplies <see cref="ActiveThemeId" />, optionally reloading on-disk theme
+        ///         catalogs first.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         清除缓存的字体并重新应用 <see cref="ActiveThemeId" />；可选择先使主题目录失效，以加载磁盘变更。
+        ///         清除已缓存的字体并重新应用 <see cref="ActiveThemeId" />；可选择先从磁盘重新加载主题目录。
         ///     </para>
         /// </summary>
         /// <param name="forceReloadCatalog">
         ///     <para xml:lang="en">
-        ///         <see langword="true" /> to reload embedded and on-disk theme documents.
+        ///         When <see langword="true" />, reloads on-disk theme catalogs before reapplying the active theme.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         若要重新加载内嵌及磁盘主题文档，则为 <see langword="true" />。
+        ///         为 <see langword="true" /> 时，在重新应用当前主题前先从磁盘重新加载主题目录。
         ///     </para>
         /// </param>
         public static void ReapplyActiveTheme(bool forceReloadCatalog)
@@ -331,12 +347,12 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         /// <summary>
         ///     <para xml:lang="en">
         ///         Registers or replaces a mod's default token contribution and optional apply callback, then
-        ///         reapplies the active theme. Registered defaults are merged before the selected theme's
-        ///         inheritance chain.
+        ///         reapplies the active theme and refreshes module scopes. Registered defaults are merged before
+        ///         the selected theme's inheritance chain.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         注册或替换模组的默认令牌贡献及可选应用回调，然后重新应用当前主题。已注册的默认令牌会在所选主题的
-        ///         继承链之前合并。
+        ///         注册或替换模组的默认令牌贡献及可选应用回调，然后重新应用当前主题并刷新模块作用域。
+        ///         已注册的默认令牌会在所选主题的继承链之前合并。
         ///     </para>
         /// </summary>
         /// <param name="modId">
@@ -383,10 +399,11 @@ namespace STS2RitsuLib.Ui.Shell.Theme
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Removes a mod token registration and reapplies the active theme when an entry was present.
+        ///         Removes a mod token registration and reapplies the active theme and module scopes when an entry
+        ///         was present.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         移除模组令牌注册；若原条目存在，则重新应用当前主题。
+        ///         移除模组令牌注册；若原条目存在，则重新应用当前主题并刷新模块作用域。
         ///     </para>
         /// </summary>
         /// <param name="modId">

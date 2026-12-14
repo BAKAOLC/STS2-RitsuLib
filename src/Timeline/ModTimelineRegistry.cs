@@ -7,12 +7,12 @@ namespace STS2RitsuLib.Timeline
 {
     /// <summary>
     ///     <para xml:lang="en">
-    ///         Adds a mod's custom <see cref="EpochModel" /> and <see cref="StoryModel" /> types to the game's timeline
-    ///         dictionaries. An epoch represents one unlock slot; a story groups ordered epochs under one progression column.
+    ///         Registers a mod's custom <see cref="EpochModel" /> and <see cref="StoryModel" /> types with the game's
+    ///         timeline. An epoch represents one unlock slot; a story groups ordered epochs under one progression column.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         将模组自定义的 <see cref="EpochModel" /> 和 <see cref="StoryModel" /> 类型加入游戏的时间线字典。
-    ///         一个纪元表示一个解锁槽位；一个故事会将有序纪元归入同一进度列。
+    ///         向游戏时间线注册模组自定义的 <see cref="EpochModel" /> 与 <see cref="StoryModel" /> 类型。
+    ///         单个历史节点代表一个解锁槽位；故事则将有序历史节点组织在同一进度列中。
     ///     </para>
     /// </summary>
     public sealed class ModTimelineRegistry
@@ -37,15 +37,23 @@ namespace STS2RitsuLib.Timeline
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets whether the framework has frozen further epoch and story registration.</para>
-        ///     <para xml:lang="zh-CN">获取框架是否已冻结后续纪元与故事注册。</para>
+        ///     <para xml:lang="en">Indicates whether the framework has frozen further epoch and story registration.</para>
+        ///     <para xml:lang="zh-CN">指示框架是否已冻结后续历史节点与故事的注册。</para>
         /// </summary>
         public static bool IsFrozen { get; private set; }
 
         /// <summary>
-        ///     <para xml:lang="en">Returns the timeline registry for <paramref name="modId" />.</para>
-        ///     <para xml:lang="zh-CN">返回 <paramref name="modId" /> 对应的时间线注册表。</para>
+        ///     <para xml:lang="en">Returns the timeline registry for <paramref name="modId" />, creating it on first use.</para>
+        ///     <para xml:lang="zh-CN">返回 <paramref name="modId" /> 对应的时间线注册表；首次使用时自动创建。</para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Non-empty mod identifier used to scope registrations and log output.</para>
+        ///     <para xml:lang="zh-CN">用于限定注册归属与日志来源的非空模组 ID。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The <see cref="ModTimelineRegistry" /> instance bound to <paramref name="modId" />.</para>
+        ///     <para xml:lang="zh-CN">绑定到 <paramref name="modId" /> 的 <see cref="ModTimelineRegistry" /> 实例。</para>
+        /// </returns>
         public static ModTimelineRegistry For(string modId)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(modId);
@@ -62,18 +70,26 @@ namespace STS2RitsuLib.Timeline
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Registers a concrete epoch type with the game's epoch discovery.</para>
-        ///     <para xml:lang="zh-CN">向游戏的纪元发现机制注册具体纪元类型。</para>
+        ///     <para xml:lang="en">Registers a concrete epoch type with the game's timeline epoch discovery.</para>
+        ///     <para xml:lang="zh-CN">向游戏时间线的历史节点发现机制注册具体历史节点类型。</para>
         /// </summary>
+        /// <typeparam name="TEpoch">
+        ///     <para xml:lang="en">Concrete <see cref="EpochModel" /> subtype with a public parameterless constructor.</para>
+        ///     <para xml:lang="zh-CN">具有公共无参构造函数的具体 <see cref="EpochModel" /> 子类型。</para>
+        /// </typeparam>
         public void RegisterEpoch<TEpoch>() where TEpoch : EpochModel, new()
         {
             RegisterEpoch(typeof(TEpoch));
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Registers <paramref name="epochType" /> with the game's epoch discovery.</para>
-        ///     <para xml:lang="zh-CN">向游戏的纪元发现机制注册 <paramref name="epochType" />。</para>
+        ///     <para xml:lang="en">Registers <paramref name="epochType" /> with the game's timeline epoch discovery.</para>
+        ///     <para xml:lang="zh-CN">向游戏时间线的历史节点发现机制注册 <paramref name="epochType" />。</para>
         /// </summary>
+        /// <param name="epochType">
+        ///     <para xml:lang="en">Closed concrete <see cref="EpochModel" /> subtype with a public parameterless constructor.</para>
+        ///     <para xml:lang="zh-CN">具有公共无参构造函数的封闭具体 <see cref="EpochModel" /> 子类型。</para>
+        /// </param>
         public void RegisterEpoch(Type epochType)
         {
             EnsureSubtype(epochType, typeof(EpochModel), nameof(epochType));
@@ -129,18 +145,26 @@ namespace STS2RitsuLib.Timeline
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Registers a concrete story type in the game's story-type dictionary.</para>
-        ///     <para xml:lang="zh-CN">向游戏的故事类型字典注册具体故事类型。</para>
+        ///     <para xml:lang="en">Registers a concrete story type with the game's timeline story discovery.</para>
+        ///     <para xml:lang="zh-CN">向游戏时间线的故事发现机制注册具体故事类型。</para>
         /// </summary>
+        /// <typeparam name="TStory">
+        ///     <para xml:lang="en">Concrete <see cref="StoryModel" /> subtype with a public parameterless constructor.</para>
+        ///     <para xml:lang="zh-CN">具有公共无参构造函数的具体 <see cref="StoryModel" /> 子类型。</para>
+        /// </typeparam>
         public void RegisterStory<TStory>() where TStory : StoryModel, new()
         {
             RegisterStory(typeof(TStory));
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Registers <paramref name="storyType" /> in the game's story-type dictionary.</para>
-        ///     <para xml:lang="zh-CN">向游戏的故事类型字典注册 <paramref name="storyType" />。</para>
+        ///     <para xml:lang="en">Registers <paramref name="storyType" /> with the game's timeline story discovery.</para>
+        ///     <para xml:lang="zh-CN">向游戏时间线的故事发现机制注册 <paramref name="storyType" />。</para>
         /// </summary>
+        /// <param name="storyType">
+        ///     <para xml:lang="en">Closed concrete <see cref="StoryModel" /> subtype with a public parameterless constructor.</para>
+        ///     <para xml:lang="zh-CN">具有公共无参构造函数的封闭具体 <see cref="StoryModel" /> 子类型。</para>
+        /// </param>
         public void RegisterStory(Type storyType)
         {
             EnsureSubtype(storyType, typeof(StoryModel), nameof(storyType));
@@ -176,10 +200,18 @@ namespace STS2RitsuLib.Timeline
         ///         <typeparamref name="TStory" />'s ordered column through <see cref="ModStoryEpochBindings" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         向游戏的纪元发现机制注册 <typeparamref name="TEpoch" />，并通过 <see cref="ModStoryEpochBindings" />
+        ///         向游戏的历史节点发现机制注册 <typeparamref name="TEpoch" />，并通过 <see cref="ModStoryEpochBindings" />
         ///         将其追加到 <typeparamref name="TStory" /> 的有序列。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TStory">
+        ///     <para xml:lang="en">Concrete <see cref="StoryModel" /> subtype whose column receives the epoch.</para>
+        ///     <para xml:lang="zh-CN">接收该历史节点的故事列所属的具体 <see cref="StoryModel" /> 子类型。</para>
+        /// </typeparam>
+        /// <typeparam name="TEpoch">
+        ///     <para xml:lang="en">Concrete <see cref="EpochModel" /> subtype to register and append.</para>
+        ///     <para xml:lang="zh-CN">要注册并追加的具体 <see cref="EpochModel" /> 子类型。</para>
+        /// </typeparam>
         public void RegisterStoryEpoch<TStory, TEpoch>()
             where TStory : StoryModel, new()
             where TEpoch : EpochModel, new()
@@ -189,12 +221,20 @@ namespace STS2RitsuLib.Timeline
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Registers <paramref name="epochType" /> and binds it to <paramref name="storyType" />'s story column.
+        ///         Registers <paramref name="epochType" /> and appends it to <paramref name="storyType" />'s ordered story column.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         注册 <paramref name="epochType" />，并将其绑定到 <paramref name="storyType" /> 的故事列。
+        ///         注册 <paramref name="epochType" />，并将其追加到 <paramref name="storyType" /> 的有序故事列。
         ///     </para>
         /// </summary>
+        /// <param name="storyType">
+        ///     <para xml:lang="en">Closed concrete <see cref="StoryModel" /> subtype whose column receives the epoch.</para>
+        ///     <para xml:lang="zh-CN">接收该历史节点的故事列所属的封闭具体 <see cref="StoryModel" /> 子类型。</para>
+        /// </param>
+        /// <param name="epochType">
+        ///     <para xml:lang="en">Closed concrete <see cref="EpochModel" /> subtype to register and append.</para>
+        ///     <para xml:lang="zh-CN">要注册并追加的封闭具体 <see cref="EpochModel" /> 子类型。</para>
+        /// </param>
         public void RegisterStoryEpoch(Type storyType, Type epochType)
         {
             EnsureSubtype(storyType, typeof(StoryModel), nameof(storyType));

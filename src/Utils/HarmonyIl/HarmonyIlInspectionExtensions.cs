@@ -43,8 +43,11 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         public MethodBase BodyMethod { get; }
 
         /// <summary>
-        ///     <para xml:lang="en">True when the logical method was resolved to an async state-machine body.</para>
-        ///     <para xml:lang="zh-CN">逻辑方法已解析为异步状态机方法体时为 true。</para>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> when the logical method was resolved to an async state-machine body; otherwise,
+        ///         <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">逻辑方法已解析为异步状态机方法体时为 <see langword="true" />，否则为 <see langword="false" />。</para>
         /// </summary>
         public bool IsAsyncStateMachineBody => SourceMethod != BodyMethod;
 
@@ -55,8 +58,10 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         public IReadOnlyList<CodeInstruction> Instructions { get; }
 
         /// <summary>
-        ///     <para xml:lang="en">Call/callvirt targets in instruction order. Repeated call sites are preserved.</para>
-        ///     <para xml:lang="zh-CN">按指令顺序排列的 call/callvirt 目标；重复调用点会被保留。</para>
+        ///     <para xml:lang="en">
+        ///         <c>call</c> and <c>callvirt</c> targets in instruction order. Repeated call sites are preserved.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">按指令顺序排列的 <c>call</c> 与 <c>callvirt</c> 目标；重复调用点会被保留。</para>
         /// </summary>
         public IReadOnlyList<MethodInfo> CalledMethods { get; }
 
@@ -64,15 +69,39 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     <para xml:lang="en">Creates an isolated mutable rewriter over cloned instructions.</para>
         ///     <para xml:lang="zh-CN">基于克隆指令创建独立的可变改写器。</para>
         /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A new <see cref="HarmonyIlRewriter" /> initialized with cloned copies of
+        ///         <see cref="Instructions" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">使用 <see cref="Instructions" /> 克隆副本初始化的新 <see cref="HarmonyIlRewriter" /> 实例。</para>
+        /// </returns>
         public HarmonyIlRewriter CreateRewriter()
         {
             return HarmonyIlRewriter.From(HarmonyIl.CloneAll(Instructions), BodyMethod);
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Returns true when any call/callvirt target satisfies <paramref name="predicate" />.</para>
-        ///     <para xml:lang="zh-CN">任一 call/callvirt 目标满足 <paramref name="predicate" /> 时返回 true。</para>
+        ///     <para xml:lang="en">
+        ///         Determines whether any <c>call</c> or <c>callvirt</c> target in <see cref="CalledMethods" /> satisfies
+        ///         <paramref name="predicate" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         判断 <see cref="CalledMethods" /> 中是否存在任一 <c>call</c> 或 <c>callvirt</c> 目标满足
+        ///         <paramref name="predicate" />。
+        ///     </para>
         /// </summary>
+        /// <param name="predicate">
+        ///     <para xml:lang="en">Predicate evaluated against each called method.</para>
+        ///     <para xml:lang="zh-CN">针对每个被调用方法求值的谓词。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> when at least one called method satisfies <paramref name="predicate" />;
+        ///         otherwise, <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">至少有一个被调用方法满足 <paramref name="predicate" /> 时返回 <see langword="true" />，否则返回 <see langword="false" />。</para>
+        /// </returns>
         public bool HasCall(Func<MethodInfo, bool> predicate)
         {
             ArgumentNullException.ThrowIfNull(predicate);
@@ -151,9 +180,13 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     <para xml:lang="zh-CN">要检查的逻辑方法。</para>
         /// </param>
         /// <param name="resolveAsync">
-        ///     <para xml:lang="en">Resolve an async method to its generated state-machine body.</para>
-        ///     <para xml:lang="zh-CN">将异步方法解析到生成的状态机方法体。</para>
+        ///     <para xml:lang="en">When <see langword="true" />, resolves an async method to its generated state-machine body.</para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时，将异步方法解析到生成的状态机方法体。</para>
         /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A snapshot of the selected original IL body and its called methods.</para>
+        ///     <para xml:lang="zh-CN">选定原始 IL 方法体及其被调用方法的快照。</para>
+        /// </returns>
         public static HarmonyIlMethodBody GetOriginalIl(this MethodBase method, bool resolveAsync = true)
         {
             ArgumentNullException.ThrowIfNull(method);
@@ -173,8 +206,8 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Returns true when the selected original IL call graph contains a matching call target.</para>
-        ///     <para xml:lang="zh-CN">选定的原始 IL 调用图包含匹配调用目标时返回 true。</para>
+        ///     <para xml:lang="en">Determines whether the selected original IL call graph contains a matching call target.</para>
+        ///     <para xml:lang="zh-CN">判断选定的原始 IL 调用图中是否包含匹配的调用目标。</para>
         /// </summary>
         /// <param name="method">
         ///     <para xml:lang="en">Root logical method.</para>
@@ -185,17 +218,27 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     <para xml:lang="zh-CN">识别目标调用；此谓词先于下钻过滤执行。</para>
         /// </param>
         /// <param name="shouldTraverse">
-        ///     <para xml:lang="en">Selects helper methods whose bodies may be inspected. Null performs a direct-call-only query.</para>
-        ///     <para xml:lang="zh-CN">选择允许继续检查方法体的辅助方法；为 null 时仅查询直接调用。</para>
+        ///     <para xml:lang="en">
+        ///         Selects helper methods whose bodies may be inspected. When <see langword="null" />, performs a
+        ///         direct-call-only query.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">选择允许继续检查方法体的辅助方法；为 <see langword="null" /> 时仅查询直接调用。</para>
         /// </param>
         /// <param name="maxDepth">
         ///     <para xml:lang="en">Maximum number of intermediate helper methods. A direct call has depth zero.</para>
         ///     <para xml:lang="zh-CN">最大中间辅助方法数量；直接调用的深度为零。</para>
         /// </param>
         /// <param name="resolveAsync">
-        ///     <para xml:lang="en">Resolves each inspected async method to its generated state-machine body.</para>
-        ///     <para xml:lang="zh-CN">将每个被检查的异步方法解析到生成的状态机方法体。</para>
+        ///     <para xml:lang="en">When <see langword="true" />, resolves each inspected async method to its generated state-machine body.</para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时，将每个被检查的异步方法解析到生成的状态机方法体。</para>
         /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> when a selected call path reaches a target matching <paramref name="isTarget" />;
+        ///         otherwise, <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">存在到达满足 <paramref name="isTarget" /> 的目标的选定调用路径时返回 <see langword="true" />，否则返回 <see langword="false" />。</para>
+        /// </returns>
         public static bool HasOriginalIlCall(
             this MethodBase method,
             Func<MethodInfo, bool> isTarget,
@@ -226,20 +269,23 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     <para xml:lang="zh-CN">识别目标调用；此谓词先于下钻过滤执行。</para>
         /// </param>
         /// <param name="shouldTraverse">
-        ///     <para xml:lang="en">Selects helper methods whose bodies may be inspected. Null performs a direct-call-only query.</para>
-        ///     <para xml:lang="zh-CN">选择允许继续检查方法体的辅助方法；为 null 时仅查询直接调用。</para>
+        ///     <para xml:lang="en">
+        ///         Selects helper methods whose bodies may be inspected. When <see langword="null" />, performs a
+        ///         direct-call-only query.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">选择允许继续检查方法体的辅助方法；为 <see langword="null" /> 时仅查询直接调用。</para>
         /// </param>
         /// <param name="maxDepth">
         ///     <para xml:lang="en">Maximum number of intermediate helper methods. A direct call has depth zero.</para>
         ///     <para xml:lang="zh-CN">最大中间辅助方法数量；直接调用的深度为零。</para>
         /// </param>
         /// <param name="resolveAsync">
-        ///     <para xml:lang="en">Resolve each inspected async method to its generated state-machine body.</para>
-        ///     <para xml:lang="zh-CN">将每个被检查的异步方法解析到生成的状态机方法体。</para>
+        ///     <para xml:lang="en">When <see langword="true" />, resolves each inspected async method to its generated state-machine body.</para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时，将每个被检查的异步方法解析到生成的状态机方法体。</para>
         /// </param>
         /// <returns>
-        ///     <para xml:lang="en">The shortest matching path, or null when no selected path reaches a target.</para>
-        ///     <para xml:lang="zh-CN">最短匹配路径；没有选定路径到达目标时为 null。</para>
+        ///     <para xml:lang="en">The shortest matching path, or <see langword="null" /> when no selected path reaches a target.</para>
+        ///     <para xml:lang="zh-CN">最短匹配路径；没有选定路径到达目标时返回 <see langword="null" />。</para>
         /// </returns>
         public static HarmonyIlCallPath? FindOriginalIlCallPath(
             this MethodBase method,

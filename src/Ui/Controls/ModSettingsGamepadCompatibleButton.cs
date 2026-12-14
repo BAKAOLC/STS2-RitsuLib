@@ -7,7 +7,7 @@ namespace STS2RitsuLib.Settings
 {
     /// <summary>
     ///     <para xml:lang="en">A Godot button that accepts Slay the Spire 2's select and version-appropriate confirm actions.</para>
-    ///     <para xml:lang="zh-CN">同时接受《杀戮尖塔 2》的选择操作和当前游戏版本确认操作的 Godot 按钮。</para>
+    ///     <para xml:lang="zh-CN">同时响应《杀戮尖塔 2》选择动作与当前游戏版本确认动作的 Godot 按钮。</para>
     /// </summary>
     public partial class ModSettingsGamepadCompatibleButton : Button
     {
@@ -28,10 +28,13 @@ namespace STS2RitsuLib.Settings
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Emits <see cref="BaseButton.SignalName.Pressed" /> for non-repeated select or confirm input
-        ///         while the button is enabled.
+        ///         Handles non-mouse, non-repeated select and confirm inputs while enabled by updating toggle state when
+        ///         applicable, emitting <see cref="BaseButton.SignalName.Pressed" />, and accepting the event.
         ///     </para>
-        ///     <para xml:lang="zh-CN">按钮启用时，对非重复的选择或确认输入发出 <see cref="BaseButton.SignalName.Pressed" /> 信号。</para>
+        ///     <para xml:lang="zh-CN">
+        ///         按钮启用时处理非鼠标、非重复的选择或确认输入：按需更新切换状态，发出
+        ///         <see cref="BaseButton.SignalName.Pressed" /> 信号并消费该事件。
+        ///     </para>
         /// </summary>
         /// <param name="event">
         ///     <para xml:lang="en">The GUI input event to process.</para>

@@ -5,8 +5,8 @@ using SmartFormat.Core.Extensions;
 namespace STS2RitsuLib.Localization.SmartFormat
 {
     /// <summary>
-    ///     <para xml:lang="en">Injects registered mod SmartFormat extensions into an active <c>SmartFormatter</c> instance.</para>
-    ///     <para xml:lang="zh-CN">将已注册的模组 SmartFormat 扩展注入正在使用的 <c>SmartFormatter</c> 实例。</para>
+    ///     <para xml:lang="en">Injects registered mod SmartFormat extensions into an active <see cref="SmartFormatter" /> instance.</para>
+    ///     <para xml:lang="zh-CN">将已注册的模组 SmartFormat 扩展注入正在使用的 <see cref="SmartFormatter" /> 实例。</para>
     /// </summary>
     public static class SmartFormatExtensionInjector
     {
@@ -20,6 +20,10 @@ namespace STS2RitsuLib.Localization.SmartFormat
         ///     </para>
         ///     <para xml:lang="zh-CN">先注入全部已注册选择器数据源的快照，再注入全部已注册格式化器的快照。</para>
         /// </summary>
+        /// <param name="formatter">
+        ///     <para xml:lang="en">Target <see cref="SmartFormatter" /> instance to receive the extensions.</para>
+        ///     <para xml:lang="zh-CN">接收扩展注入的目标 <see cref="SmartFormatter" /> 实例。</para>
+        /// </param>
         public static void InjectAll(SmartFormatter formatter)
         {
             ArgumentNullException.ThrowIfNull(formatter);
@@ -39,6 +43,14 @@ namespace STS2RitsuLib.Localization.SmartFormat
         ///     </para>
         ///     <para xml:lang="zh-CN">尝试将一个已注册扩展注入 <paramref name="formatter" />。不支持的类别、无效实例、重复的格式化器名称及注入失败均会被记录，而不会向调用方继续抛出。</para>
         /// </summary>
+        /// <param name="formatter">
+        ///     <para xml:lang="en">Target <see cref="SmartFormatter" /> instance to receive the extension.</para>
+        ///     <para xml:lang="zh-CN">接收扩展注入的目标 <see cref="SmartFormatter" /> 实例。</para>
+        /// </param>
+        /// <param name="definition">
+        ///     <para xml:lang="en">Registered extension definition describing the extension to inject.</para>
+        ///     <para xml:lang="zh-CN">描述待注入扩展的已注册扩展定义。</para>
+        /// </param>
         public static void Inject(
             SmartFormatter formatter,
             ModSmartFormatExtensionDefinition definition)

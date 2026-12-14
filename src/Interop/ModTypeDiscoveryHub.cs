@@ -44,6 +44,14 @@ namespace STS2RitsuLib.Interop
         ///         随后按注册顺序运行自定义贡献器，每个贡献器遍历全部类型。
         ///     </para>
         /// </summary>
+        /// <param name="contributor">
+        ///     <para xml:lang="en">Discovery contributor to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的类型发现贡献器。</para>
+        /// </param>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en"><paramref name="contributor" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="contributor" /> 为 <see langword="null" />。</para>
+        /// </exception>
         public static void RegisterContributor(IModTypeDiscoveryContributor contributor)
         {
             ArgumentNullException.ThrowIfNull(contributor);
@@ -76,8 +84,12 @@ namespace STS2RitsuLib.Interop
         ///     <para xml:lang="zh-CN">待扫描的程序集；每个程序集只能注册一个归属。</para>
         /// </param>
         /// <exception cref="ArgumentNullException">
-        ///     <para xml:lang="en">An argument is null.</para>
-        ///     <para xml:lang="zh-CN">参数为 null。</para>
+        ///     <para xml:lang="en">
+        ///         <paramref name="modId" /> or <paramref name="assembly" /> is <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="modId" /> 或 <paramref name="assembly" /> 为 <see langword="null" />。
+        ///     </para>
         /// </exception>
         /// <exception cref="ArgumentException">
         ///     <para xml:lang="en"><paramref name="modId" /> is empty or whitespace.</para>
@@ -116,7 +128,7 @@ namespace STS2RitsuLib.Interop
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Logs the current contributor list and registered mod-to-assembly map.
+        ///         Logs the current contributor list and registered mod-to-assembly map to the RitsuLib logger.
         ///     </para>
         ///     <para xml:lang="zh-CN">将当前贡献器列表和已注册的模组到程序集映射写入 RitsuLib 日志。</para>
         /// </summary>

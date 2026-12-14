@@ -19,6 +19,10 @@ namespace STS2RitsuLib.Scaffolding.Characters.Visuals.Definition
         ///         创建 <see cref="CharacterWorldProceduralVisualSet" /> 构建器。
         ///     </para>
         /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en">A new <see cref="CharacterWorldProceduralVisualSetBuilder" /> instance.</para>
+        ///     <para xml:lang="zh-CN">新的 <see cref="CharacterWorldProceduralVisualSetBuilder" /> 实例。</para>
+        /// </returns>
         public static CharacterWorldProceduralVisualSetBuilder Procedural()
         {
             return CharacterWorldProceduralVisualSetBuilder.Create();

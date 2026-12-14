@@ -28,6 +28,14 @@ namespace STS2RitsuLib.Cards.Transforms
         ///     <para xml:lang="en">Gets the transformation registry for <paramref name="modId" />, creating it on first use.</para>
         ///     <para xml:lang="zh-CN">获取 <paramref name="modId" /> 的转化注册表，并在首次使用时创建。</para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Owning mod identifier used to scope listener registrations.</para>
+        ///     <para xml:lang="zh-CN">用于划分监听器注册作用域的所属模组标识。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The <see cref="ModCardTransformRegistry" /> instance associated with <paramref name="modId" />.</para>
+        ///     <para xml:lang="zh-CN">与 <paramref name="modId" /> 关联的 <see cref="ModCardTransformRegistry" /> 实例。</para>
+        /// </returns>
         public static ModCardTransformRegistry For(string modId)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(modId);
@@ -47,6 +55,14 @@ namespace STS2RitsuLib.Cards.Transforms
         ///     <para xml:lang="en">Registers or replaces a listener for every completed base-game card transformation.</para>
         ///     <para xml:lang="zh-CN">注册或替换监听器，以接收每次已完成的游戏本体卡牌转化。</para>
         /// </summary>
+        /// <param name="listenerId">
+        ///     <para xml:lang="en">Stable identifier unique within this mod; re-registering replaces the existing entry while preserving its dispatch order.</para>
+        ///     <para xml:lang="zh-CN">在此模组内唯一的稳定标识；重复注册会替换原有条目并保留其分发顺序。</para>
+        /// </param>
+        /// <param name="listener">
+        ///     <para xml:lang="en">Callback invoked after each completed card transformation.</para>
+        ///     <para xml:lang="zh-CN">每次卡牌转化完成后调用的回调。</para>
+        /// </param>
         public void Register(string listenerId, Action<ModCardTransformContext> listener)
         {
             ArgumentNullException.ThrowIfNull(listener);
@@ -64,6 +80,14 @@ namespace STS2RitsuLib.Cards.Transforms
         ///     </para>
         ///     <para xml:lang="zh-CN">注册或替换异步监听器，以接收每次已完成的游戏本体卡牌转化。</para>
         /// </summary>
+        /// <param name="listenerId">
+        ///     <para xml:lang="en">Stable identifier unique within this mod; re-registering replaces the existing entry while preserving its dispatch order.</para>
+        ///     <para xml:lang="zh-CN">在此模组内唯一的稳定标识；重复注册会替换原有条目并保留其分发顺序。</para>
+        /// </param>
+        /// <param name="listener">
+        ///     <para xml:lang="en">Asynchronous callback awaited after each completed card transformation.</para>
+        ///     <para xml:lang="zh-CN">每次卡牌转化完成后等待执行的异步回调。</para>
+        /// </param>
         public void Register(string listenerId, Func<ModCardTransformContext, Task> listener)
         {
             ArgumentNullException.ThrowIfNull(listener);
@@ -74,6 +98,18 @@ namespace STS2RitsuLib.Cards.Transforms
         ///     <para xml:lang="en">Registers or replaces a listener with a custom predicate.</para>
         ///     <para xml:lang="zh-CN">注册或替换带自定义谓词的监听器。</para>
         /// </summary>
+        /// <param name="listenerId">
+        ///     <para xml:lang="en">Stable identifier unique within this mod; re-registering replaces the existing entry while preserving its dispatch order.</para>
+        ///     <para xml:lang="zh-CN">在此模组内唯一的稳定标识；重复注册会替换原有条目并保留其分发顺序。</para>
+        /// </param>
+        /// <param name="predicate">
+        ///     <para xml:lang="en">Filter evaluated against each transformation context to decide whether <paramref name="listener" /> runs.</para>
+        ///     <para xml:lang="zh-CN">针对每次转化上下文求值的过滤条件，用于决定是否执行 <paramref name="listener" />。</para>
+        /// </param>
+        /// <param name="listener">
+        ///     <para xml:lang="en">Callback invoked when <paramref name="predicate" /> returns <see langword="true" />.</para>
+        ///     <para xml:lang="zh-CN">当 <paramref name="predicate" /> 返回 <see langword="true" /> 时调用的回调。</para>
+        /// </param>
         public void Register(
             string listenerId,
             Func<ModCardTransformContext, bool> predicate,
@@ -91,6 +127,18 @@ namespace STS2RitsuLib.Cards.Transforms
         ///     <para xml:lang="en">Registers or replaces an asynchronous listener with a custom predicate.</para>
         ///     <para xml:lang="zh-CN">注册或替换带自定义谓词的异步监听器。</para>
         /// </summary>
+        /// <param name="listenerId">
+        ///     <para xml:lang="en">Stable identifier unique within this mod; re-registering replaces the existing entry while preserving its dispatch order.</para>
+        ///     <para xml:lang="zh-CN">在此模组内唯一的稳定标识；重复注册会替换原有条目并保留其分发顺序。</para>
+        /// </param>
+        /// <param name="predicate">
+        ///     <para xml:lang="en">Filter evaluated against each transformation context to decide whether <paramref name="listener" /> runs.</para>
+        ///     <para xml:lang="zh-CN">针对每次转化上下文求值的过滤条件，用于决定是否执行 <paramref name="listener" />。</para>
+        /// </param>
+        /// <param name="listener">
+        ///     <para xml:lang="en">Asynchronous callback awaited when <paramref name="predicate" /> returns <see langword="true" />.</para>
+        ///     <para xml:lang="zh-CN">当 <paramref name="predicate" /> 返回 <see langword="true" /> 时等待执行的异步回调。</para>
+        /// </param>
         public void Register(
             string listenerId,
             Func<ModCardTransformContext, bool> predicate,
@@ -115,6 +163,22 @@ namespace STS2RitsuLib.Cards.Transforms
         ///     <para xml:lang="en">Registers or replaces a typed listener for an original and replacement card pair.</para>
         ///     <para xml:lang="zh-CN">注册或替换针对原卡牌与替换卡牌类型组合的监听器。</para>
         /// </summary>
+        /// <typeparam name="TOriginal">
+        ///     <para xml:lang="en">Expected original card model type.</para>
+        ///     <para xml:lang="zh-CN">预期的原卡牌模型类型。</para>
+        /// </typeparam>
+        /// <typeparam name="TReplacement">
+        ///     <para xml:lang="en">Expected replacement card model type.</para>
+        ///     <para xml:lang="zh-CN">预期的替换卡牌模型类型。</para>
+        /// </typeparam>
+        /// <param name="listenerId">
+        ///     <para xml:lang="en">Stable identifier unique within this mod; re-registering replaces the existing entry while preserving its dispatch order.</para>
+        ///     <para xml:lang="zh-CN">在此模组内唯一的稳定标识；重复注册会替换原有条目并保留其分发顺序。</para>
+        /// </param>
+        /// <param name="listener">
+        ///     <para xml:lang="en">Callback receiving the typed original and replacement cards.</para>
+        ///     <para xml:lang="zh-CN">接收具体类型原卡牌与替换卡牌的回调。</para>
+        /// </param>
         public void Register<TOriginal, TReplacement>(
             string listenerId,
             Action<TOriginal, TReplacement> listener)
@@ -137,6 +201,22 @@ namespace STS2RitsuLib.Cards.Transforms
         ///     <para xml:lang="en">Registers or replaces a typed asynchronous listener for an original and replacement card pair.</para>
         ///     <para xml:lang="zh-CN">注册或替换针对原卡牌与替换卡牌类型组合的异步监听器。</para>
         /// </summary>
+        /// <typeparam name="TOriginal">
+        ///     <para xml:lang="en">Expected original card model type.</para>
+        ///     <para xml:lang="zh-CN">预期的原卡牌模型类型。</para>
+        /// </typeparam>
+        /// <typeparam name="TReplacement">
+        ///     <para xml:lang="en">Expected replacement card model type.</para>
+        ///     <para xml:lang="zh-CN">预期的替换卡牌模型类型。</para>
+        /// </typeparam>
+        /// <param name="listenerId">
+        ///     <para xml:lang="en">Stable identifier unique within this mod; re-registering replaces the existing entry while preserving its dispatch order.</para>
+        ///     <para xml:lang="zh-CN">在此模组内唯一的稳定标识；重复注册会替换原有条目并保留其分发顺序。</para>
+        /// </param>
+        /// <param name="listener">
+        ///     <para xml:lang="en">Asynchronous callback receiving the typed original and replacement cards.</para>
+        ///     <para xml:lang="zh-CN">接收具体类型原卡牌与替换卡牌的异步回调。</para>
+        /// </param>
         public void Register<TOriginal, TReplacement>(
             string listenerId,
             Func<TOriginal, TReplacement, Task> listener)
@@ -155,6 +235,18 @@ namespace STS2RitsuLib.Cards.Transforms
         ///     <para xml:lang="en">Registers or replaces a listener for cards transformed from <typeparamref name="TOriginal" />.</para>
         ///     <para xml:lang="zh-CN">注册或替换监听器，以处理从 <typeparamref name="TOriginal" /> 转化而来的卡牌。</para>
         /// </summary>
+        /// <typeparam name="TOriginal">
+        ///     <para xml:lang="en">Expected original card model type.</para>
+        ///     <para xml:lang="zh-CN">预期的原卡牌模型类型。</para>
+        /// </typeparam>
+        /// <param name="listenerId">
+        ///     <para xml:lang="en">Stable identifier unique within this mod; re-registering replaces the existing entry while preserving its dispatch order.</para>
+        ///     <para xml:lang="zh-CN">在此模组内唯一的稳定标识；重复注册会替换原有条目并保留其分发顺序。</para>
+        /// </param>
+        /// <param name="listener">
+        ///     <para xml:lang="en">Callback receiving the typed original card and its replacement card.</para>
+        ///     <para xml:lang="zh-CN">接收具体类型原卡牌及其替换卡牌的回调。</para>
+        /// </param>
         public void RegisterFrom<TOriginal>(
             string listenerId,
             Action<TOriginal, CardModel> listener)
@@ -179,6 +271,18 @@ namespace STS2RitsuLib.Cards.Transforms
         ///     </para>
         ///     <para xml:lang="zh-CN">注册或替换异步监听器，以处理从 <typeparamref name="TOriginal" /> 转化而来的卡牌。</para>
         /// </summary>
+        /// <typeparam name="TOriginal">
+        ///     <para xml:lang="en">Expected original card model type.</para>
+        ///     <para xml:lang="zh-CN">预期的原卡牌模型类型。</para>
+        /// </typeparam>
+        /// <param name="listenerId">
+        ///     <para xml:lang="en">Stable identifier unique within this mod; re-registering replaces the existing entry while preserving its dispatch order.</para>
+        ///     <para xml:lang="zh-CN">在此模组内唯一的稳定标识；重复注册会替换原有条目并保留其分发顺序。</para>
+        /// </param>
+        /// <param name="listener">
+        ///     <para xml:lang="en">Asynchronous callback receiving the typed original card and its replacement card.</para>
+        ///     <para xml:lang="zh-CN">接收具体类型原卡牌及其替换卡牌的异步回调。</para>
+        /// </param>
         public void RegisterFrom<TOriginal>(
             string listenerId,
             Func<TOriginal, CardModel, Task> listener)
@@ -199,6 +303,18 @@ namespace STS2RitsuLib.Cards.Transforms
         ///     </para>
         ///     <para xml:lang="zh-CN">注册或替换监听器，以处理转化为 <typeparamref name="TReplacement" /> 的卡牌。</para>
         /// </summary>
+        /// <typeparam name="TReplacement">
+        ///     <para xml:lang="en">Expected replacement card model type.</para>
+        ///     <para xml:lang="zh-CN">预期的替换卡牌模型类型。</para>
+        /// </typeparam>
+        /// <param name="listenerId">
+        ///     <para xml:lang="en">Stable identifier unique within this mod; re-registering replaces the existing entry while preserving its dispatch order.</para>
+        ///     <para xml:lang="zh-CN">在此模组内唯一的稳定标识；重复注册会替换原有条目并保留其分发顺序。</para>
+        /// </param>
+        /// <param name="listener">
+        ///     <para xml:lang="en">Callback receiving the original card and the typed replacement card.</para>
+        ///     <para xml:lang="zh-CN">接收原卡牌及具体类型替换卡牌的回调。</para>
+        /// </param>
         public void RegisterTo<TReplacement>(
             string listenerId,
             Action<CardModel, TReplacement> listener)
@@ -223,6 +339,18 @@ namespace STS2RitsuLib.Cards.Transforms
         ///     </para>
         ///     <para xml:lang="zh-CN">注册或替换异步监听器，以处理转化为 <typeparamref name="TReplacement" /> 的卡牌。</para>
         /// </summary>
+        /// <typeparam name="TReplacement">
+        ///     <para xml:lang="en">Expected replacement card model type.</para>
+        ///     <para xml:lang="zh-CN">预期的替换卡牌模型类型。</para>
+        /// </typeparam>
+        /// <param name="listenerId">
+        ///     <para xml:lang="en">Stable identifier unique within this mod; re-registering replaces the existing entry while preserving its dispatch order.</para>
+        ///     <para xml:lang="zh-CN">在此模组内唯一的稳定标识；重复注册会替换原有条目并保留其分发顺序。</para>
+        /// </param>
+        /// <param name="listener">
+        ///     <para xml:lang="en">Asynchronous callback receiving the original card and the typed replacement card.</para>
+        ///     <para xml:lang="zh-CN">接收原卡牌及具体类型替换卡牌的异步回调。</para>
+        /// </param>
         public void RegisterTo<TReplacement>(
             string listenerId,
             Func<CardModel, TReplacement, Task> listener)
@@ -240,6 +368,14 @@ namespace STS2RitsuLib.Cards.Transforms
         ///     <para xml:lang="en">Removes a listener registered by this mod.</para>
         ///     <para xml:lang="zh-CN">移除此模组注册的监听器。</para>
         /// </summary>
+        /// <param name="listenerId">
+        ///     <para xml:lang="en">Identifier of the listener to remove.</para>
+        ///     <para xml:lang="zh-CN">要移除的监听器标识。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en"><see langword="true" /> if a listener with <paramref name="listenerId" /> was removed; otherwise, <see langword="false" />.</para>
+        ///     <para xml:lang="zh-CN">若移除了对应 <paramref name="listenerId" /> 的监听器则为 <see langword="true" />，否则为 <see langword="false" />。</para>
+        /// </returns>
         public bool Unregister(string listenerId)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(listenerId);

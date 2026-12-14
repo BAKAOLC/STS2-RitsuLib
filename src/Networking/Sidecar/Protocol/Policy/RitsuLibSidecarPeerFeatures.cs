@@ -15,7 +15,7 @@ namespace STS2RitsuLib.Networking.Sidecar
     ///         Existing values remain readable and writable during the migration window.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         此固定宽度集合继续作为既有握手时代服务的兼容契约。新的路由数据服务通过自描述端点目录声明能力，
+    ///         此固定宽度集合继续作为既有握手阶段服务的兼容契约。新的路由数据服务通过自描述端点目录声明能力，
     ///         不再分配新的标志位；迁移期内既有值仍可读写。
     ///     </para>
     /// </remarks>
@@ -55,10 +55,10 @@ namespace STS2RitsuLib.Networking.Sidecar
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Supports Brotli-compressed sidecar envelope payloads.
+        ///         Supports Brotli-compressed Sidecar envelope payloads.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         支持使用 Brotli 压缩的 sidecar 信封载荷。
+        ///         支持使用 Brotli 压缩的 Sidecar 信封载荷。
         ///     </para>
         /// </summary>
         BrotliPayloadCompression = 1 << 2,

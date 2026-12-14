@@ -13,20 +13,29 @@ namespace STS2RitsuLib.Settings
         public static ModConfigMirrorRegistrationOptions Default { get; } = new();
 
         /// <summary>
-        ///     <para xml:lang="en">Gets whether mirrored key bindings allow modifier-and-key combinations.</para>
-        ///     <para xml:lang="zh-CN">获取镜像按键绑定是否允许修饰键与普通按键的组合。</para>
+        ///     <para xml:lang="en">
+        ///         Gets or initializes whether mirrored key bindings allow modifier-and-key combinations. Defaults to
+        ///         <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取或初始化镜像按键绑定是否允许修饰键与普通按键的组合；默认为 <see langword="false" />。</para>
         /// </summary>
         public bool KeyBindAllowModifierCombos { get; init; } = false;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets whether mirrored key bindings allow a modifier key by itself.</para>
-        ///     <para xml:lang="zh-CN">获取镜像按键绑定是否允许单独使用修饰键。</para>
+        ///     <para xml:lang="en">
+        ///         Gets or initializes whether mirrored key bindings allow a modifier key by itself. Defaults to
+        ///         <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取或初始化镜像按键绑定是否允许单独使用修饰键；默认为 <see langword="false" />。</para>
         /// </summary>
         public bool KeyBindAllowModifierOnly { get; init; } = false;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets whether mirrored key bindings distinguish left and right modifier keys.</para>
-        ///     <para xml:lang="zh-CN">获取镜像按键绑定是否区分左侧与右侧修饰键。</para>
+        ///     <para xml:lang="en">
+        ///         Gets or initializes whether mirrored key bindings distinguish left and right modifier keys. Defaults to
+        ///         <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取或初始化镜像按键绑定是否区分左侧与右侧修饰键；默认为 <see langword="false" />。</para>
         /// </summary>
         public bool KeyBindDistinguishModifierSides { get; init; } = false;
     }

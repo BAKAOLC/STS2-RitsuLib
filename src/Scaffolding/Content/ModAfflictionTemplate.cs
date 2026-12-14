@@ -11,7 +11,7 @@ namespace STS2RitsuLib.Scaffolding.Content
     ///         <see cref="IModAfflictionAssetOverrides" /> overlay-scene replacement.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         为模组提供基础 <see cref="AfflictionModel" />，支持关键词悬浮提示和
+    ///         为模组提供基础 <see cref="AfflictionModel" />，支持关键词悬停提示和
     ///         <see cref="IModAfflictionAssetOverrides" /> 覆盖层场景替换。
     ///     </para>
     /// </summary>
@@ -25,16 +25,16 @@ namespace STS2RitsuLib.Scaffolding.Content
         ///         implemented by the affliction itself.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         获取显示为此侵蚀悬浮提示的关键词 ID。这些 ID 仅用于显示：<see cref="AfflictionModel" />
+        ///         获取显示为此侵蚀悬停提示的关键词 ID。这些 ID 仅用于显示：<see cref="AfflictionModel" />
         ///         没有参与游戏逻辑的关键词集合，因此每个 ID 只会通过 <see cref="ModKeywordRegistry" /> 解析为
-        ///         悬浮提示。任何游戏行为都必须由侵蚀自身实现。
+        ///         悬停提示。任何游戏行为都必须由侵蚀自身实现。
         ///     </para>
         /// </summary>
         protected virtual IEnumerable<string> RegisteredKeywordIds => [];
 
         /// <summary>
         ///     <para xml:lang="en">Gets additional hover tips included with the keyword-derived tips.</para>
-        ///     <para xml:lang="zh-CN">获取与关键词生成的提示一同显示的额外悬浮提示。</para>
+        ///     <para xml:lang="zh-CN">获取与关键词生成的悬停提示一同显示的额外悬停提示。</para>
         /// </summary>
         protected virtual IEnumerable<IHoverTip> AdditionalHoverTips => [];
 

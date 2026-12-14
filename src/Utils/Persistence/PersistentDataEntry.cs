@@ -11,6 +11,10 @@ namespace STS2RitsuLib.Utils.Persistence
     ///     </para>
     ///     <para xml:lang="zh-CN">支持可选迁移、备份恢复和变更通知的强类型 JSON 持久化封装。</para>
     /// </summary>
+    /// <typeparam name="T">
+    ///     <para xml:lang="en">Persisted data model type serialized to and from JSON.</para>
+    ///     <para xml:lang="zh-CN">与 JSON 相互序列化的持久化数据模型类型。</para>
+    /// </typeparam>
     public class PersistentDataEntry<T> where T : class, new()
     {
         private readonly bool _autoCreateIfMissing;
@@ -28,6 +32,47 @@ namespace STS2RitsuLib.Utils.Persistence
         ///     </para>
         ///     <para xml:lang="zh-CN">配置持久化条目，并以 <paramref name="defaultValues" /> 的深层副本初始化其内存数据。</para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Owning mod identifier used to namespace the storage directory.</para>
+        ///     <para xml:lang="zh-CN">用于隔离存储目录的所属模组标识符。</para>
+        /// </param>
+        /// <param name="fileName">
+        ///     <para xml:lang="en">Relative JSON file name stored under the resolved scope directory.</para>
+        ///     <para xml:lang="zh-CN">存储在所解析作用域目录下的相对 JSON 文件名。</para>
+        /// </param>
+        /// <param name="scope">
+        ///     <para xml:lang="en">Storage scope determining whether data is global, profile-specific, or in-memory.</para>
+        ///     <para xml:lang="zh-CN">决定数据为全局、按档案隔离还是仅保存在内存中的存储作用域。</para>
+        /// </param>
+        /// <param name="defaultValues">
+        ///     <para xml:lang="en">Template instance deep-cloned as the initial and fallback value for <see cref="Data" />.</para>
+        ///     <para xml:lang="zh-CN">作为 <see cref="Data" /> 初始值和回退值进行深层复制的模板实例。</para>
+        /// </param>
+        /// <param name="jsonOptions">
+        ///     <para xml:lang="en"><see cref="JsonSerializerOptions" /> used for serialization, deserialization, and deep cloning.</para>
+        ///     <para xml:lang="zh-CN">用于序列化、反序列化和深层复制的 <see cref="JsonSerializerOptions" />。</para>
+        /// </param>
+        /// <param name="migrationManager">
+        ///     <para xml:lang="en"><see cref="MigrationManager" /> responsible for upgrading older JSON payloads during <see cref="Load" />.</para>
+        ///     <para xml:lang="zh-CN">在 <see cref="Load" /> 期间负责升级旧版 JSON 载荷的 <see cref="MigrationManager" />。</para>
+        /// </param>
+        /// <param name="autoCreateIfMissing">
+        ///     <para xml:lang="en">
+        ///         When <see langword="true" />, automatically writes the default file to disk during <see cref="Load" />
+        ///         if no file exists yet.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时，若文件尚不存在，则在 <see cref="Load" /> 期间自动将默认文件写入磁盘。</para>
+        /// </param>
+        /// <param name="contextProvider">
+        ///     <para xml:lang="en">
+        ///         Optional delegate supplying a <see cref="StorageContext" /> when resolving <see cref="FilePath" />,
+        ///         or <see langword="null" /> to use the default active profile context.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         解析 <see cref="FilePath" /> 时提供 <see cref="StorageContext" /> 的可选委托；为 <see langword="null" />
+        ///         时使用默认活动档案上下文。
+        ///     </para>
+        /// </param>
         public PersistentDataEntry(
             string modId,
             string fileName,
@@ -165,6 +210,10 @@ namespace STS2RitsuLib.Utils.Persistence
         ///     <para xml:lang="en">Serializes <see cref="Data" /> to an explicit path, such as for an export or test.</para>
         ///     <para xml:lang="zh-CN">将 <see cref="Data" /> 序列化到显式指定的路径，例如用于导出或测试。</para>
         /// </summary>
+        /// <param name="path">
+        ///     <para xml:lang="en">Destination file path where serialized JSON will be written.</para>
+        ///     <para xml:lang="zh-CN">写入序列化 JSON 的目标文件路径。</para>
+        /// </param>
         /// <returns>
         ///     <para xml:lang="en">
         ///         <see langword="true" /> if the file was written successfully; otherwise,
@@ -196,6 +245,10 @@ namespace STS2RitsuLib.Utils.Persistence
         ///     <para xml:lang="en">Applies an in-place mutation to <see cref="Data" /> and raises <see cref="Changed" />.</para>
         ///     <para xml:lang="zh-CN">对 <see cref="Data" /> 应用原地修改，并触发 <see cref="Changed" />。</para>
         /// </summary>
+        /// <param name="modifier">
+        ///     <para xml:lang="en">Delegate invoked with <see cref="Data" /> to perform the in-place update.</para>
+        ///     <para xml:lang="zh-CN">以 <see cref="Data" /> 为参数调用以执行原地更新的委托。</para>
+        /// </param>
         public void Modify(Action<T> modifier)
         {
             modifier(Data);

@@ -64,6 +64,10 @@ namespace STS2RitsuLib.Screens
         ///         <see langword="false" />。
         ///     </para>
         /// </returns>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en"><paramref name="screen" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="screen" /> 为 <see langword="null" />。</para>
+        /// </exception>
         public static bool Open(ICapstoneScreen screen)
         {
             ArgumentNullException.ThrowIfNull(screen);
@@ -101,6 +105,10 @@ namespace STS2RitsuLib.Screens
         ///     <para xml:lang="en">Closes <paramref name="screen" /> when it is current; otherwise opens it.</para>
         ///     <para xml:lang="zh-CN">当 <paramref name="screen" /> 为当前屏幕时将其关闭；否则打开它。</para>
         /// </summary>
+        /// <param name="screen">
+        ///     <para xml:lang="en">The Capstone screen to close if current, or to mount and open otherwise.</para>
+        ///     <para xml:lang="zh-CN">为当前屏幕时要关闭、否则要挂载并打开的 Capstone 屏幕。</para>
+        /// </param>
         /// <returns>
         ///     <para xml:lang="en">
         ///         <see langword="true" /> if the requested open or close operation succeeded; otherwise,
@@ -110,6 +118,10 @@ namespace STS2RitsuLib.Screens
         ///         请求的打开或关闭操作成功时返回 <see langword="true" />；否则返回 <see langword="false" />。
         ///     </para>
         /// </returns>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en"><paramref name="screen" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="screen" /> 为 <see langword="null" />。</para>
+        /// </exception>
         public static bool Toggle(ICapstoneScreen screen)
         {
             ArgumentNullException.ThrowIfNull(screen);

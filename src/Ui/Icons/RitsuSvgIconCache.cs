@@ -8,7 +8,7 @@ namespace STS2RitsuLib.Ui.Icons
 {
     /// <summary>
     ///     <para xml:lang="en">Built-in vector icon glyphs rendered on demand through <see cref="RitsuUiIcons" />.</para>
-    ///     <para xml:lang="zh-CN">通过 <see cref="RitsuUiIcons" /> 按需渲染的内置矢量图标字形枚举。</para>
+    ///     <para xml:lang="zh-CN">通过 <see cref="RitsuUiIcons" /> 按需渲染的内置矢量图标字形。</para>
     /// </summary>
     public enum RitsuUiGlyph
     {
@@ -106,6 +106,37 @@ namespace STS2RitsuLib.Ui.Icons
         ///     <para xml:lang="en">Gets or rasterizes a square SVG icon texture for <paramref name="svgMarkup" />.</para>
         ///     <para xml:lang="zh-CN">获取或光栅化 <paramref name="svgMarkup" /> 对应的方形 SVG 图标纹理。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Stable cache key identifying the icon independent of size and tint.</para>
+        ///     <para xml:lang="zh-CN">用于标识该图标的稳定缓存键（与尺寸和着色无关）。</para>
+        /// </param>
+        /// <param name="svgMarkup">
+        ///     <para xml:lang="en">Raw SVG document markup, up to 128 KiB.</para>
+        ///     <para xml:lang="zh-CN">原始 SVG 文档标记，长度不超过 128 KiB。</para>
+        /// </param>
+        /// <param name="size">
+        ///     <para xml:lang="en">Target width and height in pixels, in the inclusive range 8 to 256.</para>
+        ///     <para xml:lang="zh-CN">目标正方形边长（像素），有效范围为 8 到 256（含边界）。</para>
+        /// </param>
+        /// <param name="tint">
+        ///     <para xml:lang="en">
+        ///         Optional color substituting <c>currentColor</c> and <c>currentOpacity</c> placeholders in the SVG
+        ///         markup.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         可选着色颜色，用于替换 SVG 标记中的 <c>currentColor</c> 与 <c>currentOpacity</c> 占位符。
+        ///     </para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The cached or newly rasterized <see cref="ImageTexture" />, or <see langword="null" /> if any
+        ///         argument is invalid or SVG loading fails.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         缓存或新光栅化的 <see cref="ImageTexture" />；若参数无效或 SVG 加载失败则返回
+        ///         <see langword="null" />。
+        ///     </para>
+        /// </returns>
         public static ImageTexture? GetOrRender(string key, string svgMarkup, int size, Color? tint = null)
         {
             return GetOrRender(key, svgMarkup, size, size, tint);
@@ -115,6 +146,42 @@ namespace STS2RitsuLib.Ui.Icons
         ///     <para xml:lang="en">Gets or rasterizes an SVG icon texture at the requested dimensions.</para>
         ///     <para xml:lang="zh-CN">按指定尺寸获取或光栅化 SVG 图标纹理。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Stable cache key identifying the icon independent of dimensions and tint.</para>
+        ///     <para xml:lang="zh-CN">用于标识该图标的稳定缓存键（与尺寸和着色无关）。</para>
+        /// </param>
+        /// <param name="svgMarkup">
+        ///     <para xml:lang="en">Raw SVG document markup, up to 128 KiB.</para>
+        ///     <para xml:lang="zh-CN">原始 SVG 文档标记，长度不超过 128 KiB。</para>
+        /// </param>
+        /// <param name="width">
+        ///     <para xml:lang="en">Target width in pixels, in the inclusive range 8 to 256.</para>
+        ///     <para xml:lang="zh-CN">目标宽度（像素），有效范围为 8 到 256（含边界）。</para>
+        /// </param>
+        /// <param name="height">
+        ///     <para xml:lang="en">Target height in pixels, in the inclusive range 8 to 256.</para>
+        ///     <para xml:lang="zh-CN">目标高度（像素），有效范围为 8 到 256（含边界）。</para>
+        /// </param>
+        /// <param name="tint">
+        ///     <para xml:lang="en">
+        ///         Optional color substituting <c>currentColor</c> and <c>currentOpacity</c> placeholders in the SVG
+        ///         markup; all channels must be finite.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         可选着色颜色，用于替换 SVG 标记中的 <c>currentColor</c> 与 <c>currentOpacity</c> 占位符；
+        ///         各颜色通道均须为有限值。
+        ///     </para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The cached or newly rasterized <see cref="ImageTexture" />, or <see langword="null" /> if any
+        ///         argument is invalid or SVG loading fails.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         缓存或新光栅化的 <see cref="ImageTexture" />；若参数无效或 SVG 加载失败则返回
+        ///         <see langword="null" />。
+        ///     </para>
+        /// </returns>
         public static ImageTexture? GetOrRender(
             string key,
             string svgMarkup,
@@ -323,6 +390,28 @@ namespace STS2RitsuLib.Ui.Icons
         ///     <para xml:lang="en">Gets a cached texture for <paramref name="glyph" /> rendered at <paramref name="size" /> pixels with <paramref name="color" />.</para>
         ///     <para xml:lang="zh-CN">获取按 <paramref name="size" /> 像素与 <paramref name="color" /> 颜色渲染的 <paramref name="glyph" /> 缓存纹理。</para>
         /// </summary>
+        /// <param name="glyph">
+        ///     <para xml:lang="en">Built-in vector icon glyph to render.</para>
+        ///     <para xml:lang="zh-CN">要渲染的内置矢量图标字形。</para>
+        /// </param>
+        /// <param name="size">
+        ///     <para xml:lang="en">Target square icon size in pixels, in the inclusive range 8 to 256.</para>
+        ///     <para xml:lang="zh-CN">目标方形图标尺寸（像素），有效范围为 8 到 256（含边界）。</para>
+        /// </param>
+        /// <param name="color">
+        ///     <para xml:lang="en">Stroke color and opacity applied to the rendered glyph.</para>
+        ///     <para xml:lang="zh-CN">应用于渲染字形的描边颜色与不透明度。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The cached or newly rasterized <see cref="ImageTexture" />, or <see langword="null" /> if
+        ///         <paramref name="size" /> or <paramref name="color" /> is invalid or rasterization fails.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         缓存或新光栅化的 <see cref="ImageTexture" />；若 <paramref name="size" /> 或
+        ///         <paramref name="color" /> 无效，或光栅化失败，则返回 <see langword="null" />。
+        ///     </para>
+        /// </returns>
         public static ImageTexture? Get(RitsuUiGlyph glyph, int size, Color color)
         {
             var body = glyph switch
@@ -371,8 +460,8 @@ namespace STS2RitsuLib.Ui.Icons
     ///         binding (global or module scope), and distinct hover/pressed/focus/disabled states.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         带主题的方形图标按钮，支持内置 <see cref="RitsuUiGlyph" />、自定义 SVG/纹理、
-    ///         全局或模块作用域实时主题绑定以及完整的悬停/按下/聚焦/禁用视觉状态。
+    ///         带主题样式的方形图标按钮，支持内置 <see cref="RitsuUiGlyph" />、自定义 SVG 或纹理、
+    ///         全局或模块作用域实时主题绑定，以及悬停、按下、聚焦与禁用视觉状态。
     ///     </para>
     /// </summary>
     public partial class RitsuIconButton : ModSettingsGamepadCompatibleButton
@@ -396,6 +485,23 @@ namespace STS2RitsuLib.Ui.Icons
         ///     <para xml:lang="en">Creates an icon button with explicit dimensions and optional module theme scope.</para>
         ///     <para xml:lang="zh-CN">创建指定尺寸并可选绑定模块主题作用域的图标按钮。</para>
         /// </summary>
+        /// <param name="width">
+        ///     <para xml:lang="en">Minimum button width in pixels; values below 20 are clamped to 20.</para>
+        ///     <para xml:lang="zh-CN">按钮最小宽度（像素）；小于 20 时钳制为 20。</para>
+        /// </param>
+        /// <param name="height">
+        ///     <para xml:lang="en">Minimum button height in pixels; values below 20 are clamped to 20.</para>
+        ///     <para xml:lang="zh-CN">按钮最小高度（像素）；小于 20 时钳制为 20。</para>
+        /// </param>
+        /// <param name="themeScope">
+        ///     <para xml:lang="en">
+        ///         Optional module <see cref="RitsuShellThemeScope" />; <see langword="null" /> binds to the global shell
+        ///         theme.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         可选的模块 <see cref="RitsuShellThemeScope" />；为 <see langword="null" /> 时绑定到全局 Shell 主题。
+        ///     </para>
+        /// </param>
         public RitsuIconButton(float width, float height, RitsuShellThemeScope? themeScope = null)
         {
             _themeScope = themeScope;
@@ -415,6 +521,22 @@ namespace STS2RitsuLib.Ui.Icons
         ///     <para xml:lang="en">Configures this button with a built-in <see cref="RitsuUiGlyph" />.</para>
         ///     <para xml:lang="zh-CN">使用内置 <see cref="RitsuUiGlyph" /> 配置此按钮。</para>
         /// </summary>
+        /// <param name="glyph">
+        ///     <para xml:lang="en">Built-in vector glyph displayed on the button.</para>
+        ///     <para xml:lang="zh-CN">显示在按钮上的内置矢量字形。</para>
+        /// </param>
+        /// <param name="tooltip">
+        ///     <para xml:lang="en">Tooltip text assigned to <see cref="Control.TooltipText" />.</para>
+        ///     <para xml:lang="zh-CN">赋给 <see cref="Control.TooltipText" /> 的提示文本。</para>
+        /// </param>
+        /// <param name="tone">
+        ///     <para xml:lang="en">Visual button tone controlling foreground and background styling.</para>
+        ///     <para xml:lang="zh-CN">控制按钮前景与背景配色的视觉色调。</para>
+        /// </param>
+        /// <param name="iconSize">
+        ///     <para xml:lang="en">Glyph rasterization size in pixels, clamped to the inclusive range 10 to 64.</para>
+        ///     <para xml:lang="zh-CN">字形光栅化尺寸（像素），将被钳制在 10 到 64 之间（含边界）。</para>
+        /// </param>
         public void ConfigureGlyph(
             RitsuUiGlyph glyph,
             string tooltip = "",
@@ -432,6 +554,18 @@ namespace STS2RitsuLib.Ui.Icons
         ///     <para xml:lang="en">Configures this button with a caller-supplied texture.</para>
         ///     <para xml:lang="zh-CN">使用调用方提供的纹理配置此按钮。</para>
         /// </summary>
+        /// <param name="icon">
+        ///     <para xml:lang="en">Icon texture to display, or <see langword="null" /> to clear the icon.</para>
+        ///     <para xml:lang="zh-CN">要显示的图标纹理；传入 <see langword="null" /> 则清除图标。</para>
+        /// </param>
+        /// <param name="tooltip">
+        ///     <para xml:lang="en">Tooltip text assigned to <see cref="Control.TooltipText" />.</para>
+        ///     <para xml:lang="zh-CN">赋给 <see cref="Control.TooltipText" /> 的提示文本。</para>
+        /// </param>
+        /// <param name="tone">
+        ///     <para xml:lang="en">Visual button tone controlling button styling.</para>
+        ///     <para xml:lang="zh-CN">控制按钮外观配色的视觉色调。</para>
+        /// </param>
         public void ConfigureIcon(
             Texture2D? icon,
             string tooltip = "",

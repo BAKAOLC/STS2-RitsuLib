@@ -24,8 +24,13 @@ namespace STS2RitsuLib.Scaffolding.Content
         public virtual bool MultiplayerOnly => false;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the optional badge-icon replacement path.</para>
-        ///     <para xml:lang="zh-CN">获取可选的徽章图标替换路径。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the optional replacement path for the badge icon texture, or <see langword="null" /> to use the
+        ///         default icon.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         获取徽章图标纹理的可选替换路径；为 <see langword="null" /> 时使用默认图标。
+        ///     </para>
         /// </summary>
         public virtual string? CustomBadgeIconPath => null;
 
@@ -37,14 +42,44 @@ namespace STS2RitsuLib.Scaffolding.Content
 
         /// <summary>
         ///     <para xml:lang="en">Returns the badge rarity for the supplied run and player.</para>
-        ///     <para xml:lang="zh-CN">返回指定游戏记录和玩家对应的徽章稀有度。</para>
+        ///     <para xml:lang="zh-CN">返回指定单局记录和玩家对应的徽章稀有度。</para>
         /// </summary>
+        /// <param name="run">
+        ///     <para xml:lang="en">The completed or serialized run data being evaluated.</para>
+        ///     <para xml:lang="zh-CN">正在评定的已完成或已序列化单局数据。</para>
+        /// </param>
+        /// <param name="player">
+        ///     <para xml:lang="en">The player entry within <paramref name="run" /> being evaluated.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="run" /> 中正在评定的玩家条目。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The <see cref="BadgeRarity" /> tier earned for this badge.</para>
+        ///     <para xml:lang="zh-CN">此徽章对应的 <see cref="BadgeRarity" /> 稀有度等级。</para>
+        /// </returns>
         public abstract BadgeRarity Rarity(SerializableRun run, SerializablePlayer player);
 
         /// <summary>
         ///     <para xml:lang="en">Returns whether the player obtained this badge in the supplied run.</para>
-        ///     <para xml:lang="zh-CN">返回玩家是否在指定游戏记录中获得此徽章。</para>
+        ///     <para xml:lang="zh-CN">返回玩家是否在指定单局记录中获得了此徽章。</para>
         /// </summary>
+        /// <param name="run">
+        ///     <para xml:lang="en">The completed or serialized run data being evaluated.</para>
+        ///     <para xml:lang="zh-CN">正在评定的已完成或已序列化单局数据。</para>
+        /// </param>
+        /// <param name="player">
+        ///     <para xml:lang="en">The player entry within <paramref name="run" /> being evaluated.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="run" /> 中正在评定的玩家条目。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if <paramref name="player" /> earned this badge in <paramref name="run" />;
+        ///         otherwise, <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         若 <paramref name="player" /> 在 <paramref name="run" /> 中获得此徽章则为
+        ///         <see langword="true" />；否则为 <see langword="false" />。
+        ///     </para>
+        /// </returns>
         public abstract bool IsObtained(SerializableRun run, SerializablePlayer player);
 
         internal static string BuildDefaultRegistrationId(string typeName)

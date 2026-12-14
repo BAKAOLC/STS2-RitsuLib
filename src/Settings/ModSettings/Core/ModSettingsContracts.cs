@@ -62,6 +62,10 @@ namespace STS2RitsuLib.Settings
         ///     <para xml:lang="en">Reads the binding's current value from its backing source.</para>
         ///     <para xml:lang="zh-CN">从绑定的底层来源读取当前值。</para>
         /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en">The current value of the setting.</para>
+        ///     <para xml:lang="zh-CN">该设置的当前值。</para>
+        /// </returns>
         TValue Read();
 
         /// <summary>
@@ -95,6 +99,10 @@ namespace STS2RitsuLib.Settings
         ///     <para xml:lang="en">Creates a value for one explicit reset operation.</para>
         ///     <para xml:lang="zh-CN">为一次显式恢复默认值操作创建值。</para>
         /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en">A fresh default value for the setting.</para>
+        ///     <para xml:lang="zh-CN">该设置的新默认值。</para>
+        /// </returns>
         TValue CreateDefaultValue();
     }
 
@@ -126,6 +134,10 @@ namespace STS2RitsuLib.Settings
         ///     <para xml:lang="en">The value to clone.</para>
         ///     <para xml:lang="zh-CN">要克隆的值。</para>
         /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">An independent clone of <paramref name="value" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="value" /> 的独立副本。</para>
+        /// </returns>
         TValue Clone(TValue value);
 
         /// <summary>
@@ -136,6 +148,10 @@ namespace STS2RitsuLib.Settings
         ///     <para xml:lang="en">The value to serialize.</para>
         ///     <para xml:lang="zh-CN">要序列化的值。</para>
         /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The serialized text payload representing <paramref name="value" />.</para>
+        ///     <para xml:lang="zh-CN">表示 <paramref name="value" /> 的序列化文本载荷。</para>
+        /// </returns>
         string Serialize(TValue value);
 
         /// <summary>

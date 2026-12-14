@@ -8,13 +8,13 @@ namespace STS2RitsuLib.Timeline.Patches
 {
     /// <summary>
     ///     <para xml:lang="en">
-    ///         Merges eligible mod epoch slots into <c>NTimelineScreen.AddEpochSlots</c>. On a nonanimated screen open,
-    ///         merging begins only after Neow's primary expansion has started. During an animated expansion, merging
-    ///         occurs only for the batch queued by <see cref="NeowEpoch.QueueUnlocks" />.
+    ///         Merges eligible mod epoch slots into <see cref="NTimelineScreen.AddEpochSlots" />. On a nonanimated
+    ///         screen open, merging begins only after Neow's primary expansion has started. During an animated
+    ///         expansion, merging occurs only for the batch queued by <see cref="NeowEpoch.QueueUnlocks" />.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         将符合条件的模组纪元槽位合并到 <c>NTimelineScreen.AddEpochSlots</c>。非动画方式打开界面时，仅在涅奥的
-    ///         主扩展开始后合并；播放扩展动画时，则只合并由 <see cref="NeowEpoch.QueueUnlocks" /> 入队的批次。
+    ///         将符合条件的模组历史节点槽位合并到 <see cref="NTimelineScreen.AddEpochSlots" />。非动画方式打开界面时，
+    ///         仅在涅奥的主扩展开始后合并；播放扩展动画时，则只合并由 <see cref="NeowEpoch.QueueUnlocks" /> 入队的批次。
     ///     </para>
     /// </summary>
     internal sealed class NTimelineScreenAddEpochSlotsMergeModTemplatesPatch : IPatchMethod

@@ -31,7 +31,7 @@ namespace STS2RitsuLib.Audio
         ///     <para xml:lang="zh-CN">将参数字典复制为不可变参数集。</para>
         /// </summary>
         /// <param name="values">
-        ///     <para xml:lang="en">The values to copy; null or empty returns <see cref="Empty" />.</para>
+        ///     <para xml:lang="en">The values to copy; <see langword="null" /> or empty returns <see cref="Empty" />.</para>
         ///     <para xml:lang="zh-CN">要复制的值；为 <see langword="null" /> 或空时返回 <see cref="Empty" />。</para>
         /// </param>
         /// <returns>
@@ -63,7 +63,7 @@ namespace STS2RitsuLib.Audio
         ///     <para xml:lang="zh-CN">新的不可变参数集。</para>
         /// </returns>
         /// <exception cref="ArgumentNullException">
-        ///     <para xml:lang="en">Thrown when <paramref name="name" /> is null.</para>
+        ///     <para xml:lang="en">Thrown when <paramref name="name" /> is <see langword="null" />.</para>
         ///     <para xml:lang="zh-CN">当 <paramref name="name" /> 为 <see langword="null" /> 时抛出。</para>
         /// </exception>
         public AudioParameterSet With(string name, float value)

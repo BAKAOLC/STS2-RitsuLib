@@ -23,8 +23,8 @@ namespace STS2RitsuLib
     ///     <para xml:lang="zh-CN"><c>ModManager</c> 跟踪到的已发现模组总数。</para>
     /// </param>
     /// <param name="OccurredAtUtc">
-    ///     <para xml:lang="en">Time when the event was raised.</para>
-    ///     <para xml:lang="zh-CN">引发事件的时间。</para>
+    ///     <para xml:lang="en">UTC timestamp when the event was raised.</para>
+    ///     <para xml:lang="zh-CN">引发事件时的 UTC 时间戳。</para>
     /// </param>
     public readonly record struct ModsLoadedEvent(
         int LoadedModCount,
@@ -37,8 +37,8 @@ namespace STS2RitsuLib
     ///     <para xml:lang="zh-CN">在必要的阻塞初始化开始前引发。</para>
     /// </summary>
     /// <param name="OccurredAtUtc">
-    ///     <para xml:lang="en">Time when the event was raised.</para>
-    ///     <para xml:lang="zh-CN">引发事件的时间。</para>
+    ///     <para xml:lang="en">UTC timestamp when the event was raised.</para>
+    ///     <para xml:lang="zh-CN">引发事件时的 UTC 时间戳。</para>
     /// </param>
     public readonly record struct EssentialInitializationStartingEvent(
         DateTimeOffset OccurredAtUtc
@@ -49,8 +49,8 @@ namespace STS2RitsuLib
     ///     <para xml:lang="zh-CN">在必要初始化完成后引发，并向新订阅者重放。</para>
     /// </summary>
     /// <param name="OccurredAtUtc">
-    ///     <para xml:lang="en">Time when the event was raised.</para>
-    ///     <para xml:lang="zh-CN">引发事件的时间。</para>
+    ///     <para xml:lang="en">UTC timestamp when the event was raised.</para>
+    ///     <para xml:lang="zh-CN">引发事件时的 UTC 时间戳。</para>
     /// </param>
     public readonly record struct EssentialInitializationCompletedEvent(
         DateTimeOffset OccurredAtUtc
@@ -61,8 +61,8 @@ namespace STS2RitsuLib
     ///     <para xml:lang="zh-CN">在延迟初始化开始前引发。</para>
     /// </summary>
     /// <param name="OccurredAtUtc">
-    ///     <para xml:lang="en">Time when the event was raised.</para>
-    ///     <para xml:lang="zh-CN">引发事件的时间。</para>
+    ///     <para xml:lang="en">UTC timestamp when the event was raised.</para>
+    ///     <para xml:lang="zh-CN">引发事件时的 UTC 时间戳。</para>
     /// </param>
     public readonly record struct DeferredInitializationStartingEvent(
         DateTimeOffset OccurredAtUtc
@@ -73,8 +73,8 @@ namespace STS2RitsuLib
     ///     <para xml:lang="zh-CN">在延迟初始化完成后引发，并向新订阅者重放。</para>
     /// </summary>
     /// <param name="OccurredAtUtc">
-    ///     <para xml:lang="en">Time when the event was raised.</para>
-    ///     <para xml:lang="zh-CN">引发事件的时间。</para>
+    ///     <para xml:lang="en">UTC timestamp when the event was raised.</para>
+    ///     <para xml:lang="zh-CN">引发事件时的 UTC 时间戳。</para>
     /// </param>
     public readonly record struct DeferredInitializationCompletedEvent(
         DateTimeOffset OccurredAtUtc
@@ -89,8 +89,8 @@ namespace STS2RitsuLib
     ///     <para xml:lang="zh-CN">供人阅读或用于诊断的原因标记。</para>
     /// </param>
     /// <param name="OccurredAtUtc">
-    ///     <para xml:lang="en">Time when the event was raised.</para>
-    ///     <para xml:lang="zh-CN">引发事件的时间。</para>
+    ///     <para xml:lang="en">UTC timestamp when the event was raised.</para>
+    ///     <para xml:lang="zh-CN">引发事件时的 UTC 时间戳。</para>
     /// </param>
     public readonly record struct ContentRegistrationClosedEvent(
         string Reason,
@@ -102,8 +102,8 @@ namespace STS2RitsuLib
     ///     <para xml:lang="zh-CN">在填充模型注册表前引发。</para>
     /// </summary>
     /// <param name="OccurredAtUtc">
-    ///     <para xml:lang="en">Time when the event was raised.</para>
-    ///     <para xml:lang="zh-CN">引发事件的时间。</para>
+    ///     <para xml:lang="en">UTC timestamp when the event was raised.</para>
+    ///     <para xml:lang="zh-CN">引发事件时的 UTC 时间戳。</para>
     /// </param>
     public readonly record struct ModelRegistryInitializingEvent(
         DateTimeOffset OccurredAtUtc
@@ -118,8 +118,8 @@ namespace STS2RitsuLib
     ///     <para xml:lang="zh-CN">已注册的模型类型数量。</para>
     /// </param>
     /// <param name="OccurredAtUtc">
-    ///     <para xml:lang="en">Time when the event was raised.</para>
-    ///     <para xml:lang="zh-CN">引发事件的时间。</para>
+    ///     <para xml:lang="en">UTC timestamp when the event was raised.</para>
+    ///     <para xml:lang="zh-CN">引发事件时的 UTC 时间戳。</para>
     /// </param>
     public readonly record struct ModelRegistryInitializedEvent(
         int RegisteredModelTypeCount,
@@ -131,8 +131,8 @@ namespace STS2RitsuLib
     ///     <para xml:lang="zh-CN">在模型 ID 分配阶段开始时引发。</para>
     /// </summary>
     /// <param name="OccurredAtUtc">
-    ///     <para xml:lang="en">Time when the event was raised.</para>
-    ///     <para xml:lang="zh-CN">引发事件的时间。</para>
+    ///     <para xml:lang="en">UTC timestamp when the event was raised.</para>
+    ///     <para xml:lang="zh-CN">引发事件时的 UTC 时间戳。</para>
     /// </param>
     public readonly record struct ModelIdsInitializingEvent(
         DateTimeOffset OccurredAtUtc
@@ -143,8 +143,8 @@ namespace STS2RitsuLib
     ///     <para xml:lang="zh-CN">在模型 ID 分配后引发，并向新订阅者重放。</para>
     /// </summary>
     /// <param name="OccurredAtUtc">
-    ///     <para xml:lang="en">Time when the event was raised.</para>
-    ///     <para xml:lang="zh-CN">引发事件的时间。</para>
+    ///     <para xml:lang="en">UTC timestamp when the event was raised.</para>
+    ///     <para xml:lang="zh-CN">引发事件时的 UTC 时间戳。</para>
     /// </param>
     public readonly record struct ModelIdsInitializedEvent(
         DateTimeOffset OccurredAtUtc
@@ -155,8 +155,8 @@ namespace STS2RitsuLib
     ///     <para xml:lang="zh-CN">在耗时的模型预加载开始前引发。</para>
     /// </summary>
     /// <param name="OccurredAtUtc">
-    ///     <para xml:lang="en">Time when the event was raised.</para>
-    ///     <para xml:lang="zh-CN">引发事件的时间。</para>
+    ///     <para xml:lang="en">UTC timestamp when the event was raised.</para>
+    ///     <para xml:lang="zh-CN">引发事件时的 UTC 时间戳。</para>
     /// </param>
     public readonly record struct ModelPreloadingStartingEvent(
         DateTimeOffset OccurredAtUtc
@@ -167,8 +167,8 @@ namespace STS2RitsuLib
     ///     <para xml:lang="zh-CN">在模型预加载完成后引发，并向新订阅者重放。</para>
     /// </summary>
     /// <param name="OccurredAtUtc">
-    ///     <para xml:lang="en">Time when the event was raised.</para>
-    ///     <para xml:lang="zh-CN">引发事件的时间。</para>
+    ///     <para xml:lang="en">UTC timestamp when the event was raised.</para>
+    ///     <para xml:lang="zh-CN">引发事件时的 UTC 时间戳。</para>
     /// </param>
     public readonly record struct ModelPreloadingCompletedEvent(
         DateTimeOffset OccurredAtUtc
@@ -183,8 +183,8 @@ namespace STS2RitsuLib
     ///     <para xml:lang="zh-CN">根游戏节点实例。</para>
     /// </param>
     /// <param name="OccurredAtUtc">
-    ///     <para xml:lang="en">Time when the event was raised.</para>
-    ///     <para xml:lang="zh-CN">引发事件的时间。</para>
+    ///     <para xml:lang="en">UTC timestamp when the event was raised.</para>
+    ///     <para xml:lang="zh-CN">引发事件时的 UTC 时间戳。</para>
     /// </param>
     public readonly record struct GameTreeEnteredEvent(
         NGame Game,
@@ -208,8 +208,8 @@ namespace STS2RitsuLib
     ///     <para xml:lang="zh-CN">根游戏节点实例。</para>
     /// </param>
     /// <param name="OccurredAtUtc">
-    ///     <para xml:lang="en">Time when the event was raised.</para>
-    ///     <para xml:lang="zh-CN">引发事件的时间。</para>
+    ///     <para xml:lang="en">UTC timestamp when the event was raised.</para>
+    ///     <para xml:lang="zh-CN">引发事件时的 UTC 时间戳。</para>
     /// </param>
     public readonly record struct GameReadyEvent(
         NGame Game,
@@ -223,13 +223,13 @@ namespace STS2RitsuLib
     ///         <c>replayCurrentState: false</c>.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         在主菜单节点完成其就绪回调后引发，并向新订阅者重放最近一次发生记录。用于在返回主菜单时重置活动局内状态的
+    ///         在主菜单节点完成其就绪回调后引发，并向新订阅者重放最近一次发生记录。用于在返回主菜单时重置活动本局状态的
     ///         订阅者应传入 <c>replayCurrentState: false</c>。
     ///     </para>
     /// </summary>
     /// <param name="OccurredAtUtc">
-    ///     <para xml:lang="en">Time when the event was raised.</para>
-    ///     <para xml:lang="zh-CN">引发事件的时间。</para>
+    ///     <para xml:lang="en">UTC timestamp when the event was raised.</para>
+    ///     <para xml:lang="zh-CN">引发事件时的 UTC 时间戳。</para>
     /// </param>
     public readonly record struct MainMenuReadyEvent(
         DateTimeOffset OccurredAtUtc
@@ -240,12 +240,12 @@ namespace STS2RitsuLib
     ///     <para xml:lang="zh-CN">在启动遥测信息完成一次采样且可在获得授权后重放时引发。</para>
     /// </summary>
     /// <param name="SnapshotAtUtc">
-    ///     <para xml:lang="en">Time when the persistent startup snapshot was captured.</para>
-    ///     <para xml:lang="zh-CN">持久启动快照的采样时间。</para>
+    ///     <para xml:lang="en">UTC timestamp when the persistent startup snapshot was captured.</para>
+    ///     <para xml:lang="zh-CN">持久启动快照采样的 UTC 时间戳。</para>
     /// </param>
     /// <param name="OccurredAtUtc">
-    ///     <para xml:lang="en">Time when the event was raised.</para>
-    ///     <para xml:lang="zh-CN">引发事件的时间。</para>
+    ///     <para xml:lang="en">UTC timestamp when the event was raised.</para>
+    ///     <para xml:lang="zh-CN">引发事件时的 UTC 时间戳。</para>
     /// </param>
     public readonly record struct TelemetryStartupSnapshotReadyEvent(
         DateTimeOffset SnapshotAtUtc,
@@ -258,19 +258,19 @@ namespace STS2RitsuLib
     /// </summary>
     /// <param name="RunState">
     ///     <para xml:lang="en">Active run state.</para>
-    ///     <para xml:lang="zh-CN">当前活动的一局游戏状态。</para>
+    ///     <para xml:lang="zh-CN">当前活动的本局状态。</para>
     /// </param>
     /// <param name="IsMultiplayer">
     ///     <para xml:lang="en">Whether the run is multiplayer.</para>
-    ///     <para xml:lang="zh-CN">跑局是否为多人模式。</para>
+    ///     <para xml:lang="zh-CN">本局是否为多人模式。</para>
     /// </param>
     /// <param name="IsDaily">
     ///     <para xml:lang="en">Whether the run is a daily challenge.</para>
-    ///     <para xml:lang="zh-CN">跑局是否为每日挑战。</para>
+    ///     <para xml:lang="zh-CN">本局是否为每日挑战。</para>
     /// </param>
     /// <param name="OccurredAtUtc">
-    ///     <para xml:lang="en">Time when the event was raised.</para>
-    ///     <para xml:lang="zh-CN">引发事件的时间。</para>
+    ///     <para xml:lang="en">UTC timestamp when the event was raised.</para>
+    ///     <para xml:lang="zh-CN">引发事件时的 UTC 时间戳。</para>
     /// </param>
     public readonly record struct RunStartedEvent(
         RunState RunState,
@@ -285,19 +285,19 @@ namespace STS2RitsuLib
     /// </summary>
     /// <param name="RunState">
     ///     <para xml:lang="en">Active run state after loading.</para>
-    ///     <para xml:lang="zh-CN">加载后的当前活动一局游戏状态。</para>
+    ///     <para xml:lang="zh-CN">加载后的当前活动本局状态。</para>
     /// </param>
     /// <param name="IsMultiplayer">
     ///     <para xml:lang="en">Whether the run is multiplayer.</para>
-    ///     <para xml:lang="zh-CN">跑局是否为多人模式。</para>
+    ///     <para xml:lang="zh-CN">本局是否为多人模式。</para>
     /// </param>
     /// <param name="IsDaily">
     ///     <para xml:lang="en">Whether the run is a daily challenge.</para>
-    ///     <para xml:lang="zh-CN">跑局是否为每日挑战。</para>
+    ///     <para xml:lang="zh-CN">本局是否为每日挑战。</para>
     /// </param>
     /// <param name="OccurredAtUtc">
-    ///     <para xml:lang="en">Time when the event was raised.</para>
-    ///     <para xml:lang="zh-CN">引发事件的时间。</para>
+    ///     <para xml:lang="en">UTC timestamp when the event was raised.</para>
+    ///     <para xml:lang="zh-CN">引发事件时的 UTC 时间戳。</para>
     /// </param>
     public readonly record struct RunLoadedEvent(
         RunState RunState,
@@ -312,7 +312,7 @@ namespace STS2RitsuLib
     /// </summary>
     /// <param name="Run">
     ///     <para xml:lang="en">Serializable snapshot of the ended run.</para>
-    ///     <para xml:lang="zh-CN">已结束一局游戏的可序列化快照。</para>
+    ///     <para xml:lang="zh-CN">已结束单局的可序列化快照。</para>
     /// </param>
     /// <param name="IsVictory">
     ///     <para xml:lang="en"><see langword="true" /> if the player won.</para>
@@ -320,11 +320,11 @@ namespace STS2RitsuLib
     /// </param>
     /// <param name="IsAbandoned">
     ///     <para xml:lang="en"><see langword="true" /> if the run was abandoned.</para>
-    ///     <para xml:lang="zh-CN">跑局被放弃时为 <see langword="true" />。</para>
+    ///     <para xml:lang="zh-CN">本局被放弃时为 <see langword="true" />。</para>
     /// </param>
     /// <param name="OccurredAtUtc">
-    ///     <para xml:lang="en">Time when the event was raised.</para>
-    ///     <para xml:lang="zh-CN">引发事件的时间。</para>
+    ///     <para xml:lang="en">UTC timestamp when the event was raised.</para>
+    ///     <para xml:lang="zh-CN">引发事件时的 UTC 时间戳。</para>
     /// </param>
     public readonly record struct RunEndedEvent(
         SerializableRun Run,
@@ -340,25 +340,25 @@ namespace STS2RitsuLib
     ///         readable during the callback; subscribers must not re-enter <see cref="RunManager.CleanUp" />.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         在 <see cref="RunManager.CleanUp" /> 清理活动跑局之前立即引发（包含保存并退出、断线退出及结算后返回主菜单）。
+    ///         在 <see cref="RunManager.CleanUp" /> 清理活动本局之前立即引发（包含保存并退出、断线退出及结算后返回主菜单）。
     ///         回调期间 <paramref name="RunState" /> 仍可读；订阅者不得重入调用 <see cref="RunManager.CleanUp" />。
     ///     </para>
     /// </summary>
     /// <param name="RunManager">
     ///     <para xml:lang="en">Active run manager performing cleanup.</para>
-    ///     <para xml:lang="zh-CN">正在执行清理的活动跑局管理器。</para>
+    ///     <para xml:lang="zh-CN">正在执行清理的当前本局管理器。</para>
     /// </param>
     /// <param name="RunState">
     ///     <para xml:lang="en">Active run state about to be torn down.</para>
-    ///     <para xml:lang="zh-CN">即将被清理的活动跑局状态。</para>
+    ///     <para xml:lang="zh-CN">即将被清理的当前本局状态。</para>
     /// </param>
     /// <param name="Graceful">
     ///     <para xml:lang="en">Whether cleanup allows graceful multiplayer teardown messages.</para>
     ///     <para xml:lang="zh-CN">此次清理是否允许发送优雅的联机断开消息。</para>
     /// </param>
     /// <param name="OccurredAtUtc">
-    ///     <para xml:lang="en">Time when the event was raised.</para>
-    ///     <para xml:lang="zh-CN">引发事件的时间。</para>
+    ///     <para xml:lang="en">UTC timestamp when the event was raised.</para>
+    ///     <para xml:lang="zh-CN">引发事件时的 UTC 时间戳。</para>
     /// </param>
     public readonly record struct RunCleaningUpEvent(
         RunManager RunManager,

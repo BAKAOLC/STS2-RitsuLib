@@ -14,15 +14,24 @@ namespace STS2RitsuLib.Combat.HandSize
         /// <summary>
         ///     <para xml:lang="en">
         ///         Calculates the effective maximum hand size for <paramref name="player" />. Starts from the game's
-        ///         current base hand limit (including patches on <c>CardPile.MaxCardsInHand</c> when available), uses
-        ///         BaseLib's calculator when available, then applies RitsuLib hook-listener modifiers once.
+        ///         current base hand limit (including patches on <see cref="CardPile.MaxCardsInHand" /> when
+        ///         available), uses BaseLib's calculator when available, then applies RitsuLib hook-listener modifiers
+        ///         once.
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         计算 <paramref name="player" /> 的实际手牌上限。以游戏当前基础手牌上限（在可用时包含对
-        ///         <c>CardPile.MaxCardsInHand</c> 的补丁结果）为起点，BaseLib 可用时以其计算结果为中间值，
+        ///         <see cref="CardPile.MaxCardsInHand" /> 的补丁结果）为起点，BaseLib 可用时以其计算结果为中间值，
         ///         再应用一次 RitsuLib 钩子监听器修正。
         ///     </para>
         /// </summary>
+        /// <param name="player">
+        ///     <para xml:lang="en">The player whose maximum hand size is calculated.</para>
+        ///     <para xml:lang="zh-CN">要计算手牌上限的玩家。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The effective non-negative maximum hand size for <paramref name="player" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="player" /> 的实际非负手牌上限。</para>
+        /// </returns>
         public static int Calculate(Player player)
         {
             return Calculate(player, GetDefaultBaseMaxHandSize());
@@ -37,9 +46,26 @@ namespace STS2RitsuLib.Combat.HandSize
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Applies combat hook-listener modifiers to an existing base hand size.</para>
-        ///     <para xml:lang="zh-CN">在现有基础手牌上限上应用战斗钩子监听器修正。</para>
+        ///     <para xml:lang="en">
+        ///         Applies active combat <see cref="IMaxHandSizeModifier" /> listeners to an existing base hand size
+        ///         and clamps the result to zero or greater.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         在现有基础手牌上限上应用当前战斗中的 <see cref="IMaxHandSizeModifier" /> 监听器修正，并将结果限制为不小于零。
+        ///     </para>
         /// </summary>
+        /// <param name="player">
+        ///     <para xml:lang="en">The player whose active combat modifiers are evaluated.</para>
+        ///     <para xml:lang="zh-CN">要评估当前战斗修正器的玩家。</para>
+        /// </param>
+        /// <param name="currentMaxHandSize">
+        ///     <para xml:lang="en">The starting maximum hand size before RitsuLib modifiers run.</para>
+        ///     <para xml:lang="zh-CN">运行 RitsuLib 修正器前的起始手牌上限。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The modified maximum hand size, clamped to at least <c>0</c>.</para>
+        ///     <para xml:lang="zh-CN">修正后的手牌上限，且不小于 <c>0</c>。</para>
+        /// </returns>
         public static int ApplyHookListenerModifiers(Player player, int currentMaxHandSize)
         {
             ArgumentNullException.ThrowIfNull(player);

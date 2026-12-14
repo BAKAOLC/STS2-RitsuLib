@@ -16,11 +16,11 @@ namespace STS2RitsuLib.Settings
     {
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Occurs synchronously after a binding updates its backing value. Subscriber failures are logged and do
-        ///         not prevent later subscribers from running.
+        ///         Occurs synchronously after a binding updates its backing value. Exceptions thrown by a subscriber are
+        ///         logged and do not prevent subsequent subscribers from running.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         在绑定更新底层值后同步发生。订阅者失败会被记录，且不会阻止后续订阅者运行。
+        ///         在绑定更新底层值后同步触发。单个订阅者抛出的异常会被记录，且不会阻止后续订阅者继续执行。
         ///     </para>
         /// </summary>
         public static event Action<IModSettingsBinding>? ValueWritten;
@@ -45,11 +45,11 @@ namespace STS2RitsuLib.Settings
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Subscribes a listener while a Godot node remains in the scene tree and automatically removes the same
-        ///         delegate when that node exits the tree.
+        ///         Subscribes a listener while a Godot node remains in the scene tree and automatically unsubscribes it
+        ///         when that node exits the tree.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         在 Godot 节点留在场景树中期间订阅监听器，并在该节点退出场景树时自动移除同一委托。
+        ///         在 Godot 节点处于场景树期间订阅监听器，并在该节点退出场景树时自动取消订阅。
         ///     </para>
         /// </summary>
         /// <param name="anchor">

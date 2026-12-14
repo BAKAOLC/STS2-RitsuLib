@@ -49,6 +49,24 @@ namespace STS2RitsuLib.Scaffolding.Visuals.StateMachine
         ///     <para xml:lang="en">An optional explicit cue set, which takes precedence over character-derived cues.</para>
         ///     <para xml:lang="zh-CN">可选的显式视觉提示集，优先于从角色模型取得的视觉提示。</para>
         /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The single discovered <see cref="IAnimationBackend" />, or a <see cref="CompositeAnimationBackend" />
+        ///         wrapping multiple discovered backends in priority order.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         单个发现的 <see cref="IAnimationBackend" />，或在发现多个后端时按优先级包装它们的
+        ///         <see cref="CompositeAnimationBackend" />。
+        ///     </para>
+        /// </returns>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en"><paramref name="visualsRoot" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="visualsRoot" /> 为 <see langword="null" />。</para>
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        ///     <para xml:lang="en">No supported animation backend could be discovered under <paramref name="visualsRoot" />.</para>
+        ///     <para xml:lang="zh-CN">在 <paramref name="visualsRoot" /> 下未发现任何受支持的动画后端。</para>
+        /// </exception>
         public static IAnimationBackend Build(Node visualsRoot, CharacterModel? character = null,
             VisualCueSet? cueSet = null)
         {

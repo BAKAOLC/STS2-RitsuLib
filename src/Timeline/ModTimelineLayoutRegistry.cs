@@ -6,14 +6,14 @@ namespace STS2RitsuLib.Timeline
 {
     /// <summary>
     ///     <para xml:lang="en">
-    ///         Registers the <see cref="EpochEra" /> column and <c>EraPosition</c> used to place each
+    ///         Registers the <see cref="EpochEra" /> column and <see cref="EpochModel.EraPosition" /> used to place each
     ///         <see cref="ModEpochTemplate" />. Base-game <see cref="EpochModel" /> instances reserve their cells first,
-    ///         preventing
-    ///         mod slots from silently overlapping them.
+    ///         preventing mod slots from silently overlapping them.
     ///     </para>
     ///     <para xml:lang="zh-CN">
     ///         注册各 <see cref="ModEpochTemplate" /> 在时间线中使用的 <see cref="EpochEra" /> 列和列内
-    ///         <c>EraPosition</c>。游戏本体的 <see cref="EpochModel" /> 实例会先占用其格位，避免模组槽位与之静默重叠。
+    ///         <see cref="EpochModel.EraPosition" />。游戏本体的 <see cref="EpochModel" /> 实例会先占用其格位，避免模组
+    ///         槽位与之静默重叠。
     ///     </para>
     /// </summary>
     public static class ModTimelineLayoutRegistry
@@ -22,13 +22,13 @@ namespace STS2RitsuLib.Timeline
 
         /// <summary>
         ///     <para xml:lang="en">Lower bound for scans that place a column before an anchor era.</para>
-        ///     <para xml:lang="zh-CN">在锚点时代之前放置列时所用的扫描下限。</para>
+        ///     <para xml:lang="zh-CN">在锚点历史时期之前放置列时所用的扫描下限。</para>
         /// </summary>
         private const int MinEraIntScan = -100_000;
 
         /// <summary>
         ///     <para xml:lang="en">Upper bound for scans that place a column after an anchor era.</para>
-        ///     <para xml:lang="zh-CN">在锚点时代之后放置列时所用的扫描上限。</para>
+        ///     <para xml:lang="zh-CN">在锚点历史时期之后放置列时所用的扫描上限。</para>
         /// </summary>
         private const int MaxEraIntScan = 100_000;
 
@@ -50,6 +50,53 @@ namespace STS2RitsuLib.Timeline
         ///         注册显式槽位；若该格位已被游戏本体或其他模组注册占用，则抛出异常。
         ///     </para>
         /// </summary>
+        /// <param name="epochType">
+        ///     <para xml:lang="en">
+        ///         Closed concrete <see cref="ModEpochTemplate" /> subtype with a public parameterless constructor.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         具有公共无参构造函数的封闭具体 <see cref="ModEpochTemplate" /> 子类型。
+        ///     </para>
+        /// </param>
+        /// <param name="era">
+        ///     <para xml:lang="en">Target <see cref="EpochEra" /> column on the timeline.</para>
+        ///     <para xml:lang="zh-CN">时间线上的目标 <see cref="EpochEra" /> 列。</para>
+        /// </param>
+        /// <param name="eraPosition">
+        ///     <para xml:lang="en">Nonnegative zero-based slot index within <paramref name="era" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="era" /> 列内从 0 开始的非负槽位索引。</para>
+        /// </param>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Non-empty ID of the mod registering this slot.</para>
+        ///     <para xml:lang="zh-CN">注册此槽位的模组非空 ID。</para>
+        /// </param>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en"><paramref name="epochType" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="epochType" /> 为 <see langword="null" />。</para>
+        /// </exception>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     <para xml:lang="en"><paramref name="eraPosition" /> is negative.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="eraPosition" /> 为负数。</para>
+        /// </exception>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en">
+        ///         <paramref name="modId" /> is <see langword="null" />, empty, or whitespace, or
+        ///         <paramref name="epochType" /> is not a valid concrete <see cref="ModEpochTemplate" /> subtype.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="modId" /> 为 <see langword="null" />、空字符串或仅含空白字符，或
+        ///         <paramref name="epochType" /> 不是有效的具体 <see cref="ModEpochTemplate" /> 子类型。
+        ///     </para>
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        ///     <para xml:lang="en">
+        ///         Timeline layout registration is frozen, <paramref name="epochType" /> already has a layout, or the
+        ///         requested slot is already occupied.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         时间线布局注册已被冻结、<paramref name="epochType" /> 已注册过布局，或请求的槽位已被占用。
+        ///     </para>
+        /// </exception>
         public static void RegisterTimelineSlot(Type epochType, EpochEra era, int eraPosition, string modId)
         {
             ArgumentNullException.ThrowIfNull(epochType);
@@ -78,14 +125,53 @@ namespace STS2RitsuLib.Timeline
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Registers the lowest nonnegative <c>EraPosition</c> in <paramref name="era" /> that is not occupied by the base
-        ///         game or an earlier mod registration.
+        ///         Registers the lowest nonnegative <see cref="EpochModel.EraPosition" /> in <paramref name="era" />
+        ///         that is not occupied by the base game or an earlier mod registration.
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         在 <paramref name="era" /> 中注册未被游戏本体或先前模组注册占用的最小非负
-        ///         <c>EraPosition</c>。
+        ///         <see cref="EpochModel.EraPosition" />。
         ///     </para>
         /// </summary>
+        /// <param name="epochType">
+        ///     <para xml:lang="en">
+        ///         Closed concrete <see cref="ModEpochTemplate" /> subtype with a public parameterless constructor.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         具有公共无参构造函数的封闭具体 <see cref="ModEpochTemplate" /> 子类型。
+        ///     </para>
+        /// </param>
+        /// <param name="era">
+        ///     <para xml:lang="en">Target <see cref="EpochEra" /> column on the timeline.</para>
+        ///     <para xml:lang="zh-CN">时间线上的目标 <see cref="EpochEra" /> 列。</para>
+        /// </param>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Non-empty ID of the mod registering this slot.</para>
+        ///     <para xml:lang="zh-CN">注册此槽位的模组非空 ID。</para>
+        /// </param>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en"><paramref name="epochType" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="epochType" /> 为 <see langword="null" />。</para>
+        /// </exception>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en">
+        ///         <paramref name="modId" /> is <see langword="null" />, empty, or whitespace, or
+        ///         <paramref name="epochType" /> is not a valid concrete <see cref="ModEpochTemplate" /> subtype.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="modId" /> 为 <see langword="null" />、空字符串或仅含空白字符，或
+        ///         <paramref name="epochType" /> 不是有效的具体 <see cref="ModEpochTemplate" /> 子类型。
+        ///     </para>
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        ///     <para xml:lang="en">
+        ///         Timeline layout registration is frozen, <paramref name="epochType" /> already has a layout, or no free
+        ///         position is available in <paramref name="era" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         时间线布局注册已被冻结、<paramref name="epochType" /> 已注册过布局，或 <paramref name="era" /> 中已无可用空位。
+        ///     </para>
+        /// </exception>
         public static void RegisterAutoTimelineSlot(Type epochType, EpochEra era, string modId)
         {
             ArgumentNullException.ThrowIfNull(epochType);
@@ -121,10 +207,50 @@ namespace STS2RitsuLib.Timeline
         ///         with any free position is used.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         按整数顺序将纪元放入 <paramref name="anchorEra" /> 之前最近的可用列。会优先检查各候选列的位置
+        ///         按整数顺序将历史节点放入 <paramref name="anchorEra" /> 之前最近的可用列。会优先检查各候选列的位置
         ///         0；若所有候选列的根位置均被占用，则使用最近且仍有其他空位的列。
         ///     </para>
         /// </summary>
+        /// <param name="epochType">
+        ///     <para xml:lang="en">
+        ///         Closed concrete <see cref="ModEpochTemplate" /> subtype with a public parameterless constructor.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         具有公共无参构造函数的封闭具体 <see cref="ModEpochTemplate" /> 子类型。
+        ///     </para>
+        /// </param>
+        /// <param name="anchorEra">
+        ///     <para xml:lang="en">Anchor <see cref="EpochEra" /> column before which placement searches.</para>
+        ///     <para xml:lang="zh-CN">用作放置搜索起点的锚点 <see cref="EpochEra" /> 列。</para>
+        /// </param>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Non-empty ID of the mod registering this slot.</para>
+        ///     <para xml:lang="zh-CN">注册此槽位的模组非空 ID。</para>
+        /// </param>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en"><paramref name="epochType" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="epochType" /> 为 <see langword="null" />。</para>
+        /// </exception>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en">
+        ///         <paramref name="modId" /> is <see langword="null" />, empty, or whitespace, or
+        ///         <paramref name="epochType" /> is not a valid concrete <see cref="ModEpochTemplate" /> subtype.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="modId" /> 为 <see langword="null" />、空字符串或仅含空白字符，或
+        ///         <paramref name="epochType" /> 不是有效的具体 <see cref="ModEpochTemplate" /> 子类型。
+        ///     </para>
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        ///     <para xml:lang="en">
+        ///         Timeline layout registration is frozen, <paramref name="epochType" /> already has a layout, or no free
+        ///         column exists before <paramref name="anchorEra" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         时间线布局注册已被冻结、<paramref name="epochType" /> 已注册过布局，或 <paramref name="anchorEra" /> 之前
+        ///         没有可用列。
+        ///     </para>
+        /// </exception>
         public static void RegisterAutoTimelineSlotBeforeEraColumn(Type epochType, EpochEra anchorEra, string modId)
         {
             ArgumentNullException.ThrowIfNull(epochType);
@@ -146,10 +272,60 @@ namespace STS2RitsuLib.Timeline
         ///         <see cref="EpochModel.Era" /> as the anchor.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         行为与 <see cref="RegisterAutoTimelineSlotBeforeEraColumn" /> 相同，但使用参考纪元的
+        ///         行为与 <see cref="RegisterAutoTimelineSlotBeforeEraColumn" /> 相同，但使用参考历史节点的
         ///         <see cref="EpochModel.Era" /> 作为锚点。
         ///     </para>
         /// </summary>
+        /// <param name="epochType">
+        ///     <para xml:lang="en">
+        ///         Closed concrete <see cref="ModEpochTemplate" /> subtype with a public parameterless constructor.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         具有公共无参构造函数的封闭具体 <see cref="ModEpochTemplate" /> 子类型。
+        ///     </para>
+        /// </param>
+        /// <param name="referenceEpochType">
+        ///     <para xml:lang="en">
+        ///         Closed concrete <see cref="EpochModel" /> subtype whose <see cref="EpochModel.Era" /> supplies the
+        ///         anchor column.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         用于提供锚点列 <see cref="EpochModel.Era" /> 的封闭具体 <see cref="EpochModel" /> 子类型。
+        ///     </para>
+        /// </param>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Non-empty ID of the mod registering this slot.</para>
+        ///     <para xml:lang="zh-CN">注册此槽位的模组非空 ID。</para>
+        /// </param>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en">
+        ///         <paramref name="epochType" /> or <paramref name="referenceEpochType" /> is <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="epochType" /> 或 <paramref name="referenceEpochType" /> 为 <see langword="null" />。
+        ///     </para>
+        /// </exception>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en">
+        ///         <paramref name="modId" /> is <see langword="null" />, empty, or whitespace;
+        ///         <paramref name="epochType" /> is not a valid concrete <see cref="ModEpochTemplate" /> subtype; or
+        ///         <paramref name="referenceEpochType" /> is not a valid concrete <see cref="EpochModel" /> subtype.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="modId" /> 为 <see langword="null" />、空字符串或仅含空白字符；
+        ///         <paramref name="epochType" /> 不是有效的具体 <see cref="ModEpochTemplate" /> 子类型；或
+        ///         <paramref name="referenceEpochType" /> 不是有效的具体 <see cref="EpochModel" /> 子类型。
+        ///     </para>
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        ///     <para xml:lang="en">
+        ///         Timeline layout registration is frozen, <paramref name="epochType" /> already has a layout, or no free
+        ///         column exists before the reference epoch's era.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         时间线布局注册已被冻结、<paramref name="epochType" /> 已注册过布局，或参考历史节点所在历史时期之前没有可用列。
+        ///     </para>
+        /// </exception>
         public static void RegisterAutoTimelineSlotBeforeEpochColumn(Type epochType, Type referenceEpochType,
             string modId)
         {
@@ -176,10 +352,50 @@ namespace STS2RitsuLib.Timeline
         ///         with any free position is used.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         按整数顺序将纪元放入 <paramref name="anchorEra" /> 之后最近的可用列。会优先检查各候选列的位置
+        ///         按整数顺序将历史节点放入 <paramref name="anchorEra" /> 之后最近的可用列。会优先检查各候选列的位置
         ///         0；若所有候选列的根位置均被占用，则使用最近且仍有其他空位的列。
         ///     </para>
         /// </summary>
+        /// <param name="epochType">
+        ///     <para xml:lang="en">
+        ///         Closed concrete <see cref="ModEpochTemplate" /> subtype with a public parameterless constructor.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         具有公共无参构造函数的封闭具体 <see cref="ModEpochTemplate" /> 子类型。
+        ///     </para>
+        /// </param>
+        /// <param name="anchorEra">
+        ///     <para xml:lang="en">Anchor <see cref="EpochEra" /> column after which placement searches.</para>
+        ///     <para xml:lang="zh-CN">用作放置搜索起点的锚点 <see cref="EpochEra" /> 列。</para>
+        /// </param>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Non-empty ID of the mod registering this slot.</para>
+        ///     <para xml:lang="zh-CN">注册此槽位的模组非空 ID。</para>
+        /// </param>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en"><paramref name="epochType" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="epochType" /> 为 <see langword="null" />。</para>
+        /// </exception>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en">
+        ///         <paramref name="modId" /> is <see langword="null" />, empty, or whitespace, or
+        ///         <paramref name="epochType" /> is not a valid concrete <see cref="ModEpochTemplate" /> subtype.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="modId" /> 为 <see langword="null" />、空字符串或仅含空白字符，或
+        ///         <paramref name="epochType" /> 不是有效的具体 <see cref="ModEpochTemplate" /> 子类型。
+        ///     </para>
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        ///     <para xml:lang="en">
+        ///         Timeline layout registration is frozen, <paramref name="epochType" /> already has a layout, or no free
+        ///         column exists after <paramref name="anchorEra" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         时间线布局注册已被冻结、<paramref name="epochType" /> 已注册过布局，或 <paramref name="anchorEra" /> 之后
+        ///         没有可用列。
+        ///     </para>
+        /// </exception>
         public static void RegisterAutoTimelineSlotAfterEraColumn(Type epochType, EpochEra anchorEra, string modId)
         {
             ArgumentNullException.ThrowIfNull(epochType);
@@ -197,12 +413,64 @@ namespace STS2RitsuLib.Timeline
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Places the epoch after the <see cref="EpochModel.Era" /> of <paramref name="referenceEpochType" />.
+        ///         Behaves like <see cref="RegisterAutoTimelineSlotAfterEraColumn" />, using the reference epoch's
+        ///         <see cref="EpochModel.Era" /> as the anchor.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         将纪元放在 <paramref name="referenceEpochType" /> 的 <see cref="EpochModel.Era" /> 之后。
+        ///         行为与 <see cref="RegisterAutoTimelineSlotAfterEraColumn" /> 相同，但使用参考历史节点的
+        ///         <see cref="EpochModel.Era" /> 作为锚点。
         ///     </para>
         /// </summary>
+        /// <param name="epochType">
+        ///     <para xml:lang="en">
+        ///         Closed concrete <see cref="ModEpochTemplate" /> subtype with a public parameterless constructor.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         具有公共无参构造函数的封闭具体 <see cref="ModEpochTemplate" /> 子类型。
+        ///     </para>
+        /// </param>
+        /// <param name="referenceEpochType">
+        ///     <para xml:lang="en">
+        ///         Closed concrete <see cref="EpochModel" /> subtype whose <see cref="EpochModel.Era" /> supplies the
+        ///         anchor column.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         用于提供锚点列 <see cref="EpochModel.Era" /> 的封闭具体 <see cref="EpochModel" /> 子类型。
+        ///     </para>
+        /// </param>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Non-empty ID of the mod registering this slot.</para>
+        ///     <para xml:lang="zh-CN">注册此槽位的模组非空 ID。</para>
+        /// </param>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en">
+        ///         <paramref name="epochType" /> or <paramref name="referenceEpochType" /> is <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="epochType" /> 或 <paramref name="referenceEpochType" /> 为 <see langword="null" />。
+        ///     </para>
+        /// </exception>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en">
+        ///         <paramref name="modId" /> is <see langword="null" />, empty, or whitespace;
+        ///         <paramref name="epochType" /> is not a valid concrete <see cref="ModEpochTemplate" /> subtype; or
+        ///         <paramref name="referenceEpochType" /> is not a valid concrete <see cref="EpochModel" /> subtype.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="modId" /> 为 <see langword="null" />、空字符串或仅含空白字符；
+        ///         <paramref name="epochType" /> 不是有效的具体 <see cref="ModEpochTemplate" /> 子类型；或
+        ///         <paramref name="referenceEpochType" /> 不是有效的具体 <see cref="EpochModel" /> 子类型。
+        ///     </para>
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        ///     <para xml:lang="en">
+        ///         Timeline layout registration is frozen, <paramref name="epochType" /> already has a layout, or no free
+        ///         column exists after the reference epoch's era.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         时间线布局注册已被冻结、<paramref name="epochType" /> 已注册过布局，或参考历史节点所在历史时期之后没有可用列。
+        ///     </para>
+        /// </exception>
         public static void RegisterAutoTimelineSlotAfterEpochColumn(Type epochType, Type referenceEpochType,
             string modId)
         {
@@ -226,8 +494,47 @@ namespace STS2RitsuLib.Timeline
         ///     <para xml:lang="en">
         ///         Places the epoch in <paramref name="anchorEra" />'s column at its first free position.
         ///     </para>
-        ///     <para xml:lang="zh-CN">将纪元放入 <paramref name="anchorEra" /> 所在列的第一个空位。</para>
+        ///     <para xml:lang="zh-CN">将历史节点放入 <paramref name="anchorEra" /> 所在列的第一个空位。</para>
         /// </summary>
+        /// <param name="epochType">
+        ///     <para xml:lang="en">
+        ///         Closed concrete <see cref="ModEpochTemplate" /> subtype with a public parameterless constructor.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         具有公共无参构造函数的封闭具体 <see cref="ModEpochTemplate" /> 子类型。
+        ///     </para>
+        /// </param>
+        /// <param name="anchorEra">
+        ///     <para xml:lang="en">Target <see cref="EpochEra" /> column on the timeline.</para>
+        ///     <para xml:lang="zh-CN">时间线上的目标 <see cref="EpochEra" /> 列。</para>
+        /// </param>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Non-empty ID of the mod registering this slot.</para>
+        ///     <para xml:lang="zh-CN">注册此槽位的模组非空 ID。</para>
+        /// </param>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en"><paramref name="epochType" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="epochType" /> 为 <see langword="null" />。</para>
+        /// </exception>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en">
+        ///         <paramref name="modId" /> is <see langword="null" />, empty, or whitespace, or
+        ///         <paramref name="epochType" /> is not a valid concrete <see cref="ModEpochTemplate" /> subtype.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="modId" /> 为 <see langword="null" />、空字符串或仅含空白字符，或
+        ///         <paramref name="epochType" /> 不是有效的具体 <see cref="ModEpochTemplate" /> 子类型。
+        ///     </para>
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        ///     <para xml:lang="en">
+        ///         Timeline layout registration is frozen, <paramref name="epochType" /> already has a layout, or no free
+        ///         position is available in <paramref name="anchorEra" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         时间线布局注册已被冻结、<paramref name="epochType" /> 已注册过布局，或 <paramref name="anchorEra" /> 中已无可用空位。
+        ///     </para>
+        /// </exception>
         public static void RegisterAutoTimelineSlotInEraColumn(Type epochType, EpochEra anchorEra, string modId)
         {
             RegisterAutoTimelineSlot(epochType, anchorEra, modId);
@@ -237,8 +544,58 @@ namespace STS2RitsuLib.Timeline
         ///     <para xml:lang="en">
         ///         Places the epoch in the reference epoch's era column at its first free position.
         ///     </para>
-        ///     <para xml:lang="zh-CN">将纪元放入参考纪元所在时代列的第一个空位。</para>
+        ///     <para xml:lang="zh-CN">将历史节点放入参考历史节点所在历史时期列的第一个空位。</para>
         /// </summary>
+        /// <param name="epochType">
+        ///     <para xml:lang="en">
+        ///         Closed concrete <see cref="ModEpochTemplate" /> subtype with a public parameterless constructor.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         具有公共无参构造函数的封闭具体 <see cref="ModEpochTemplate" /> 子类型。
+        ///     </para>
+        /// </param>
+        /// <param name="referenceEpochType">
+        ///     <para xml:lang="en">
+        ///         Closed concrete <see cref="EpochModel" /> subtype whose <see cref="EpochModel.Era" /> identifies the
+        ///         target column.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         用于指定目标列 <see cref="EpochModel.Era" /> 的封闭具体 <see cref="EpochModel" /> 子类型。
+        ///     </para>
+        /// </param>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Non-empty ID of the mod registering this slot.</para>
+        ///     <para xml:lang="zh-CN">注册此槽位的模组非空 ID。</para>
+        /// </param>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en">
+        ///         <paramref name="epochType" /> or <paramref name="referenceEpochType" /> is <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="epochType" /> 或 <paramref name="referenceEpochType" /> 为 <see langword="null" />。
+        ///     </para>
+        /// </exception>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en">
+        ///         <paramref name="modId" /> is <see langword="null" />, empty, or whitespace;
+        ///         <paramref name="epochType" /> is not a valid concrete <see cref="ModEpochTemplate" /> subtype; or
+        ///         <paramref name="referenceEpochType" /> is not a valid concrete <see cref="EpochModel" /> subtype.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="modId" /> 为 <see langword="null" />、空字符串或仅含空白字符；
+        ///         <paramref name="epochType" /> 不是有效的具体 <see cref="ModEpochTemplate" /> 子类型；或
+        ///         <paramref name="referenceEpochType" /> 不是有效的具体 <see cref="EpochModel" /> 子类型。
+        ///     </para>
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        ///     <para xml:lang="en">
+        ///         Timeline layout registration is frozen, <paramref name="epochType" /> already has a layout, or no free
+        ///         position is available in the reference epoch's era column.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         时间线布局注册已被冻结、<paramref name="epochType" /> 已注册过布局，或参考历史节点所在历史时期列已无可用空位。
+        ///     </para>
+        /// </exception>
         public static void RegisterAutoTimelineSlotInEpochColumn(Type epochType, Type referenceEpochType,
             string modId)
         {

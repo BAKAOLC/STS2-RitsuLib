@@ -7,14 +7,14 @@ namespace STS2RitsuLib
     public static class Const
     {
         /// <summary>
-        ///     <para xml:lang="en">Human-readable mod name.</para>
-        ///     <para xml:lang="zh-CN">供人阅读的模组名称。</para>
+        ///     <para xml:lang="en">Display name of the RitsuLib mod.</para>
+        ///     <para xml:lang="zh-CN">RitsuLib 模组的显示名称。</para>
         /// </summary>
         public const string Name = "RitsuLib";
 
         /// <summary>
-        ///     <para xml:lang="en">Unique mod ID used by the game and persistence.</para>
-        ///     <para xml:lang="zh-CN">游戏和持久化使用的唯一模组 ID。</para>
+        ///     <para xml:lang="en">Unique mod ID used by the game and persistence storage.</para>
+        ///     <para xml:lang="zh-CN">游戏与持久化存储使用的唯一模组 ID。</para>
         /// </summary>
         public const string ModId = "com.ritsukage.sts2-RitsuLib";
 

@@ -29,6 +29,14 @@ namespace STS2RitsuLib.Scaffolding.Godot
         ///         创建视觉节点时会使用此方法。
         ///     </para>
         /// </summary>
+        /// <param name="resource">
+        ///     <para xml:lang="en">The resource object used to construct the bare root.</para>
+        ///     <para xml:lang="zh-CN">用于构造裸根节点的资源对象。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The newly constructed bare root <see cref="Node" />.</para>
+        ///     <para xml:lang="zh-CN">新构造的裸根 <see cref="Node" />。</para>
+        /// </returns>
         public abstract Node CreateBareFromResource(object resource);
 
         public virtual Node CreateFromResource(object resource, VisualNodeStyle? style)
@@ -56,6 +64,10 @@ namespace STS2RitsuLib.Scaffolding.Godot
         ///         填充裸根节点所需的具名槽位和子节点，等同于调用 <c>ConvertScene(target, null)</c>。
         ///     </para>
         /// </summary>
+        /// <param name="bare">
+        ///     <para xml:lang="en">The bare root node whose required children should be populated.</para>
+        ///     <para xml:lang="zh-CN">需要补齐必需子节点的裸根节点。</para>
+        /// </param>
         public abstract void CompleteBareRoot(Node bare);
 
         public virtual void CompleteBareRoot(Node bare, VisualNodeStyle? style)
@@ -95,6 +107,18 @@ namespace STS2RitsuLib.Scaffolding.Godot
     ///         <c>NodeInfo&lt;T&gt;</c>。
     ///     </para>
     /// </summary>
+    /// <typeparam name="TExpected">
+    ///     <para xml:lang="en">The expected Godot <see cref="Node" /> type at this slot.</para>
+    ///     <para xml:lang="zh-CN">此槽位预期的 Godot <see cref="Node" /> 类型。</para>
+    /// </typeparam>
+    /// <param name="Path">
+    ///     <para xml:lang="en">The relative node path or <c>%Name</c> unique-name selector.</para>
+    ///     <para xml:lang="zh-CN">相对节点路径或 <c>%Name</c> 唯一名称选择器。</para>
+    /// </param>
+    /// <param name="MakeNameUnique">
+    ///     <para xml:lang="en"><see langword="true" /> to mark the resolved node as <see cref="Node.UniqueNameInOwner" />; otherwise, <see langword="false" />.</para>
+    ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时将解析到的节点标记为 <see cref="Node.UniqueNameInOwner" />，否则为 <see langword="false" />。</para>
+    /// </param>
     internal sealed record RitsuGodotNodeSlot<TExpected>(string Path, bool MakeNameUnique = true) : IRitsuGodotNodeSlot
         where TExpected : Node
     {
@@ -123,6 +147,10 @@ namespace STS2RitsuLib.Scaffolding.Godot
     ///     <para xml:lang="en">Provides a base class for typed procedural-node and scene-conversion factories.</para>
     ///     <para xml:lang="zh-CN">提供强类型程序化节点及场景转换工厂的基类。</para>
     /// </summary>
+    /// <typeparam name="T">
+    ///     <para xml:lang="en">The Godot <see cref="Node" /> root type produced by this factory.</para>
+    ///     <para xml:lang="zh-CN">此工厂生成的 Godot <see cref="Node" /> 根节点类型。</para>
+    /// </typeparam>
     internal abstract class RitsuGodotNodeFactory<T> : RitsuGodotNodeFactory where T : Node, new()
     {
         protected readonly bool FlexibleStructure;
@@ -204,6 +232,14 @@ namespace STS2RitsuLib.Scaffolding.Godot
         ///         从 <paramref name="resource" /> 创建裸根节点。实现应在资源类型不受支持时抛出说明明确的异常。
         ///     </para>
         /// </summary>
+        /// <param name="resource">
+        ///     <para xml:lang="en">The resource object used to construct the bare root.</para>
+        ///     <para xml:lang="zh-CN">用于构造裸根节点的资源对象。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The newly constructed bare <typeparamref name="T" /> instance.</para>
+        ///     <para xml:lang="zh-CN">新构造的裸 <typeparamref name="T" /> 实例。</para>
+        /// </returns>
         protected abstract T CreateBareFromResourceImpl(object resource);
 
         protected virtual Node? ResolveDefaultStyleTarget(T root, bool fromResource)
@@ -373,6 +409,10 @@ namespace STS2RitsuLib.Scaffolding.Godot
         ///         的唯一名称解析。
         ///     </para>
         /// </summary>
+        /// <param name="node">
+        ///     <para xml:lang="en">The subtree root whose node and descendant owners should be cleared.</para>
+        ///     <para xml:lang="zh-CN">需要清除自身及所有后代节点所有者的子树根节点。</para>
+        /// </param>
         private static void ClearSubtreeOwnersForReparent(Node node)
         {
             foreach (var descendant in node.GetChildren())

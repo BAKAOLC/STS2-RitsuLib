@@ -7,20 +7,20 @@ namespace STS2RitsuLib.Ui.Shell.Theme
     ///     <para xml:lang="zh-CN">存储已解析的左、上、右、下边缘值。</para>
     /// </summary>
     /// <param name="Left">
-    ///     <para xml:lang="en">Left signed pixel value.</para>
-    ///     <para xml:lang="zh-CN">Left 的有符号像素值。</para>
+    ///     <para xml:lang="en">The signed pixel value for the left edge.</para>
+    ///     <para xml:lang="zh-CN">左边缘的有符号像素值。</para>
     /// </param>
     /// <param name="Top">
-    ///     <para xml:lang="en">Top signed pixel value.</para>
-    ///     <para xml:lang="zh-CN">Top 的有符号像素值。</para>
+    ///     <para xml:lang="en">The signed pixel value for the top edge.</para>
+    ///     <para xml:lang="zh-CN">上边缘的有符号像素值。</para>
     /// </param>
     /// <param name="Right">
-    ///     <para xml:lang="en">Right signed pixel value.</para>
-    ///     <para xml:lang="zh-CN">Right 的有符号像素值。</para>
+    ///     <para xml:lang="en">The signed pixel value for the right edge.</para>
+    ///     <para xml:lang="zh-CN">右边缘的有符号像素值。</para>
     /// </param>
     /// <param name="Bottom">
-    ///     <para xml:lang="en">Bottom signed pixel value.</para>
-    ///     <para xml:lang="zh-CN">Bottom 的有符号像素值。</para>
+    ///     <para xml:lang="en">The signed pixel value for the bottom edge.</para>
+    ///     <para xml:lang="zh-CN">下边缘的有符号像素值。</para>
     /// </param>
     public readonly record struct BoxEdges(int Left, int Top, int Right, int Bottom);
 
@@ -34,20 +34,20 @@ namespace STS2RitsuLib.Ui.Shell.Theme
     ///     </para>
     /// </summary>
     /// <param name="TopLeft">
-    ///     <para xml:lang="en">TopLeft signed pixel value.</para>
-    ///     <para xml:lang="zh-CN">TopLeft 的有符号像素值。</para>
+    ///     <para xml:lang="en">The signed pixel radius for the top-left corner.</para>
+    ///     <para xml:lang="zh-CN">左上角的有符号像素半径。</para>
     /// </param>
     /// <param name="TopRight">
-    ///     <para xml:lang="en">TopRight signed pixel value.</para>
-    ///     <para xml:lang="zh-CN">TopRight 的有符号像素值。</para>
+    ///     <para xml:lang="en">The signed pixel radius for the top-right corner.</para>
+    ///     <para xml:lang="zh-CN">右上角的有符号像素半径。</para>
     /// </param>
     /// <param name="BottomRight">
-    ///     <para xml:lang="en">BottomRight signed pixel value.</para>
-    ///     <para xml:lang="zh-CN">BottomRight 的有符号像素值。</para>
+    ///     <para xml:lang="en">The signed pixel radius for the bottom-right corner.</para>
+    ///     <para xml:lang="zh-CN">右下角的有符号像素半径。</para>
     /// </param>
     /// <param name="BottomLeft">
-    ///     <para xml:lang="en">BottomLeft signed pixel value.</para>
-    ///     <para xml:lang="zh-CN">BottomLeft 的有符号像素值。</para>
+    ///     <para xml:lang="en">The signed pixel radius for the bottom-left corner.</para>
+    ///     <para xml:lang="zh-CN">左下角的有符号像素半径。</para>
     /// </param>
     public readonly record struct BoxCorners(int TopLeft, int TopRight, int BottomRight, int BottomLeft);
 
@@ -64,7 +64,10 @@ namespace STS2RitsuLib.Ui.Shell.Theme
     ///         Queries do not change the selected theme. Each snapshot caches at most 4096 box results;
     ///         additional results are computed without caching. Paths must be nonblank and at most 512 characters.
     ///     </para>
-    ///     <para xml:lang="zh-CN">查询不会更改已选主题。每个快照最多缓存 4096 组边缘和圆角结果；更多结果直接计算而不缓存。路径不得为空白且最多 512 个字符。</para>
+    ///     <para xml:lang="zh-CN">
+    ///         查询不会更改当前选中的主题。每个主题快照最多缓存 4096 组边缘和圆角结果，超出部分会直接计算而不缓存。
+    ///         所有令牌路径均不得为空白，且长度不得超过 512 个字符。
+    ///     </para>
     /// </remarks>
     public static class RitsuShellThemeLayoutResolver
     {
@@ -73,10 +76,13 @@ namespace STS2RitsuLib.Ui.Shell.Theme
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Resolves and rounds an integer token using midpoint-to-even rounding; missing or
-        ///         unrepresentable values use the fallback.
+        ///         Resolves and rounds an integer token at <paramref name="path" /> using midpoint-to-even rounding;
+        ///         missing or unrepresentable values fall back to <paramref name="fallback" />.
         ///     </para>
-        ///     <para xml:lang="zh-CN">解析整数令牌并按中点到偶数舍入；缺失或无法表示的值使用备用值。</para>
+        ///     <para xml:lang="zh-CN">
+        ///         解析 <paramref name="path" /> 处的整数令牌并按中点向偶数舍入；缺失或无法表示的值回退为
+        ///         <paramref name="fallback" />。
+        ///     </para>
         /// </summary>
         /// <param name="path">
         ///     <para xml:lang="en">Nonblank token path, at most 512 characters.</para>
@@ -91,8 +97,12 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         ///     <para xml:lang="zh-CN">已解析的整数或备用值。</para>
         /// </returns>
         /// <exception cref="ArgumentException">
-        ///     <para xml:lang="en">The path is null, blank, or longer than 512 characters.</para>
-        ///     <para xml:lang="zh-CN">路径为 null、空白或超过 512 个字符。</para>
+        ///     <para xml:lang="en">
+        ///         <paramref name="path" /> is <see langword="null" />, blank, or longer than 512 characters.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="path" /> 为 <see langword="null" />、空白或超过 512 个字符。
+        ///     </para>
         /// </exception>
         public static int ResolveInt(string path, int fallback)
         {
@@ -106,24 +116,38 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Resolves a finite float token; missing or unrepresentable values use the fallback.</para>
-        ///     <para xml:lang="zh-CN">解析有限浮点令牌；缺失或无法表示的值使用备用值。</para>
+        ///     <para xml:lang="en">
+        ///         Resolves a finite <see cref="float" /> token at <paramref name="path" />; missing or
+        ///         unrepresentable values fall back to <paramref name="fallback" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         解析 <paramref name="path" /> 处的有限 <see cref="float" /> 令牌；缺失或无法表示的值回退为
+        ///         <paramref name="fallback" />。
+        ///     </para>
         /// </summary>
         /// <param name="path">
         ///     <para xml:lang="en">Nonblank token path, at most 512 characters.</para>
         ///     <para xml:lang="zh-CN">非空白令牌路径，最多 512 个字符。</para>
         /// </param>
         /// <param name="fallback">
-        ///     <para xml:lang="en">Finite fallback; otherwise ArgumentOutOfRangeException is thrown.</para>
-        ///     <para xml:lang="zh-CN">有限备用值；否则抛出 ArgumentOutOfRangeException。</para>
+        ///     <para xml:lang="en">Finite fallback value.</para>
+        ///     <para xml:lang="zh-CN">有限备用值。</para>
         /// </param>
         /// <returns>
         ///     <para xml:lang="en">Resolved float or fallback.</para>
         ///     <para xml:lang="zh-CN">已解析的浮点值或备用值。</para>
         /// </returns>
         /// <exception cref="ArgumentException">
-        ///     <para xml:lang="en">The path is null, blank, or longer than 512 characters.</para>
-        ///     <para xml:lang="zh-CN">路径为 null、空白或超过 512 个字符。</para>
+        ///     <para xml:lang="en">
+        ///         <paramref name="path" /> is <see langword="null" />, blank, or longer than 512 characters.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="path" /> 为 <see langword="null" />、空白或超过 512 个字符。
+        ///     </para>
+        /// </exception>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     <para xml:lang="en"><paramref name="fallback" /> is not finite.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="fallback" /> 不是有限浮点数。</para>
         /// </exception>
         public static float ResolveFloat(string path, float fallback)
         {
@@ -139,8 +163,15 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Resolves the base value, then all, then individual edge tokens from one theme snapshot.</para>
-        ///     <para xml:lang="zh-CN">从同一主题快照依次解析基础值、all 值和独立边缘令牌。</para>
+        ///     <para xml:lang="en">
+        ///         Resolves edge values beneath <paramref name="basePath" /> from one theme snapshot, applying the
+        ///         base value, then <c>.all</c>, then individual <c>.left</c>, <c>.top</c>, <c>.right</c>, and
+        ///         <c>.bottom</c> tokens.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         从同一主题快照解析 <paramref name="basePath" /> 下的边缘值，依次应用基础值、<c>.all</c> 值以及独立的
+        ///         <c>.left</c>、<c>.top</c>、<c>.right</c> 和 <c>.bottom</c> 令牌。
+        ///     </para>
         /// </summary>
         /// <param name="basePath">
         ///     <para xml:lang="en">Nonblank base path, at most 512 characters.</para>
@@ -155,8 +186,12 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         ///     <para xml:lang="zh-CN">已解析的左、上、右、下值。</para>
         /// </returns>
         /// <exception cref="ArgumentException">
-        ///     <para xml:lang="en">The path is null, blank, or longer than 512 characters.</para>
-        ///     <para xml:lang="zh-CN">路径为 null、空白或超过 512 个字符。</para>
+        ///     <para xml:lang="en">
+        ///         <paramref name="basePath" /> is <see langword="null" />, blank, or longer than 512 characters.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="basePath" /> 为 <see langword="null" />、空白或超过 512 个字符。
+        ///     </para>
         /// </exception>
         public static BoxEdges ResolveEdges(string basePath, int fallbackAll)
         {
@@ -203,11 +238,13 @@ namespace STS2RitsuLib.Ui.Shell.Theme
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Resolves corner radii beneath <paramref name="basePath" />, applying an optional <c>all</c>
-        ///         value before the individual corner values.
+        ///         Resolves corner radii beneath <paramref name="basePath" /> from one theme snapshot, applying the
+        ///         base value, then <c>.all</c>, then individual <c>.topLeft</c>, <c>.topRight</c>,
+        ///         <c>.bottomRight</c>, and <c>.bottomLeft</c> tokens.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         解析 <paramref name="basePath" /> 下的圆角半径，先应用可选的 <c>all</c> 值，再应用各个角的值。
+        ///         从同一主题快照解析 <paramref name="basePath" /> 下的圆角半径，依次应用基础值、<c>.all</c> 值以及独立的
+        ///         <c>.topLeft</c>、<c>.topRight</c>、<c>.bottomRight</c> 和 <c>.bottomLeft</c> 令牌。
         ///     </para>
         /// </summary>
         /// <param name="basePath">
@@ -222,6 +259,14 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         ///     <para xml:lang="en">The resolved radii for all four corners.</para>
         ///     <para xml:lang="zh-CN">四个角的已解析半径。</para>
         /// </returns>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en">
+        ///         <paramref name="basePath" /> is <see langword="null" />, blank, or longer than 512 characters.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="basePath" /> 为 <see langword="null" />、空白或超过 512 个字符。
+        ///     </para>
+        /// </exception>
         public static BoxCorners ResolveCornerRadii(string basePath, int fallbackUniform)
         {
             return ResolveCornerRadii(RitsuShellTheme.Current, basePath, fallbackUniform);
@@ -246,30 +291,46 @@ namespace STS2RitsuLib.Ui.Shell.Theme
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Resolves width/height followed by minWidth/minHeight from one snapshot; negative results become
-        ///         zero.
+        ///         Resolves <c>.width</c>/<c>.height</c> followed by <c>.minWidth</c>/<c>.minHeight</c> beneath
+        ///         <paramref name="basePath" /> from one theme snapshot; negative results are clamped to zero.
         ///     </para>
-        ///     <para xml:lang="zh-CN">从同一快照先解析 width/height，再解析 minWidth/minHeight；负结果按零处理。</para>
+        ///     <para xml:lang="zh-CN">
+        ///         从同一主题快照先解析 <paramref name="basePath" /> 下的 <c>.width</c> / <c>.height</c>，再依次应用
+        ///         <c>.minWidth</c> / <c>.minHeight</c>；负值结果会被钳制为零。
+        ///     </para>
         /// </summary>
         /// <param name="basePath">
         ///     <para xml:lang="en">Nonblank base path, at most 512 characters.</para>
         ///     <para xml:lang="zh-CN">非空白基础路径，最多 512 个字符。</para>
         /// </param>
         /// <param name="fallback">
-        ///     <para xml:lang="en">Finite nonnegative dimensions; invalid values throw ArgumentOutOfRangeException.</para>
-        ///     <para xml:lang="zh-CN">有限且非负的尺寸；无效值抛出 ArgumentOutOfRangeException。</para>
+        ///     <para xml:lang="en">Finite nonnegative fallback dimensions.</para>
+        ///     <para xml:lang="zh-CN">有限且非负的备用尺寸。</para>
         /// </param>
         /// <param name="allowOverride">
-        ///     <para xml:lang="en">False returns the validated fallback without querying theme overrides.</para>
-        ///     <para xml:lang="zh-CN">false 表示不查询主题覆盖，直接返回经校验的备用值。</para>
+        ///     <para xml:lang="en">
+        ///         When <see langword="false" />, returns the validated <paramref name="fallback" /> without
+        ///         querying theme overrides.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         为 <see langword="false" /> 时不查询主题覆盖，直接返回经校验的 <paramref name="fallback" />。
+        ///     </para>
         /// </param>
         /// <returns>
         ///     <para xml:lang="en">Finite nonnegative dimensions.</para>
         ///     <para xml:lang="zh-CN">有限且非负的尺寸。</para>
         /// </returns>
         /// <exception cref="ArgumentException">
-        ///     <para xml:lang="en">The path is null, blank, or longer than 512 characters.</para>
-        ///     <para xml:lang="zh-CN">路径为 null、空白或超过 512 个字符。</para>
+        ///     <para xml:lang="en">
+        ///         <paramref name="basePath" /> is <see langword="null" />, blank, or longer than 512 characters.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="basePath" /> 为 <see langword="null" />、空白或超过 512 个字符。
+        ///     </para>
+        /// </exception>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     <para xml:lang="en"><paramref name="fallback" /> contains a non-finite or negative component.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="fallback" /> 包含非有限或负值分量。</para>
         /// </exception>
         public static Vector2 ResolveMinSize(string basePath, Vector2 fallback, bool allowOverride = true)
         {

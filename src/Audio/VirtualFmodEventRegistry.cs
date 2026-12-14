@@ -74,6 +74,10 @@ namespace STS2RitsuLib.Audio
         ///     <para xml:lang="en">The finite, positive pitch multiplier.</para>
         ///     <para xml:lang="zh-CN">有限且为正的音高倍率。</para>
         /// </param>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en">Thrown when <paramref name="eventResourcePaths" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">当 <paramref name="eventResourcePaths" /> 为 <see langword="null" /> 时抛出。</para>
+        /// </exception>
         public static void RegisterOneShots(IReadOnlyDictionary<string, string> eventResourcePaths,
             string busPath = FmodStudioRouting.SfxBus, float volume = 1f, float pitch = 1f)
         {
@@ -111,6 +115,26 @@ namespace STS2RitsuLib.Audio
         ///     <para xml:lang="en">The finite, positive pitch multiplier.</para>
         ///     <para xml:lang="zh-CN">有限且为正的音高倍率。</para>
         /// </param>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     <para xml:lang="en">
+        ///         Thrown when <paramref name="selection" /> is not a defined enum value, or when
+        ///         <paramref name="volume" /> or <paramref name="pitch" /> is out of range.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         当 <paramref name="selection" /> 不是已定义的枚举值，或 <paramref name="volume" />、<paramref name="pitch" />
+        ///         超出有效范围时抛出。
+        ///     </para>
+        /// </exception>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en">
+        ///         Thrown when <paramref name="eventPath" /> is blank, or when <paramref name="resourcePaths" /> is
+        ///         <see langword="null" />, empty, or contains a blank path.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         当 <paramref name="eventPath" /> 为空白，或 <paramref name="resourcePaths" /> 为 <see langword="null" />
+        ///         、为空集合或包含空白路径时抛出。
+        ///     </para>
+        /// </exception>
         public static void RegisterOneShotVariants(string eventPath, IReadOnlyList<string> resourcePaths,
             VirtualFmodVariantSelection selection = VirtualFmodVariantSelection.Random,
             string busPath = FmodStudioRouting.SfxBus, float volume = 1f, float pitch = 1f)
@@ -150,6 +174,10 @@ namespace STS2RitsuLib.Audio
         ///     <para xml:lang="en">The finite, positive pitch multiplier.</para>
         ///     <para xml:lang="zh-CN">有限且为正的音高倍率。</para>
         /// </param>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en">Thrown when <paramref name="eventResourcePaths" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">当 <paramref name="eventResourcePaths" /> 为 <see langword="null" /> 时抛出。</para>
+        /// </exception>
         public static void RegisterOneShotVariants(
             IReadOnlyDictionary<string, IReadOnlyList<string>> eventResourcePaths,
             VirtualFmodVariantSelection selection = VirtualFmodVariantSelection.Random,
@@ -243,6 +271,34 @@ namespace STS2RitsuLib.Audio
         ///     <para xml:lang="en">The definition to register. Replacing an event resets its round-robin position.</para>
         ///     <para xml:lang="zh-CN">要注册的定义。替换事件时会重置其轮询位置。</para>
         /// </param>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en">Thrown when <paramref name="definition" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">当 <paramref name="definition" /> 为 <see langword="null" /> 时抛出。</para>
+        /// </exception>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en">
+        ///         Thrown when event or resource paths are blank or empty, a loop event sets
+        ///         <see cref="VirtualFmodEventDefinition.Stream" /> to <see langword="false" />, or a non-one-shot event
+        ///         specifies multiple resource variants.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         当事件路径或资源路径为空白或空集合、循环事件的 <see cref="VirtualFmodEventDefinition.Stream" /> 为
+        ///         <see langword="false" />，或非单次事件指定了多个资源变体时抛出。
+        ///     </para>
+        /// </exception>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     <para xml:lang="en">
+        ///         Thrown when <see cref="VirtualFmodEventDefinition.Kind" />,
+        ///         <see cref="VirtualFmodEventDefinition.VariantSelection" />,
+        ///         <see cref="VirtualFmodEventDefinition.Volume" />, or <see cref="VirtualFmodEventDefinition.Pitch" />
+        ///         is undefined or outside its valid range.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         当 <see cref="VirtualFmodEventDefinition.Kind" />、<see cref="VirtualFmodEventDefinition.VariantSelection" />
+        ///         、<see cref="VirtualFmodEventDefinition.Volume" /> 或 <see cref="VirtualFmodEventDefinition.Pitch" />
+        ///         未定义或超出有效范围时抛出。
+        ///     </para>
+        /// </exception>
         public static void Register(VirtualFmodEventDefinition definition)
         {
             ArgumentNullException.ThrowIfNull(definition);
@@ -301,6 +357,10 @@ namespace STS2RitsuLib.Audio
         ///     <para xml:lang="en"><see langword="true" /> when a definition was removed; otherwise <see langword="false" />.</para>
         ///     <para xml:lang="zh-CN">成功移除定义时为 <see langword="true" />；否则为 <see langword="false" />。</para>
         /// </returns>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en">Thrown when <paramref name="eventPath" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">当 <paramref name="eventPath" /> 为 <see langword="null" /> 时抛出。</para>
+        /// </exception>
         public static bool Unregister(string eventPath)
         {
             lock (Gate)
@@ -320,7 +380,7 @@ namespace STS2RitsuLib.Audio
         /// </param>
         /// <returns>
         ///     <para xml:lang="en">
-        ///         <see langword="true" /> when a nonblank exact path is registered; otherwise
+        ///         <see langword="true" /> when a non-blank exact path is registered; otherwise
         ///         <see langword="false" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">非空白的准确路径已注册时为 <see langword="true" />；否则为 <see langword="false" />。</para>
@@ -666,14 +726,20 @@ namespace STS2RitsuLib.Audio
         OneShot,
 
         /// <summary>
-        ///     <para xml:lang="en">A streaming, looping sound tracked in the room lifecycle scope.</para>
-        ///     <para xml:lang="zh-CN">在房间生命周期作用域中跟踪的流式循环音效。</para>
+        ///     <para xml:lang="en">
+        ///         A streaming, looping sound tracked in the <see cref="AudioLifecycleScope.Room" /> lifecycle
+        ///         scope.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">在 <see cref="AudioLifecycleScope.Room" /> 房间生命周期作用域中跟踪的流式循环音效。</para>
         /// </summary>
         Loop,
 
         /// <summary>
-        ///     <para xml:lang="en">A streaming music track that replaces the current virtual music channel.</para>
-        ///     <para xml:lang="zh-CN">替换当前虚拟音乐通道的流式音乐轨道。</para>
+        ///     <para xml:lang="en">
+        ///         A streaming music track tracked in the <see cref="AudioLifecycleScope.Run" /> lifecycle scope
+        ///         that replaces the current virtual music channel.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">在 <see cref="AudioLifecycleScope.Run" /> 本局生命周期作用域中跟踪、并替换当前虚拟音乐通道的流式音乐轨道。</para>
         /// </summary>
         Music,
     }

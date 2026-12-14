@@ -20,13 +20,13 @@ namespace STS2RitsuLib.Diagnostics.CardExport
 {
     /// <summary>
     ///     <para xml:lang="en">
-    ///         Batch-exports registered cards through offscreen <see cref="NCard" /> instances; it uses library
-    ///         models and does not require an active run. Each capture attempt releases its temporary scene subtree
-    ///         in a <c>finally</c> path, including after capture or frame-wait failures.
+    ///         Batch-exports registered cards to PNG files using offscreen <see cref="NCard" /> instances from the
+    ///         card library without requiring an active run. Temporary capture nodes are always released after each
+    ///         attempt, even when capture fails.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         通过离屏 <see cref="NCard" /> 实例批量导出已注册卡牌；使用卡牌库模型，无需存在进行中的一局游戏。每次捕获尝试都会在
-    ///         <c>finally</c> 路径中释放临时场景子树，包括捕获或等待帧失败后。
+    ///         通过离屏 <see cref="NCard" /> 实例批量将已注册卡牌导出为 PNG 文件；直接读取卡牌库模型，无需处于进行中的一局游戏。
+    ///         每次捕获尝试结束后都会释放临时捕获节点，即使捕获失败亦然。
     ///     </para>
     /// </summary>
     public static class CardPngExporter
@@ -65,9 +65,29 @@ namespace STS2RitsuLib.Diagnostics.CardExport
         private static int _exportInProgress;
 
         /// <summary>
-        ///     <para xml:lang="en">Starts the requested batch PNG export when no other card export is running.</para>
-        ///     <para xml:lang="zh-CN">在没有其他卡牌导出运行时启动请求的批量 PNG 导出。</para>
+        ///     <para xml:lang="en">
+        ///         Starts the requested batch PNG export on the main thread when no other card export is currently
+        ///         running.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">在没有其他卡牌导出任务运行时，在主线程上启动请求的批量 PNG 导出。</para>
         /// </summary>
+        /// <param name="request">
+        ///     <para xml:lang="en">
+        ///         The export configuration specifying output directory, scale, capture mode, and filtering options.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">指定输出目录、缩放比例、捕获模式和筛选条件的导出配置。</para>
+        /// </param>
+        /// <param name="issuingPlayer">
+        ///     <para xml:lang="en">
+        ///         Optional player context from the caller; currently unused because cards are exported directly from
+        ///         the card library.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">来自调用方的可选玩家上下文；由于卡牌直接从卡牌库导出，当前未使用该参数。</para>
+        /// </param>
+        /// <param name="log">
+        ///     <para xml:lang="en">Optional callback receiving progress, completion, and error messages.</para>
+        ///     <para xml:lang="zh-CN">用于接收进度、完成状态和错误消息的可选回调。</para>
+        /// </param>
         public static void BeginExport(CardPngExportRequest request, Player? issuingPlayer, Action<string>? log = null)
         {
             if (NGame.Instance == null)
@@ -115,9 +135,27 @@ namespace STS2RitsuLib.Diagnostics.CardExport
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Checks whether the game is loaded and card preview nodes can be instantiated.</para>
-        ///     <para xml:lang="zh-CN">检查游戏是否已加载且能实例化卡牌预览节点。</para>
+        ///     <para xml:lang="en">
+        ///         Checks whether the game is loaded and offscreen card preview nodes can be instantiated in the
+        ///         current session.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">检查游戏是否已加载，以及当前会话是否支持实例化离屏卡牌预览节点。</para>
         /// </summary>
+        /// <param name="error">
+        ///     <para xml:lang="en">
+        ///         When this method returns <see langword="false" />, receives a user-facing explanation of why export
+        ///         is unavailable; otherwise, an empty string.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         当此方法返回 <see langword="false" /> 时，接收说明无法导出原因的提示文本；否则为空字符串。
+        ///     </para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if the export environment is ready; otherwise, <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">如果导出环境已就绪，则为 <see langword="true" />；否则为 <see langword="false" />。</para>
+        /// </returns>
         public static bool TryValidateExportEnvironment(out string error)
         {
             if (NGame.Instance == null)
@@ -147,6 +185,37 @@ namespace STS2RitsuLib.Diagnostics.CardExport
         ///         <see langword="null" />；新代码应改用 <see cref="TryValidateExportEnvironment" />。
         ///     </para>
         /// </summary>
+        /// <param name="_">
+        ///     <para xml:lang="en">Ignored legacy player argument retained for compatibility.</para>
+        ///     <para xml:lang="zh-CN">为保持兼容性而保留的旧版玩家参数，始终被忽略。</para>
+        /// </param>
+        /// <param name="runState">
+        ///     <para xml:lang="en">
+        ///         Always set to <see langword="null" /> because card export does not require an active run.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">始终设为 <see langword="null" />，因为卡牌导出不依赖进行中的一局游戏。</para>
+        /// </param>
+        /// <param name="player">
+        ///     <para xml:lang="en">
+        ///         Always set to <see langword="null" /> because card export does not require an active player.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">始终设为 <see langword="null" />，因为卡牌导出不依赖活动玩家。</para>
+        /// </param>
+        /// <param name="error">
+        ///     <para xml:lang="en">
+        ///         When this method returns <see langword="false" />, receives a user-facing explanation of why export
+        ///         is unavailable; otherwise, an empty string.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         当此方法返回 <see langword="false" /> 时，接收说明无法导出原因的提示文本；否则为空字符串。
+        ///     </para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if the export environment is ready; otherwise, <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">如果导出环境已就绪，则为 <see langword="true" />；否则为 <see langword="false" />。</para>
+        /// </returns>
         public static bool TryResolveContext(Player? _, out RunState? runState, out Player? player, out string error)
         {
             runState = null;
@@ -719,7 +788,7 @@ namespace STS2RitsuLib.Diagnostics.CardExport
 
         /// <summary>
         ///     <para xml:lang="en">Adds a referenced-card hover column matching the in-game card tooltip.</para>
-        ///     <para xml:lang="zh-CN">添加与游戏内卡牌工具提示一致的引用卡牌悬停列。</para>
+        ///     <para xml:lang="zh-CN">添加与游戏内卡牌悬停提示一致的引用卡牌悬停列。</para>
         /// </summary>
         private static void AddGameCardHoverTip(VBoxContainer refCardsColumn, CardHoverTip refTip,
             List<NCard> refHoverTipCardNodes)

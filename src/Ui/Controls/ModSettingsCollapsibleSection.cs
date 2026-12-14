@@ -10,7 +10,7 @@ namespace STS2RitsuLib.Settings
     ///         A reusable collapsible content section with optional header actions and lazy content. Use on
     ///         the Godot main thread.
     ///     </para>
-    ///     <para xml:lang="zh-CN">支持可选标题操作和延迟内容创建的可复用折叠栏。请在 Godot 主线程使用。</para>
+    ///     <para xml:lang="zh-CN">支持可选标题操作与延迟创建内容的可复用折叠栏。请在 Godot 主线程使用。</para>
     /// </summary>
     public sealed partial class ModSettingsCollapsibleSection : Control
     {
@@ -32,39 +32,56 @@ namespace STS2RitsuLib.Settings
         private ModSettingsCollapsibleHeaderButton? _toggle;
 
         /// <summary>
-        ///     <para xml:lang="en">Creates and configures the control on the Godot main thread.</para>
-        ///     <para xml:lang="zh-CN">在 Godot 主线程创建并配置此控件。</para>
+        ///     <para xml:lang="en">Creates and configures a collapsible section on the Godot main thread.</para>
+        ///     <para xml:lang="zh-CN">在 Godot 主线程创建并配置折叠栏。</para>
         /// </summary>
         /// <param name="title">
-        ///     <para xml:lang="en">Non-null title text; an empty title is allowed.</para>
-        ///     <para xml:lang="zh-CN">非 null 的标题文本；允许为空字符串。</para>
+        ///     <para xml:lang="en">The section title text. Cannot be <see langword="null" />, though an empty string is allowed.</para>
+        ///     <para xml:lang="zh-CN">折叠栏标题文本；不能为 <see langword="null" />，但允许为空字符串。</para>
         /// </param>
         /// <param name="sectionId">
         ///     <para xml:lang="en">Optional local node-name suffix; it is not a global registration ID.</para>
-        ///     <para xml:lang="zh-CN">可选的局部节点名称后缀，不是全局注册 ID。</para>
+        ///     <para xml:lang="zh-CN">可选的局部节点名称后缀，并非全局注册 ID。</para>
         /// </param>
         /// <param name="description">
-        ///     <para xml:lang="en">Optional description below the header title.</para>
-        ///     <para xml:lang="zh-CN">标题下方的可选描述。</para>
+        ///     <para xml:lang="en">Optional description shown below the header title; <see langword="null" /> or whitespace hides it.</para>
+        ///     <para xml:lang="zh-CN">显示在标题下方的可选说明；为 <see langword="null" /> 或空白字符串时隐藏。</para>
         /// </param>
         /// <param name="startCollapsed">
-        ///     <para xml:lang="en">Whether content starts hidden.</para>
-        ///     <para xml:lang="zh-CN">内容是否初始隐藏。</para>
+        ///     <para xml:lang="en"><see langword="true" /> to start with content collapsed; <see langword="false" /> to start expanded.</para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时初始折叠内容；为 <see langword="false" /> 时初始展开。</para>
         /// </param>
         /// <param name="contentControls">
         ///     <para xml:lang="en">
-        ///         Distinct, valid, parentless controls. The array is copied; keep the controls parentless until
-        ///         this section enters the tree and adopts them.
+        ///         Distinct, valid, parentless controls to place in <see cref="ContentHost" />. The array is copied;
+        ///         keep each control parentless until this section enters the scene tree and adopts them.
         ///     </para>
-        ///     <para xml:lang="zh-CN">互不重复、有效且无父节点的控件。会复制数组；折叠栏进入场景树并接管这些控件前，请保持它们无父节点。</para>
+        ///     <para xml:lang="zh-CN">要放入 <see cref="ContentHost" /> 的互不重复、有效且无父节点的控件数组。构造函数会复制该数组；在此折叠栏进入场景树并接管这些控件前，请保持它们无父节点。</para>
         /// </param>
         /// <param name="headerActions">
-        ///     <para xml:lang="en">Optional parentless action button adopted by the section on entering the tree.</para>
-        ///     <para xml:lang="zh-CN">可选的无父节点操作按钮；折叠栏进入场景树时会将其接管。</para>
+        ///     <para xml:lang="en">
+        ///         Optional valid, parentless action button distinct from <paramref name="contentControls" />, adopted by
+        ///         the section when it enters the scene tree.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">可选的标题操作按钮，须有效、无父节点且不与 <paramref name="contentControls" /> 中的控件重复；折叠栏进入场景树时会将其接管。</para>
         /// </param>
         /// <exception cref="ArgumentNullException">
-        ///     <para xml:lang="en">A required reference argument is null.</para>
-        ///     <para xml:lang="zh-CN">必需的引用参数为 null。</para>
+        ///     <para xml:lang="en">
+        ///         <paramref name="title" />, <paramref name="contentControls" />, or any element of
+        ///         <paramref name="contentControls" /> is <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN"><paramref name="title" />、<paramref name="contentControls" /> 或 <paramref name="contentControls" /> 中的任一元素为 <see langword="null" />。</para>
+        /// </exception>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en">
+        ///         Any control in <paramref name="contentControls" /> is invalid, already has a parent, or is
+        ///         duplicated; or <paramref name="headerActions" /> is invalid, already has a parent, or is also
+        ///         contained in <paramref name="contentControls" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="contentControls" /> 中存在无效、已有父节点或重复的控件；或 <paramref name="headerActions" />
+        ///         无效、已有父节点，或同时包含在 <paramref name="contentControls" /> 中。
+        ///     </para>
         /// </exception>
         public ModSettingsCollapsibleSection(string title, string? sectionId, string? description, bool startCollapsed,
             Control[] contentControls, ModSettingsActionsButton? headerActions = null)
@@ -98,8 +115,8 @@ namespace STS2RitsuLib.Settings
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Initializes the control for Godot scene deserialization.</para>
-        ///     <para xml:lang="zh-CN">为 Godot 场景反序列化初始化此控件。</para>
+        ///     <para xml:lang="en">Initializes an unconfigured collapsible section for Godot scene deserialization.</para>
+        ///     <para xml:lang="zh-CN">为 Godot 场景反序列化初始化尚未配置的折叠栏。</para>
         /// </summary>
         public ModSettingsCollapsibleSection()
         {
@@ -107,16 +124,16 @@ namespace STS2RitsuLib.Settings
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets the borrowed content container. Add content here; do not free or reparent the container.
-        ///         Added controls become owned children.
+        ///         Gets the section's content container. Add child controls here without freeing or reparenting the
+        ///         container; added controls become owned children of this section.
         ///     </para>
-        ///     <para xml:lang="zh-CN">获取借用的内容容器。可向其中添加内容；不得释放或重新挂载此容器。添加的控件成为其自有子节点。</para>
+        ///     <para xml:lang="zh-CN">获取此折叠栏的内容容器。可向其中添加子控件，但不得释放或重新挂载该容器；添加的控件将成为此折叠栏的自有子节点。</para>
         /// </summary>
         public Control ContentHost => _content ??= CreateContentHost();
 
         /// <summary>
         ///     <para xml:lang="en">Gets whether content is collapsed, including before the section enters the scene tree.</para>
-        ///     <para xml:lang="zh-CN">获取内容是否已折叠；在折叠栏进入场景树前同样有效。</para>
+        ///     <para xml:lang="zh-CN">获取内容当前是否处于折叠状态；在折叠栏进入场景树前同样有效。</para>
         /// </summary>
         public bool IsCollapsed { get; private set; }
 
@@ -274,8 +291,8 @@ namespace STS2RitsuLib.Settings
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Expands the section and builds lazy content once, if registered.</para>
-        ///     <para xml:lang="zh-CN">展开折叠栏，并在已注册时创建一次延迟内容。</para>
+        ///     <para xml:lang="en">Expands the section and invokes a registered lazy content builder once, if present.</para>
+        ///     <para xml:lang="zh-CN">展开折叠栏；若已注册延迟内容创建器，则运行一次以构建内容。</para>
         /// </summary>
         public void Expand()
         {
@@ -284,14 +301,14 @@ namespace STS2RitsuLib.Settings
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Sets the collapsed state. Expanding attempts a registered lazy builder once; callback
-        ///         exceptions propagate.
+        ///         Sets the collapsed state. Expanding invokes a registered lazy content builder once; exceptions
+        ///         thrown by the builder propagate.
         ///     </para>
-        ///     <para xml:lang="zh-CN">设置折叠状态。展开时会尝试运行一次已注册的延迟创建器；回调异常会继续传播。</para>
+        ///     <para xml:lang="zh-CN">设置折叠状态。展开时会运行一次已注册的延迟内容创建器；创建器抛出的异常会继续向上传播。</para>
         /// </summary>
         /// <param name="collapsed">
-        ///     <para xml:lang="en">Whether to hide the content.</para>
-        ///     <para xml:lang="zh-CN">是否隐藏内容。</para>
+        ///     <para xml:lang="en"><see langword="true" /> to collapse and hide the content; <see langword="false" /> to expand and show it.</para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时折叠并隐藏内容；为 <see langword="false" /> 时展开并显示内容。</para>
         /// </param>
         public void SetCollapsed(bool collapsed)
         {
@@ -303,10 +320,10 @@ namespace STS2RitsuLib.Settings
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Runs a registered lazy builder once without changing the collapsed state. Callback exceptions
-        ///         propagate; a failed builder is not retried.
+        ///         Runs a registered lazy content builder once without changing the collapsed state. Exceptions thrown
+        ///         by the builder propagate, and a failed builder is not retried.
         ///     </para>
-        ///     <para xml:lang="zh-CN">在不改变折叠状态的情况下运行一次已注册的延迟创建器。回调异常会继续传播；失败的创建器不会重试。</para>
+        ///     <para xml:lang="zh-CN">在不改变折叠状态的情况下运行一次已注册的延迟内容创建器。创建器抛出的异常会继续向上传播，且失败后不会重试。</para>
         /// </summary>
         public void EnsureContentBuilt()
         {
@@ -315,16 +332,30 @@ namespace STS2RitsuLib.Settings
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Registers one content builder. It runs immediately for an expanded section, or on expansion or
-        ///         explicit content preparation. Duplicate registration throws InvalidOperationException; the builder is attempted
-        ///         once even if it throws.
+        ///         Registers a lazy content builder for this section. If the section is already expanded, the builder
+        ///         runs immediately; otherwise it runs on the first expansion or call to
+        ///         <see cref="EnsureContentBuilt" />. The builder is attempted only once even if it throws.
         ///     </para>
-        ///     <para xml:lang="zh-CN">注册一个内容创建器。折叠栏已展开时立即运行，否则在展开或显式准备内容时运行。重复注册抛出 InvalidOperationException；即使抛出异常也只尝试一次。</para>
+        ///     <para xml:lang="zh-CN">
+        ///         为此折叠栏注册延迟内容创建器。若折叠栏已处于展开状态，创建器会立即运行；否则会在首次展开或调用
+        ///         <see cref="EnsureContentBuilt" /> 时运行。即使抛出异常，创建器也只会尝试执行一次。
+        ///     </para>
         /// </summary>
         /// <param name="builder">
-        ///     <para xml:lang="en">Non-null callback that appends owned controls to ContentHost. Called on the main thread.</para>
-        ///     <para xml:lang="zh-CN">向 ContentHost 添加自有控件的非 null 回调。在主线程调用。</para>
+        ///     <para xml:lang="en">
+        ///         A non-<see langword="null" /> callback invoked on the Godot main thread to populate
+        ///         <see cref="ContentHost" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">在 Godot 主线程调用的非 <see langword="null" /> 回调，用于向 <see cref="ContentHost" /> 添加子控件。</para>
         /// </param>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en"><paramref name="builder" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="builder" /> 为 <see langword="null" />。</para>
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        ///     <para xml:lang="en">A lazy content builder has already been registered or invoked for this section.</para>
+        ///     <para xml:lang="zh-CN">此折叠栏已经注册或调用过延迟内容创建器。</para>
+        /// </exception>
         public void SetLazyContentBuilder(Action builder)
         {
             ArgumentNullException.ThrowIfNull(builder);
@@ -361,14 +392,17 @@ namespace STS2RitsuLib.Settings
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Updates the visual treatment of the section header. It does not disable, free, or alter child
-        ///         controls.
+        ///         Updates the visual state of the section header to reflect whether its content is enabled. This does
+        ///         not disable, free, or alter child controls.
         ///     </para>
-        ///     <para xml:lang="zh-CN">更新折叠栏标题的视觉状态，不禁用、释放或修改子控件。</para>
+        ///     <para xml:lang="zh-CN">更新折叠栏标题的视觉状态以反映内容是否启用；此操作不会禁用、释放或修改子控件。</para>
         /// </summary>
         /// <param name="enabled">
-        ///     <para xml:lang="en">Whether to use the enabled visual state.</para>
-        ///     <para xml:lang="zh-CN">是否使用启用时的视觉状态。</para>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> to use the enabled visual appearance; <see langword="false" /> to use the
+        ///         dimmed disabled appearance.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时使用启用状态的视觉样式；为 <see langword="false" /> 时使用弱化的禁用视觉样式。</para>
         /// </param>
         public void SetContentEnabled(bool enabled)
         {

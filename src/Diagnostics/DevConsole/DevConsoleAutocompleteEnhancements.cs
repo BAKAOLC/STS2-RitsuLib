@@ -75,8 +75,10 @@ namespace STS2RitsuLib.Diagnostics.DevConsole
         PileNameDisplayLabels = 1 << 6,
 
         /// <summary>
-        ///     <para xml:lang="en">Enables localized-title matching and display labels for model entry IDs.</para>
-        ///     <para xml:lang="zh-CN">为模型条目 ID 启用本地化标题匹配和显示标签。</para>
+        ///     <para xml:lang="en">
+        ///         Enables localized-title matching, display labels, and duplicate removal for model entry IDs.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">为模型条目 ID 启用本地化标题匹配、显示标签及去重。</para>
         /// </summary>
         ModelEntryId = LocalizedTitleMatch | LocalizedDisplayLabels | DeduplicateCandidates,
 
@@ -128,7 +130,7 @@ namespace STS2RitsuLib.Diagnostics.DevConsole
 
         /// <summary>
         ///     <para xml:lang="en">Adds registered secondary-resource IDs to candidate lists.</para>
-        ///     <para xml:lang="zh-CN">将已注册的次要资源 ID 添加到候选列表中。</para>
+        ///     <para xml:lang="zh-CN">将已注册的次级资源 ID 添加到候选列表中。</para>
         /// </summary>
         IncludeSecondaryResourceCandidates = 1 << 9,
 
@@ -137,24 +139,24 @@ namespace STS2RitsuLib.Diagnostics.DevConsole
         ///         Allows secondary-resource IDs to be matched by localized title text or an unambiguous local ID.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         允许按本地化标题文本或无歧义的本地 ID 匹配次要资源 ID。
+        ///         允许按本地化标题文本或无歧义的本地 ID 匹配次级资源 ID。
         ///     </para>
         /// </summary>
         SecondaryResourceLocalizedTitleMatch = 1 << 10,
 
         /// <summary>
         ///     <para xml:lang="en">Appends localized secondary-resource titles in parentheses.</para>
-        ///     <para xml:lang="zh-CN">以括号附加本地化次要资源标题。</para>
+        ///     <para xml:lang="zh-CN">以括号附加本地化次级资源标题。</para>
         /// </summary>
         SecondaryResourceDisplayLabels = 1 << 11,
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Enables localized matching and display labels for <c>ancient</c> choice arguments, which often
-        ///         represent relic rewards.
+        ///         Enables localized matching, display labels, and duplicate removal for <c>ancient</c> choice arguments,
+        ///         which often represent relic rewards.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         为 <c>ancient</c> 的选项参数启用本地化匹配和显示标签；这些选项通常代表遗物奖励。
+        ///         为 <c>ancient</c> 的选项参数启用本地化匹配、显示标签及去重；这些选项通常代表遗物奖励。
         ///     </para>
         /// </summary>
         AncientChoice = AncientChoiceLocalizedTitleMatch |
@@ -167,7 +169,7 @@ namespace STS2RitsuLib.Diagnostics.DevConsole
         ///         unambiguous local-ID matching, and duplicate removal.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         启用完整的次要资源 ID 自动补全：已注册 ID、本地化匹配和标签、无歧义的本地 ID 匹配及去重。
+        ///         启用完整的次级资源 ID 自动补全：已注册 ID、本地化匹配与标签、无歧义的本地 ID 匹配及去重。
         ///     </para>
         /// </summary>
         SecondaryResourceId = IncludeSecondaryResourceCandidates |

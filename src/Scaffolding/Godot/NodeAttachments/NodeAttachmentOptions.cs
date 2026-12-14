@@ -24,10 +24,11 @@ namespace STS2RitsuLib.Scaffolding.Godot.NodeAttachments
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets whether to set <c>UniqueNameInOwner</c> and assign the parent as owner after adding the node.
+        ///         Gets whether to enable <see cref="Node.UniqueNameInOwner" /> and assign the parent as owner after adding the
+        ///         node.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         获取是否设置 <c>UniqueNameInOwner</c>，并在添加节点后将父节点指定为其所有者。
+        ///         获取是否启用 <see cref="Node.UniqueNameInOwner" />，并在添加节点后将父节点指定为其所有者。
         ///     </para>
         /// </summary>
         public bool UniqueNameInOwner { get; init; }
@@ -35,14 +36,21 @@ namespace STS2RitsuLib.Scaffolding.Godot.NodeAttachments
         /// <summary>
         ///     <para xml:lang="en">
         ///         Gets whether an attachment registered for a base parent type also applies to derived node instances.
+        ///         Defaults to <see langword="true" />.
         ///     </para>
-        ///     <para xml:lang="zh-CN">获取注册到父节点基类的附加项是否也应用于派生节点实例。</para>
+        ///     <para xml:lang="zh-CN">获取注册到父节点基类的附加项是否也应用于派生节点实例。默认为 <see langword="true" />。</para>
         /// </summary>
         public bool IncludeDerivedParentTypes { get; init; } = true;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the policy for an existing direct child named <see cref="Name" />.</para>
-        ///     <para xml:lang="zh-CN">获取用于处理名为 <see cref="Name" /> 的现有直接子节点的策略。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the policy for an existing direct child named <see cref="Name" />. Policies other than
+        ///         <see cref="NodeAttachmentDuplicatePolicy.AllowDuplicateName" /> require <see cref="Name" /> to be set.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         获取用于处理名为 <see cref="Name" /> 的现有直接子节点的策略。除
+        ///         <see cref="NodeAttachmentDuplicatePolicy.AllowDuplicateName" /> 外的策略都要求设置 <see cref="Name" />。
+        ///     </para>
         /// </summary>
         public NodeAttachmentDuplicatePolicy DuplicatePolicy { get; init; } =
             NodeAttachmentDuplicatePolicy.AllowDuplicateName;
@@ -70,31 +78,50 @@ namespace STS2RitsuLib.Scaffolding.Godot.NodeAttachments
         public NodeAttachmentSetupTiming SetupTiming { get; init; } = NodeAttachmentSetupTiming.BeforeAdd;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the optional final direct-child index after attachment.</para>
-        ///     <para xml:lang="zh-CN">获取附加完成后可选的直接子节点最终索引。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the optional non-negative final direct-child index after attachment. Mutually exclusive with
+        ///         <see cref="InsertBeforeName" /> and <see cref="InsertAfterName" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         获取附加完成后可选的非负直接子节点最终索引。与 <see cref="InsertBeforeName" /> 和
+        ///         <see cref="InsertAfterName" /> 互斥。
+        ///     </para>
         /// </summary>
         public int? ChildIndex { get; init; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the optional name of the sibling before which the child is inserted.</para>
-        ///     <para xml:lang="zh-CN">获取可选的同级节点名称；子节点将插入到该节点之前。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the optional name of the sibling before which the child is inserted. Mutually exclusive with
+        ///         <see cref="ChildIndex" /> and <see cref="InsertAfterName" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         获取可选的同级节点名称；子节点将插入到该节点之前。与 <see cref="ChildIndex" /> 和
+        ///         <see cref="InsertAfterName" /> 互斥。
+        ///     </para>
         /// </summary>
         public string? InsertBeforeName { get; init; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the optional name of the sibling after which the child is inserted.</para>
-        ///     <para xml:lang="zh-CN">获取可选的同级节点名称；子节点将插入到该节点之后。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the optional name of the sibling after which the child is inserted. Mutually exclusive with
+        ///         <see cref="ChildIndex" /> and <see cref="InsertBeforeName" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         获取可选的同级节点名称；子节点将插入到该节点之后。与 <see cref="ChildIndex" /> 和
+        ///         <see cref="InsertBeforeName" /> 互斥。
+        ///     </para>
         /// </summary>
         public string? InsertAfterName { get; init; }
 
         /// <summary>
         ///     <para xml:lang="en">
         ///         Gets whether a replaced child is queued for deletion when <see cref="DuplicatePolicy" /> is
-        ///         <see cref="NodeAttachmentDuplicatePolicy.ReplaceExistingByName" />.
+        ///         <see cref="NodeAttachmentDuplicatePolicy.ReplaceExistingByName" />. Defaults to <see langword="true" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         获取当 <see cref="DuplicatePolicy" /> 为
-        ///         <see cref="NodeAttachmentDuplicatePolicy.ReplaceExistingByName" /> 时，是否将被替换的子节点排队释放。
+        ///         <see cref="NodeAttachmentDuplicatePolicy.ReplaceExistingByName" /> 时，是否将被替换的子节点排队释放。默认为
+        ///         <see langword="true" />。
         ///     </para>
         /// </summary>
         public bool QueueFreeReplacedNode { get; init; } = true;

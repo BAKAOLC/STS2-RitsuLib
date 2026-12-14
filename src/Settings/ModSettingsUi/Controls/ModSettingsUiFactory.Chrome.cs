@@ -8,9 +8,23 @@ using STS2RitsuLib.Ui.Toast;
 namespace STS2RitsuLib.Settings
 {
     /// <summary>
-    ///     <para xml:lang="en">Creates the reusable layout, page chrome, and controls used by RitsuLib settings pages.</para>
-    ///     <para xml:lang="zh-CN">创建 RitsuLib 设置页面使用的可复用布局、页面框架与控件。</para>
+    ///     <para xml:lang="en">
+    ///         Creates themed controls, shared shell style boxes, and modal dialogs used by RitsuLib mod settings
+    ///         pages.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">创建 RitsuLib 模组设置页面使用的主题控件、共享界面样式框与模态对话框。</para>
     /// </summary>
+    /// <remarks>
+    ///     <para xml:lang="en">
+    ///         Call these Godot UI helpers on the main thread. Style-box factory methods return shared cached
+    ///         <see cref="StyleBoxFlat" /> instances that must not be mutated or freed directly; duplicate a style
+    ///         before customizing it.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         请在 Godot 主线程调用这些界面辅助方法。样式框工厂方法返回共享缓存的 <see cref="StyleBoxFlat" /> 实例，
+    ///         不得直接修改或释放；如需自定义，请先复制后再修改。
+    ///     </para>
+    /// </remarks>
     public static partial class ModSettingsUiFactory
     {
         private const float DisabledOpacityFactorFallback = 0.78f;
@@ -25,32 +39,39 @@ namespace STS2RitsuLib.Settings
         private const string ContextMenuButtonMetaKey = "_ritsulib_context_menu_button";
 
         /// <summary>
-        ///     <para xml:lang="en">Creates a themed settings-sidebar button for a page, group, or subpage item.</para>
-        ///     <para xml:lang="zh-CN">创建用于页面、分组或子页面项的主题设置侧边栏按钮。</para>
+        ///     <para xml:lang="en">
+        ///         Creates a themed settings-sidebar button for a mod group, page, section, or utility row.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">创建用于模组分组、页面、设置节或工具行的主题设置侧边栏按钮。</para>
         /// </summary>
         /// <param name="text">
-        ///     <para xml:lang="en">The button label.</para>
-        ///     <para xml:lang="zh-CN">按钮标签。</para>
+        ///     <para xml:lang="en">The button label and tooltip text.</para>
+        ///     <para xml:lang="zh-CN">按钮标签与提示文本。</para>
         /// </param>
         /// <param name="onPressed">
         ///     <para xml:lang="en">The action invoked when the button is pressed.</para>
         ///     <para xml:lang="zh-CN">按钮按下时调用的操作。</para>
         /// </param>
         /// <param name="kind">
-        ///     <para xml:lang="en">The sidebar item kind that controls its visual treatment.</para>
-        ///     <para xml:lang="zh-CN">控制视觉表现的侧边栏项类型。</para>
+        ///     <para xml:lang="en">
+        ///         The sidebar row role that selects its typography and surface styling. Defaults to
+        ///         <see cref="ModSettingsSidebarItemKind.Page" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         用于选择字体与表面样式的侧边栏项类型，默认为 <see cref="ModSettingsSidebarItemKind.Page" />。
+        ///     </para>
         /// </param>
         /// <param name="prefix">
-        ///     <para xml:lang="en">Optional text displayed before the main label.</para>
-        ///     <para xml:lang="zh-CN">显示在主标签之前的可选文本。</para>
+        ///     <para xml:lang="en">Optional prefix displayed before the main label when non-whitespace.</para>
+        ///     <para xml:lang="zh-CN">非空白时显示在主标签之前的可选前缀文本。</para>
         /// </param>
         /// <param name="indentLevel">
-        ///     <para xml:lang="en">The hierarchy indentation level; negative values are treated as zero.</para>
-        ///     <para xml:lang="zh-CN">层级缩进级别；负值按零处理。</para>
+        ///     <para xml:lang="en">The visual nesting level; negative values are treated as zero.</para>
+        ///     <para xml:lang="zh-CN">视觉层级缩进级别；负值按零处理。</para>
         /// </param>
         /// <returns>
-        ///     <para xml:lang="en">The configured sidebar button.</para>
-        ///     <para xml:lang="zh-CN">配置完成的侧边栏按钮。</para>
+        ///     <para xml:lang="en">The configured sidebar button control.</para>
+        ///     <para xml:lang="zh-CN">配置完成的侧边栏按钮控件。</para>
         /// </returns>
         public static ModSettingsSidebarButton CreateSidebarButton(string text, Action onPressed,
             ModSettingsSidebarItemKind kind = ModSettingsSidebarItemKind.Page,
@@ -62,12 +83,12 @@ namespace STS2RitsuLib.Settings
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Creates a noninteractive horizontal divider using the current shell theme.</para>
-        ///     <para xml:lang="zh-CN">使用当前界面主题创建不可交互的水平分隔线。</para>
+        ///     <para xml:lang="en">Creates a noninteractive horizontal divider bound to the active shell theme.</para>
+        ///     <para xml:lang="zh-CN">创建绑定到当前界面主题的不可交互水平分隔线。</para>
         /// </summary>
         /// <returns>
-        ///     <para xml:lang="en">The themed divider control.</para>
-        ///     <para xml:lang="zh-CN">采用主题样式的分隔线控件。</para>
+        ///     <para xml:lang="en">A newly created themed divider control.</para>
+        ///     <para xml:lang="zh-CN">新建的主题分隔线控件。</para>
         /// </returns>
         public static ColorRect CreateDivider()
         {
@@ -633,7 +654,7 @@ namespace STS2RitsuLib.Settings
         ///         Synchronizes a control's visibility with a predicate immediately and on each settings refresh,
         ///         treating predicate failures as hidden.
         ///     </para>
-        ///     <para xml:lang="zh-CN">立即并在每次设置刷新时根据谓词同步控件可见性；谓词失败时按不可见处理。</para>
+        ///     <para xml:lang="zh-CN">立即并在每次设置刷新时根据谓词同步控件可见性；谓词求值失败时按不可见处理。</para>
         /// </summary>
         /// <param name="context">
         ///     <para xml:lang="en">The UI context that owns refresh registration.</para>
@@ -934,16 +955,18 @@ namespace STS2RitsuLib.Settings
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Creates a BBCode-enabled, horizontally bound rich-text label using the settings fonts.</para>
-        ///     <para xml:lang="zh-CN">使用设置界面字体创建支持 BBCode、受水平宽度约束的富文本标签。</para>
+        ///     <para xml:lang="en">
+        ///         Creates a BBCode-enabled, horizontally bound rich-text label styled with the active shell theme fonts.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">创建支持 BBCode、受水平宽度约束并采用当前界面主题字体的富文本标签。</para>
         /// </summary>
         /// <param name="text">
-        ///     <para xml:lang="en">The initial BBCode text.</para>
-        ///     <para xml:lang="zh-CN">初始 BBCode 文本。</para>
+        ///     <para xml:lang="en">The initial BBCode text; must not be <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">初始 BBCode 文本，不能为 <see langword="null" />。</para>
         /// </param>
         /// <param name="fontSize">
-        ///     <para xml:lang="en">The maximum font size used by normal and emphasized text.</para>
-        ///     <para xml:lang="zh-CN">普通与强调文本使用的最大字号。</para>
+        ///     <para xml:lang="en">The maximum font size in pixels for normal and emphasized text; must be at least 1.</para>
+        ///     <para xml:lang="zh-CN">普通与强调文本使用的最大字号（像素），必须不小于 1。</para>
         /// </param>
         /// <param name="alignment">
         ///     <para xml:lang="en">The horizontal text alignment.</para>
@@ -951,19 +974,38 @@ namespace STS2RitsuLib.Settings
         /// </param>
         /// <param name="scrollViewportHeight">
         ///     <para xml:lang="en">
-        ///         An optional finite positive viewport height that enables internal scrolling; other values use
-        ///         fit-to-content layout.
+        ///         An optional finite positive viewport height that enables internal scrolling and clipping; other values
+        ///         use fit-to-content layout.
         ///     </para>
-        ///     <para xml:lang="zh-CN">用于启用内部滚动的可选有限正数视口高度；其他值使用适应内容的布局。</para>
+        ///     <para xml:lang="zh-CN">用于启用内部滚动与裁剪的可选有限正数视口高度；其他值使用适应内容的布局。</para>
         /// </param>
         /// <param name="textModulate">
-        ///     <para xml:lang="en">An optional modulation color; white is used when omitted.</para>
-        ///     <para xml:lang="zh-CN">可选的调制颜色；未指定时使用白色。</para>
+        ///     <para xml:lang="en">
+        ///         An optional fixed modulation color; when <see langword="null" />, uses the active shell theme's body text
+        ///         color and updates with theme changes.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         可选的固定调制颜色；为 <see langword="null" /> 时使用当前界面主题的正文文本颜色，并随主题切换自动更新。
+        ///     </para>
         /// </param>
         /// <returns>
-        ///     <para xml:lang="en">The configured rich-text label.</para>
-        ///     <para xml:lang="zh-CN">配置完成的富文本标签。</para>
+        ///     <para xml:lang="en">A newly created themed rich-text label.</para>
+        ///     <para xml:lang="zh-CN">新建的主题富文本标签。</para>
         /// </returns>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en"><paramref name="text" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="text" /> 为 <see langword="null" />。</para>
+        /// </exception>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     <para xml:lang="en">
+        ///         <paramref name="fontSize" /> is less than 1, or <paramref name="alignment" /> is not a defined
+        ///         <see cref="HorizontalAlignment" /> value.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="fontSize" /> 小于 1，或 <paramref name="alignment" /> 不是已定义的
+        ///         <see cref="HorizontalAlignment" /> 值。
+        ///     </para>
+        /// </exception>
         public static MegaRichTextLabel CreateHeaderLabel(string text, int fontSize, HorizontalAlignment alignment,
             float? scrollViewportHeight = null, Color? textModulate = null)
         {
@@ -1032,17 +1074,24 @@ namespace STS2RitsuLib.Settings
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Creates a left-aligned inline description label using the secondary text color.</para>
-        ///     <para xml:lang="zh-CN">创建使用次要文本颜色、左对齐的行内说明标签。</para>
+        ///     <para xml:lang="en">
+        ///         Creates a left-aligned, BBCode-enabled inline description label bound to the active shell theme's
+        ///         secondary text color.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">创建支持 BBCode、左对齐且绑定到当前界面主题次要文本颜色的行内说明标签。</para>
         /// </summary>
         /// <param name="text">
-        ///     <para xml:lang="en">The description text.</para>
-        ///     <para xml:lang="zh-CN">说明文本。</para>
+        ///     <para xml:lang="en">The description text; must not be <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">说明文本，不能为 <see langword="null" />。</para>
         /// </param>
         /// <returns>
-        ///     <para xml:lang="en">The configured description label.</para>
-        ///     <para xml:lang="zh-CN">配置完成的说明标签。</para>
+        ///     <para xml:lang="en">A newly created themed description label.</para>
+        ///     <para xml:lang="zh-CN">新建的主题说明标签。</para>
         /// </returns>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en"><paramref name="text" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="text" /> 为 <see langword="null" />。</para>
+        /// </exception>
         public static MegaRichTextLabel CreateInlineDescription(string text)
         {
             return RitsuControlFactory.CreateInlineDescription(text);
@@ -1099,12 +1148,12 @@ namespace STS2RitsuLib.Settings
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Creates the standard settings surface style from the current shell theme.</para>
-        ///     <para xml:lang="zh-CN">根据当前界面主题创建标准设置表面样式。</para>
+        ///     <para xml:lang="en">Returns the standard settings surface style from the active shell theme.</para>
+        ///     <para xml:lang="zh-CN">返回当前界面主题下的标准设置表面样式。</para>
         /// </summary>
         /// <returns>
-        ///     <para xml:lang="en">The shared cached surface style.</para>
-        ///     <para xml:lang="zh-CN">共享的缓存表面样式。</para>
+        ///     <para xml:lang="en">The shared cached surface style; duplicate before modifying.</para>
+        ///     <para xml:lang="zh-CN">共享缓存的表面样式；修改前请先复制。</para>
         /// </returns>
         public static StyleBoxFlat CreateSurfaceStyle()
         {
@@ -1112,16 +1161,23 @@ namespace STS2RitsuLib.Settings
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Creates the standard settings value-field frame for a normal or emphasized state.</para>
-        ///     <para xml:lang="zh-CN">创建标准设置数值字段在普通或强调状态下使用的边框样式。</para>
+        ///     <para xml:lang="en">
+        ///         Returns the standard settings entry field frame style for its normal or emphasized state.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">返回设置条目值字段在普通或强调状态下使用的边框样式。</para>
         /// </summary>
         /// <param name="emphasized">
-        ///     <para xml:lang="en">Whether to use the emphasized border and background state.</para>
-        ///     <para xml:lang="zh-CN">是否使用强调的边框与背景状态。</para>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> to use the emphasized accent border and shadow; <see langword="false" /> for
+        ///         the normal state.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         为 <see langword="true" /> 时使用强调边框与阴影；为 <see langword="false" /> 时使用普通状态。
+        ///     </para>
         /// </param>
         /// <returns>
-        ///     <para xml:lang="en">The shared cached value-field frame style.</para>
-        ///     <para xml:lang="zh-CN">共享的缓存数值字段边框样式。</para>
+        ///     <para xml:lang="en">The shared cached entry field frame style; duplicate before modifying.</para>
+        ///     <para xml:lang="zh-CN">共享缓存的条目值字段边框样式；修改前请先复制。</para>
         /// </returns>
         public static StyleBoxFlat CreateEntryFieldFrameStyle(bool emphasized)
         {
@@ -1129,12 +1185,14 @@ namespace STS2RitsuLib.Settings
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Creates a color-picker frame with equal content margins so the inner swatch remains square.</para>
-        ///     <para xml:lang="zh-CN">创建内容边距相等的颜色选择器边框，使内部色样保持正方形。</para>
+        ///     <para xml:lang="en">
+        ///         Returns a color-picker swatch frame style with uniform padding so the inner swatch remains square.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">返回具有均等内边距的颜色选择器色样边框样式，使内部色样保持正方形。</para>
         /// </summary>
         /// <returns>
-        ///     <para xml:lang="en">The shared cached color-picker swatch-frame style.</para>
-        ///     <para xml:lang="zh-CN">共享的缓存颜色选择器色样边框样式。</para>
+        ///     <para xml:lang="en">The shared cached color-picker swatch frame style; duplicate before modifying.</para>
+        ///     <para xml:lang="zh-CN">共享缓存的颜色选择器色样边框样式；修改前请先复制。</para>
         /// </returns>
         public static StyleBoxFlat CreateColorPickerSwatchFrameStyle()
         {
@@ -1147,12 +1205,12 @@ namespace STS2RitsuLib.Settings
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Creates the standard inset settings surface from the current shell theme.</para>
-        ///     <para xml:lang="zh-CN">根据当前界面主题创建标准内嵌设置表面样式。</para>
+        ///     <para xml:lang="en">Returns the standard inset settings surface style for secondary or recessed content.</para>
+        ///     <para xml:lang="zh-CN">返回用于次要或内嵌内容的标准设置表面样式。</para>
         /// </summary>
         /// <returns>
-        ///     <para xml:lang="en">The shared cached inset surface style.</para>
-        ///     <para xml:lang="zh-CN">共享的缓存内嵌表面样式。</para>
+        ///     <para xml:lang="en">The shared cached inset surface style; duplicate before modifying.</para>
+        ///     <para xml:lang="zh-CN">共享缓存的内嵌表面样式；修改前请先复制。</para>
         /// </returns>
         public static StyleBoxFlat CreateInsetSurfaceStyle()
         {
@@ -1160,16 +1218,23 @@ namespace STS2RitsuLib.Settings
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Creates the standard page-chrome actions-menu style for its normal or highlighted state.</para>
-        ///     <para xml:lang="zh-CN">创建标准页面框架操作菜单在普通或高亮状态下使用的样式。</para>
+        ///     <para xml:lang="en">
+        ///         Returns the page-chrome actions-menu style for its normal or highlighted state.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">返回页面框架操作菜单在普通或高亮状态下使用的样式。</para>
         /// </summary>
         /// <param name="highlighted">
-        ///     <para xml:lang="en">Whether to use the highlighted menu state.</para>
-        ///     <para xml:lang="zh-CN">是否使用高亮菜单状态。</para>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> to use the highlighted hover colors; <see langword="false" /> for the normal
+        ///         state.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         为 <see langword="true" /> 时使用高亮悬停配色；为 <see langword="false" /> 时使用普通状态。
+        ///     </para>
         /// </param>
         /// <returns>
-        ///     <para xml:lang="en">The shared cached actions-menu style.</para>
-        ///     <para xml:lang="zh-CN">共享的缓存操作菜单样式。</para>
+        ///     <para xml:lang="en">The shared cached actions-menu style; duplicate before modifying.</para>
+        ///     <para xml:lang="zh-CN">共享缓存的操作菜单样式；修改前请先复制。</para>
         /// </returns>
         public static StyleBoxFlat CreateChromeActionsMenuStyle(bool highlighted)
         {
@@ -1177,12 +1242,12 @@ namespace STS2RitsuLib.Settings
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Creates the standard page-toolbar tray style from the current shell theme.</para>
-        ///     <para xml:lang="zh-CN">根据当前界面主题创建标准页面工具栏托盘样式。</para>
+        ///     <para xml:lang="en">Returns the standard page-toolbar tray style from the active shell theme.</para>
+        ///     <para xml:lang="zh-CN">返回当前界面主题下的标准页面工具栏托盘样式。</para>
         /// </summary>
         /// <returns>
-        ///     <para xml:lang="en">The shared cached page-toolbar tray style.</para>
-        ///     <para xml:lang="zh-CN">共享的缓存页面工具栏托盘样式。</para>
+        ///     <para xml:lang="en">The shared cached page-toolbar tray style; duplicate before modifying.</para>
+        ///     <para xml:lang="zh-CN">共享缓存的页面工具栏托盘样式；修改前请先复制。</para>
         /// </returns>
         public static StyleBoxFlat CreatePageToolbarTrayStyle()
         {
@@ -1381,12 +1446,12 @@ namespace STS2RitsuLib.Settings
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Creates the standard scrollable-list shell style from the current shell theme.</para>
-        ///     <para xml:lang="zh-CN">根据当前界面主题创建标准可滚动列表外框样式。</para>
+        ///     <para xml:lang="en">Returns the outer container style for scrollable settings lists.</para>
+        ///     <para xml:lang="zh-CN">返回可滚动设置列表的外层容器样式。</para>
         /// </summary>
         /// <returns>
-        ///     <para xml:lang="en">The shared cached list-shell style.</para>
-        ///     <para xml:lang="zh-CN">共享的缓存列表外框样式。</para>
+        ///     <para xml:lang="en">The shared cached list-shell style; duplicate before modifying.</para>
+        ///     <para xml:lang="zh-CN">共享缓存的列表外框样式；修改前请先复制。</para>
         /// </returns>
         public static StyleBoxFlat CreateListShellStyle()
         {
@@ -1394,16 +1459,21 @@ namespace STS2RitsuLib.Settings
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Creates the standard list-item card style with an optional accent treatment.</para>
-        ///     <para xml:lang="zh-CN">创建标准列表项卡片样式，并可选择使用强调外观。</para>
+        ///     <para xml:lang="en">Returns the list-item card style for its default or accented state.</para>
+        ///     <para xml:lang="zh-CN">返回列表项卡片在默认或强调状态下使用的样式。</para>
         /// </summary>
         /// <param name="accent">
-        ///     <para xml:lang="en">Whether to use the accent card state.</para>
-        ///     <para xml:lang="zh-CN">是否使用强调卡片状态。</para>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> to use the accented card colors; <see langword="false" /> for the default
+        ///         state.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         为 <see langword="true" /> 时使用强调卡片配色；为 <see langword="false" /> 时使用默认状态。
+        ///     </para>
         /// </param>
         /// <returns>
-        ///     <para xml:lang="en">The shared cached list-item card style.</para>
-        ///     <para xml:lang="zh-CN">共享的缓存列表项卡片样式。</para>
+        ///     <para xml:lang="en">The shared cached list-item card style; duplicate before modifying.</para>
+        ///     <para xml:lang="zh-CN">共享缓存的列表项卡片样式；修改前请先复制。</para>
         /// </returns>
         public static StyleBoxFlat CreateListItemCardStyle(bool accent = false)
         {
@@ -1411,12 +1481,12 @@ namespace STS2RitsuLib.Settings
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Creates the standard inline list-editor surface from the current shell theme.</para>
-        ///     <para xml:lang="zh-CN">根据当前界面主题创建标准行内列表编辑器表面样式。</para>
+        ///     <para xml:lang="en">Returns the inner surface style for inline list-entry editors.</para>
+        ///     <para xml:lang="zh-CN">返回行内列表项编辑器的内部表面样式。</para>
         /// </summary>
         /// <returns>
-        ///     <para xml:lang="en">The shared cached list-editor surface style.</para>
-        ///     <para xml:lang="zh-CN">共享的缓存列表编辑器表面样式。</para>
+        ///     <para xml:lang="en">The shared cached list-editor surface style; duplicate before modifying.</para>
+        ///     <para xml:lang="zh-CN">共享缓存的列表编辑器表面样式；修改前请先复制。</para>
         /// </returns>
         public static StyleBoxFlat CreateListEditorSurfaceStyle()
         {
@@ -1424,16 +1494,23 @@ namespace STS2RitsuLib.Settings
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Creates the standard compact pill style for its normal or highlighted state.</para>
-        ///     <para xml:lang="zh-CN">创建标准紧凑胶囊在普通或高亮状态下使用的样式。</para>
+        ///     <para xml:lang="en">
+        ///         Returns the compact pill style for tags or small buttons in its normal or highlighted state.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">返回标签或紧凑按钮在普通或高亮状态下使用的胶囊样式。</para>
         /// </summary>
         /// <param name="highlighted">
-        ///     <para xml:lang="en">Whether to use the highlighted pill state.</para>
-        ///     <para xml:lang="zh-CN">是否使用高亮胶囊状态。</para>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> to use the highlighted hover colors; <see langword="false" /> for the normal
+        ///         state.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         为 <see langword="true" /> 时使用高亮悬停配色；为 <see langword="false" /> 时使用普通状态。
+        ///     </para>
         /// </param>
         /// <returns>
-        ///     <para xml:lang="en">The shared cached compact pill style.</para>
-        ///     <para xml:lang="zh-CN">共享的缓存紧凑胶囊样式。</para>
+        ///     <para xml:lang="en">The shared cached compact pill style; duplicate before modifying.</para>
+        ///     <para xml:lang="zh-CN">共享缓存的紧凑胶囊样式；修改前请先复制。</para>
         /// </returns>
         public static StyleBoxFlat CreatePillStyle(bool highlighted = false)
         {

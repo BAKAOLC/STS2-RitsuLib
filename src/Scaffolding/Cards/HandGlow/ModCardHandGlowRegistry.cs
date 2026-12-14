@@ -23,14 +23,35 @@ namespace STS2RitsuLib.Scaffolding.Cards.HandGlow
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Registers rules for <typeparamref name="TCard" />. Every matching registration is evaluated until
-        ///         one returns <see langword="true" />.
+        ///         Registers hand-glow rules for <typeparamref name="TCard" /> and its derived types. Every matching
+        ///         registration is evaluated until one returns <see langword="true" />. Must be called before content
+        ///         registration freezes.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         为 <typeparamref name="TCard" /> 注册规则。所有匹配的注册会依次评估，直至其中一项返回
-        ///         <see langword="true" />。
+        ///         为 <typeparamref name="TCard" /> 及其派生类型注册手牌发光规则。所有匹配的注册会依次评估，直至其中一项返回
+        ///         <see langword="true" />；必须在内容注册冻结前调用。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TCard">
+        ///     <para xml:lang="en">The closed, concrete <see cref="CardModel" /> subtype to register glow rules for.</para>
+        ///     <para xml:lang="zh-CN">要注册发光规则的封闭具体 <see cref="CardModel" /> 子类型。</para>
+        /// </typeparam>
+        /// <param name="rules">
+        ///     <para xml:lang="en">The gold and red glow predicates to associate with <typeparamref name="TCard" />.</para>
+        ///     <para xml:lang="zh-CN">要与 <typeparamref name="TCard" /> 关联的金色与红色发光谓词。</para>
+        /// </param>
+        /// <exception cref="InvalidOperationException">
+        ///     <para xml:lang="en"><see cref="ModContentRegistry.IsFrozen" /> is <see langword="true" />.</para>
+        ///     <para xml:lang="zh-CN"><see cref="ModContentRegistry.IsFrozen" /> 为 <see langword="true" />。</para>
+        /// </exception>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en">
+        ///         <typeparamref name="TCard" /> is not a closed, concrete subtype of <see cref="CardModel" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <typeparamref name="TCard" /> 不是 <see cref="CardModel" /> 的封闭具体子类型。
+        ///     </para>
+        /// </exception>
         public static void Register<TCard>(ModCardHandGlowRules rules) where TCard : CardModel
         {
             Register(typeof(TCard), rules);
@@ -38,10 +59,39 @@ namespace STS2RitsuLib.Scaffolding.Cards.HandGlow
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Registers rules for a concrete <see cref="CardModel" /> subtype.
+        ///         Registers hand-glow rules for <paramref name="cardType" /> and its derived types. Every matching
+        ///         registration is evaluated until one returns <see langword="true" />. Must be called before content
+        ///         registration freezes.
         ///     </para>
-        ///     <para xml:lang="zh-CN">为具体的 <see cref="CardModel" /> 子类型注册规则。</para>
+        ///     <para xml:lang="zh-CN">
+        ///         为 <paramref name="cardType" /> 及其派生类型注册手牌发光规则。所有匹配的注册会依次评估，直至其中一项返回
+        ///         <see langword="true" />；必须在内容注册冻结前调用。
+        ///     </para>
         /// </summary>
+        /// <param name="cardType">
+        ///     <para xml:lang="en">The closed, concrete <see cref="CardModel" /> subtype to register glow rules for.</para>
+        ///     <para xml:lang="zh-CN">要注册发光规则的封闭具体 <see cref="CardModel" /> 子类型。</para>
+        /// </param>
+        /// <param name="rules">
+        ///     <para xml:lang="en">The gold and red glow predicates to associate with <paramref name="cardType" />.</para>
+        ///     <para xml:lang="zh-CN">要与 <paramref name="cardType" /> 关联的金色与红色发光谓词。</para>
+        /// </param>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en"><paramref name="cardType" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="cardType" /> 为 <see langword="null" />。</para>
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        ///     <para xml:lang="en"><see cref="ModContentRegistry.IsFrozen" /> is <see langword="true" />.</para>
+        ///     <para xml:lang="zh-CN"><see cref="ModContentRegistry.IsFrozen" /> 为 <see langword="true" />。</para>
+        /// </exception>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en">
+        ///         <paramref name="cardType" /> is not a closed, concrete subtype of <see cref="CardModel" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="cardType" /> 不是 <see cref="CardModel" /> 的封闭具体子类型。
+        ///     </para>
+        /// </exception>
         public static void Register(Type cardType, ModCardHandGlowRules rules)
         {
             ArgumentNullException.ThrowIfNull(cardType);
@@ -65,8 +115,10 @@ namespace STS2RitsuLib.Scaffolding.Cards.HandGlow
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Clears all rules for tests or hot-reload tooling.</para>
-        ///     <para xml:lang="zh-CN">清除所有规则，供测试或热重载工具使用。</para>
+        ///     <para xml:lang="en">
+        ///         Clears all registered hand-glow rules and cached evaluation state for tests or hot-reload tooling.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">清除所有已注册的手牌发光规则及缓存的评估状态，供测试或热重载工具使用。</para>
         /// </summary>
         public static void ClearForTests()
         {

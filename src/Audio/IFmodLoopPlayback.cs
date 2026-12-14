@@ -7,8 +7,8 @@ namespace STS2RitsuLib.Audio
     public interface IFmodLoopPlayback
     {
         /// <summary>
-        ///     <para xml:lang="en">Creates and starts another loop instance under an event path.</para>
-        ///     <para xml:lang="zh-CN">在事件路径下创建并启动另一个循环实例。</para>
+        ///     <para xml:lang="en">Creates and starts a loop instance queued under the specified event path.</para>
+        ///     <para xml:lang="zh-CN">在指定事件路径下创建并启动一个新的循环实例并加入队列。</para>
         /// </summary>
         /// <param name="eventPath">
         ///     <para xml:lang="en">The FMOD Studio event path.</para>
@@ -21,8 +21,8 @@ namespace STS2RitsuLib.Audio
         void PlayLoop(string eventPath, bool usesLoopParam = true);
 
         /// <summary>
-        ///     <para xml:lang="en">Stops the oldest queued loop instance under an event path.</para>
-        ///     <para xml:lang="zh-CN">停止事件路径下队列中最早的循环实例。</para>
+        ///     <para xml:lang="en">Stops the oldest queued loop instance under the specified event path.</para>
+        ///     <para xml:lang="zh-CN">停止指定事件路径下队列中最早的循环实例。</para>
         /// </summary>
         /// <param name="eventPath">
         ///     <para xml:lang="en">The FMOD Studio event path used to group the loop.</para>
@@ -31,8 +31,8 @@ namespace STS2RitsuLib.Audio
         void StopLoop(string eventPath);
 
         /// <summary>
-        ///     <para xml:lang="en">Sets a numeric parameter on the oldest queued loop instance under an event path.</para>
-        ///     <para xml:lang="zh-CN">为事件路径下队列中最早的循环实例设置数值参数。</para>
+        ///     <para xml:lang="en">Sets a numeric parameter on the oldest queued loop instance under the specified event path.</para>
+        ///     <para xml:lang="zh-CN">为指定事件路径下队列中最早的循环实例设置数值参数。</para>
         /// </summary>
         /// <param name="eventPath">
         ///     <para xml:lang="en">The FMOD Studio event path used to find the loop.</para>
