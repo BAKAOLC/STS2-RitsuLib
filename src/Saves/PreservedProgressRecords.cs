@@ -12,11 +12,11 @@ namespace STS2RitsuLib.Saves
 {
     /// <summary>
     ///     <para xml:lang="en">
-    ///         Preserves progress-save entries whose model IDs are unavailable with the current set of mods, allowing the
-    ///         entries to be written back without exposing them to runtime progress logic.
+    ///         Preserves progress-save entries whose referenced models, epochs, or achievements are unavailable under
+    ///         the current mod set, allowing them to be written back on save without affecting runtime progress logic.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         保留模型 ID 在当前模组集合中不可用的进度存档条目，使其不会参与运行时进度逻辑，但仍可在保存时写回。
+    ///         保留所引用模型、历史节点或成就在当前模组集合中不可用的进度存档条目，使其在不影响运行时进度逻辑的前提下于保存时写回。
     ///     </para>
     /// </summary>
     public sealed class PreservedProgressRecords

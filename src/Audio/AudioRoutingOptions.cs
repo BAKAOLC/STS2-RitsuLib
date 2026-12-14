@@ -8,8 +8,8 @@ namespace STS2RitsuLib.Audio
     {
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets or initializes the optional case-sensitive channel name; null, empty, or whitespace
-        ///         disables channel routing.
+        ///         Gets or initializes the optional case-sensitive channel name; <see langword="null" />, empty, or
+        ///         whitespace disables channel routing.
         ///     </para>
         ///     <para xml:lang="zh-CN">获取或初始化可选且区分大小写的通道名称；为 <see langword="null" />、空或空白时禁用通道路由。</para>
         /// </summary>
@@ -17,8 +17,8 @@ namespace STS2RitsuLib.Audio
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets or initializes the optional case-sensitive tag name; null, empty, or whitespace disables
-        ///         tag routing.
+        ///         Gets or initializes the optional case-sensitive tag name; <see langword="null" />, empty, or
+        ///         whitespace disables tag routing.
         ///     </para>
         ///     <para xml:lang="zh-CN">获取或初始化可选且区分大小写的标签名称；为 <see langword="null" />、空或空白时禁用标签路由。</para>
         /// </summary>

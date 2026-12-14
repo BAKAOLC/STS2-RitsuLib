@@ -19,20 +19,20 @@ namespace STS2RitsuLib.Audio
         public const string MasterBus = "bus:/master";
 
         /// <summary>
-        ///     <para xml:lang="en">The game sound-effects bus below the master bus.</para>
-        ///     <para xml:lang="zh-CN">主总线下的游戏音效总线。</para>
+        ///     <para xml:lang="en">The sound-effects bus path below the master bus.</para>
+        ///     <para xml:lang="zh-CN">主总线下的游戏音效总线路径。</para>
         /// </summary>
         public const string SfxBus = "bus:/master/sfx";
 
         /// <summary>
-        ///     <para xml:lang="en">The ambience bus below the master bus.</para>
-        ///     <para xml:lang="zh-CN">主总线下的环境音总线。</para>
+        ///     <para xml:lang="en">The ambience bus path below the master bus.</para>
+        ///     <para xml:lang="zh-CN">主总线下的环境音总线路径。</para>
         /// </summary>
         public const string AmbienceBus = "bus:/master/ambience";
 
         /// <summary>
-        ///     <para xml:lang="en">The music bus below the master bus.</para>
-        ///     <para xml:lang="zh-CN">主总线下的音乐总线。</para>
+        ///     <para xml:lang="en">The music bus path below the master bus.</para>
+        ///     <para xml:lang="zh-CN">主总线下的音乐总线路径。</para>
         /// </summary>
         public const string MusicBus = "bus:/master/music";
     }

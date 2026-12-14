@@ -45,7 +45,7 @@ namespace STS2RitsuLib.Settings
     ///         Represents one immutable settings page definition, including its sidebar metadata, hierarchy,
     ///         availability, host-surface behavior, and ordered sections.
     ///     </para>
-    ///     <para xml:lang="zh-CN">表示不可变的设置页面定义，包括侧边栏元数据、页面层级、可用状态、宿主界面行为及有序节。</para>
+    ///     <para xml:lang="zh-CN">表示不可变的设置页面定义，包括侧边栏元数据、页面层级、可用状态、宿主上下文行为及有序节。</para>
     /// </summary>
     public sealed class ModSettingsPage
     {
@@ -145,20 +145,24 @@ namespace STS2RitsuLib.Settings
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets the optional visibility predicate. It is re-evaluated on settings UI refresh, and a false result
-        ///         hides the page from both the sidebar and main content.
+        ///         Gets the optional visibility predicate. It is re-evaluated on settings UI refresh, and a
+        ///         <see langword="false" /> result hides the page from both the sidebar and main content.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         获取可选的可见性谓词；设置界面刷新时会重新求值，结果为 false 时在侧边栏及主内容中隐藏页面。
+        ///         获取可选的可见性谓词；设置界面刷新时会重新求值，结果为 <see langword="false" />
+        ///         时在侧边栏及主内容中隐藏页面。
         ///     </para>
         /// </summary>
         public Func<bool>? VisibleWhen { get; }
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets the optional enabled-state predicate. A false result dims the page and disables interaction.
+        ///         Gets the optional enabled-state predicate. A <see langword="false" /> result dims the page and disables
+        ///         interaction.
         ///     </para>
-        ///     <para xml:lang="zh-CN">获取可选的启用状态谓词；结果为 false 时页面会变暗且不可交互。</para>
+        ///     <para xml:lang="zh-CN">
+        ///         获取可选的启用状态谓词；结果为 <see langword="false" /> 时页面会变暗且不可交互。
+        ///     </para>
         /// </summary>
         public Func<bool>? EnabledWhen { get; }
 
@@ -170,7 +174,7 @@ namespace STS2RitsuLib.Settings
 
         /// <summary>
         ///     <para xml:lang="en">Gets the host surfaces on which the page appears in the sidebar and main content.</para>
-        ///     <para xml:lang="zh-CN">获取此页面会出现在侧边栏及主内容中的宿主界面。</para>
+        ///     <para xml:lang="zh-CN">获取此页面会出现在侧边栏及主内容中的宿主上下文。</para>
         /// </summary>
         public ModSettingsHostSurface VisibleOnHostSurfaces { get; }
 
@@ -178,7 +182,7 @@ namespace STS2RitsuLib.Settings
         ///     <para xml:lang="en">
         ///         Gets the host surfaces on which this page's interactive controls are read-only.
         ///     </para>
-        ///     <para xml:lang="zh-CN">获取此页面交互控件处于只读状态的宿主界面。</para>
+        ///     <para xml:lang="zh-CN">获取此页面交互控件处于只读状态的宿主上下文。</para>
         /// </summary>
         public ModSettingsHostSurface ReadOnlyOnHostSurfaces { get; }
 
@@ -283,17 +287,23 @@ namespace STS2RitsuLib.Settings
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets the optional visibility predicate. A false result hides the section and its sidebar shortcut.
+        ///         Gets the optional visibility predicate. A <see langword="false" /> result hides the section and its
+        ///         sidebar shortcut.
         ///     </para>
-        ///     <para xml:lang="zh-CN">获取可选的可见性谓词；结果为 false 时隐藏此节及其侧边栏快捷入口。</para>
+        ///     <para xml:lang="zh-CN">
+        ///         获取可选的可见性谓词；结果为 <see langword="false" /> 时隐藏此节及其侧边栏快捷入口。
+        ///     </para>
         /// </summary>
         public Func<bool>? VisibleWhen { get; }
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets the optional enabled-state predicate. A false result dims the section and disables interaction.
+        ///         Gets the optional enabled-state predicate. A <see langword="false" /> result dims the section and
+        ///         disables interaction.
         ///     </para>
-        ///     <para xml:lang="zh-CN">获取可选的启用状态谓词；结果为 false 时节会变暗且不可交互。</para>
+        ///     <para xml:lang="zh-CN">
+        ///         获取可选的启用状态谓词；结果为 <see langword="false" /> 时节会变暗且不可交互。
+        ///     </para>
         /// </summary>
         public Func<bool>? EnabledWhen { get; }
 
@@ -305,7 +315,7 @@ namespace STS2RitsuLib.Settings
 
         /// <summary>
         ///     <para xml:lang="en">Gets the host surfaces on which the section is visible.</para>
-        ///     <para xml:lang="zh-CN">获取此节可见的宿主界面。</para>
+        ///     <para xml:lang="zh-CN">获取此节可见的宿主上下文。</para>
         /// </summary>
         public ModSettingsHostSurface VisibleOnHostSurfaces { get; }
 
@@ -314,7 +324,7 @@ namespace STS2RitsuLib.Settings
         ///         Gets the host surfaces on which this section's entries are read-only. This mask is combined with the
         ///         owning page's mask.
         ///     </para>
-        ///     <para xml:lang="zh-CN">获取此节条目处于只读状态的宿主界面；该掩码会与所属页面的掩码合并。</para>
+        ///     <para xml:lang="zh-CN">获取此节条目处于只读状态的宿主上下文；该掩码会与所属页面的掩码合并。</para>
         /// </summary>
         public ModSettingsHostSurface ReadOnlyOnHostSurfaces { get; }
     }

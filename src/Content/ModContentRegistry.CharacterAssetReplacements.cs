@@ -51,6 +51,10 @@ namespace STS2RitsuLib.Content
         ///         注册此模组应用于所有角色的资源替换。角色专用替换优先。
         ///     </para>
         /// </summary>
+        /// <param name="assetProfile">
+        ///     <para xml:lang="en">The character assets to override globally. Non-null fields from later registrations take precedence.</para>
+        ///     <para xml:lang="zh-CN">要全局替换的角色资源配置；后注册的非空字段优先。</para>
+        /// </param>
         public void RegisterGlobalCharacterAssetReplacement(CharacterAssetProfile assetProfile)
         {
             ArgumentNullException.ThrowIfNull(assetProfile);
@@ -76,6 +80,14 @@ namespace STS2RitsuLib.Content
         ///         为角色 ID 注册资源替换。后注册的非空字段优先。
         ///     </para>
         /// </summary>
+        /// <param name="characterEntry">
+        ///     <para xml:lang="en">The target character's model <c>Id.Entry</c> key (for example, a constant from <see cref="VanillaCharacterIds" />).</para>
+        ///     <para xml:lang="zh-CN">目标角色模型的 <c>Id.Entry</c> 键（例如 <see cref="VanillaCharacterIds" /> 中的常量）。</para>
+        /// </param>
+        /// <param name="assetProfile">
+        ///     <para xml:lang="en">The character assets to override. Non-null fields from later registrations take precedence.</para>
+        ///     <para xml:lang="zh-CN">要替换的角色资源配置；后注册的非空字段优先。</para>
+        /// </param>
         public void RegisterCharacterAssetReplacement(string characterEntry, CharacterAssetProfile assetProfile)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(characterEntry);
@@ -132,6 +144,10 @@ namespace STS2RitsuLib.Content
         ///     <para xml:lang="en">Removes this mod's asset replacements for the specified character ID.</para>
         ///     <para xml:lang="zh-CN">移除此模组为指定角色 ID 注册的资源替换。</para>
         /// </summary>
+        /// <param name="characterEntry">
+        ///     <para xml:lang="en">The target character's model <c>Id.Entry</c> key whose replacement should be removed.</para>
+        ///     <para xml:lang="zh-CN">要移除资源替换的目标角色模型 <c>Id.Entry</c> 键。</para>
+        /// </param>
         /// <returns>
         ///     <para xml:lang="en">
         ///         <see langword="true" /> when a registration was removed; otherwise,

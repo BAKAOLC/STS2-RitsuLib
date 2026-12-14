@@ -62,7 +62,7 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         FontSizeMetrics FontSize);
 
     /// <summary>
-    ///     <para xml:lang="en">Groups fallback corner radii for common Shell panels.</para>
+    ///     <para xml:lang="en">Groups fallback corner radii for common shell panels.</para>
     ///     <para xml:lang="zh-CN">集中定义常见 Shell 面板的备用圆角半径。</para>
     /// </summary>
     /// <param name="Default">
@@ -89,11 +89,11 @@ namespace STS2RitsuLib.Ui.Shell.Theme
     /// </param>
     /// <param name="Normal">
     ///     <para xml:lang="en">The normal emphasis border width.</para>
-    ///     <para xml:lang="zh-CN">普通强调边框宽度。</para>
+    ///     <para xml:lang="zh-CN">标准边框宽度。</para>
     /// </param>
     /// <param name="Thick">
     ///     <para xml:lang="en">The strong emphasis border width.</para>
-    ///     <para xml:lang="zh-CN">强强调边框宽度。</para>
+    ///     <para xml:lang="zh-CN">加粗强调边框宽度。</para>
     /// </param>
     /// <param name="Overlay">
     ///     <para xml:lang="en">The border width of floating overlay panels.</para>
@@ -257,10 +257,12 @@ namespace STS2RitsuLib.Ui.Shell.Theme
     /// </param>
     /// <param name="ShowInlinePageCount">
     ///     <para xml:lang="en">
-    ///         <see langword="true" /> to show the localized page-count line within expanded mod cards.
+    ///         <see langword="true" /> to show the localized page-count line within expanded mod cards;
+    ///         otherwise, <see langword="false" /> to hide it.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         若要在展开的模组卡片内显示本地化页面计数行，则为 <see langword="true" />。
+    ///         若要在展开的模组卡片内显示本地化页面计数行，则为 <see langword="true" />；否则为
+    ///         <see langword="false" />。
     ///     </para>
     /// </param>
     public sealed record SidebarMetrics(
@@ -304,7 +306,7 @@ namespace STS2RitsuLib.Ui.Shell.Theme
     /// </param>
     /// <param name="Grip">
     ///     <para xml:lang="en">The font size of glyph-based drag grips.</para>
-    ///     <para xml:lang="zh-CN">字形拖动握柄的字号。</para>
+    ///     <para xml:lang="zh-CN">拖动握柄字形的字号。</para>
     /// </param>
     /// <param name="PillCount">
     ///     <para xml:lang="en">The font size of list count badges.</para>

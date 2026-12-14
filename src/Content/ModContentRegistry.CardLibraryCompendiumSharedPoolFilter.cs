@@ -16,9 +16,21 @@ namespace STS2RitsuLib.Content
         ///         Registers a card-library compendium filter for <typeparamref name="TPool" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         为 <typeparamref name="TPool" /> 注册卡牌库图鉴筛选器。
+        ///         为 <typeparamref name="TPool" /> 注册卡牌库百科大全筛选器。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TPool">
+        ///     <para xml:lang="en">Concrete <see cref="CardPoolModel" /> type represented by the filter.</para>
+        ///     <para xml:lang="zh-CN">该筛选器对应的具体 <see cref="CardPoolModel" /> 类型。</para>
+        /// </typeparam>
+        /// <param name="stableId">
+        ///     <para xml:lang="en">Globally unique filter ID containing only ASCII letters, digits, and underscores.</para>
+        ///     <para xml:lang="zh-CN">全局唯一的筛选器 ID，仅可包含 ASCII 字母、数字与下划线。</para>
+        /// </param>
+        /// <param name="iconTexturePath">
+        ///     <para xml:lang="en">Godot resource path of the filter button icon texture.</para>
+        ///     <para xml:lang="zh-CN">筛选器按钮图标贴图的 Godot 资源路径。</para>
+        /// </param>
         public void RegisterCardLibraryCompendiumSharedPoolFilter<TPool>(string stableId, string iconTexturePath)
             where TPool : CardPoolModel
         {
@@ -27,10 +39,30 @@ namespace STS2RitsuLib.Content
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Registers a card-library compendium filter with ordered placement preferences.
+        ///         Registers a card-library compendium filter for <typeparamref name="TPool" /> with ordered placement
+        ///         preferences.
         ///     </para>
-        ///     <para xml:lang="zh-CN">注册带有有序放置偏好的卡牌库图鉴筛选器。</para>
+        ///     <para xml:lang="zh-CN">为 <typeparamref name="TPool" /> 注册带有有序放置偏好的卡牌库百科大全筛选器。</para>
         /// </summary>
+        /// <typeparam name="TPool">
+        ///     <para xml:lang="en">Concrete <see cref="CardPoolModel" /> type represented by the filter.</para>
+        ///     <para xml:lang="zh-CN">该筛选器对应的具体 <see cref="CardPoolModel" /> 类型。</para>
+        /// </typeparam>
+        /// <param name="stableId">
+        ///     <para xml:lang="en">Globally unique filter ID containing only ASCII letters, digits, and underscores.</para>
+        ///     <para xml:lang="zh-CN">全局唯一的筛选器 ID，仅可包含 ASCII 字母、数字与下划线。</para>
+        /// </param>
+        /// <param name="iconTexturePath">
+        ///     <para xml:lang="en">Godot resource path of the filter button icon texture.</para>
+        ///     <para xml:lang="zh-CN">筛选器按钮图标贴图的 Godot 资源路径。</para>
+        /// </param>
+        /// <param name="placementRules">
+        ///     <para xml:lang="en">
+        ///         Optional ordered placement preferences. When <see langword="null" /> or empty, the filter is appended
+        ///         to the end of the filter strip.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">可选的有序放置偏好；为 <see langword="null" /> 或空时追加到筛选器条末尾。</para>
+        /// </param>
         public void RegisterCardLibraryCompendiumSharedPoolFilter<TPool>(
             string stableId,
             string iconTexturePath,
@@ -40,15 +72,58 @@ namespace STS2RitsuLib.Content
             RegisterCardLibraryCompendiumSharedPoolFilter(stableId, iconTexturePath, typeof(TPool), placementRules);
         }
 
-        /// <inheritdoc cref="RegisterCardLibraryCompendiumSharedPoolFilter{TPool}(string,string)" />
+        /// <summary>
+        ///     <para xml:lang="en">
+        ///         Registers a card-library compendium filter for <paramref name="cardPoolType" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         为 <paramref name="cardPoolType" /> 注册卡牌库百科大全筛选器。
+        ///     </para>
+        /// </summary>
+        /// <param name="stableId">
+        ///     <para xml:lang="en">Globally unique filter ID containing only ASCII letters, digits, and underscores.</para>
+        ///     <para xml:lang="zh-CN">全局唯一的筛选器 ID，仅可包含 ASCII 字母、数字与下划线。</para>
+        /// </param>
+        /// <param name="iconTexturePath">
+        ///     <para xml:lang="en">Godot resource path of the filter button icon texture.</para>
+        ///     <para xml:lang="zh-CN">筛选器按钮图标贴图的 Godot 资源路径。</para>
+        /// </param>
+        /// <param name="cardPoolType">
+        ///     <para xml:lang="en">Concrete <see cref="CardPoolModel" /> type represented by the filter.</para>
+        ///     <para xml:lang="zh-CN">该筛选器对应的具体 <see cref="CardPoolModel" /> 类型。</para>
+        /// </param>
         public void RegisterCardLibraryCompendiumSharedPoolFilter(string stableId, string iconTexturePath,
             Type cardPoolType)
         {
             RegisterCardLibraryCompendiumSharedPoolFilter(stableId, iconTexturePath, cardPoolType, null);
         }
 
-        /// <inheritdoc
-        ///     cref="RegisterCardLibraryCompendiumSharedPoolFilter{TPool}(string,string,IReadOnlyList{CardLibraryCompendiumPlacementRule}?)" />
+        /// <summary>
+        ///     <para xml:lang="en">
+        ///         Registers a card-library compendium filter for <paramref name="cardPoolType" /> with ordered placement
+        ///         preferences.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">为 <paramref name="cardPoolType" /> 注册带有有序放置偏好的卡牌库百科大全筛选器。</para>
+        /// </summary>
+        /// <param name="stableId">
+        ///     <para xml:lang="en">Globally unique filter ID containing only ASCII letters, digits, and underscores.</para>
+        ///     <para xml:lang="zh-CN">全局唯一的筛选器 ID，仅可包含 ASCII 字母、数字与下划线。</para>
+        /// </param>
+        /// <param name="iconTexturePath">
+        ///     <para xml:lang="en">Godot resource path of the filter button icon texture.</para>
+        ///     <para xml:lang="zh-CN">筛选器按钮图标贴图的 Godot 资源路径。</para>
+        /// </param>
+        /// <param name="cardPoolType">
+        ///     <para xml:lang="en">Concrete <see cref="CardPoolModel" /> type represented by the filter.</para>
+        ///     <para xml:lang="zh-CN">该筛选器对应的具体 <see cref="CardPoolModel" /> 类型。</para>
+        /// </param>
+        /// <param name="placementRules">
+        ///     <para xml:lang="en">
+        ///         Optional ordered placement preferences. When <see langword="null" /> or empty, the filter is appended
+        ///         to the end of the filter strip.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">可选的有序放置偏好；为 <see langword="null" /> 或空时追加到筛选器条末尾。</para>
+        /// </param>
         public void RegisterCardLibraryCompendiumSharedPoolFilter(string stableId, string iconTexturePath,
             Type cardPoolType,
             IReadOnlyList<CardLibraryCompendiumPlacementRule>? placementRules)

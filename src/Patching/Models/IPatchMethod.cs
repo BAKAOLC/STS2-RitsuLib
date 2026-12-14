@@ -11,8 +11,12 @@ namespace STS2RitsuLib.Patching.Models
     public interface IPatchMethod
     {
         /// <summary>
-        ///     <para xml:lang="en">Gets the unique ID prefix for this patch.</para>
-        ///     <para xml:lang="zh-CN">获取此补丁的唯一 ID 前缀。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the unique patch ID, or the ID prefix when <see cref="GetTargets" /> returns multiple targets.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         获取此补丁的唯一 ID；当 <see cref="GetTargets" /> 返回多个目标时，该值作为 ID 前缀。
+        ///     </para>
         /// </summary>
         static abstract string PatchId { get; }
 
@@ -23,21 +27,33 @@ namespace STS2RitsuLib.Patching.Models
         static virtual bool IsCritical => true;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets a description of the patch.</para>
-        ///     <para xml:lang="zh-CN">获取补丁的描述。</para>
+        ///     <para xml:lang="en">Gets a human-readable description prefix for generated patches. Defaults to <c>"Patch"</c>.</para>
+        ///     <para xml:lang="zh-CN">获取生成补丁时使用的便于阅读的描述前缀。默认值为 <c>"Patch"</c>。</para>
         /// </summary>
         static virtual string Description => "Patch";
 
         /// <summary>
-        ///     <para xml:lang="en">Gets all targets to which the patch applies.</para>
-        ///     <para xml:lang="zh-CN">获取此补丁要应用到的所有目标。</para>
+        ///     <para xml:lang="en">Returns all target methods to which this patch applies.</para>
+        ///     <para xml:lang="zh-CN">返回此补丁要应用到的所有目标方法。</para>
         /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en">Array of <see cref="ModPatchTarget" /> descriptors representing every target method to patch.</para>
+        ///     <para xml:lang="zh-CN">表示所有待应用补丁的目标方法的 <see cref="ModPatchTarget" /> 描述符数组。</para>
+        /// </returns>
         static abstract ModPatchTarget[] GetTargets();
 
         /// <summary>
         ///     <para xml:lang="en">Creates patch metadata for all targets declared by <typeparamref name="TPatch" />.</para>
         ///     <para xml:lang="zh-CN">为 <typeparamref name="TPatch" /> 声明的所有目标创建补丁元数据。</para>
         /// </summary>
+        /// <typeparam name="TPatch">
+        ///     <para xml:lang="en">Patch type implementing <see cref="IPatchMethod" /> whose targets are materialized into patch metadata.</para>
+        ///     <para xml:lang="zh-CN">实现 <see cref="IPatchMethod" /> 的补丁类型，其声明的目标将被转换为补丁元数据。</para>
+        /// </typeparam>
+        /// <returns>
+        ///     <para xml:lang="en">Array of <see cref="ModPatchInfo" /> entries, one for each target returned by <see cref="GetTargets" />.</para>
+        ///     <para xml:lang="zh-CN">与 <see cref="GetTargets" /> 返回的每个目标一一对应的 <see cref="ModPatchInfo" /> 条目数组。</para>
+        /// </returns>
         /// <remarks>
         ///     <para xml:lang="en">
         ///         When <see cref="GetTargets" /> would generate the same base ID for multiple entries, such as

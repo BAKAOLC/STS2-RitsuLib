@@ -67,8 +67,11 @@ namespace STS2RitsuLib.Audio
         ///     <para xml:lang="zh-CN">要跟踪的句柄。</para>
         /// </param>
         /// <param name="options">
-        ///     <para xml:lang="en">The playback options that may provide an active manual scope token.</para>
-        ///     <para xml:lang="zh-CN">可提供活动手动作用域令牌的播放选项。</para>
+        ///     <para xml:lang="en">
+        ///         The playback options that may provide an active manual scope token, or <see langword="null" /> to track
+        ///         by the handle's built-in scope.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">可提供活动手动作用域令牌的播放选项；为 <see langword="null" /> 时按句柄的内置作用域跟踪。</para>
         /// </param>
         public void Attach(IAudioHandle handle, AudioPlaybackOptions? options)
         {

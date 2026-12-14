@@ -5,10 +5,10 @@ namespace STS2RitsuLib.Audio
 {
     /// <summary>
     ///     <para xml:lang="en">
-    ///         Provides guarded access to FMOD Studio bus objects alongside the path-based operations in
+    ///         Provides guarded access to FMOD Studio bus objects, pairing with the bus path constants defined in
     ///         <see cref="FmodStudioRouting" />.
     ///     </para>
-    ///     <para xml:lang="zh-CN">提供对 FMOD Studio 总线对象的受保护访问，与 <see cref="FmodStudioRouting" /> 的路径型操作相配合。</para>
+    ///     <para xml:lang="zh-CN">提供对 FMOD Studio 总线对象的受保护访问，可与 <see cref="FmodStudioRouting" /> 中定义的总线路径常量配合使用。</para>
     /// </summary>
     public static class FmodStudioBusAccess
     {
@@ -29,7 +29,7 @@ namespace STS2RitsuLib.Audio
         ///     <para xml:lang="zh-CN">FMOD Studio 总线路径。</para>
         /// </param>
         /// <returns>
-        ///     <para xml:lang="en">The valid bus object, or null when lookup fails or returns an invalid object.</para>
+        ///     <para xml:lang="en">The valid bus object, or <see langword="null" /> when lookup fails or returns an invalid object.</para>
         ///     <para xml:lang="zh-CN">有效的总线对象；查找失败或返回无效对象时为 <see langword="null" />。</para>
         /// </returns>
         public static GodotObject? TryGetBus(string busPath)
@@ -73,7 +73,7 @@ namespace STS2RitsuLib.Audio
 
         /// <summary>
         ///     <para xml:lang="en">Attempts to set an unclamped linear volume on a resolved bus.</para>
-        ///     <para xml:lang="zh-CN">尝试在解析出的总线上设置未钳制线性音量。</para>
+        ///     <para xml:lang="zh-CN">尝试在解析出的总线上设置未钳制的线性音量。</para>
         /// </summary>
         /// <param name="busPath">
         ///     <para xml:lang="en">The FMOD Studio bus path.</para>
@@ -117,8 +117,8 @@ namespace STS2RitsuLib.Audio
         ///     <para xml:lang="zh-CN">FMOD Studio 总线路径。</para>
         /// </param>
         /// <param name="muted">
-        ///     <para xml:lang="en">Whether the bus should be muted.</para>
-        ///     <para xml:lang="zh-CN">总线是否应静音。</para>
+        ///     <para xml:lang="en"><see langword="true" /> to mute the bus; <see langword="false" /> to unmute it.</para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时静音总线；为 <see langword="false" /> 时取消静音。</para>
         /// </param>
         /// <returns>
         ///     <para xml:lang="en">
@@ -154,8 +154,8 @@ namespace STS2RitsuLib.Audio
         ///     <para xml:lang="zh-CN">FMOD Studio 总线路径。</para>
         /// </param>
         /// <param name="paused">
-        ///     <para xml:lang="en">Whether the bus should be paused.</para>
-        ///     <para xml:lang="zh-CN">总线是否应暂停。</para>
+        ///     <para xml:lang="en"><see langword="true" /> to pause the bus; <see langword="false" /> to resume it.</para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时暂停总线；为 <see langword="false" /> 时恢复播放。</para>
         /// </param>
         /// <returns>
         ///     <para xml:lang="en">
@@ -191,7 +191,7 @@ namespace STS2RitsuLib.Audio
         ///     <para xml:lang="zh-CN">FMOD Studio 总线路径。</para>
         /// </param>
         /// <returns>
-        ///     <para xml:lang="en">The GUID string, or null when unavailable.</para>
+        ///     <para xml:lang="en">The GUID string, or <see langword="null" /> when unavailable.</para>
         ///     <para xml:lang="zh-CN">GUID 字符串；不可用时为 <see langword="null" />。</para>
         /// </returns>
         public static string? TryGetStudioGuid(string busPath)
@@ -221,7 +221,7 @@ namespace STS2RitsuLib.Audio
         /// </param>
         /// <returns>
         ///     <para xml:lang="en">
-        ///         The integer identifier, or null for missing, unsupported, non-integral, non-finite, or
+        ///         The integer identifier, or <see langword="null" /> for missing, unsupported, non-integral, non-finite, or
         ///         out-of-range values.
         ///     </para>
         ///     <para xml:lang="zh-CN">整数标识符；缺失、不支持、非整数、非有限或超出范围时为 <see langword="null" />。</para>
@@ -253,15 +253,15 @@ namespace STS2RitsuLib.Audio
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Finds the first valid bus whose Studio GUID matches a value case-insensitively.</para>
-        ///     <para xml:lang="zh-CN">查找 Studio GUID 与指定值不区分大小写匹配的第一个有效总线。</para>
+        ///     <para xml:lang="en">Finds the path of the first valid bus whose Studio GUID matches the specified value case-insensitively.</para>
+        ///     <para xml:lang="zh-CN">查找第一个 Studio GUID 与指定值匹配（不区分大小写）的有效总线路径。</para>
         /// </summary>
         /// <param name="studioBusGuid">
         ///     <para xml:lang="en">The non-empty FMOD Studio bus GUID to match.</para>
         ///     <para xml:lang="zh-CN">要匹配的非空 FMOD Studio 总线 GUID。</para>
         /// </param>
         /// <returns>
-        ///     <para xml:lang="en">The matching bus path, or null when none can be resolved.</para>
+        ///     <para xml:lang="en">The matching bus path, or <see langword="null" /> when none can be resolved.</para>
         ///     <para xml:lang="zh-CN">匹配的总线路径；无法解析匹配项时为 <see langword="null" />。</para>
         /// </returns>
         public static string? TryFindBusPathByStudioGuid(string studioBusGuid)

@@ -32,6 +32,14 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     <para xml:lang="en">Creates context from an original method.</para>
         ///     <para xml:lang="zh-CN">根据原始方法创建上下文。</para>
         /// </summary>
+        /// <param name="originalMethod">
+        ///     <para xml:lang="en">Original method whose local variable metadata should be captured, or <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">要捕获本地变量元数据的原始方法，或 <see langword="null" />。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A <see cref="HarmonyIlContext" /> populated with local metadata when available.</para>
+        ///     <para xml:lang="zh-CN">包含可用本地变量元数据的 <see cref="HarmonyIlContext" /> 实例。</para>
+        /// </returns>
         public static HarmonyIlContext From(MethodBase? originalMethod)
         {
             var locals = originalMethod?.GetMethodBody()?.LocalVariables.ToList() ?? [];
@@ -42,6 +50,24 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     <para xml:lang="en">Tries to resolve a local variable type by index.</para>
         ///     <para xml:lang="zh-CN">尝试按索引解析本地变量类型。</para>
         /// </summary>
+        /// <param name="index">
+        ///     <para xml:lang="en">Zero-based local variable index.</para>
+        ///     <para xml:lang="zh-CN">零基本地变量索引。</para>
+        /// </param>
+        /// <param name="localType">
+        ///     <para xml:lang="en">
+        ///         When this method returns <see langword="true" />, receives the declared local variable type; otherwise,
+        ///         <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">此方法返回 <see langword="true" /> 时接收声明的本地变量类型；否则为 <see langword="null" />。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> when a local variable with <paramref name="index" /> exists in
+        ///         <see cref="Locals" />; otherwise, <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN"><see cref="Locals" /> 中存在索引为 <paramref name="index" /> 的本地变量时返回 <see langword="true" />，否则返回 <see langword="false" />。</para>
+        /// </returns>
         public bool TryGetLocalType(int index, out Type localType)
         {
             var local = Locals.FirstOrDefault(variable => variable.LocalIndex == index);
@@ -87,6 +113,14 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     <para xml:lang="en">Creates a rewriter over <paramref name="instructions" />.</para>
         ///     <para xml:lang="zh-CN">基于 <paramref name="instructions" /> 创建改写器。</para>
         /// </summary>
+        /// <param name="instructions">
+        ///     <para xml:lang="en">Initial instruction sequence to copy into the rewriter.</para>
+        ///     <para xml:lang="zh-CN">要复制到改写器中的初始指令序列。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A new <see cref="HarmonyIlRewriter" /> initialized with <paramref name="instructions" />.</para>
+        ///     <para xml:lang="zh-CN">使用 <paramref name="instructions" /> 初始化的新 <see cref="HarmonyIlRewriter" /> 实例。</para>
+        /// </returns>
         public static HarmonyIlRewriter From(IEnumerable<CodeInstruction> instructions)
         {
             return new(instructions);
@@ -96,6 +130,18 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     <para xml:lang="en">Creates a rewriter with method context from Harmony's original method parameter.</para>
         ///     <para xml:lang="zh-CN">使用 Harmony 原始方法参数提供的方法上下文创建改写器。</para>
         /// </summary>
+        /// <param name="instructions">
+        ///     <para xml:lang="en">Initial instruction sequence to copy into the rewriter.</para>
+        ///     <para xml:lang="zh-CN">要复制到改写器中的初始指令序列。</para>
+        /// </param>
+        /// <param name="originalMethod">
+        ///     <para xml:lang="en">Original method used to build local-variable metadata context, or <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">用于构建本地变量元数据上下文的原始方法，或 <see langword="null" />。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A new <see cref="HarmonyIlRewriter" /> with derived method context.</para>
+        ///     <para xml:lang="zh-CN">附带派生方法上下文的新 <see cref="HarmonyIlRewriter" /> 实例。</para>
+        /// </returns>
         public static HarmonyIlRewriter From(IEnumerable<CodeInstruction> instructions, MethodBase? originalMethod)
         {
             return new(instructions, HarmonyIlContext.From(originalMethod));
@@ -105,6 +151,18 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     <para xml:lang="en">Creates a rewriter with explicit method context.</para>
         ///     <para xml:lang="zh-CN">使用显式方法上下文创建改写器。</para>
         /// </summary>
+        /// <param name="instructions">
+        ///     <para xml:lang="en">Initial instruction sequence to copy into the rewriter.</para>
+        ///     <para xml:lang="zh-CN">要复制到改写器中的初始指令序列。</para>
+        /// </param>
+        /// <param name="context">
+        ///     <para xml:lang="en">Explicit method context for type-aware local queries, or <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">用于类型感知本地变量查询的显式方法上下文，或 <see langword="null" />。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A new <see cref="HarmonyIlRewriter" /> bound to <paramref name="context" />.</para>
+        ///     <para xml:lang="zh-CN">绑定到 <paramref name="context" /> 的新 <see cref="HarmonyIlRewriter" /> 实例。</para>
+        /// </returns>
         public static HarmonyIlRewriter From(IEnumerable<CodeInstruction> instructions, HarmonyIlContext? context)
         {
             return new(instructions, context);
@@ -114,6 +172,10 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     <para xml:lang="en">Returns the rewritten instruction list.</para>
         ///     <para xml:lang="zh-CN">返回改写后的指令列表。</para>
         /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en">The underlying mutable instruction list.</para>
+        ///     <para xml:lang="zh-CN">底层的可变指令列表。</para>
+        /// </returns>
         public List<CodeInstruction> Instructions()
         {
             return _code;
@@ -123,6 +185,14 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     <para xml:lang="en">Validates and returns the rewritten instruction list.</para>
         ///     <para xml:lang="zh-CN">验证并返回改写后的指令列表。</para>
         /// </summary>
+        /// <param name="operation">
+        ///     <para xml:lang="en">Operation label included in validation failure messages.</para>
+        ///     <para xml:lang="zh-CN">验证失败消息中包含的操作名称。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The validated instruction list.</para>
+        ///     <para xml:lang="zh-CN">通过验证的指令列表。</para>
+        /// </returns>
         public List<CodeInstruction> InstructionsChecked(string operation = "Harmony IL rewrite")
         {
             Validate(operation).ThrowIfInvalid();
@@ -133,6 +203,18 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     <para xml:lang="en">Validates required rewrite reports and the resulting instruction list, then returns it.</para>
         ///     <para xml:lang="zh-CN">验证所需改写报告与最终指令列表，然后返回该列表。</para>
         /// </summary>
+        /// <param name="reports">
+        ///     <para xml:lang="en">Rewrite reports that must each match <paramref name="expectedSites" /> or be already satisfied.</para>
+        ///     <para xml:lang="zh-CN">各自必须匹配 <paramref name="expectedSites" /> 处或已处于满足状态的改写报告集合。</para>
+        /// </param>
+        /// <param name="expectedSites">
+        ///     <para xml:lang="en">Expected number of applied rewrite sites per report.</para>
+        ///     <para xml:lang="zh-CN">每份报告预期的已应用改写站点数。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The validated instruction list.</para>
+        ///     <para xml:lang="zh-CN">通过验证的指令列表。</para>
+        /// </returns>
         public List<CodeInstruction> InstructionsChecked(
             IEnumerable<HarmonyIlRewriteReport> reports,
             int expectedSites = 1)
@@ -153,6 +235,18 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     <para xml:lang="en">Validates one required rewrite report and the resulting instruction list, then returns it.</para>
         ///     <para xml:lang="zh-CN">验证一个所需改写报告与最终指令列表，然后返回该列表。</para>
         /// </summary>
+        /// <param name="report">
+        ///     <para xml:lang="en">Rewrite report that must match <paramref name="expectedSites" /> or be already satisfied.</para>
+        ///     <para xml:lang="zh-CN">必须匹配 <paramref name="expectedSites" /> 处或已处于满足状态的改写报告。</para>
+        /// </param>
+        /// <param name="expectedSites">
+        ///     <para xml:lang="en">Expected number of applied rewrite sites.</para>
+        ///     <para xml:lang="zh-CN">预期的已应用改写站点数。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The validated instruction list.</para>
+        ///     <para xml:lang="zh-CN">通过验证的指令列表。</para>
+        /// </returns>
         public List<CodeInstruction> InstructionsChecked(
             HarmonyIlRewriteReport report,
             int expectedSites = 1)
@@ -164,15 +258,34 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     <para xml:lang="en">Validates the current instruction list.</para>
         ///     <para xml:lang="zh-CN">验证当前指令列表。</para>
         /// </summary>
+        /// <param name="operation">
+        ///     <para xml:lang="en">Operation label recorded in the validation report.</para>
+        ///     <para xml:lang="zh-CN">记录在验证报告中的操作名称。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A <see cref="HarmonyIlValidationReport" /> summarizing any structural IL issues.</para>
+        ///     <para xml:lang="zh-CN">汇总所有 IL 结构问题的 <see cref="HarmonyIlValidationReport" /> 实例。</para>
+        /// </returns>
         public HarmonyIlValidationReport Validate(string operation = "Harmony IL rewrite")
         {
             return HarmonyIlValidation.Validate(_code, operation);
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Returns true when any instruction satisfies <paramref name="predicate" />.</para>
-        ///     <para xml:lang="zh-CN">任一指令满足 <paramref name="predicate" /> 时返回 true。</para>
+        ///     <para xml:lang="en">Determines whether any instruction satisfies <paramref name="predicate" />.</para>
+        ///     <para xml:lang="zh-CN">判断是否存在任一指令满足 <paramref name="predicate" />。</para>
         /// </summary>
+        /// <param name="predicate">
+        ///     <para xml:lang="en">Predicate tested against each instruction.</para>
+        ///     <para xml:lang="zh-CN">针对每条指令求值的谓词。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> when at least one instruction satisfies <paramref name="predicate" />; otherwise,
+        ///         <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">至少有一条指令满足 <paramref name="predicate" /> 时返回 <see langword="true" />，否则返回 <see langword="false" />。</para>
+        /// </returns>
         public bool Contains(Func<CodeInstruction, bool> predicate)
         {
             ArgumentNullException.ThrowIfNull(predicate);
@@ -183,6 +296,14 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     <para xml:lang="en">Counts instructions that satisfy <paramref name="predicate" />.</para>
         ///     <para xml:lang="zh-CN">统计满足 <paramref name="predicate" /> 的指令数量。</para>
         /// </summary>
+        /// <param name="predicate">
+        ///     <para xml:lang="en">Predicate tested against each instruction.</para>
+        ///     <para xml:lang="zh-CN">针对每条指令求值的谓词。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Number of matching instructions.</para>
+        ///     <para xml:lang="zh-CN">匹配的指令数量。</para>
+        /// </returns>
         public int Count(Func<CodeInstruction, bool> predicate)
         {
             ArgumentNullException.ThrowIfNull(predicate);
@@ -193,6 +314,21 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     <para xml:lang="en">Finds a sequential pattern.</para>
         ///     <para xml:lang="zh-CN">查找顺序模式。</para>
         /// </summary>
+        /// <param name="pattern">
+        ///     <para xml:lang="en">Sequential IL pattern to locate.</para>
+        ///     <para xml:lang="zh-CN">要定位的顺序 IL 模式。</para>
+        /// </param>
+        /// <param name="match">
+        ///     <para xml:lang="en">
+        ///         When this method returns <see langword="true" />, receives the first matched span; otherwise,
+        ///         <see langword="default" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">此方法返回 <see langword="true" /> 时接收第一个匹配区间；否则为默认值。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en"><see langword="true" /> if <paramref name="pattern" /> was found; otherwise, <see langword="false" />.</para>
+        ///     <para xml:lang="zh-CN">找到 <paramref name="pattern" /> 时返回 <see langword="true" />，否则返回 <see langword="false" />。</para>
+        /// </returns>
         public bool TryFind(HarmonyIlPattern pattern, out HarmonyIlMatch match)
         {
             ArgumentNullException.ThrowIfNull(pattern);
@@ -203,6 +339,25 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     <para xml:lang="en">Finds a sequential pattern at or after <paramref name="startIndex" />.</para>
         ///     <para xml:lang="zh-CN">从 <paramref name="startIndex" /> 起查找顺序模式。</para>
         /// </summary>
+        /// <param name="pattern">
+        ///     <para xml:lang="en">Sequential IL pattern to locate.</para>
+        ///     <para xml:lang="zh-CN">要定位的顺序 IL 模式。</para>
+        /// </param>
+        /// <param name="startIndex">
+        ///     <para xml:lang="en">Inclusive zero-based index at which to start searching.</para>
+        ///     <para xml:lang="zh-CN">开始搜索的包含式零基索引。</para>
+        /// </param>
+        /// <param name="match">
+        ///     <para xml:lang="en">
+        ///         When this method returns <see langword="true" />, receives the first matched span; otherwise,
+        ///         <see langword="default" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">此方法返回 <see langword="true" /> 时接收第一个匹配区间；否则为默认值。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en"><see langword="true" /> if <paramref name="pattern" /> was found; otherwise, <see langword="false" />.</para>
+        ///     <para xml:lang="zh-CN">找到 <paramref name="pattern" /> 时返回 <see langword="true" />，否则返回 <see langword="false" />。</para>
+        /// </returns>
         public bool TryFind(HarmonyIlPattern pattern, int startIndex, out HarmonyIlMatch match)
         {
             ArgumentNullException.ThrowIfNull(pattern);
@@ -213,6 +368,21 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     <para xml:lang="en">Finds the last occurrence of a sequential pattern.</para>
         ///     <para xml:lang="zh-CN">查找顺序模式最后一次出现的位置。</para>
         /// </summary>
+        /// <param name="pattern">
+        ///     <para xml:lang="en">Sequential IL pattern to locate.</para>
+        ///     <para xml:lang="zh-CN">要定位的顺序 IL 模式。</para>
+        /// </param>
+        /// <param name="match">
+        ///     <para xml:lang="en">
+        ///         When this method returns <see langword="true" />, receives the last matched span; otherwise,
+        ///         <see langword="default" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">此方法返回 <see langword="true" /> 时接收最后一个匹配区间；否则为默认值。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en"><see langword="true" /> if <paramref name="pattern" /> was found; otherwise, <see langword="false" />.</para>
+        ///     <para xml:lang="zh-CN">找到 <paramref name="pattern" /> 时返回 <see langword="true" />，否则返回 <see langword="false" />。</para>
+        /// </returns>
         public bool TryFindLast(HarmonyIlPattern pattern, out HarmonyIlMatch match)
         {
             ArgumentNullException.ThrowIfNull(pattern);
@@ -223,6 +393,29 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     <para xml:lang="en">Finds a pattern after an anchor match, optionally within a limited instruction distance.</para>
         ///     <para xml:lang="zh-CN">在锚点匹配之后查找模式，可限制最大指令距离。</para>
         /// </summary>
+        /// <param name="anchor">
+        ///     <para xml:lang="en">Anchor span immediately before the search window.</para>
+        ///     <para xml:lang="zh-CN">位于搜索窗口紧前方的锚点区间。</para>
+        /// </param>
+        /// <param name="pattern">
+        ///     <para xml:lang="en">Sequential IL pattern to locate.</para>
+        ///     <para xml:lang="zh-CN">要定位的顺序 IL 模式。</para>
+        /// </param>
+        /// <param name="match">
+        ///     <para xml:lang="en">
+        ///         When this method returns <see langword="true" />, receives the first matched span in the window;
+        ///         otherwise, <see langword="default" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">此方法返回 <see langword="true" /> 时接收窗口内的第一个匹配区间；否则为默认值。</para>
+        /// </param>
+        /// <param name="maxDistance">
+        ///     <para xml:lang="en">Maximum number of instructions after <paramref name="anchor" /> to include in the search window.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="anchor" /> 之后纳入搜索窗口的最大指令数。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en"><see langword="true" /> if <paramref name="pattern" /> was found; otherwise, <see langword="false" />.</para>
+        ///     <para xml:lang="zh-CN">找到 <paramref name="pattern" /> 时返回 <see langword="true" />，否则返回 <see langword="false" />。</para>
+        /// </returns>
         public bool TryFindAfter(
             HarmonyIlMatch anchor,
             HarmonyIlPattern pattern,
@@ -243,6 +436,29 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     <para xml:lang="en">Finds a pattern before an anchor match, optionally within a limited instruction distance.</para>
         ///     <para xml:lang="zh-CN">在锚点匹配之前查找模式，可限制最大指令距离。</para>
         /// </summary>
+        /// <param name="anchor">
+        ///     <para xml:lang="en">Anchor span immediately after the search window.</para>
+        ///     <para xml:lang="zh-CN">位于搜索窗口紧后方的锚点区间。</para>
+        /// </param>
+        /// <param name="pattern">
+        ///     <para xml:lang="en">Sequential IL pattern to locate.</para>
+        ///     <para xml:lang="zh-CN">要定位的顺序 IL 模式。</para>
+        /// </param>
+        /// <param name="match">
+        ///     <para xml:lang="en">
+        ///         When this method returns <see langword="true" />, receives the first matched span in the window;
+        ///         otherwise, <see langword="default" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">此方法返回 <see langword="true" /> 时接收窗口内的第一个匹配区间；否则为默认值。</para>
+        /// </param>
+        /// <param name="maxDistance">
+        ///     <para xml:lang="en">Maximum number of instructions before <paramref name="anchor" /> to include in the search window.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="anchor" /> 之前纳入搜索窗口的最大指令数。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en"><see langword="true" /> if <paramref name="pattern" /> was found; otherwise, <see langword="false" />.</para>
+        ///     <para xml:lang="zh-CN">找到 <paramref name="pattern" /> 时返回 <see langword="true" />，否则返回 <see langword="false" />。</para>
+        /// </returns>
         public bool TryFindBefore(
             HarmonyIlMatch anchor,
             HarmonyIlPattern pattern,
@@ -262,6 +478,29 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     <para xml:lang="en">Finds the nearest instruction before an anchor that satisfies <paramref name="predicate" />.</para>
         ///     <para xml:lang="zh-CN">查找锚点前最近一条满足 <paramref name="predicate" /> 的指令。</para>
         /// </summary>
+        /// <param name="anchor">
+        ///     <para xml:lang="en">Anchor span immediately after the search window.</para>
+        ///     <para xml:lang="zh-CN">位于搜索窗口紧后方的锚点区间。</para>
+        /// </param>
+        /// <param name="predicate">
+        ///     <para xml:lang="en">Predicate tested backwards from the instruction immediately preceding <paramref name="anchor" />.</para>
+        ///     <para xml:lang="zh-CN">从紧邻 <paramref name="anchor" /> 之前的指令起逆向求值的谓词。</para>
+        /// </param>
+        /// <param name="match">
+        ///     <para xml:lang="en">
+        ///         When this method returns <see langword="true" />, receives the one-instruction match; otherwise,
+        ///         <see langword="default" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">此方法返回 <see langword="true" /> 时接收单指令匹配区间；否则为默认值。</para>
+        /// </param>
+        /// <param name="maxDistance">
+        ///     <para xml:lang="en">Maximum number of instructions before <paramref name="anchor" /> to inspect.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="anchor" /> 之前最多检查的指令数。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en"><see langword="true" /> if a matching instruction was found; otherwise, <see langword="false" />.</para>
+        ///     <para xml:lang="zh-CN">找到匹配指令时返回 <see langword="true" />，否则返回 <see langword="false" />。</para>
+        /// </returns>
         public bool TryFindBefore(
             HarmonyIlMatch anchor,
             Func<CodeInstruction, bool> predicate,
@@ -291,6 +530,21 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     <para xml:lang="en">Finds the first instruction that satisfies <paramref name="predicate" />.</para>
         ///     <para xml:lang="zh-CN">查找第一条满足 <paramref name="predicate" /> 的指令。</para>
         /// </summary>
+        /// <param name="predicate">
+        ///     <para xml:lang="en">Predicate tested against each instruction.</para>
+        ///     <para xml:lang="zh-CN">针对每条指令求值的谓词。</para>
+        /// </param>
+        /// <param name="match">
+        ///     <para xml:lang="en">
+        ///         When this method returns <see langword="true" />, receives the one-instruction match; otherwise,
+        ///         <see langword="default" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">此方法返回 <see langword="true" /> 时接收单指令匹配区间；否则为默认值。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en"><see langword="true" /> if a matching instruction was found; otherwise, <see langword="false" />.</para>
+        ///     <para xml:lang="zh-CN">找到匹配指令时返回 <see langword="true" />，否则返回 <see langword="false" />。</para>
+        /// </returns>
         public bool TryFindFirst(Func<CodeInstruction, bool> predicate, out HarmonyIlMatch match)
         {
             ArgumentNullException.ThrowIfNull(predicate);
@@ -312,6 +566,21 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     <para xml:lang="en">Finds the last instruction that satisfies <paramref name="predicate" />.</para>
         ///     <para xml:lang="zh-CN">查找最后一条满足 <paramref name="predicate" /> 的指令。</para>
         /// </summary>
+        /// <param name="predicate">
+        ///     <para xml:lang="en">Predicate tested against each instruction from end to start.</para>
+        ///     <para xml:lang="zh-CN">从末尾向开头针对每条指令求值的谓词。</para>
+        /// </param>
+        /// <param name="match">
+        ///     <para xml:lang="en">
+        ///         When this method returns <see langword="true" />, receives the one-instruction match; otherwise,
+        ///         <see langword="default" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">此方法返回 <see langword="true" /> 时接收单指令匹配区间；否则为默认值。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en"><see langword="true" /> if a matching instruction was found; otherwise, <see langword="false" />.</para>
+        ///     <para xml:lang="zh-CN">找到匹配指令时返回 <see langword="true" />，否则返回 <see langword="false" />。</para>
+        /// </returns>
         public bool TryFindLast(Func<CodeInstruction, bool> predicate, out HarmonyIlMatch match)
         {
             ArgumentNullException.ThrowIfNull(predicate);
@@ -333,6 +602,18 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     <para xml:lang="en">Finds all instructions that satisfy <paramref name="predicate" />.</para>
         ///     <para xml:lang="zh-CN">查找所有满足 <paramref name="predicate" /> 的指令。</para>
         /// </summary>
+        /// <param name="predicate">
+        ///     <para xml:lang="en">Predicate tested against each instruction.</para>
+        ///     <para xml:lang="zh-CN">针对每条指令求值的谓词。</para>
+        /// </param>
+        /// <param name="description">
+        ///     <para xml:lang="en">Human-readable description used in assertion error messages.</para>
+        ///     <para xml:lang="zh-CN">断言错误信息中使用的可读描述。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A <see cref="HarmonyIlMatches" /> collection of all matching single-instruction spans.</para>
+        ///     <para xml:lang="zh-CN">包含所有匹配单指令区间的 <see cref="HarmonyIlMatches" /> 集合。</para>
+        /// </returns>
         public HarmonyIlMatches FindAll(Func<CodeInstruction, bool> predicate, string description = "IL instruction")
         {
             ArgumentNullException.ThrowIfNull(predicate);
@@ -349,6 +630,18 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     <para xml:lang="en">Finds all occurrences of a sequential pattern.</para>
         ///     <para xml:lang="zh-CN">查找顺序模式的所有匹配。</para>
         /// </summary>
+        /// <param name="pattern">
+        ///     <para xml:lang="en">Sequential IL pattern to locate.</para>
+        ///     <para xml:lang="zh-CN">要定位的顺序 IL 模式。</para>
+        /// </param>
+        /// <param name="description">
+        ///     <para xml:lang="en">Human-readable description used in assertion error messages.</para>
+        ///     <para xml:lang="zh-CN">断言错误信息中使用的可读描述。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A <see cref="HarmonyIlMatches" /> collection of all non-overlapping matches.</para>
+        ///     <para xml:lang="zh-CN">包含所有非重叠匹配的 <see cref="HarmonyIlMatches" /> 集合。</para>
+        /// </returns>
         public HarmonyIlMatches FindMatches(HarmonyIlPattern pattern, string description = "IL pattern")
         {
             ArgumentNullException.ThrowIfNull(pattern);
@@ -359,6 +652,21 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     <para xml:lang="en">Finds the first local-load instruction for a local index.</para>
         ///     <para xml:lang="zh-CN">查找指定本地变量索引的第一条读取指令。</para>
         /// </summary>
+        /// <param name="index">
+        ///     <para xml:lang="en">Zero-based local variable index.</para>
+        ///     <para xml:lang="zh-CN">零基本地变量索引。</para>
+        /// </param>
+        /// <param name="match">
+        ///     <para xml:lang="en">
+        ///         When this method returns <see langword="true" />, receives the matched instruction span; otherwise,
+        ///         <see langword="default" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">此方法返回 <see langword="true" /> 时接收匹配的指令区间；否则为默认值。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en"><see langword="true" /> if a matching local-load instruction was found; otherwise, <see langword="false" />.</para>
+        ///     <para xml:lang="zh-CN">找到匹配的本地变量读取指令时返回 <see langword="true" />，否则返回 <see langword="false" />。</para>
+        /// </returns>
         public bool TryFindLdloc(int index, out HarmonyIlMatch match)
         {
             return TryFindFirst(HarmonyIl.IsLdloc(index), out match);
@@ -368,6 +676,21 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     <para xml:lang="en">Finds the first local-store instruction for a local index.</para>
         ///     <para xml:lang="zh-CN">查找指定本地变量索引的第一条存储指令。</para>
         /// </summary>
+        /// <param name="index">
+        ///     <para xml:lang="en">Zero-based local variable index.</para>
+        ///     <para xml:lang="zh-CN">零基本地变量索引。</para>
+        /// </param>
+        /// <param name="match">
+        ///     <para xml:lang="en">
+        ///         When this method returns <see langword="true" />, receives the matched instruction span; otherwise,
+        ///         <see langword="default" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">此方法返回 <see langword="true" /> 时接收匹配的指令区间；否则为默认值。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en"><see langword="true" /> if a matching local-store instruction was found; otherwise, <see langword="false" />.</para>
+        ///     <para xml:lang="zh-CN">找到匹配的本地变量存储指令时返回 <see langword="true" />，否则返回 <see langword="false" />。</para>
+        /// </returns>
         public bool TryFindStloc(int index, out HarmonyIlMatch match)
         {
             return TryFindFirst(HarmonyIl.IsStloc(index), out match);
@@ -377,6 +700,21 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     <para xml:lang="en">Finds the first local-load instruction for a local type.</para>
         ///     <para xml:lang="zh-CN">查找指定本地变量类型的第一条读取指令。</para>
         /// </summary>
+        /// <param name="localType">
+        ///     <para xml:lang="en">Exact declared type of the local variable to match.</para>
+        ///     <para xml:lang="zh-CN">要精确匹配的本地变量声明类型。</para>
+        /// </param>
+        /// <param name="match">
+        ///     <para xml:lang="en">
+        ///         When this method returns <see langword="true" />, receives the matched instruction span; otherwise,
+        ///         <see langword="default" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">此方法返回 <see langword="true" /> 时接收匹配的指令区间；否则为默认值。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en"><see langword="true" /> if a matching local-load instruction was found; otherwise, <see langword="false" />.</para>
+        ///     <para xml:lang="zh-CN">找到匹配的本地变量读取指令时返回 <see langword="true" />，否则返回 <see langword="false" />。</para>
+        /// </returns>
         public bool TryFindLdlocOfType(Type localType, out HarmonyIlMatch match)
         {
             ArgumentNullException.ThrowIfNull(localType);
@@ -389,6 +727,21 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     <para xml:lang="en">Finds the first local-load instruction for a local type.</para>
         ///     <para xml:lang="zh-CN">查找指定本地变量类型的第一条读取指令。</para>
         /// </summary>
+        /// <typeparam name="T">
+        ///     <para xml:lang="en">Exact declared type of the local variable to match.</para>
+        ///     <para xml:lang="zh-CN">要精确匹配的本地变量声明类型。</para>
+        /// </typeparam>
+        /// <param name="match">
+        ///     <para xml:lang="en">
+        ///         When this method returns <see langword="true" />, receives the matched instruction span; otherwise,
+        ///         <see langword="default" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">此方法返回 <see langword="true" /> 时接收匹配的指令区间；否则为默认值。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en"><see langword="true" /> if a matching local-load instruction was found; otherwise, <see langword="false" />.</para>
+        ///     <para xml:lang="zh-CN">找到匹配的本地变量读取指令时返回 <see langword="true" />，否则返回 <see langword="false" />。</para>
+        /// </returns>
         public bool TryFindLdlocOfType<T>(out HarmonyIlMatch match)
         {
             return TryFindLdlocOfType(typeof(T), out match);
@@ -398,6 +751,21 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     <para xml:lang="en">Finds the first local-store instruction for a local type.</para>
         ///     <para xml:lang="zh-CN">查找指定本地变量类型的第一条存储指令。</para>
         /// </summary>
+        /// <param name="localType">
+        ///     <para xml:lang="en">Exact declared type of the local variable to match.</para>
+        ///     <para xml:lang="zh-CN">要精确匹配的本地变量声明类型。</para>
+        /// </param>
+        /// <param name="match">
+        ///     <para xml:lang="en">
+        ///         When this method returns <see langword="true" />, receives the matched instruction span; otherwise,
+        ///         <see langword="default" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">此方法返回 <see langword="true" /> 时接收匹配的指令区间；否则为默认值。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en"><see langword="true" /> if a matching local-store instruction was found; otherwise, <see langword="false" />.</para>
+        ///     <para xml:lang="zh-CN">找到匹配的本地变量存储指令时返回 <see langword="true" />，否则返回 <see langword="false" />。</para>
+        /// </returns>
         public bool TryFindStlocOfType(Type localType, out HarmonyIlMatch match)
         {
             ArgumentNullException.ThrowIfNull(localType);
@@ -410,33 +778,90 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     <para xml:lang="en">Finds the first local-store instruction for a local type.</para>
         ///     <para xml:lang="zh-CN">查找指定本地变量类型的第一条存储指令。</para>
         /// </summary>
+        /// <typeparam name="T">
+        ///     <para xml:lang="en">Exact declared type of the local variable to match.</para>
+        ///     <para xml:lang="zh-CN">要精确匹配的本地变量声明类型。</para>
+        /// </typeparam>
+        /// <param name="match">
+        ///     <para xml:lang="en">
+        ///         When this method returns <see langword="true" />, receives the matched instruction span; otherwise,
+        ///         <see langword="default" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">此方法返回 <see langword="true" /> 时接收匹配的指令区间；否则为默认值。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en"><see langword="true" /> if a matching local-store instruction was found; otherwise, <see langword="false" />.</para>
+        ///     <para xml:lang="zh-CN">找到匹配的本地变量存储指令时返回 <see langword="true" />，否则返回 <see langword="false" />。</para>
+        /// </returns>
         public bool TryFindStlocOfType<T>(out HarmonyIlMatch match)
         {
             return TryFindStlocOfType(typeof(T), out match);
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Finds the first call/callvirt instruction for a method.</para>
-        ///     <para xml:lang="zh-CN">查找指定方法的第一条 call/callvirt 指令。</para>
+        ///     <para xml:lang="en">Finds the first <c>call</c> or <c>callvirt</c> instruction targeting <paramref name="method" />.</para>
+        ///     <para xml:lang="zh-CN">查找目标为 <paramref name="method" /> 的第一条 <c>call</c> 或 <c>callvirt</c> 指令。</para>
         /// </summary>
+        /// <param name="method">
+        ///     <para xml:lang="en">Target method to match, or <see langword="null" /> to match nothing.</para>
+        ///     <para xml:lang="zh-CN">要匹配的目标方法；为 <see langword="null" /> 时不匹配任何指令。</para>
+        /// </param>
+        /// <param name="match">
+        ///     <para xml:lang="en">
+        ///         When this method returns <see langword="true" />, receives the matched call instruction span; otherwise,
+        ///         <see langword="default" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">此方法返回 <see langword="true" /> 时接收匹配的调用指令区间；否则为默认值。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en"><see langword="true" /> if a matching call instruction was found; otherwise, <see langword="false" />.</para>
+        ///     <para xml:lang="zh-CN">找到匹配的调用指令时返回 <see langword="true" />，否则返回 <see langword="false" />。</para>
+        /// </returns>
         public bool TryFindCall(MethodInfo? method, out HarmonyIlMatch match)
         {
             return TryFindFirst(HarmonyIl.IsCall(method), out match);
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Finds the first call/callvirt instruction using a method predicate.</para>
-        ///     <para xml:lang="zh-CN">使用方法谓词查找第一条 call/callvirt 指令。</para>
+        ///     <para xml:lang="en">Finds the first <c>call</c> or <c>callvirt</c> instruction using a method predicate.</para>
+        ///     <para xml:lang="zh-CN">使用方法谓词查找第一条 <c>call</c> 或 <c>callvirt</c> 指令。</para>
         /// </summary>
+        /// <param name="predicate">
+        ///     <para xml:lang="en">Predicate tested against each called <see cref="MethodInfo" />.</para>
+        ///     <para xml:lang="zh-CN">针对每个被调用 <see cref="MethodInfo" /> 求值的谓词。</para>
+        /// </param>
+        /// <param name="match">
+        ///     <para xml:lang="en">
+        ///         When this method returns <see langword="true" />, receives the matched call instruction span; otherwise,
+        ///         <see langword="default" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">此方法返回 <see langword="true" /> 时接收匹配的调用指令区间；否则为默认值。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en"><see langword="true" /> if a matching call instruction was found; otherwise, <see langword="false" />.</para>
+        ///     <para xml:lang="zh-CN">找到匹配的调用指令时返回 <see langword="true" />，否则返回 <see langword="false" />。</para>
+        /// </returns>
         public bool TryFindCall(Func<MethodInfo, bool> predicate, out HarmonyIlMatch match)
         {
             return TryFindFirst(HarmonyIl.IsCall(predicate), out match);
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Finds all call/callvirt instructions using a method predicate.</para>
-        ///     <para xml:lang="zh-CN">使用方法谓词查找所有 call/callvirt 指令。</para>
+        ///     <para xml:lang="en">Finds all <c>call</c> and <c>callvirt</c> instructions using a method predicate.</para>
+        ///     <para xml:lang="zh-CN">使用方法谓词查找所有 <c>call</c> 与 <c>callvirt</c> 指令。</para>
         /// </summary>
+        /// <param name="predicate">
+        ///     <para xml:lang="en">Predicate tested against each called <see cref="MethodInfo" />.</para>
+        ///     <para xml:lang="zh-CN">针对每个被调用 <see cref="MethodInfo" /> 求值的谓词。</para>
+        /// </param>
+        /// <param name="description">
+        ///     <para xml:lang="en">Human-readable description used in assertion error messages.</para>
+        ///     <para xml:lang="zh-CN">断言错误信息中使用的可读描述。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A <see cref="HarmonyIlMatches" /> collection of all matching call instructions.</para>
+        ///     <para xml:lang="zh-CN">包含所有匹配调用指令的 <see cref="HarmonyIlMatches" /> 集合。</para>
+        /// </returns>
         public HarmonyIlMatches FindCalls(Func<MethodInfo, bool> predicate, string description = "IL call")
         {
             return FindAll(HarmonyIl.IsCall(predicate), description);
@@ -510,9 +935,10 @@ namespace STS2RitsuLib.Utils.HarmonyIl
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Tries a handler before the selected void call and runs the existing call when the handler returns false.
+        ///         Tries a handler before the selected void call and runs the existing call when the handler returns
+        ///         <see langword="false" />.
         ///     </para>
-        ///     <para xml:lang="zh-CN">先尝试处理选中的无返回值调用，处理函数返回 false 时执行现有调用。</para>
+        ///     <para xml:lang="zh-CN">先尝试处理选中的无返回值调用，处理函数返回 <see langword="false" /> 时执行现有调用。</para>
         /// </summary>
         /// <remarks>
         ///     <para xml:lang="en">
@@ -533,9 +959,9 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         /// </param>
         /// <param name="tryHandle">
         ///     <para xml:lang="en">
-        ///         A closed static bool method accepting the receiver, when present, followed by the call parameters.
+        ///         A closed static <c>bool</c> method accepting the receiver, when present, followed by the call parameters.
         ///     </para>
-        ///     <para xml:lang="zh-CN">封闭的静态 bool 方法，依次接收调用接收者（若存在）及调用参数。</para>
+        ///     <para xml:lang="zh-CN">封闭的静态 <c>bool</c> 方法，依次接收调用接收者（若存在）及调用参数。</para>
         /// </param>
         /// <exception cref="ArgumentException">
         ///     <para xml:lang="en">The match or handler has an unsupported or incompatible signature.</para>
@@ -625,8 +1051,8 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     <para xml:lang="zh-CN">要匹配的逻辑无返回值调用。</para>
         /// </param>
         /// <param name="tryHandle">
-        ///     <para xml:lang="en">The static bool handler called before the original call.</para>
-        ///     <para xml:lang="zh-CN">在现有调用之前调用的静态 bool 处理函数。</para>
+        ///     <para xml:lang="en">The static <c>bool</c> handler called before the original call.</para>
+        ///     <para xml:lang="zh-CN">在现有调用之前调用的静态 <c>bool</c> 处理函数。</para>
         /// </param>
         /// <returns>
         ///     <para xml:lang="en">A report describing the match and insertion, or a report with no insertion on ambiguity.</para>
@@ -674,6 +1100,21 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     <para xml:lang="en">Finds the first field access instruction for a field.</para>
         ///     <para xml:lang="zh-CN">查找指定字段的第一条字段访问指令。</para>
         /// </summary>
+        /// <param name="field">
+        ///     <para xml:lang="en">Target field to match, or <see langword="null" /> to match nothing.</para>
+        ///     <para xml:lang="zh-CN">要匹配的目标字段；为 <see langword="null" /> 时不匹配任何指令。</para>
+        /// </param>
+        /// <param name="match">
+        ///     <para xml:lang="en">
+        ///         When this method returns <see langword="true" />, receives the matched field-access instruction span;
+        ///         otherwise, <see langword="default" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">此方法返回 <see langword="true" /> 时接收匹配的字段访问指令区间；否则为默认值。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en"><see langword="true" /> if a matching field-access instruction was found; otherwise, <see langword="false" />.</para>
+        ///     <para xml:lang="zh-CN">找到匹配的字段访问指令时返回 <see langword="true" />，否则返回 <see langword="false" />。</para>
+        /// </returns>
         public bool TryFindFieldAccess(FieldInfo? field, out HarmonyIlMatch match)
         {
             return TryFindFirst(HarmonyIl.IsFieldAccess(field), out match);
@@ -702,6 +1143,21 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     <para xml:lang="en">Inserts instructions immediately before a matched span.</para>
         ///     <para xml:lang="zh-CN">在已匹配区间前插入指令。</para>
         /// </summary>
+        /// <param name="match">
+        ///     <para xml:lang="en">Matched span immediately after the insertion point.</para>
+        ///     <para xml:lang="zh-CN">位于插入点紧后方的已匹配区间。</para>
+        /// </param>
+        /// <param name="instructions">
+        ///     <para xml:lang="en">Instructions to insert.</para>
+        ///     <para xml:lang="zh-CN">要插入的指令序列。</para>
+        /// </param>
+        /// <param name="moveLabelsAndBlocksToInserted">
+        ///     <para xml:lang="en">
+        ///         When <see langword="true" />, moves labels and exception blocks from the first instruction of
+        ///         <paramref name="match" /> onto the first inserted instruction.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时，将 <paramref name="match" /> 第一条指令上的标签与异常块迁移到第一条插入指令上。</para>
+        /// </param>
         public void InsertBefore(
             HarmonyIlMatch match,
             IEnumerable<CodeInstruction> instructions,
@@ -715,6 +1171,14 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     <para xml:lang="en">Inserts instructions immediately after a matched span.</para>
         ///     <para xml:lang="zh-CN">在已匹配区间后插入指令。</para>
         /// </summary>
+        /// <param name="match">
+        ///     <para xml:lang="en">Matched span immediately before the insertion point.</para>
+        ///     <para xml:lang="zh-CN">位于插入点紧前方的已匹配区间。</para>
+        /// </param>
+        /// <param name="instructions">
+        ///     <para xml:lang="en">Instructions to insert.</para>
+        ///     <para xml:lang="zh-CN">要插入的指令序列。</para>
+        /// </param>
         public void InsertAfter(HarmonyIlMatch match, IEnumerable<CodeInstruction> instructions)
         {
             ValidateMatch(match);
@@ -725,6 +1189,33 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     <para xml:lang="en">Inserts before the first matched pattern and returns a rewrite report.</para>
         ///     <para xml:lang="zh-CN">在第一个匹配模式前插入并返回改写报告。</para>
         /// </summary>
+        /// <param name="operation">
+        ///     <para xml:lang="en">Operation name recorded in the rewrite report.</para>
+        ///     <para xml:lang="zh-CN">记录在改写报告中的操作名称。</para>
+        /// </param>
+        /// <param name="pattern">
+        ///     <para xml:lang="en">Sequential IL pattern to locate.</para>
+        ///     <para xml:lang="zh-CN">要定位的顺序 IL 模式。</para>
+        /// </param>
+        /// <param name="instructions">
+        ///     <para xml:lang="en">Instructions to insert before the first matched span.</para>
+        ///     <para xml:lang="zh-CN">要插入到第一个匹配区间之前的指令序列。</para>
+        /// </param>
+        /// <param name="alreadySatisfied">
+        ///     <para xml:lang="en">Optional predicate detecting whether the rewrite is already present.</para>
+        ///     <para xml:lang="zh-CN">用于检测改写是否已经存在的可选谓词。</para>
+        /// </param>
+        /// <param name="moveLabelsAndBlocksToInserted">
+        ///     <para xml:lang="en">
+        ///         When <see langword="true" />, moves labels and exception blocks from the first matched instruction onto
+        ///         the first inserted instruction.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时，将第一条匹配指令上的标签与异常块迁移到第一条插入指令上。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A report describing the matched sites and whether the insertion was applied.</para>
+        ///     <para xml:lang="zh-CN">描述匹配站点及是否应用插入的改写报告。</para>
+        /// </returns>
         public HarmonyIlRewriteReport TryInsertBeforeFirst(
             string operation,
             HarmonyIlPattern pattern,
@@ -745,6 +1236,26 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     <para xml:lang="en">Inserts after the first matched pattern and returns a rewrite report.</para>
         ///     <para xml:lang="zh-CN">在第一个匹配模式后插入并返回改写报告。</para>
         /// </summary>
+        /// <param name="operation">
+        ///     <para xml:lang="en">Operation name recorded in the rewrite report.</para>
+        ///     <para xml:lang="zh-CN">记录在改写报告中的操作名称。</para>
+        /// </param>
+        /// <param name="pattern">
+        ///     <para xml:lang="en">Sequential IL pattern to locate.</para>
+        ///     <para xml:lang="zh-CN">要定位的顺序 IL 模式。</para>
+        /// </param>
+        /// <param name="instructions">
+        ///     <para xml:lang="en">Instructions to insert after the first matched span.</para>
+        ///     <para xml:lang="zh-CN">要插入到第一个匹配区间之后的指令序列。</para>
+        /// </param>
+        /// <param name="alreadySatisfied">
+        ///     <para xml:lang="en">Optional predicate detecting whether the rewrite is already present.</para>
+        ///     <para xml:lang="zh-CN">用于检测改写是否已经存在的可选谓词。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A report describing the matched sites and whether the insertion was applied.</para>
+        ///     <para xml:lang="zh-CN">描述匹配站点及是否应用插入的改写报告。</para>
+        /// </returns>
         public HarmonyIlRewriteReport TryInsertAfterFirst(
             string operation,
             HarmonyIlPattern pattern,
@@ -758,6 +1269,33 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     <para xml:lang="en">Inserts before every matched pattern in reverse order and returns a rewrite report.</para>
         ///     <para xml:lang="zh-CN">按逆序在每个匹配模式前插入指令并返回改写报告。</para>
         /// </summary>
+        /// <param name="operation">
+        ///     <para xml:lang="en">Operation name recorded in the rewrite report.</para>
+        ///     <para xml:lang="zh-CN">记录在改写报告中的操作名称。</para>
+        /// </param>
+        /// <param name="pattern">
+        ///     <para xml:lang="en">Sequential IL pattern to locate.</para>
+        ///     <para xml:lang="zh-CN">要定位的顺序 IL 模式。</para>
+        /// </param>
+        /// <param name="instructions">
+        ///     <para xml:lang="en">Template instructions cloned and inserted before each matched span.</para>
+        ///     <para xml:lang="zh-CN">克隆并插入到每个匹配区间之前的模板指令序列。</para>
+        /// </param>
+        /// <param name="alreadySatisfied">
+        ///     <para xml:lang="en">Optional predicate detecting whether the rewrite is already present.</para>
+        ///     <para xml:lang="zh-CN">用于检测改写是否已经存在的可选谓词。</para>
+        /// </param>
+        /// <param name="moveLabelsAndBlocksToInserted">
+        ///     <para xml:lang="en">
+        ///         When <see langword="true" />, moves labels and exception blocks from each matched span's first
+        ///         instruction onto the first inserted instruction at that site.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时，将每个匹配区间首条指令上的标签与异常块迁移到该处的第一条插入指令上。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A report describing all matched and inserted sites.</para>
+        ///     <para xml:lang="zh-CN">描述所有匹配与插入站点的改写报告。</para>
+        /// </returns>
         public HarmonyIlRewriteReport TryInsertBeforeAll(
             string operation,
             HarmonyIlPattern pattern,
@@ -778,6 +1316,26 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     <para xml:lang="en">Inserts after every matched pattern in reverse order and returns a rewrite report.</para>
         ///     <para xml:lang="zh-CN">按逆序在每个匹配模式后插入指令并返回改写报告。</para>
         /// </summary>
+        /// <param name="operation">
+        ///     <para xml:lang="en">Operation name recorded in the rewrite report.</para>
+        ///     <para xml:lang="zh-CN">记录在改写报告中的操作名称。</para>
+        /// </param>
+        /// <param name="pattern">
+        ///     <para xml:lang="en">Sequential IL pattern to locate.</para>
+        ///     <para xml:lang="zh-CN">要定位的顺序 IL 模式。</para>
+        /// </param>
+        /// <param name="instructions">
+        ///     <para xml:lang="en">Template instructions cloned and inserted after each matched span.</para>
+        ///     <para xml:lang="zh-CN">克隆并插入到每个匹配区间之后的模板指令序列。</para>
+        /// </param>
+        /// <param name="alreadySatisfied">
+        ///     <para xml:lang="en">Optional predicate detecting whether the rewrite is already present.</para>
+        ///     <para xml:lang="zh-CN">用于检测改写是否已经存在的可选谓词。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A report describing all matched and inserted sites.</para>
+        ///     <para xml:lang="zh-CN">描述所有匹配与插入站点的改写报告。</para>
+        /// </returns>
         public HarmonyIlRewriteReport TryInsertAfterAll(
             string operation,
             HarmonyIlPattern pattern,
@@ -789,16 +1347,41 @@ namespace STS2RitsuLib.Utils.HarmonyIl
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Inserts an entry-point early-return guard at instruction #0, migrating entry labels and exception
-        ///         blocks onto the guard. When <paramref name="loadCondition" /> evaluates to true, executes
-        ///         <paramref name="loadReturnValue" /> (if provided) and returns immediately.
+        ///         Inserts an entry-point early-return guard at instruction #0 while keeping existing labels and exception
+        ///         blocks on the original first instruction. When <paramref name="loadCondition" /> evaluates to
+        ///         <see langword="true" />, executes <paramref name="loadReturnValue" /> (if provided) and returns
+        ///         immediately.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         在指令 #0 处插入入口早返回守卫，并将入口标签与异常块迁移到守卫指令。当
-        ///         <paramref name="loadCondition" /> 求值为 true 时，执行 <paramref name="loadReturnValue" />（若提供）
+        ///         在指令 #0 处插入入口早返回守卫，同时保留原首条指令上的标签与异常块。当
+        ///         <paramref name="loadCondition" /> 求值为 <see langword="true" /> 时，执行 <paramref name="loadReturnValue" />（若提供）
         ///         并立即返回。
         ///     </para>
         /// </summary>
+        /// <param name="operation">
+        ///     <para xml:lang="en">Operation name recorded in the rewrite report.</para>
+        ///     <para xml:lang="zh-CN">记录在改写报告中的操作名称。</para>
+        /// </param>
+        /// <param name="generator">
+        ///     <para xml:lang="en">IL generator used to define the branch label into the original method body.</para>
+        ///     <para xml:lang="zh-CN">用于定义跳转至原方法体标签的 IL 生成器。</para>
+        /// </param>
+        /// <param name="loadCondition">
+        ///     <para xml:lang="en">Instructions that push a boolean condition onto the evaluation stack.</para>
+        ///     <para xml:lang="zh-CN">将布尔条件压入求值栈的指令序列。</para>
+        /// </param>
+        /// <param name="loadReturnValue">
+        ///     <para xml:lang="en">Optional instructions that push the early return value for non-void methods, or <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">非 void 方法用于压入早返回值的可选指令序列，或 <see langword="null" />。</para>
+        /// </param>
+        /// <param name="alreadySatisfied">
+        ///     <para xml:lang="en">Optional predicate detecting whether the early-return guard is already present.</para>
+        ///     <para xml:lang="zh-CN">用于检测早返回守卫是否已经存在的可选谓词。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A report describing whether the entry-point guard was inserted.</para>
+        ///     <para xml:lang="zh-CN">描述是否插入了入口守卫的改写报告。</para>
+        /// </returns>
         public HarmonyIlRewriteReport TryInsertEntryEarlyReturn(
             string operation,
             ILGenerator generator,
@@ -830,14 +1413,34 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         /// <summary>
         ///     <para xml:lang="en">
         ///         Wraps a verified self-contained control-flow span with a conditional skip branch. When
-        ///         <paramref name="loadSkipCondition" /> evaluates to true, execution jumps to the instruction
-        ///         immediately after <paramref name="span" />.
+        ///         <paramref name="loadSkipCondition" /> evaluates to <see langword="true" />, execution jumps to the
+        ///         instruction immediately after <paramref name="span" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         为已验证的自包含控制流区间包裹条件跳过分支。当 <paramref name="loadSkipCondition" /> 求值为
-        ///         true 时，执行直接跳转到 <paramref name="span" /> 之后的第一条指令。
+        ///         <see langword="true" /> 时，执行直接跳转到 <paramref name="span" /> 之后的第一条指令。
         ///     </para>
         /// </summary>
+        /// <param name="operation">
+        ///     <para xml:lang="en">Operation name recorded in the rewrite report.</para>
+        ///     <para xml:lang="zh-CN">记录在改写报告中的操作名称。</para>
+        /// </param>
+        /// <param name="span">
+        ///     <para xml:lang="en">Self-contained instruction span to guard.</para>
+        ///     <para xml:lang="zh-CN">要包裹守卫的自包含指令区间。</para>
+        /// </param>
+        /// <param name="generator">
+        ///     <para xml:lang="en">IL generator used to define the skip target label.</para>
+        ///     <para xml:lang="zh-CN">用于定义跳过目标标签的 IL 生成器。</para>
+        /// </param>
+        /// <param name="loadSkipCondition">
+        ///     <para xml:lang="en">Instructions that push a boolean skip condition onto the evaluation stack.</para>
+        ///     <para xml:lang="zh-CN">将布尔跳过条件压入求值栈的指令序列。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A report indicating whether the skip guard was applied.</para>
+        ///     <para xml:lang="zh-CN">指示是否应用跳过守卫的改写报告。</para>
+        /// </returns>
         public HarmonyIlRewriteReport TryGuardSpan(
             string operation,
             HarmonyIlMatch span,
@@ -865,14 +1468,31 @@ namespace STS2RitsuLib.Utils.HarmonyIl
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Replaces a self-contained control-flow region (such as a loop or balanced try/finally block) after
-        ///         verifying no external branches enter its interior and no exception blocks cross its boundary.
+        ///         Replaces a self-contained control-flow region (such as a loop or balanced <c>try</c>/<c>finally</c>
+        ///         block) after verifying no external branches enter its interior and no exception blocks cross its
+        ///         boundary.
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         在验证不存在外部跳转进入区间内部且不存在跨边界异常块后，替换自包含控制流区间（如循环或配对
-        ///         try/finally 块）。
+        ///         <c>try</c>/<c>finally</c> 块）。
         ///     </para>
         /// </summary>
+        /// <param name="operation">
+        ///     <para xml:lang="en">Operation name recorded in the rewrite report.</para>
+        ///     <para xml:lang="zh-CN">记录在改写报告中的操作名称。</para>
+        /// </param>
+        /// <param name="region">
+        ///     <para xml:lang="en">Self-contained control-flow region to replace.</para>
+        ///     <para xml:lang="zh-CN">要替换的自包含控制流区间。</para>
+        /// </param>
+        /// <param name="replacement">
+        ///     <para xml:lang="en">Replacement instructions substituted for <paramref name="region" />.</para>
+        ///     <para xml:lang="zh-CN">用于替代 <paramref name="region" /> 的替换指令序列。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A report indicating whether the region replacement succeeded.</para>
+        ///     <para xml:lang="zh-CN">指示区间替换是否成功的改写报告。</para>
+        /// </returns>
         public HarmonyIlRewriteReport TryReplaceControlFlowRegion(
             string operation,
             HarmonyIlMatch region,
@@ -1045,6 +1665,18 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     <para xml:lang="en">Replaces every instruction whose site predicate matches.</para>
         ///     <para xml:lang="zh-CN">替换每个满足站点谓词的指令。</para>
         /// </summary>
+        /// <param name="isMatch">
+        ///     <para xml:lang="en">Predicate receiving the instruction list and current index to test whether to replace that site.</para>
+        ///     <para xml:lang="zh-CN">接收指令列表与当前索引以判断是否替换该站点的谓词。</para>
+        /// </param>
+        /// <param name="buildReplacement">
+        ///     <para xml:lang="en">Factory producing replacement instructions for each matched site; returning an empty list leaves the site unchanged.</para>
+        ///     <para xml:lang="zh-CN">为每个匹配站点生成替换指令的工厂；返回空列表时保持该站点不变。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Number of sites that were replaced.</para>
+        ///     <para xml:lang="zh-CN">实际完成替换的站点数量。</para>
+        /// </returns>
         public int ReplaceEach(
             Func<IReadOnlyList<CodeInstruction>, int, bool> isMatch,
             Func<IReadOnlyList<CodeInstruction>, int, IReadOnlyList<CodeInstruction>> buildReplacement)
@@ -1056,6 +1688,26 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     <para xml:lang="en">Replaces every instruction whose site predicate matches and returns a rewrite report.</para>
         ///     <para xml:lang="zh-CN">替换每个满足站点谓词的指令并返回改写报告。</para>
         /// </summary>
+        /// <param name="operation">
+        ///     <para xml:lang="en">Operation name recorded in the rewrite report.</para>
+        ///     <para xml:lang="zh-CN">记录在改写报告中的操作名称。</para>
+        /// </param>
+        /// <param name="isMatch">
+        ///     <para xml:lang="en">Predicate receiving the instruction list and current index to test whether to replace that site.</para>
+        ///     <para xml:lang="zh-CN">接收指令列表与当前索引以判断是否替换该站点的谓词。</para>
+        /// </param>
+        /// <param name="buildReplacement">
+        ///     <para xml:lang="en">Factory producing replacement instructions for each matched site; returning an empty list leaves the site unchanged.</para>
+        ///     <para xml:lang="zh-CN">为每个匹配站点生成替换指令的工厂；返回空列表时保持该站点不变。</para>
+        /// </param>
+        /// <param name="alreadySatisfied">
+        ///     <para xml:lang="en">Optional predicate detecting whether the rewrite is already present when no sites were applied.</para>
+        ///     <para xml:lang="zh-CN">在未应用任何站点时用于检测改写是否已经存在的可选谓词。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A report describing all matched and replaced sites.</para>
+        ///     <para xml:lang="zh-CN">描述所有匹配与替换站点的改写报告。</para>
+        /// </returns>
         public HarmonyIlRewriteReport ReplaceEach(
             string operation,
             Func<IReadOnlyList<CodeInstruction>, int, bool> isMatch,
@@ -1090,18 +1742,48 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Redirects call/callvirt instructions using <paramref name="resolveReplacement" />.</para>
-        ///     <para xml:lang="zh-CN">使用 <paramref name="resolveReplacement" /> 重定向 call/callvirt 指令。</para>
+        ///     <para xml:lang="en">Redirects <c>call</c> and <c>callvirt</c> instructions using <paramref name="resolveReplacement" />.</para>
+        ///     <para xml:lang="zh-CN">使用 <paramref name="resolveReplacement" /> 重定向 <c>call</c> 与 <c>callvirt</c> 指令。</para>
         /// </summary>
+        /// <param name="resolveReplacement">
+        ///     <para xml:lang="en">
+        ///         Resolver returning the replacement <see cref="MethodInfo" /> for a called method, or
+        ///         <see langword="null" /> to leave the call unchanged.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">为被调用方法返回替换 <see cref="MethodInfo" /> 的解析器；返回 <see langword="null" /> 时保持原调用不变。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Number of call sites redirected.</para>
+        ///     <para xml:lang="zh-CN">被重定向的调用站点数量。</para>
+        /// </returns>
         public int RedirectCalls(Func<MethodInfo, MethodInfo?> resolveReplacement)
         {
             return RedirectCalls("Harmony IL redirect-calls", resolveReplacement).Applied;
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Redirects call/callvirt instructions and returns a rewrite report.</para>
-        ///     <para xml:lang="zh-CN">重定向 call/callvirt 指令并返回改写报告。</para>
+        ///     <para xml:lang="en">Redirects <c>call</c> and <c>callvirt</c> instructions and returns a rewrite report.</para>
+        ///     <para xml:lang="zh-CN">重定向 <c>call</c> 与 <c>callvirt</c> 指令并返回改写报告。</para>
         /// </summary>
+        /// <param name="operation">
+        ///     <para xml:lang="en">Operation name recorded in the rewrite report.</para>
+        ///     <para xml:lang="zh-CN">记录在改写报告中的操作名称。</para>
+        /// </param>
+        /// <param name="resolveReplacement">
+        ///     <para xml:lang="en">
+        ///         Resolver returning the replacement <see cref="MethodInfo" /> for a called method, or
+        ///         <see langword="null" /> to leave the call unchanged.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">为被调用方法返回替换 <see cref="MethodInfo" /> 的解析器；返回 <see langword="null" /> 时保持原调用不变。</para>
+        /// </param>
+        /// <param name="alreadySatisfied">
+        ///     <para xml:lang="en">Optional predicate detecting whether the redirection is already present when no sites were applied.</para>
+        ///     <para xml:lang="zh-CN">在未应用任何站点时用于检测重定向是否已经存在的可选谓词。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A report describing all redirected call sites.</para>
+        ///     <para xml:lang="zh-CN">描述所有被重定向调用站点的改写报告。</para>
+        /// </returns>
         public HarmonyIlRewriteReport RedirectCalls(
             string operation,
             Func<MethodInfo, MethodInfo?> resolveReplacement,
@@ -1135,9 +1817,24 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Inserts instructions before the first ret opcode.</para>
-        ///     <para xml:lang="zh-CN">在第一条 ret 指令前插入指令。</para>
+        ///     <para xml:lang="en">Inserts instructions before the first <see cref="OpCodes.Ret" /> instruction.</para>
+        ///     <para xml:lang="zh-CN">在第一条 <see cref="OpCodes.Ret" /> 指令前插入指令。</para>
         /// </summary>
+        /// <param name="prefix">
+        ///     <para xml:lang="en">Instructions to insert before the return instruction.</para>
+        ///     <para xml:lang="zh-CN">要插入到返回指令之前的指令序列。</para>
+        /// </param>
+        /// <param name="moveLabelsAndBlocksToInserted">
+        ///     <para xml:lang="en">
+        ///         When <see langword="true" />, moves labels and exception blocks from the return instruction onto the
+        ///         first inserted instruction.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时，将返回指令上的标签与异常块迁移到第一条插入指令上。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en"><see langword="true" /> if the insertion was applied; otherwise, <see langword="false" />.</para>
+        ///     <para xml:lang="zh-CN">应用了插入时返回 <see langword="true" />，否则返回 <see langword="false" />。</para>
+        /// </returns>
         public bool TryInsertBeforeFirstRet(
             IReadOnlyList<CodeInstruction> prefix,
             bool moveLabelsAndBlocksToInserted = false)
@@ -1149,9 +1846,32 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Inserts instructions before the first ret opcode and returns a rewrite report.</para>
-        ///     <para xml:lang="zh-CN">在第一条 ret 指令前插入指令并返回改写报告。</para>
+        ///     <para xml:lang="en">Inserts instructions before the first <see cref="OpCodes.Ret" /> instruction and returns a rewrite report.</para>
+        ///     <para xml:lang="zh-CN">在第一条 <see cref="OpCodes.Ret" /> 指令前插入指令并返回改写报告。</para>
         /// </summary>
+        /// <param name="operation">
+        ///     <para xml:lang="en">Operation name recorded in the rewrite report.</para>
+        ///     <para xml:lang="zh-CN">记录在改写报告中的操作名称。</para>
+        /// </param>
+        /// <param name="prefix">
+        ///     <para xml:lang="en">Instructions to insert before the first return instruction.</para>
+        ///     <para xml:lang="zh-CN">要插入到第一条返回指令之前的指令序列。</para>
+        /// </param>
+        /// <param name="alreadySatisfied">
+        ///     <para xml:lang="en">Optional predicate detecting whether the rewrite is already present when no insertion was applied.</para>
+        ///     <para xml:lang="zh-CN">在未应用插入时用于检测改写是否已经存在的可选谓词。</para>
+        /// </param>
+        /// <param name="moveLabelsAndBlocksToInserted">
+        ///     <para xml:lang="en">
+        ///         When <see langword="true" />, moves labels and exception blocks from the return instruction onto the
+        ///         first inserted instruction.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时，将返回指令上的标签与异常块迁移到第一条插入指令上。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A report describing the return site and whether the insertion was applied.</para>
+        ///     <para xml:lang="zh-CN">描述返回站点及是否应用插入的改写报告。</para>
+        /// </returns>
         public HarmonyIlRewriteReport InsertBeforeFirstRet(
             string operation,
             IReadOnlyList<CodeInstruction> prefix,
@@ -1181,9 +1901,32 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Inserts instructions before every ret opcode and returns a rewrite report.</para>
-        ///     <para xml:lang="zh-CN">在每条 ret 指令前插入指令并返回改写报告。</para>
+        ///     <para xml:lang="en">Inserts instructions before every <see cref="OpCodes.Ret" /> instruction and returns a rewrite report.</para>
+        ///     <para xml:lang="zh-CN">在每条 <see cref="OpCodes.Ret" /> 指令前插入指令并返回改写报告。</para>
         /// </summary>
+        /// <param name="operation">
+        ///     <para xml:lang="en">Operation name recorded in the rewrite report.</para>
+        ///     <para xml:lang="zh-CN">记录在改写报告中的操作名称。</para>
+        /// </param>
+        /// <param name="prefix">
+        ///     <para xml:lang="en">Template instructions cloned and inserted before each return instruction.</para>
+        ///     <para xml:lang="zh-CN">克隆并插入到每条返回指令之前的模板指令序列。</para>
+        /// </param>
+        /// <param name="alreadySatisfied">
+        ///     <para xml:lang="en">Optional predicate detecting whether the rewrite is already present when no insertion was applied.</para>
+        ///     <para xml:lang="zh-CN">在未应用插入时用于检测改写是否已经存在的可选谓词。</para>
+        /// </param>
+        /// <param name="moveLabelsAndBlocksToInserted">
+        ///     <para xml:lang="en">
+        ///         When <see langword="true" />, moves labels and exception blocks from each return instruction onto the
+        ///         first inserted instruction at that site.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时，将每条返回指令上的标签与异常块迁移到该处第一条插入指令上。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A report describing all matched and inserted return sites.</para>
+        ///     <para xml:lang="zh-CN">描述所有匹配与插入返回站点的改写报告。</para>
+        /// </returns>
         public HarmonyIlRewriteReport InsertBeforeEachRet(
             string operation,
             IReadOnlyList<CodeInstruction> prefix,
@@ -1214,9 +1957,32 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Inserts instructions before the last ret opcode and returns a rewrite report.</para>
-        ///     <para xml:lang="zh-CN">在最后一条 ret 指令前插入指令并返回改写报告。</para>
+        ///     <para xml:lang="en">Inserts instructions before the last <see cref="OpCodes.Ret" /> instruction and returns a rewrite report.</para>
+        ///     <para xml:lang="zh-CN">在最后一条 <see cref="OpCodes.Ret" /> 指令前插入指令并返回改写报告。</para>
         /// </summary>
+        /// <param name="operation">
+        ///     <para xml:lang="en">Operation name recorded in the rewrite report.</para>
+        ///     <para xml:lang="zh-CN">记录在改写报告中的操作名称。</para>
+        /// </param>
+        /// <param name="prefix">
+        ///     <para xml:lang="en">Instructions to insert before the last return instruction.</para>
+        ///     <para xml:lang="zh-CN">要插入到最后一条返回指令之前的指令序列。</para>
+        /// </param>
+        /// <param name="alreadySatisfied">
+        ///     <para xml:lang="en">Optional predicate detecting whether the rewrite is already present when no insertion was applied.</para>
+        ///     <para xml:lang="zh-CN">在未应用插入时用于检测改写是否已经存在的可选谓词。</para>
+        /// </param>
+        /// <param name="moveLabelsAndBlocksToInserted">
+        ///     <para xml:lang="en">
+        ///         When <see langword="true" />, moves labels and exception blocks from the last return instruction onto
+        ///         the first inserted instruction.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时，将最后一条返回指令上的标签与异常块迁移到第一条插入指令上。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A report describing all return sites and whether the insertion was applied.</para>
+        ///     <para xml:lang="zh-CN">描述所有返回站点及是否应用插入的改写报告。</para>
+        /// </returns>
         public HarmonyIlRewriteReport InsertBeforeLastRet(
             string operation,
             IReadOnlyList<CodeInstruction> prefix,
@@ -1242,9 +2008,32 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Inserts instructions before the only ret opcode and returns a rewrite report.</para>
-        ///     <para xml:lang="zh-CN">在唯一一条 ret 指令前插入指令并返回改写报告。</para>
+        ///     <para xml:lang="en">Inserts instructions before the only <see cref="OpCodes.Ret" /> instruction and returns a rewrite report.</para>
+        ///     <para xml:lang="zh-CN">在唯一一条 <see cref="OpCodes.Ret" /> 指令前插入指令并返回改写报告。</para>
         /// </summary>
+        /// <param name="operation">
+        ///     <para xml:lang="en">Operation name recorded in the rewrite report.</para>
+        ///     <para xml:lang="zh-CN">记录在改写报告中的操作名称。</para>
+        /// </param>
+        /// <param name="prefix">
+        ///     <para xml:lang="en">Instructions to insert before the single return instruction.</para>
+        ///     <para xml:lang="zh-CN">要插入到唯一返回指令之前的指令序列。</para>
+        /// </param>
+        /// <param name="alreadySatisfied">
+        ///     <para xml:lang="en">Optional predicate detecting whether the rewrite is already present when <paramref name="prefix" /> is empty.</para>
+        ///     <para xml:lang="zh-CN">当 <paramref name="prefix" /> 为空时用于检测改写是否已经存在的可选谓词。</para>
+        /// </param>
+        /// <param name="moveLabelsAndBlocksToInserted">
+        ///     <para xml:lang="en">
+        ///         When <see langword="true" />, moves labels and exception blocks from the return instruction onto the
+        ///         first inserted instruction.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时，将返回指令上的标签与异常块迁移到第一条插入指令上。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A report describing the insertion before the single return site.</para>
+        ///     <para xml:lang="zh-CN">描述在唯一返回点之前插入结果的改写报告。</para>
+        /// </returns>
         public HarmonyIlRewriteReport InsertBeforeSingleRet(
             string operation,
             IReadOnlyList<CodeInstruction> prefix,
@@ -1267,9 +2056,36 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Inserts instructions before the first call/callvirt to a method.</para>
-        ///     <para xml:lang="zh-CN">在第一次调用指定方法前插入指令。</para>
+        ///     <para xml:lang="en">Inserts instructions before the first <c>call</c> or <c>callvirt</c> to <paramref name="method" />.</para>
+        ///     <para xml:lang="zh-CN">在第一次以 <c>call</c> 或 <c>callvirt</c> 调用 <paramref name="method" /> 前插入指令。</para>
         /// </summary>
+        /// <param name="operation">
+        ///     <para xml:lang="en">Operation name recorded in the rewrite report.</para>
+        ///     <para xml:lang="zh-CN">记录在改写报告中的操作名称。</para>
+        /// </param>
+        /// <param name="method">
+        ///     <para xml:lang="en">Target method whose first call site is matched.</para>
+        ///     <para xml:lang="zh-CN">要匹配首次调用站点的目标方法。</para>
+        /// </param>
+        /// <param name="instructions">
+        ///     <para xml:lang="en">Instructions to insert before the matched call.</para>
+        ///     <para xml:lang="zh-CN">要插入到匹配调用之前的指令序列。</para>
+        /// </param>
+        /// <param name="alreadySatisfied">
+        ///     <para xml:lang="en">Optional predicate detecting whether the rewrite is already present.</para>
+        ///     <para xml:lang="zh-CN">用于检测改写是否已经存在的可选谓词。</para>
+        /// </param>
+        /// <param name="moveLabelsAndBlocksToInserted">
+        ///     <para xml:lang="en">
+        ///         When <see langword="true" />, moves labels and exception blocks from the call instruction onto the first
+        ///         inserted instruction.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时，将调用指令上的标签与异常块迁移到第一条插入指令上。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A report describing the matched call sites and whether the insertion was applied.</para>
+        ///     <para xml:lang="zh-CN">描述匹配调用站点及是否应用插入的改写报告。</para>
+        /// </returns>
         public HarmonyIlRewriteReport InsertBeforeCall(
             string operation,
             MethodInfo method,
@@ -1283,9 +2099,29 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Inserts instructions after the first call/callvirt to a method.</para>
-        ///     <para xml:lang="zh-CN">在第一次调用指定方法后插入指令。</para>
+        ///     <para xml:lang="en">Inserts instructions after the first <c>call</c> or <c>callvirt</c> to <paramref name="method" />.</para>
+        ///     <para xml:lang="zh-CN">在第一次以 <c>call</c> 或 <c>callvirt</c> 调用 <paramref name="method" /> 后插入指令。</para>
         /// </summary>
+        /// <param name="operation">
+        ///     <para xml:lang="en">Operation name recorded in the rewrite report.</para>
+        ///     <para xml:lang="zh-CN">记录在改写报告中的操作名称。</para>
+        /// </param>
+        /// <param name="method">
+        ///     <para xml:lang="en">Target method whose first call site is matched.</para>
+        ///     <para xml:lang="zh-CN">要匹配首次调用站点的目标方法。</para>
+        /// </param>
+        /// <param name="instructions">
+        ///     <para xml:lang="en">Instructions to insert after the matched call.</para>
+        ///     <para xml:lang="zh-CN">要插入到匹配调用之后的指令序列。</para>
+        /// </param>
+        /// <param name="alreadySatisfied">
+        ///     <para xml:lang="en">Optional predicate detecting whether the rewrite is already present.</para>
+        ///     <para xml:lang="zh-CN">用于检测改写是否已经存在的可选谓词。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A report describing the matched call sites and whether the insertion was applied.</para>
+        ///     <para xml:lang="zh-CN">描述匹配调用站点及是否应用插入的改写报告。</para>
+        /// </returns>
         public HarmonyIlRewriteReport InsertAfterCall(
             string operation,
             MethodInfo method,
@@ -1301,6 +2137,26 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     <para xml:lang="en">Replaces calls to one method with calls to another method.</para>
         ///     <para xml:lang="zh-CN">将一个方法调用替换为另一个方法调用。</para>
         /// </summary>
+        /// <param name="operation">
+        ///     <para xml:lang="en">Operation name recorded in the rewrite report.</para>
+        ///     <para xml:lang="zh-CN">记录在改写报告中的操作名称。</para>
+        /// </param>
+        /// <param name="fromMethod">
+        ///     <para xml:lang="en">Original called method to match.</para>
+        ///     <para xml:lang="zh-CN">要匹配的原被调用方法。</para>
+        /// </param>
+        /// <param name="toMethod">
+        ///     <para xml:lang="en">Replacement method invoked via <see cref="OpCodes.Call" />.</para>
+        ///     <para xml:lang="zh-CN">改由 <see cref="OpCodes.Call" /> 调用的替换方法。</para>
+        /// </param>
+        /// <param name="alreadySatisfied">
+        ///     <para xml:lang="en">Optional predicate detecting whether the replacement is already present when no sites were applied.</para>
+        ///     <para xml:lang="zh-CN">在未应用任何站点时用于检测替换是否已经存在的可选谓词。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A report describing all redirected call sites.</para>
+        ///     <para xml:lang="zh-CN">描述所有被重定向调用站点的改写报告。</para>
+        /// </returns>
         public HarmonyIlRewriteReport ReplaceCall(
             string operation,
             MethodInfo fromMethod,
@@ -1319,6 +2175,26 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     </para>
         ///     <para xml:lang="zh-CN">将每条满足 <paramref name="isMatch" /> 的指令替换为指定指令。</para>
         /// </summary>
+        /// <param name="operation">
+        ///     <para xml:lang="en">Operation name recorded in the rewrite report.</para>
+        ///     <para xml:lang="zh-CN">记录在改写报告中的操作名称。</para>
+        /// </param>
+        /// <param name="isMatch">
+        ///     <para xml:lang="en">Predicate identifying instructions to replace.</para>
+        ///     <para xml:lang="zh-CN">用于识别待替换指令的谓词。</para>
+        /// </param>
+        /// <param name="replacement">
+        ///     <para xml:lang="en">Template instructions cloned for each replaced site.</para>
+        ///     <para xml:lang="zh-CN">为每个替换站点克隆的模板指令序列。</para>
+        /// </param>
+        /// <param name="alreadySatisfied">
+        ///     <para xml:lang="en">Optional predicate detecting whether the replacement is already present when no sites were applied.</para>
+        ///     <para xml:lang="zh-CN">在未应用任何站点时用于检测替换是否已经存在的可选谓词。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A report describing all matched and replaced sites.</para>
+        ///     <para xml:lang="zh-CN">描述所有匹配与替换站点的改写报告。</para>
+        /// </returns>
         public HarmonyIlRewriteReport ReplaceInstructions(
             string operation,
             Func<CodeInstruction, bool> isMatch,
@@ -1343,6 +2219,26 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     </para>
         ///     <para xml:lang="zh-CN">使用逐指令替换构造器替换每条满足 <paramref name="isMatch" /> 的指令。</para>
         /// </summary>
+        /// <param name="operation">
+        ///     <para xml:lang="en">Operation name recorded in the rewrite report.</para>
+        ///     <para xml:lang="zh-CN">记录在改写报告中的操作名称。</para>
+        /// </param>
+        /// <param name="isMatch">
+        ///     <para xml:lang="en">Predicate identifying instructions to replace.</para>
+        ///     <para xml:lang="zh-CN">用于识别待替换指令的谓词。</para>
+        /// </param>
+        /// <param name="buildReplacement">
+        ///     <para xml:lang="en">Factory producing replacement instructions for each matched instruction.</para>
+        ///     <para xml:lang="zh-CN">为每条匹配指令生成替换指令的工厂函数。</para>
+        /// </param>
+        /// <param name="alreadySatisfied">
+        ///     <para xml:lang="en">Optional predicate detecting whether the replacement is already present when no sites were applied.</para>
+        ///     <para xml:lang="zh-CN">在未应用任何站点时用于检测替换是否已经存在的可选谓词。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A report describing all matched and replaced sites.</para>
+        ///     <para xml:lang="zh-CN">描述所有匹配与替换站点的改写报告。</para>
+        /// </returns>
         public HarmonyIlRewriteReport ReplaceInstructions(
             string operation,
             Func<CodeInstruction, bool> isMatch,

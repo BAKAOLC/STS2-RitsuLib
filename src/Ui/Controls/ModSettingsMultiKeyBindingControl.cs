@@ -31,24 +31,39 @@ namespace STS2RitsuLib.Settings
         ///     <para xml:lang="zh-CN">创建采用指定修饰键捕获规则的多绑定编辑器。</para>
         /// </summary>
         /// <param name="initialValues">
-        ///     <para xml:lang="en">The initial bindings; invalid values and later duplicates are discarded after normalization.</para>
-        ///     <para xml:lang="zh-CN">初始绑定；规范化后无效值和后续重复项会被丢弃。</para>
+        ///     <para xml:lang="en">
+        ///         The initial bindings, or <see langword="null" /> for an empty list; invalid values and later
+        ///         duplicates are discarded after normalization.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">初始绑定列表，为 <see langword="null" /> 时视为空列表；规范化后会丢弃无效值及后续重复项。</para>
         /// </param>
         /// <param name="allowModifierCombos">
-        ///     <para xml:lang="en">Whether pending modifier keys are included when a non-modifier key is captured.</para>
-        ///     <para xml:lang="zh-CN">捕获非修饰键时是否包含此前按下的修饰键。</para>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> to include held modifier keys when a non-modifier key is captured;
+        ///         <see langword="false" /> to record only the final key.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时，捕获非修饰键时会包含当前按住的修饰键；为 <see langword="false" /> 时仅记录最终按键。</para>
         /// </param>
         /// <param name="allowModifierOnly">
-        ///     <para xml:lang="en">Whether releasing a captured modifier may commit a modifier-only binding.</para>
-        ///     <para xml:lang="zh-CN">释放已捕获的修饰键时是否可以提交仅含修饰键的绑定。</para>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> to allow releasing a captured modifier key to commit a modifier-only binding;
+        ///         otherwise <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时，释放已捕获的修饰键可提交仅含修饰键的绑定；否则为 <see langword="false" />。</para>
         /// </param>
         /// <param name="distinguishModifierSides">
-        ///     <para xml:lang="en">Whether captured modifiers are qualified as left- or right-side tokens.</para>
-        ///     <para xml:lang="zh-CN">是否将捕获的修饰键记录为带左侧或右侧限定的标记。</para>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> to qualify captured modifier keys as left- or right-side tokens;
+        ///         <see langword="false" /> to record side-agnostic modifier tokens.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时将捕获的修饰键记录为区分左右的侧别标记；为 <see langword="false" /> 时不区分左右侧。</para>
         /// </param>
         /// <param name="onChanged">
-        ///     <para xml:lang="en">The callback invoked with a new normalized list after the user changes the bindings.</para>
-        ///     <para xml:lang="zh-CN">用户更改绑定后，以新的规范化列表调用的回调。</para>
+        ///     <para xml:lang="en">
+        ///         The callback invoked with a new normalized binding list after the user adds, replaces, removes, or
+        ///         clears bindings.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">用户添加、替换、移除或清空绑定后，以新的规范化绑定列表调用的回调。</para>
         /// </param>
         public ModSettingsMultiKeyBindingControl(IEnumerable<string>? initialValues, bool allowModifierCombos,
             bool allowModifierOnly, bool distinguishModifierSides, Action<List<string>> onChanged)
@@ -85,8 +100,8 @@ namespace STS2RitsuLib.Settings
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Initializes an unconfigured editor for Godot scene deserialization.</para>
-        ///     <para xml:lang="zh-CN">为 Godot 场景反序列化初始化尚未配置的编辑器。</para>
+        ///     <para xml:lang="en">Initializes an unconfigured multi-binding editor for Godot scene deserialization.</para>
+        ///     <para xml:lang="zh-CN">为 Godot 场景反序列化初始化尚未配置的多绑定编辑器。</para>
         /// </summary>
         public ModSettingsMultiKeyBindingControl()
         {
@@ -119,14 +134,17 @@ namespace STS2RitsuLib.Settings
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Normalizes and replaces the displayed bindings without entering capture mode or invoking the
+        ///         Normalizes and replaces the current bindings without entering capture mode or invoking the
         ///         change callback.
         ///     </para>
-        ///     <para xml:lang="zh-CN">规范化并替换显示的绑定，但不进入捕获模式，也不调用变更回调。</para>
+        ///     <para xml:lang="zh-CN">规范化并替换当前绑定列表，不进入捕获模式，也不调用变更回调。</para>
         /// </summary>
         /// <param name="values">
-        ///     <para xml:lang="en">The replacement bindings; invalid values and later duplicates are discarded.</para>
-        ///     <para xml:lang="zh-CN">用于替换的绑定；无效值和后续重复项会被丢弃。</para>
+        ///     <para xml:lang="en">
+        ///         The replacement bindings, or <see langword="null" /> to clear the list; invalid values and later
+        ///         duplicates are discarded after normalization.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">用于替换的绑定列表，为 <see langword="null" /> 时清空列表；规范化后会丢弃无效值及后续重复项。</para>
         /// </param>
         public void SetValue(IEnumerable<string>? values)
         {

@@ -1,8 +1,4 @@
-#if !STS2_AT_LEAST_0_104_0
-using CombatStateLike = MegaCrit.Sts2.Core.Combat.CombatState;
-#else
 using CombatStateLike = MegaCrit.Sts2.Core.Combat.ICombatState;
-#endif
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Models;
 using STS2RitsuLib.Models;
@@ -14,14 +10,40 @@ namespace STS2RitsuLib.Cards.FreePlay
     ///     <para xml:lang="en">Describes which detection sources marked a card play as free.</para>
     ///     <para xml:lang="zh-CN">描述哪些检测来源将一次出牌标记为免费。</para>
     /// </summary>
+    /// <param name="IsAutoPlayNoSpend">
+    ///     <para xml:lang="en">
+    ///         <see langword="true" /> if the play was marked free because <see cref="CardPlay.IsAutoPlay" /> is set.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         若因 <see cref="CardPlay.IsAutoPlay" /> 为真而将本次出牌视为免费则为 <see langword="true" />。
+    ///     </para>
+    /// </param>
+    /// <param name="IsCardBindingFree">
+    ///     <para xml:lang="en">
+    ///         <see langword="true" /> if a card-level or play-level free-play binding matched.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         若命中了卡牌级或出牌级免费绑定则为 <see langword="true" />。
+    ///     </para>
+    /// </param>
+    /// <param name="IsRegisteredDetectorFree">
+    ///     <para xml:lang="en">
+    ///         <see langword="true" /> if a custom detector registered via <see cref="FreePlayBindingRegistry.Register" />
+    ///         matched.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         若命中了通过 <see cref="FreePlayBindingRegistry.Register" /> 注册的自定义检测器则为
+    ///         <see langword="true" />。
+    ///     </para>
+    /// </param>
     public sealed record FreePlayResolution(
         bool IsAutoPlayNoSpend,
         bool IsCardBindingFree,
         bool IsRegisteredDetectorFree)
     {
         /// <summary>
-        ///     <para xml:lang="en">Gets whether any detection source marks this play as free.</para>
-        ///     <para xml:lang="zh-CN">获取是否有任一检测来源将本次出牌标记为免费。</para>
+        ///     <para xml:lang="en">Whether any detection source marks this play as free.</para>
+        ///     <para xml:lang="zh-CN">是否有任一检测来源将本次出牌标记为免费。</para>
         /// </summary>
         public bool IsFree => IsAutoPlayNoSpend || IsCardBindingFree || IsRegisteredDetectorFree;
     }
@@ -243,6 +265,20 @@ namespace STS2RitsuLib.Cards.FreePlay
         ///         返回卡牌在 <see cref="CardPlay" /> 创建前是否已被标记为免费，且不消耗下一次出牌的免费次数。
         ///     </para>
         /// </summary>
+        /// <param name="card">
+        ///     <para xml:lang="en">Card whose upcoming-play free bindings should be checked.</para>
+        ///     <para xml:lang="zh-CN">要检查下一次出牌免费绑定的卡牌。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if <paramref name="card" /> has an active next-play, turn, rest-of-turn, or
+        ///         current-combat free binding; otherwise, <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         若 <paramref name="card" /> 存在有效的下一次出牌、本回合、本回合剩余时间或当前战斗免费绑定则为
+        ///         <see langword="true" />，否则为 <see langword="false" />。
+        ///     </para>
+        /// </returns>
         public static bool IsCardFreeForUpcomingPlay(CardModel card)
         {
             return ResolveCardCostScopeForUpcomingPlay(card).IsFree;

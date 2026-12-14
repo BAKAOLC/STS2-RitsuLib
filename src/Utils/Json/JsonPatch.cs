@@ -17,14 +17,37 @@ namespace STS2RitsuLib.Utils.Json
     {
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Applies a JSON Patch (RFC 6902) document to <paramref name="target" /> and returns the patched
-        ///         result. The document must be an array of operation objects.
+        ///         Applies a JSON Patch (RFC 6902) document to a deep clone of <paramref name="target" /> and returns
+        ///         the patched result without mutating <paramref name="target" /> in place.
         ///     </para>
-        ///     <para xml:lang="zh-CN">将 JSON 补丁（RFC 6902）文档应用于 <paramref name="target" /> 并返回应用后的结果。该文档必须是操作对象数组。</para>
+        ///     <para xml:lang="zh-CN">
+        ///         将 JSON 补丁（RFC 6902）文档应用于 <paramref name="target" /> 的深拷贝并返回结果，不会原地修改
+        ///         <paramref name="target" />。
+        ///     </para>
         /// </summary>
+        /// <param name="target">
+        ///     <para xml:lang="en">The target JSON node to patch, or <see langword="null" /> to start from a JSON null root.</para>
+        ///     <para xml:lang="zh-CN">要应用补丁的目标 JSON 节点；若从 JSON 空值根开始可为 <see langword="null" />。</para>
+        /// </param>
+        /// <param name="patchDocument">
+        ///     <para xml:lang="en">A <see cref="JsonArray" /> containing RFC 6902 operation objects to apply in order.</para>
+        ///     <para xml:lang="zh-CN">包含按顺序应用的 RFC 6902 操作对象的 <see cref="JsonArray" />。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The patched <see cref="JsonNode" />, or <see langword="null" /> when the resulting root value is JSON null.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">应用补丁后的 <see cref="JsonNode" />；当结果根值为 JSON 空值时返回 <see langword="null" />。</para>
+        /// </returns>
         /// <exception cref="JsonPatchException">
-        ///     <para xml:lang="en">Thrown when the patch document is malformed or cannot be applied.</para>
-        ///     <para xml:lang="zh-CN">当补丁文档格式错误或无法应用时引发。</para>
+        ///     <para xml:lang="en">
+        ///         Thrown when <paramref name="patchDocument" /> is <see langword="null" />, is not a
+        ///         <see cref="JsonArray" />, contains malformed operations, or cannot be applied.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         当 <paramref name="patchDocument" /> 为 <see langword="null" />、不是 <see cref="JsonArray" />
+        ///         、包含格式错误的操作或无法应用时引发。
+        ///     </para>
         /// </exception>
         public static JsonNode? Apply(JsonNode? target, JsonNode? patchDocument)
         {
@@ -37,12 +60,36 @@ namespace STS2RitsuLib.Utils.Json
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Applies a JSON Patch document to <paramref name="target" /> and returns the patched result.</para>
-        ///     <para xml:lang="zh-CN">将 JSON Patch 文档应用于 <paramref name="target" /> 并返回应用后的结果。</para>
+        ///     <para xml:lang="en">
+        ///         Applies an ordered sequence of JSON Patch (RFC 6902) operations to a deep clone of
+        ///         <paramref name="target" /> and returns the patched result without mutating <paramref name="target" /> in place.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         将按顺序排列的 JSON 补丁（RFC 6902）操作应用于 <paramref name="target" /> 的深拷贝并返回结果，
+        ///         不会原地修改 <paramref name="target" />。
+        ///     </para>
         /// </summary>
+        /// <param name="target">
+        ///     <para xml:lang="en">The target JSON node to patch, or <see langword="null" /> to start from a JSON null root.</para>
+        ///     <para xml:lang="zh-CN">要应用补丁的目标 JSON 节点；若从 JSON 空值根开始可为 <see langword="null" />。</para>
+        /// </param>
+        /// <param name="operations">
+        ///     <para xml:lang="en">The sequence of <see cref="JsonPatchOperation" /> entries to apply in order.</para>
+        ///     <para xml:lang="zh-CN">要按顺序应用的 <see cref="JsonPatchOperation" /> 操作序列。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The patched <see cref="JsonNode" />, or <see langword="null" /> when the resulting root value is JSON null.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">应用补丁后的 <see cref="JsonNode" />；当结果根值为 JSON 空值时返回 <see langword="null" />。</para>
+        /// </returns>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en">Thrown when <paramref name="operations" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">当 <paramref name="operations" /> 为 <see langword="null" /> 时引发。</para>
+        /// </exception>
         /// <exception cref="JsonPatchException">
-        ///     <para xml:lang="en">Thrown when an operation cannot be applied.</para>
-        ///     <para xml:lang="zh-CN">当某项操作无法应用时引发。</para>
+        ///     <para xml:lang="en">Thrown when an operation is invalid or cannot be applied.</para>
+        ///     <para xml:lang="zh-CN">当某项操作无效或无法应用时引发。</para>
         /// </exception>
         public static JsonNode? Apply(JsonNode? target, IEnumerable<JsonPatchOperation> operations)
         {
@@ -420,9 +467,33 @@ namespace STS2RitsuLib.Utils.Json
     }
 
     /// <summary>
-    ///     <para xml:lang="en">Represents one JSON Patch operation object (RFC 6902).</para>
-    ///     <para xml:lang="zh-CN">表示一个 JSON 补丁操作对象（RFC 6902）。</para>
+    ///     <para xml:lang="en">Represents a single RFC 6902 JSON Patch operation object.</para>
+    ///     <para xml:lang="zh-CN">表示单个 RFC 6902 JSON 补丁操作对象。</para>
     /// </summary>
+    /// <param name="Op">
+    ///     <para xml:lang="en">
+    ///         Operation verb (<c>add</c>, <c>remove</c>, <c>replace</c>, <c>move</c>, <c>copy</c>, or <c>test</c>).
+    ///     </para>
+    ///     <para xml:lang="zh-CN">操作类型（<c>add</c>、<c>remove</c>、<c>replace</c>、<c>move</c>、<c>copy</c> 或 <c>test</c>）。</para>
+    /// </param>
+    /// <param name="Path">
+    ///     <para xml:lang="en">Target RFC 6901 JSON Pointer path to modify or test.</para>
+    ///     <para xml:lang="zh-CN">要修改或校验的目标 RFC 6901 JSON 指针路径。</para>
+    /// </param>
+    /// <param name="From">
+    ///     <para xml:lang="en">
+    ///         Source RFC 6901 JSON Pointer path required by <c>move</c> and <c>copy</c> operations, or
+    ///         <see langword="null" /> when not applicable.
+    ///     </para>
+    ///     <para xml:lang="zh-CN"><c>move</c> 和 <c>copy</c> 操作所需的源 RFC 6901 JSON 指针路径；不适用时为 <see langword="null" />。</para>
+    /// </param>
+    /// <param name="Value">
+    ///     <para xml:lang="en">
+    ///         Value payload used by <c>add</c>, <c>replace</c>, and <c>test</c> operations, or <see langword="null" />
+    ///         for a JSON null value or operations without a value payload.
+    ///     </para>
+    ///     <para xml:lang="zh-CN"><c>add</c>、<c>replace</c> 和 <c>test</c> 操作使用的值载荷；表示 JSON 空值或无需值载荷的操作时为 <see langword="null" />。</para>
+    /// </param>
     public sealed record JsonPatchOperation(string Op, string Path, string? From = null, JsonNode? Value = null);
 
     /// <summary>
@@ -432,9 +503,13 @@ namespace STS2RitsuLib.Utils.Json
     public sealed class JsonPatchException : Exception
     {
         /// <summary>
-        ///     <para xml:lang="en">Creates a JSON Patch exception.</para>
-        ///     <para xml:lang="zh-CN">创建 JSON Patch 异常。</para>
+        ///     <para xml:lang="en">Initializes a new <see cref="JsonPatchException" /> with an error description.</para>
+        ///     <para xml:lang="zh-CN">使用错误描述初始化新的 <see cref="JsonPatchException" />。</para>
         /// </summary>
+        /// <param name="message">
+        ///     <para xml:lang="en">Message describing why the JSON Patch operation could not be applied.</para>
+        ///     <para xml:lang="zh-CN">描述 JSON 补丁操作无法应用原因的消息。</para>
+        /// </param>
         public JsonPatchException(string message) : base(message)
         {
         }

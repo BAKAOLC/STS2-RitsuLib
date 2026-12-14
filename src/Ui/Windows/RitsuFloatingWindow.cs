@@ -68,8 +68,8 @@ namespace STS2RitsuLib.Ui.Windows
         ///     <para xml:lang="zh-CN">要验证并应用的交互与尺寸配置。</para>
         /// </param>
         /// <exception cref="ArgumentNullException">
-        ///     <para xml:lang="en">Thrown when <paramref name="options" /> is null.</para>
-        ///     <para xml:lang="zh-CN">当 <paramref name="options" /> 为 null 时引发。</para>
+        ///     <para xml:lang="en">Thrown when <paramref name="options" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">当 <paramref name="options" /> 为 <see langword="null" /> 时引发。</para>
         /// </exception>
         /// <exception cref="ArgumentException">
         ///     <para xml:lang="en">Thrown when an option value is invalid or exceeds a supported limit.</para>
@@ -96,6 +96,18 @@ namespace STS2RitsuLib.Ui.Windows
         ///     <para xml:lang="en">Updates the window header title text.</para>
         ///     <para xml:lang="zh-CN">更新窗口标题栏显示的标题文本。</para>
         /// </summary>
+        /// <param name="title">
+        ///     <para xml:lang="en">The non-whitespace title text, up to 256 characters.</para>
+        ///     <para xml:lang="zh-CN">非空白的标题文本，长度不超过 256 个字符。</para>
+        /// </param>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en"><paramref name="title" /> is <see langword="null" />, empty, or whitespace.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="title" /> 为 <see langword="null" />、空字符串或仅包含空白字符。</para>
+        /// </exception>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     <para xml:lang="en"><paramref name="title" /> exceeds 256 characters.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="title" /> 长度超过 256 个字符。</para>
+        /// </exception>
         public void SetTitle(string title)
         {
             if (string.IsNullOrWhiteSpace(title))
@@ -110,6 +122,22 @@ namespace STS2RitsuLib.Ui.Windows
         ///     <para xml:lang="en">Adds an auxiliary control (such as a button or badge) to the right side of the header before the close button.</para>
         ///     <para xml:lang="zh-CN">向标题栏右侧（关闭按钮之前）添加一个辅助控件（如按钮或徽标）。</para>
         /// </summary>
+        /// <param name="control">
+        ///     <para xml:lang="en">The valid Godot <see cref="Control" /> to append to the header action strip.</para>
+        ///     <para xml:lang="zh-CN">要添加到标题栏操作区的有效 Godot <see cref="Control" /> 控件。</para>
+        /// </param>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en"><paramref name="control" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="control" /> 为 <see langword="null" />。</para>
+        /// </exception>
+        /// <exception cref="ObjectDisposedException">
+        ///     <para xml:lang="en"><paramref name="control" /> is no longer a valid Godot object.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="control" /> 不再是有效的 Godot 对象。</para>
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        ///     <para xml:lang="en">The window has not yet finished entering the scene tree.</para>
+        ///     <para xml:lang="zh-CN">窗口尚未完成初始化并进入场景树。</para>
+        /// </exception>
         public void AddHeaderAction(Control control)
         {
             ArgumentNullException.ThrowIfNull(control);
@@ -174,8 +202,8 @@ namespace STS2RitsuLib.Ui.Windows
         ///     <para xml:lang="zh-CN">要验证并应用的交互与尺寸配置。</para>
         /// </param>
         /// <exception cref="ArgumentNullException">
-        ///     <para xml:lang="en">Thrown when <paramref name="options" /> is null.</para>
-        ///     <para xml:lang="zh-CN">当 <paramref name="options" /> 为 null 时引发。</para>
+        ///     <para xml:lang="en">Thrown when <paramref name="options" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">当 <paramref name="options" /> 为 <see langword="null" /> 时引发。</para>
         /// </exception>
         /// <exception cref="InvalidOperationException">
         ///     <para xml:lang="en">Thrown when the window has already entered the scene tree.</para>
@@ -210,8 +238,8 @@ namespace STS2RitsuLib.Ui.Windows
         ///     <para xml:lang="zh-CN">要显示的未挂载控件。</para>
         /// </param>
         /// <exception cref="ArgumentNullException">
-        ///     <para xml:lang="en">Thrown when <paramref name="content" /> is null.</para>
-        ///     <para xml:lang="zh-CN">当 <paramref name="content" /> 为 null 时引发。</para>
+        ///     <para xml:lang="en">Thrown when <paramref name="content" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">当 <paramref name="content" /> 为 <see langword="null" /> 时引发。</para>
         /// </exception>
         /// <exception cref="ObjectDisposedException">
         ///     <para xml:lang="en">Thrown when <paramref name="content" /> is no longer a valid Godot object.</para>
@@ -222,8 +250,8 @@ namespace STS2RitsuLib.Ui.Windows
         ///     <para xml:lang="zh-CN">当 <paramref name="content" /> 已有父节点时引发。</para>
         /// </exception>
         /// <returns>
-        ///     <para xml:lang="en">The detached previous content, or null when the window was empty.</para>
-        ///     <para xml:lang="zh-CN">已分离的原内容；窗口原本为空时返回 null。</para>
+        ///     <para xml:lang="en">The detached previous content, or <see langword="null" /> when the window was empty.</para>
+        ///     <para xml:lang="zh-CN">已分离的原内容；窗口原本为空时返回 <see langword="null" />。</para>
         /// </returns>
         public Control? SetContent(Control content)
         {
@@ -249,8 +277,8 @@ namespace STS2RitsuLib.Ui.Windows
         ///     <para xml:lang="zh-CN">分离并返回当前内容，但不释放该内容。</para>
         /// </summary>
         /// <returns>
-        ///     <para xml:lang="en">The detached content, or null when the window is empty.</para>
-        ///     <para xml:lang="zh-CN">已分离的内容；窗口为空时返回 null。</para>
+        ///     <para xml:lang="en">The detached content, or <see langword="null" /> when the window is empty.</para>
+        ///     <para xml:lang="zh-CN">已分离的内容；窗口为空时返回 <see langword="null" />。</para>
         /// </returns>
         public Control? TakeContent()
         {
@@ -264,9 +292,13 @@ namespace STS2RitsuLib.Ui.Windows
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets a snapshot of the current unscaled geometry.</para>
-        ///     <para xml:lang="zh-CN">获取当前未经缩放的几何快照。</para>
+        ///     <para xml:lang="en">Captures a snapshot of the window's current unscaled position and size.</para>
+        ///     <para xml:lang="zh-CN">捕获窗口当前未经缩放的位置与尺寸快照。</para>
         /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en">A <see cref="RitsuFloatingWindowGeometry" /> containing the current position and unscaled size.</para>
+        ///     <para xml:lang="zh-CN">包含当前位置和未缩放尺寸的 <see cref="RitsuFloatingWindowGeometry" /> 快照。</para>
+        /// </returns>
         public RitsuFloatingWindowGeometry CaptureGeometry()
         {
             return new(Position, Size);

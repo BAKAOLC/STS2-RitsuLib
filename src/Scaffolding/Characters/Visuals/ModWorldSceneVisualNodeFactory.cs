@@ -36,6 +36,17 @@ namespace STS2RitsuLib.Scaffolding.Characters.Visuals
         ///         <see cref="NMerchantCharacter" />；否则返回 <see langword="null" />。
         ///     </para>
         /// </summary>
+        /// <param name="character">
+        ///     <para xml:lang="en">Character model whose procedural merchant definition is checked.</para>
+        ///     <para xml:lang="zh-CN">要检查程序化商人形象定义的角色模型。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A constructed <see cref="NMerchantCharacter" /> node, or <see langword="null" /> when no procedural
+        ///         merchant definition is present.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">已构建的 <see cref="NMerchantCharacter" /> 节点；未定义程序化商人形象时返回 <see langword="null" />。</para>
+        /// </returns>
         public static NMerchantCharacter? TryInstantiateMerchantCharacter(CharacterModel character)
         {
             if (character is not IModCharacterAssetOverrides { WorldProceduralVisuals.Merchant: not null })
@@ -70,6 +81,21 @@ namespace STS2RitsuLib.Scaffolding.Characters.Visuals
         ///         <see langword="null" />。
         ///     </para>
         /// </summary>
+        /// <param name="player">
+        ///     <para xml:lang="en">Player whose character defines procedural rest-site visuals.</para>
+        ///     <para xml:lang="zh-CN">其角色定义了程序化休息处形象的玩家。</para>
+        /// </param>
+        /// <param name="characterIndex">
+        ///     <para xml:lang="en">Zero-based character slot index assigned to the rest-site character node.</para>
+        ///     <para xml:lang="zh-CN">分配给休息处角色节点的从零开始的角色槽位索引。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A constructed <see cref="NRestSiteCharacter" /> tree, or <see langword="null" /> if no procedural
+        ///         rest-site definition exists or the selection reticle scene is unavailable.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">已构建的 <see cref="NRestSiteCharacter" /> 节点树；没有程序化休息处定义或缺少选择指示器场景时返回 <see langword="null" />。</para>
+        /// </returns>
         public static NRestSiteCharacter? TryCreateRestSiteCharacter(Player player, int characterIndex)
         {
             if (player.Character is not IModCharacterAssetOverrides { WorldProceduralVisuals.RestSite: not null })

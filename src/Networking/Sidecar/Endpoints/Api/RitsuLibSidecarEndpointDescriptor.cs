@@ -67,11 +67,11 @@ namespace STS2RitsuLib.Networking.Sidecar
         /// </param>
         /// <param name="realtimeLifetime">
         ///     <para xml:lang="en">
-        ///         Maximum local queue lifetime for realtime datagrams. Null selects 250 milliseconds. It is ignored for
-        ///         non-realtime endpoints.
+        ///         Maximum local queue lifetime for realtime datagrams. <see langword="null" /> selects 250 milliseconds.
+        ///         It is ignored for non-realtime endpoints.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         实时数据报在本地队列中的最长生存时间。空值使用 250 毫秒；非实时端点会忽略该值。
+        ///         实时数据报在本地队列中的最长生存时间。<see langword="null" /> 使用 250 毫秒；非实时端点会忽略该值。
         ///     </para>
         /// </param>
         /// <param name="maxOutboundPacketsPerSecond">

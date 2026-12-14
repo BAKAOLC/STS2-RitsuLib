@@ -63,11 +63,9 @@ namespace STS2RitsuLib.Combat.HandSize
         private static readonly IReadOnlyList<CodeInstruction> PlayerArg0Load = [HarmonyIl.Ldarg(0)];
         private static readonly IReadOnlyList<CodeInstruction> PlayerArg1Load = [HarmonyIl.Ldarg(1)];
 
-#if STS2_AT_LEAST_0_104_0
         private static readonly MethodInfo MaxCardsInHandGetter =
             AccessTools.PropertyGetter(typeof(CardPile), nameof(CardPile.MaxCardsInHand))
             ?? throw new MissingMethodException(typeof(CardPile).FullName, nameof(CardPile.MaxCardsInHand));
-#endif
 
         internal static void EnsurePatched()
         {
@@ -83,9 +81,7 @@ namespace STS2RitsuLib.Combat.HandSize
                 _baseLibDelegatedTargetCount = 0;
                 _mixedRewriteTargetCount = 0;
 
-#if STS2_AT_LEAST_0_104_0
                 PatchInliningGuard.Prepare(MaxCardsInHandGetter);
-#endif
 
                 var builder = new DynamicPatchBuilder("max_hand_size");
                 var transpilerPlayerArg0 =
@@ -188,15 +184,8 @@ namespace STS2RitsuLib.Combat.HandSize
                         $"Unsatisfied targets: {string.Join("; ", RewriteFailures)}");
                 else
                     RitsuLibFramework.Logger.Info($"[MaxHandSize] {rewriteSummary}.");
-#if !STS2_AT_LEAST_0_104_0
-                RitsuLibFramework.Logger.Info("[MaxHandSize] RitsuLib hand-size patch set installed (compat 0.103.2 profile).");
-#elif !STS2_AT_LEAST_0_105_0
-                RitsuLibFramework.Logger.Info(
-                    "[MaxHandSize] RitsuLib hand-size patch set installed (compat 0.104.0 profile).");
-#else
                 RitsuLibFramework.Logger.Info(
                     "[MaxHandSize] RitsuLib hand-size patch set installed (modern profile).");
-#endif
             }
         }
 
@@ -290,21 +279,13 @@ namespace STS2RitsuLib.Combat.HandSize
 
         private static bool IsMaxHandSizeToken(CodeInstruction ins)
         {
-#if !STS2_AT_LEAST_0_104_0
-            return HarmonyIl.LoadsInt32(ins, DefaultMaxHandSize);
-#else
             return HarmonyIl.LoadsInt32(ins, DefaultMaxHandSize)
                    || HarmonyIl.IsCall(MaxCardsInHandGetter)(ins);
-#endif
         }
 
         private static bool IsMaxCardsInHandGetterCall(CodeInstruction ins)
         {
-#if !STS2_AT_LEAST_0_104_0
-            return false;
-#else
             return HarmonyIl.IsCall(MaxCardsInHandGetter)(ins);
-#endif
         }
 
         private static bool IsBaseLibBaseAmountToken(IReadOnlyList<CodeInstruction> code, int index)

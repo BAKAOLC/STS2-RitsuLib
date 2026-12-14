@@ -40,7 +40,7 @@ namespace STS2RitsuLib.Ui.Shell.Theme
     /// </param>
     /// <param name="Slider">
     ///     <para xml:lang="en">The slider thumb highlight and shadow colors.</para>
-    ///     <para xml:lang="zh-CN">滑块柄的高光及阴影颜色。</para>
+    ///     <para xml:lang="zh-CN">滑块手柄的高光及阴影颜色。</para>
     /// </param>
     /// <param name="Dropdown">
     ///     <para xml:lang="en">The drop-down face interaction states.</para>
@@ -218,28 +218,28 @@ namespace STS2RitsuLib.Ui.Shell.Theme
     ///     <para xml:lang="zh-CN">集中定义开关各状态的颜色及共享的静止阴影。</para>
     /// </summary>
     /// <param name="On">
-    ///     <para xml:lang="en">The enabled-state background and border.</para>
+    ///     <para xml:lang="en">The on-state background and border.</para>
     ///     <para xml:lang="zh-CN">开启状态的背景及边框。</para>
     /// </param>
     /// <param name="Off">
-    ///     <para xml:lang="en">The disabled-value background and border.</para>
-    ///     <para xml:lang="zh-CN">关闭值状态的背景及边框。</para>
+    ///     <para xml:lang="en">The off-state background and border.</para>
+    ///     <para xml:lang="zh-CN">关闭状态的背景及边框。</para>
     /// </param>
     /// <param name="OffHover">
     ///     <para xml:lang="en">
     ///         The hovered off-state colors. Its border falls back to <see cref="Off" /> when omitted.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         关闭值悬停状态的颜色；省略边框时回退到 <see cref="Off" />。
+    ///         关闭且悬停状态的颜色；省略边框时回退到 <see cref="Off" />。
     ///     </para>
     /// </param>
     /// <param name="Disabled">
     ///     <para xml:lang="en">The non-interactive background and border.</para>
-    ///     <para xml:lang="zh-CN">不可交互状态的背景及边框。</para>
+    ///     <para xml:lang="zh-CN">禁用（不可交互）状态的背景及边框。</para>
     /// </param>
     /// <param name="Shadow">
     ///     <para xml:lang="en">The resting, non-hover shadow color.</para>
-    ///     <para xml:lang="zh-CN">静止且未悬停状态的阴影颜色。</para>
+    ///     <para xml:lang="zh-CN">静止（未悬停）状态的阴影颜色。</para>
     /// </param>
     public sealed record ToggleTokens(
         BgBorder On,
@@ -250,7 +250,7 @@ namespace STS2RitsuLib.Ui.Shell.Theme
 
     /// <summary>
     ///     <para xml:lang="en">Groups the highlight and shadow colors of a slider thumb.</para>
-    ///     <para xml:lang="zh-CN">集中定义滑块柄的高光及阴影颜色。</para>
+    ///     <para xml:lang="zh-CN">集中定义滑块手柄的高光及阴影颜色。</para>
     /// </summary>
     /// <param name="GrabHighlight">
     ///     <para xml:lang="en">The outer highlight color.</para>
@@ -360,7 +360,7 @@ namespace STS2RitsuLib.Ui.Shell.Theme
     ///         current sidebar.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         集中定义当前侧边栏用于组合模组组、页面、分区及工具条目的旧版颜色槽位。
+    ///         集中定义当前侧边栏用于组合模组分组、页面、分区及工具条目的旧版颜色槽位。
     ///     </para>
     /// </summary>
     /// <param name="Default">
@@ -373,11 +373,11 @@ namespace STS2RitsuLib.Ui.Shell.Theme
     /// </param>
     /// <param name="Selected">
     ///     <para xml:lang="en">The hovered mod-group background and resting mod-group border.</para>
-    ///     <para xml:lang="zh-CN">悬停模组组行的背景及静止模组组行的边框。</para>
+    ///     <para xml:lang="zh-CN">悬停模组分组行的背景及静止模组分组行的边框。</para>
     /// </param>
     /// <param name="SelectedHover">
     ///     <para xml:lang="en">The selected mod-group background and border.</para>
-    ///     <para xml:lang="zh-CN">选中模组组行的背景及边框。</para>
+    ///     <para xml:lang="zh-CN">选中模组分组行的背景及边框。</para>
     /// </param>
     /// <param name="UtilitySelected">
     ///     <para xml:lang="en">The selected utility-row background.</para>
@@ -401,7 +401,7 @@ namespace STS2RitsuLib.Ui.Shell.Theme
     /// </param>
     /// <param name="Mod">
     ///     <para xml:lang="en">The resting mod-group and hovered page-row background.</para>
-    ///     <para xml:lang="zh-CN">静止模组组行及悬停页面行的背景。</para>
+    ///     <para xml:lang="zh-CN">静止模组分组行及悬停页面行的背景。</para>
     /// </param>
     /// <param name="ModHover">
     ///     <para xml:lang="en">The selected page-row background.</para>

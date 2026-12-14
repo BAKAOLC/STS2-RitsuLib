@@ -10,7 +10,7 @@ namespace STS2RitsuLib.Saves
     ///         invalid-save dialog without deleting the run save.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         恢复跑局时检测缺失的 <see cref="CharacterModel" />，并显示原版游戏的无效存档对话框，而不删除局内存档。
+    ///         继续单局游戏时检测缺失的 <see cref="CharacterModel" />，并显示原版游戏的无效存档对话框，而不删除单局存档。
     ///     </para>
     /// </summary>
     internal static class RunResumeMissingCharacterSupport

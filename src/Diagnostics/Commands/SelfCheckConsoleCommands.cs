@@ -12,7 +12,7 @@ namespace STS2RitsuLib.Diagnostics.Commands
     ///         run-state editing tools.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         实现 RitsuLib 诊断、设置导航与需主动启用的对局状态编辑工具根控制台指令。
+    ///         实现 RitsuLib 的根控制台指令，提供诊断自检、设置导航以及需主动启用的单局状态编辑工具。
     ///     </para>
     /// </summary>
     public sealed partial class RitsuLibConsoleCmd : AbstractConsoleCmd
@@ -44,8 +44,8 @@ namespace STS2RitsuLib.Diagnostics.Commands
         ///         State-changing developer actions mark the run when their synchronized execution begins.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         不因设置导航或只读诊断而将对局标记为已编辑。
-        ///         改变状态的开发工具操作会在开始同步执行时标记对局。
+        ///         防止设置导航或只读诊断将本局标记为已编辑。
+        ///         改变状态的开发者工具操作会在开始同步执行时标记本局。
         ///     </para>
         /// </summary>
         public override bool DebugOnly => false;

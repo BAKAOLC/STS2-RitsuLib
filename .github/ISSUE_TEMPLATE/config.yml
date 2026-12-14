@@ -2,7 +2,7 @@ blank_issues_enabled: true
 contact_links:
   - name: Documentation / 文档
     url: https://sts2-ritsulib.ritsukage.com/
-    about: RitsuLib documentation site / RitsuLib 文档站。
+    about: Guides, API reference, and troubleshooting / 开发指南、API 参考与排查文档
   - name: Discussions / 讨论区
-    url: https://github.com/BAKAOLC/sts-2-opencode/discussions
-    about: Ask questions or propose ideas.
+    url: https://github.com/BAKAOLC/STS2-RitsuLib/discussions
+    about: Ask questions or discuss ideas / 提问交流与方案讨论

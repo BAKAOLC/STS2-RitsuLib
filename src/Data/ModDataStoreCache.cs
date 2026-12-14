@@ -101,6 +101,10 @@ namespace STS2RitsuLib.Data
         ///     <para xml:lang="en">Reloads the value from the store and returns the refreshed instance.</para>
         ///     <para xml:lang="zh-CN">从存储中重新读取值，并返回刷新后的实例。</para>
         /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en">The freshly retrieved <typeparamref name="T" /> instance from the backing store.</para>
+        ///     <para xml:lang="zh-CN">从底层存储重新读取的 <typeparamref name="T" /> 实例。</para>
+        /// </returns>
         public T Refresh()
         {
             ThrowIfDisposed();
@@ -116,6 +120,10 @@ namespace STS2RitsuLib.Data
         ///     <para xml:lang="en">Mutates the backing store entry in place.</para>
         ///     <para xml:lang="zh-CN">原地修改底层存储条目。</para>
         /// </summary>
+        /// <param name="modifier">
+        ///     <para xml:lang="en">The callback invoked with the live data instance to apply in-place changes.</para>
+        ///     <para xml:lang="zh-CN">用于对实时数据实例执行原地修改的回调。</para>
+        /// </param>
         public void Modify(Action<T> modifier)
         {
             ThrowIfDisposed();

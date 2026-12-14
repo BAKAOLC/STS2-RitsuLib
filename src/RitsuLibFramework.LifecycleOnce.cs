@@ -4,28 +4,38 @@ namespace STS2RitsuLib
     {
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Subscribes a typed callback that runs at most once for the returned subscription. Each invocation
-        ///         disposes the subscription and removes the handler in a <c>finally</c> path.
+        ///         Subscribes a typed callback that runs at most once for the returned subscription, automatically
+        ///         unsubscribing as soon as a matching event is delivered.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         订阅一个强类型回调；对于返回的每个订阅，该回调最多运行一次。每次调用都会在 <c>finally</c> 中释放订阅并移除回调。
+        ///         订阅一个强类型回调；对于返回的订阅，该回调最多执行一次，并在匹配事件送达时自动取消订阅。
         ///     </para>
         /// </summary>
         /// <typeparam name="TEvent">
-        ///     <para xml:lang="en">Concrete lifecycle event type, which must be a struct or sealed class.</para>
-        ///     <para xml:lang="zh-CN">具体生命周期事件类型，必须为结构体或密封类。</para>
+        ///     <para xml:lang="en">Concrete lifecycle event type; must be a struct or sealed class.</para>
+        ///     <para xml:lang="zh-CN">具体的生命周期事件类型；必须为结构体或密封类。</para>
         /// </typeparam>
         /// <param name="handler">
-        ///     <para xml:lang="en">Invoked once when a matching event is delivered, including synchronous replay.</para>
-        ///     <para xml:lang="zh-CN">在匹配事件送达时调用一次，包括同步重放。</para>
+        ///     <para xml:lang="en">
+        ///         Callback invoked at most once when a matching event is delivered, including synchronous replay.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">在匹配事件送达时最多调用一次的回调，包含同步回放。</para>
         /// </param>
         /// <param name="replayCurrentState">
-        ///     <para xml:lang="en">Whether to invoke <paramref name="handler" /> once for a replayable last event, then dispose.</para>
-        ///     <para xml:lang="zh-CN">是否在存在可重放的最后事件时调用 <paramref name="handler" /> 一次后释放订阅。</para>
+        ///     <para xml:lang="en">
+        ///         When <see langword="true" />, immediately invokes <paramref name="handler" /> once if a replayable last
+        ///         event already exists and returns an already-completed subscription.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         为 <see langword="true" /> 时，若已存在可回放的最近事件，则立即调用一次 <paramref name="handler" /> 并返回已完成的订阅。
+        ///     </para>
         /// </param>
         /// <returns>
-        ///     <para xml:lang="en">A subscription whose disposal unsubscribes without invoking the handler.</para>
-        ///     <para xml:lang="zh-CN">释放后会取消订阅且不调用回调的订阅。</para>
+        ///     <para xml:lang="en">
+        ///         A subscription handle whose disposal unsubscribes <paramref name="handler" /> if it has not yet been
+        ///         invoked.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">订阅句柄；若 <paramref name="handler" /> 尚未触发，释放该句柄将取消订阅。</para>
         /// </returns>
         /// <exception cref="NotSupportedException">
         ///     <para xml:lang="en">
@@ -33,7 +43,7 @@ namespace STS2RitsuLib
         ///         <see cref="SubscribeLifecycle{TEvent}(Action{TEvent}, bool)" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         当 <typeparamref name="TEvent" /> 不符合强类型派发条件时抛出；规则与
+        ///         当 <typeparamref name="TEvent" /> 不符合强类型派发条件时抛出；判定规则与
         ///         <see cref="SubscribeLifecycle{TEvent}(Action{TEvent}, bool)" /> 相同。
         ///     </para>
         /// </exception>

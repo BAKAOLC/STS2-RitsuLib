@@ -194,6 +194,21 @@ namespace STS2RitsuLib.Telemetry
                 true);
         }
 
+        internal bool TryCapturePreFilteredException(
+            JsonNode payload,
+            TelemetryCaptureContext captureContext,
+            IReadOnlyDictionary<string, object?>? properties = null)
+        {
+            ArgumentNullException.ThrowIfNull(payload);
+            return TryCapturePayload(
+                "exception",
+                "diagnostics",
+                payload,
+                properties,
+                captureContext,
+                true);
+        }
+
         private static string ResolveCaptureSource(IReadOnlyDictionary<string, object?>? properties)
         {
             return properties != null &&

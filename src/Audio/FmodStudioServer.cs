@@ -52,7 +52,7 @@ namespace STS2RitsuLib.Audio
         ///     <para xml:lang="zh-CN">尝试获取有效的 Godot <c>FmodServer</c> 单例。</para>
         /// </summary>
         /// <returns>
-        ///     <para xml:lang="en">The valid singleton, or null when it is absent or lookup fails.</para>
+        ///     <para xml:lang="en">The valid singleton, or <see langword="null" /> when it is absent or lookup fails.</para>
         ///     <para xml:lang="zh-CN">有效单例；不存在或查找失败时为 <see langword="null" />。</para>
         /// </returns>
         public static GodotObject? TryGet()
@@ -206,12 +206,13 @@ namespace STS2RitsuLib.Audio
         /// </summary>
         /// <returns>
         ///     <para xml:lang="en">
-        ///         <see langword="true" /> or <see langword="false" /> for a valid boolean result; null when the
-        ///         method is unavailable, invocation fails, or another Variant type is returned.
+        ///         <see langword="true" /> or <see langword="false" /> for a valid boolean result;
+        ///         <see langword="null" /> when the method is unavailable, invocation fails, or another
+        ///         <see cref="Variant" /> type is returned.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         取得有效布尔结果时为 <see langword="true" /> 或 <see langword="false" />；方法不可用、调用失败或返回其他 Variant 类型时为
-        ///         <see langword="null" />。
+        ///         取得有效布尔结果时为 <see langword="true" /> 或 <see langword="false" />；方法不可用、调用失败或返回其他
+        ///         <see cref="Variant" /> 类型时为 <see langword="null" />。
         ///     </para>
         /// </returns>
         public static bool? TryBanksStillLoading()
@@ -338,8 +339,8 @@ namespace STS2RitsuLib.Audio
         /// <returns>
         ///     <para xml:lang="en">
         ///         <see langword="true" /> for any registered mapping or a positive native probe,
-        ///         <see langword="false" /> for a blank path or negative native probe, and null when the native probe is
-        ///         unavailable or invalid.
+        ///         <see langword="false" /> for a blank path or negative native probe, and <see langword="null" /> when
+        ///         the native probe is unavailable or invalid.
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         存在任意注册映射或原生探测为肯定结果时为 <see langword="true" />；路径为空白或原生探测为否定结果时为 <see langword="false" />
@@ -371,7 +372,8 @@ namespace STS2RitsuLib.Audio
         /// <returns>
         ///     <para xml:lang="en">
         ///         <see langword="true" /> or <see langword="false" /> for a valid probe, <see langword="false" />
-        ///         for a blank path, and null when invocation is unavailable or returns an invalid type.
+        ///         for a blank path, and <see langword="null" /> when invocation is unavailable or returns an invalid
+        ///         type.
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         有效探测结果为 <see langword="true" /> 或 <see langword="false" />；路径为空白时为 <see langword="false" />
@@ -399,8 +401,8 @@ namespace STS2RitsuLib.Audio
         /// </param>
         /// <returns>
         ///     <para xml:lang="en">
-        ///         The valid description object, or null when the GUID is blank, malformed, absent, or cannot be
-        ///         resolved.
+        ///         The valid description object, or <see langword="null" /> when the GUID is blank, malformed,
+        ///         absent, or cannot be resolved.
         ///     </para>
         ///     <para xml:lang="zh-CN">有效的描述对象；GUID 为空白、格式错误、不存在或无法解析时为 <see langword="null" />。</para>
         /// </returns>
@@ -432,8 +434,8 @@ namespace STS2RitsuLib.Audio
         /// </param>
         /// <returns>
         ///     <para xml:lang="en">
-        ///         <see langword="true" /> or <see langword="false" /> for a valid probe; null when normalization
-        ///         or invocation fails or an invalid result type is returned.
+        ///         <see langword="true" /> or <see langword="false" /> for a valid probe; <see langword="null" />
+        ///         when normalization or invocation fails or an invalid result type is returned.
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         有效探测结果为 <see langword="true" /> 或 <see langword="false" />；规范化或调用失败，或返回无效结果类型时为

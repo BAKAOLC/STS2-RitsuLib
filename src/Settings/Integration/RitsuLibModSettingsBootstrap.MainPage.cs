@@ -105,6 +105,13 @@ namespace STS2RitsuLib.Settings
                 T("ritsulib.page.runtimeHotkeys.description",
                     "Inspect currently registered runtime hotkeys and their active bindings."));
             section.AddSubpage(
+                "category_about_open",
+                T("ritsulib.about.page.title", "About & resources"),
+                "about",
+                T("button.open", "Open"),
+                T("ritsulib.about.page.description",
+                    "Framework version, API compatibility information, documentation, and official project links."));
+            section.AddSubpage(
                 "category_control_preview_open",
                 T("ritsulib.reference.gallery.label", "Control preview"),
                 "debug-showcase",

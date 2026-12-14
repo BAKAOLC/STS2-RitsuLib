@@ -21,6 +21,10 @@ namespace STS2RitsuLib.Networking.Sidecar
         ///     </para>
         ///     <para xml:lang="zh-CN"><see cref="SceneTree" /> 可用时，将 <paramref name="action" /> 排入 Godot 主循环。</para>
         /// </summary>
+        /// <param name="action">
+        ///     <para xml:lang="en">The delegate to invoke on the Godot main loop.</para>
+        ///     <para xml:lang="zh-CN">要在 Godot 主循环上执行的委托。</para>
+        /// </param>
         /// <returns>
         ///     <para xml:lang="en">
         ///         <see langword="true" /> when the delegate was queued; <see langword="false" /> when the main loop is
@@ -50,6 +54,19 @@ namespace STS2RitsuLib.Networking.Sidecar
         ///         否则在线程池延续中完成。
         ///     </para>
         /// </summary>
+        /// <param name="task">
+        ///     <para xml:lang="en">The source task whose completion is bridged to the Godot main loop.</para>
+        ///     <para xml:lang="zh-CN">要将其完成事件桥接到 Godot 主循环的源任务。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A task that mirrors the completion state of <paramref name="task" /> on the Godot main loop when
+        ///         available, or on the thread pool otherwise.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         在可用时于 Godot 主循环上、否则在线程池上反映 <paramref name="task" /> 完成状态的任务。
+        ///     </para>
+        /// </returns>
         public static Task ContinueOnGodotMainLoopAsync(this Task task)
         {
             return task.ContinueWith(
@@ -87,7 +104,33 @@ namespace STS2RitsuLib.Networking.Sidecar
                 TaskScheduler.Default).Unwrap();
         }
 
-        /// <inheritdoc cref="ContinueOnGodotMainLoopAsync(Task)" />
+        /// <summary>
+        ///     <para xml:lang="en">
+        ///         After <paramref name="task" /> completes, completes the returned task with its result on the Godot main
+        ///         loop when possible; otherwise completes it on the thread-pool continuation.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="task" /> 完成后，尽可能在 Godot 主循环上以相同结果完成返回的任务；
+        ///         否则在线程池延续中完成。
+        ///     </para>
+        /// </summary>
+        /// <typeparam name="T">
+        ///     <para xml:lang="en">The result type of <paramref name="task" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="task" /> 的结果类型。</para>
+        /// </typeparam>
+        /// <param name="task">
+        ///     <para xml:lang="en">The source task whose completion is bridged to the Godot main loop.</para>
+        ///     <para xml:lang="zh-CN">要将其完成事件桥接到 Godot 主循环的源任务。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A task that mirrors the result or failure state of <paramref name="task" /> on the Godot main loop when
+        ///         available, or on the thread pool otherwise.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         在可用时于 Godot 主循环上、否则在线程池上反映 <paramref name="task" /> 结果或失败状态的任务。
+        ///     </para>
+        /// </returns>
         public static Task<T> ContinueOnGodotMainLoopAsync<T>(this Task<T> task)
         {
             return task.ContinueWith(

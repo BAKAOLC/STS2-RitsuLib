@@ -57,8 +57,8 @@ namespace STS2RitsuLib.CardPiles.Nodes
         private double _visualRefreshElapsed;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the registered definition represented by this container.</para>
-        ///     <para xml:lang="zh-CN">获取此容器所表示的已注册定义。</para>
+        ///     <para xml:lang="en">Registered card-pile definition represented by this extra-hand container.</para>
+        ///     <para xml:lang="zh-CN">此额外手牌容器所表示的已注册牌堆定义。</para>
         /// </summary>
         public ModCardPileDefinition Definition { get; private init; } = null!;
 
@@ -96,6 +96,14 @@ namespace STS2RitsuLib.CardPiles.Nodes
         ///     </para>
         ///     <para xml:lang="zh-CN">为 <paramref name="definition" /> 创建额外手牌容器。</para>
         /// </summary>
+        /// <param name="definition">
+        ///     <para xml:lang="en">Registered card-pile definition configuring this extra-hand container.</para>
+        ///     <para xml:lang="zh-CN">用于配置此额外手牌容器的已注册牌堆定义。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A newly constructed extra-hand control ready to be initialized for a player.</para>
+        ///     <para xml:lang="zh-CN">新创建的额外手牌控件，可在绑定玩家后投入使用。</para>
+        /// </returns>
         public static NModExtraHand Create(ModCardPileDefinition definition)
         {
             ArgumentNullException.ThrowIfNull(definition);
@@ -122,6 +130,10 @@ namespace STS2RitsuLib.CardPiles.Nodes
         ///         将容器绑定到 <paramref name="player" />，并开始同步其运行时牌堆。
         ///     </para>
         /// </summary>
+        /// <param name="player">
+        ///     <para xml:lang="en">Player whose runtime extra-hand pile this container mirrors.</para>
+        ///     <para xml:lang="zh-CN">此容器所同步的运行时额外手牌牌堆所属的玩家。</para>
+        /// </param>
         public void Initialize(Player player)
         {
             ArgumentNullException.ThrowIfNull(player);
@@ -143,6 +155,16 @@ namespace STS2RitsuLib.CardPiles.Nodes
         ///         不会产生额外效果。
         ///     </para>
         /// </summary>
+        /// <param name="enabled">
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> to allow manual card play from this container when combat state permits;
+        ///         <see langword="false" /> to disable it.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         为 <see langword="true" /> 时在战斗状态允许的前提下开放此容器的手动出牌；为
+        ///         <see langword="false" /> 时禁用。
+        ///     </para>
+        /// </param>
         /// <remarks>
         ///     <para xml:lang="en">
         ///         Disabling updates existing and future holders, playable highlights, controller navigation, and
@@ -192,6 +214,20 @@ namespace STS2RitsuLib.CardPiles.Nodes
         ///         获取 <paramref name="card" /> 的显示节点；该卡牌未挂载时返回 <see langword="null" />。
         ///     </para>
         /// </summary>
+        /// <param name="card">
+        ///     <para xml:lang="en">Card model whose displayed node should be retrieved.</para>
+        ///     <para xml:lang="zh-CN">要查找显示节点的卡牌模型。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The mounted <see cref="NCard" /> for <paramref name="card" />, or <see langword="null" /> if it is
+        ///         not currently mounted.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="card" /> 当前已挂载的 <see cref="NCard" /> 节点；若未挂载则返回
+        ///         <see langword="null" />。
+        ///     </para>
+        /// </returns>
         public NCard? GetCard(CardModel card)
         {
             return GetHolder(card)?.CardNode;
@@ -207,6 +243,20 @@ namespace STS2RitsuLib.CardPiles.Nodes
         ///         <see langword="null" />。
         ///     </para>
         /// </summary>
+        /// <param name="card">
+        ///     <para xml:lang="en">Card model whose interactive holder should be retrieved.</para>
+        ///     <para xml:lang="zh-CN">要查找交互式卡牌容器的卡牌模型。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The live <see cref="NHandCardHolder" /> for <paramref name="card" />, or <see langword="null" />
+        ///         if it is not mounted or has been freed.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="card" /> 对应的有效 <see cref="NHandCardHolder" /> 容器；若未挂载或已释放则返回
+        ///         <see langword="null" />。
+        ///     </para>
+        /// </returns>
         public NHandCardHolder? GetHolder(CardModel card)
         {
             if (!_holders.TryGetValue(card, out var holder))

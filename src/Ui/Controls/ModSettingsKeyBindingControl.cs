@@ -35,23 +35,32 @@ namespace STS2RitsuLib.Settings
         /// </summary>
         /// <param name="initialValue">
         ///     <para xml:lang="en">The binding text shown initially; this overload does not normalize it.</para>
-        ///     <para xml:lang="zh-CN">初始显示的绑定文本；此重载不会将其规范化。</para>
+        ///     <para xml:lang="zh-CN">初始显示的绑定文本；此重载不会对其进行规范化。</para>
         /// </param>
         /// <param name="allowModifierCombos">
-        ///     <para xml:lang="en">Whether pending modifier keys are included when a non-modifier key is captured.</para>
-        ///     <para xml:lang="zh-CN">捕获非修饰键时是否包含此前按下的修饰键。</para>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> to include held modifier keys when a non-modifier key is captured;
+        ///         <see langword="false" /> to record only the final key.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时，捕获非修饰键时会包含当前按住的修饰键；为 <see langword="false" /> 时仅记录最终按键。</para>
         /// </param>
         /// <param name="allowModifierOnly">
-        ///     <para xml:lang="en">Whether releasing a captured modifier may commit a modifier-only binding.</para>
-        ///     <para xml:lang="zh-CN">释放已捕获的修饰键时是否可以提交仅含修饰键的绑定。</para>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> to allow releasing a captured modifier key to commit a modifier-only binding;
+        ///         otherwise <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时，释放已捕获的修饰键可提交仅含修饰键的绑定；否则为 <see langword="false" />。</para>
         /// </param>
         /// <param name="distinguishModifierSides">
-        ///     <para xml:lang="en">Whether captured modifiers are qualified as left- or right-side tokens.</para>
-        ///     <para xml:lang="zh-CN">是否将捕获的修饰键记录为带左侧或右侧限定的标记。</para>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> to qualify captured modifier keys as left- or right-side tokens;
+        ///         <see langword="false" /> to record side-agnostic modifier tokens.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时将捕获的修饰键记录为区分左右的侧别标记；为 <see langword="false" /> 时不区分左右侧。</para>
         /// </param>
         /// <param name="onChanged">
         ///     <para xml:lang="en">The callback invoked after the user captures or clears the binding.</para>
-        ///     <para xml:lang="zh-CN">用户捕获或清除绑定后调用的回调。</para>
+        ///     <para xml:lang="zh-CN">用户捕获新绑定或清除绑定后调用的回调。</para>
         /// </param>
         public ModSettingsKeyBindingControl(string initialValue, bool allowModifierCombos, bool allowModifierOnly,
             bool distinguishModifierSides, Action<string> onChanged)
@@ -65,27 +74,39 @@ namespace STS2RitsuLib.Settings
         /// </summary>
         /// <param name="initialValue">
         ///     <para xml:lang="en">The binding text shown initially; this constructor does not normalize it.</para>
-        ///     <para xml:lang="zh-CN">初始显示的绑定文本；此构造函数不会将其规范化。</para>
+        ///     <para xml:lang="zh-CN">初始显示的绑定文本；此构造函数不会对其进行规范化。</para>
         /// </param>
         /// <param name="allowModifierCombos">
-        ///     <para xml:lang="en">Whether pending modifier keys are included when a non-modifier key is captured.</para>
-        ///     <para xml:lang="zh-CN">捕获非修饰键时是否包含此前按下的修饰键。</para>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> to include held modifier keys when a non-modifier key is captured;
+        ///         <see langword="false" /> to record only the final key.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时，捕获非修饰键时会包含当前按住的修饰键；为 <see langword="false" /> 时仅记录最终按键。</para>
         /// </param>
         /// <param name="allowModifierOnly">
-        ///     <para xml:lang="en">Whether releasing a captured modifier may commit a modifier-only binding.</para>
-        ///     <para xml:lang="zh-CN">释放已捕获的修饰键时是否可以提交仅含修饰键的绑定。</para>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> to allow releasing a captured modifier key to commit a modifier-only binding;
+        ///         otherwise <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时，释放已捕获的修饰键可提交仅含修饰键的绑定；否则为 <see langword="false" />。</para>
         /// </param>
         /// <param name="distinguishModifierSides">
-        ///     <para xml:lang="en">Whether captured modifiers are qualified as left- or right-side tokens.</para>
-        ///     <para xml:lang="zh-CN">是否将捕获的修饰键记录为带左侧或右侧限定的标记。</para>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> to qualify captured modifier keys as left- or right-side tokens;
+        ///         <see langword="false" /> to record side-agnostic modifier tokens.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时将捕获的修饰键记录为区分左右的侧别标记；为 <see langword="false" /> 时不区分左右侧。</para>
         /// </param>
         /// <param name="onChanged">
         ///     <para xml:lang="en">The callback invoked after the user captures or clears the binding.</para>
-        ///     <para xml:lang="zh-CN">用户捕获或清除绑定后调用的回调。</para>
+        ///     <para xml:lang="zh-CN">用户捕获新绑定或清除绑定后调用的回调。</para>
         /// </param>
         /// <param name="allowActionBindings">
-        ///     <para xml:lang="en">Whether pressed Godot input actions can be captured as <c>action:&lt;name&gt;</c> tokens.</para>
-        ///     <para xml:lang="zh-CN">是否可将按下的 Godot 输入动作捕获为 <c>action:&lt;名称&gt;</c> 标记。</para>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> to allow pressed Godot input actions to be captured as
+        ///         <c>action:&lt;name&gt;</c> tokens; otherwise <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时允许将按下的 Godot 输入动作捕获为 <c>action:&lt;name&gt;</c> 标记；否则为 <see langword="false" />。</para>
         /// </param>
         public ModSettingsKeyBindingControl(string initialValue, bool allowModifierCombos, bool allowModifierOnly,
             bool distinguishModifierSides, Action<string> onChanged, bool allowActionBindings)
@@ -145,8 +166,8 @@ namespace STS2RitsuLib.Settings
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Initializes an unconfigured editor for Godot scene deserialization.</para>
-        ///     <para xml:lang="zh-CN">为 Godot 场景反序列化初始化尚未配置的编辑器。</para>
+        ///     <para xml:lang="en">Initializes an unconfigured key-binding editor for Godot scene deserialization.</para>
+        ///     <para xml:lang="zh-CN">为 Godot 场景反序列化初始化尚未配置的绑定编辑器。</para>
         /// </summary>
         public ModSettingsKeyBindingControl()
         {
@@ -186,14 +207,14 @@ namespace STS2RitsuLib.Settings
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Replaces the displayed binding without normalizing it, entering capture mode, or invoking the
+        ///         Replaces the current binding value without normalizing it, entering capture mode, or invoking the
         ///         change callback.
         ///     </para>
-        ///     <para xml:lang="zh-CN">替换显示的绑定，但不将其规范化、不进入捕获模式，也不调用变更回调。</para>
+        ///     <para xml:lang="zh-CN">替换当前绑定值而不进行规范化、不进入捕获模式，也不调用变更回调。</para>
         /// </summary>
         /// <param name="value">
-        ///     <para xml:lang="en">The binding text to display.</para>
-        ///     <para xml:lang="zh-CN">要显示的绑定文本。</para>
+        ///     <para xml:lang="en">The binding text to store and display.</para>
+        ///     <para xml:lang="zh-CN">要保存并显示的绑定文本。</para>
         /// </param>
         public void SetValue(string value)
         {
@@ -506,12 +527,15 @@ namespace STS2RitsuLib.Settings
         ///     <para xml:lang="zh-CN">捕获的键盘事件。</para>
         /// </param>
         /// <param name="distinguishModifierSides">
-        ///     <para xml:lang="en">Whether modifier locations should be preserved in the returned token.</para>
-        ///     <para xml:lang="zh-CN">返回标记中是否应保留修饰键侧别。</para>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> to preserve left- and right-side modifier locations and physical keycodes in
+        ///         the returned token; otherwise <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时在返回标记中保留修饰键的左右侧别与物理键码；否则为 <see langword="false" />。</para>
         /// </param>
         /// <returns>
-        ///     <para xml:lang="en">A key token accepted by the runtime hotkey parser.</para>
-        ///     <para xml:lang="zh-CN">运行时热键解析器可接受的按键标记。</para>
+        ///     <para xml:lang="en">A key token accepted by <see cref="RuntimeHotkeyParser" />.</para>
+        ///     <para xml:lang="zh-CN">可被 <see cref="RuntimeHotkeyParser" /> 解析的按键标记。</para>
         /// </returns>
         internal static string GetRecordedKeyName(InputEventKey keyEvent, bool distinguishModifierSides)
         {

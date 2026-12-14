@@ -1,6 +1,7 @@
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Localization;
+using STS2RitsuLib.Localization;
 using STS2RitsuLib.Patching.Models;
 
 namespace STS2RitsuLib.Keywords.Patches
@@ -41,7 +42,7 @@ namespace STS2RitsuLib.Keywords.Patches
             if (!ModKeywordRegistry.TryGetByCardKeyword(keyword, out var definition))
                 return true;
 
-            __result = new(definition.TitleTable, definition.TitleKey);
+            __result = StandardLocStringTokens.AddStandardIconTokens(new(definition.TitleTable, definition.TitleKey));
             return false;
         }
     }
@@ -82,7 +83,8 @@ namespace STS2RitsuLib.Keywords.Patches
             if (!ModKeywordRegistry.TryGetByCardKeyword(keyword, out var definition))
                 return true;
 
-            __result = new(definition.DescriptionTable, definition.DescriptionKey);
+            __result = StandardLocStringTokens.AddStandardIconTokens(
+                new(definition.DescriptionTable, definition.DescriptionKey));
             return false;
         }
     }

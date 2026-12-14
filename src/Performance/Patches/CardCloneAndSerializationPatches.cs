@@ -15,8 +15,14 @@ using STS2RitsuLib.Utils.HarmonyIl;
 namespace STS2RitsuLib.Performance.Patches
 {
     /// <summary>
-    ///     Eliminates redundant allocations during card cloning, serialization, and network packet reading
-    ///     using surgical <see cref="HarmonyIlRewriter" /> transpilers without full-method prefix replacements.
+    ///     <para xml:lang="en">
+    ///         Eliminates redundant allocations during card cloning, serialization, and network packet reading
+    ///         using surgical <see cref="HarmonyIlRewriter" /> transpilers without full-method prefix replacements.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         通过精准的 <see cref="HarmonyIlRewriter" /> 指令转换器（而非整方法前置替换），消除卡牌克隆、
+    ///         序列化和网络数据包读取期间的冗余内存分配。
+    ///     </para>
     /// </summary>
     internal static class CardCloneAndSerializationPatches
     {

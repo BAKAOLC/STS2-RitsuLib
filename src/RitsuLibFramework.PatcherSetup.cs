@@ -31,6 +31,7 @@ using STS2RitsuLib.Networking.MessageExtensions;
 using STS2RitsuLib.Networking.Sidecar.Patches;
 using STS2RitsuLib.Networking.StateDivergence;
 using STS2RitsuLib.Networking.StateDivergence.Patches;
+using STS2RitsuLib.Patching.Compat;
 using STS2RitsuLib.Patching.Core;
 using STS2RitsuLib.Performance.Patches;
 using STS2RitsuLib.Platform;
@@ -71,6 +72,8 @@ namespace STS2RitsuLib
 
         private static bool PatchAllRequired()
         {
+            HarmonyInitSetterCompat.EnsureInstalled();
+
             KeyValuePair<FrameworkPatcherArea, ModPatcher>[] snapshot;
             lock (SyncRoot)
             {
@@ -92,42 +95,79 @@ namespace STS2RitsuLib
                     throw new InvalidOperationException($"Framework patcher for area '{area}' was not initialized.");
 
                 if (!RitsuLibStartupAudit.Measure(
-                        $"patchAll.{area}({patcher.RegisteredPatchCount})", patcher.PatchAll))
+                        $"patchAll.{area}({patcher.RegisteredPatchCount})",
+                        () => patcher.PatchAllInternal(false)))
                     return false;
             }
 
-            return RitsuLibStartupAudit.Measure(
+            var corePatcher = GetFrameworkPatcher(FrameworkPatcherArea.Core);
+            var tailResult = RitsuLibStartupAudit.Measure(
                 "patchAll.messageTailBus",
-                () => RitsuNetMessageBusTailPatches.ApplySerializePatches(
-                    GetFrameworkPatcher(FrameworkPatcherArea.Core)));
+                () => RitsuNetMessageBusTailPatches.ApplySerializePatches(corePatcher));
+            RunSavedDataSyncCapabilityAudit.RefreshFromPatcher(corePatcher);
+            return tailResult;
         }
 
-        private static void RollbackFrameworkPatchers()
+        private static PatchRollbackSummary RollbackFrameworkPatchers()
         {
             List<(FrameworkPatcherArea Area, ModPatcher Patcher)> patchersToRollback = [];
+            var capturedDetails = new List<PatchFailureDetail>();
             lock (SyncRoot)
             {
                 foreach (var area in Enum.GetValues<FrameworkPatcherArea>().Reverse())
                     if (FrameworkPatchersByArea.TryGetValue(area, out var patcher))
+                    {
                         patchersToRollback.Add((area, patcher));
+                        capturedDetails.AddRange(patcher.GetRecordedFailureDetailsSnapshot());
+                    }
 
                 FrameworkPatchersByArea.Clear();
                 _frameworkPatchesApplied = false;
             }
 
+            var removedTargets = 0;
+            var failedTargets = 0;
+            var uncertainTargets = 0;
+            var retainedDynamicLeases = 0;
+            var details = new List<PatchFailureDetail>(capturedDetails);
+
             foreach (var (area, patcher) in patchersToRollback)
                 try
                 {
-                    patcher.UnpatchAll();
+                    var areaSummary = patcher.RollbackOwnedPatches(area.ToString());
+                    removedTargets += areaSummary.RemovedTargets;
+                    failedTargets += areaSummary.FailedTargets;
+                    uncertainTargets += areaSummary.UncertainTargets;
+                    retainedDynamicLeases += areaSummary.RetainedDynamicLeases;
+                    details.AddRange(areaSummary.Details);
                 }
                 catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
                 {
+                    failedTargets++;
+                    details.Add(new(
+                        area.ToString(),
+                        patcher.PatcherId,
+                        "<area rollback>",
+                        "<area>",
+                        "RollbackArea",
+                        RitsuPatchRollbackOutcome.Failed,
+                        ex.GetBaseException().Message));
                     Logger.Warn($"Failed to roll back framework patcher '{area}': {ex.Message}");
                 }
+
+            var summary = new PatchRollbackSummary(
+                removedTargets,
+                failedTargets,
+                uncertainTargets,
+                retainedDynamicLeases,
+                details);
+            RitsuDiagnosticStore.UpdateRollbackSummary(summary);
+            return summary;
         }
 
         private static void RegisterFrameworkPatcher(FrameworkPatcherArea area, ModPatcher patcher)
         {
+            patcher.UseFrameworkPreCheckPolicy = true;
             lock (SyncRoot)
             {
                 if (!FrameworkPatchersByArea.TryAdd(area, patcher))
@@ -150,7 +190,8 @@ namespace STS2RitsuLib
             RitsuNetMessageBusTailPatches.Register<LobbyBeginRunMessage>(
                 "ritsulib_run_saved_data_lobby_begin_run_bus_serialize",
                 "Append registered new-run data at the non-inlined message-bus boundary",
-                static () => RunSavedDataLobbyBeginRunMessageState.SetPendingPayload(null));
+                static () => RunSavedDataLobbyBeginRunMessageState.SetPendingPayload(null),
+                onRequiredWriteFailure: RunSavedDataLobbyBeginRunMessageState.ClearAllTransientPayloads);
             patcher.RegisterPatch<RitsuNetMessageBusTailDeserializePatch>();
         }
 
@@ -185,11 +226,7 @@ namespace STS2RitsuLib
             patcher.RegisterPatch<RunSavedDataFromSerializablePatch>();
             patcher.RegisterPatch<RunSavedDataToSavePatch>();
             patcher.RegisterPatch<RunSavedDataSaveStoreWritePatch>();
-#if STS2_AT_LEAST_0_104_0
             patcher.RegisterPatch<RunSavedDataSaveRunPatch>();
-#else
-            patcher.RegisterPatch<RunSavedDataLegacySaveRunPatch>();
-#endif
             patcher.RegisterPatch<RunSavedDataStartRunLobbyCtorPatch>();
             patcher.RegisterPatch<RunSavedDataStartRunLobbyCleanUpPatch>();
             patcher.RegisterPatch<RunSavedDataLobbyPlayerSetReadySerializePatch>();
@@ -238,14 +275,13 @@ namespace STS2RitsuLib
             patcher.RegisterPatch<NGameStartupErrorUpdateCheckPatch>();
             patcher.RegisterPatch<NContinueRunInfoShowInfoModelNotFoundPatch>();
             patcher.RegisterPatch<NRunHistoryRefreshAndSelectRunSuppressRethrowPatch>();
-            patcher.RegisterPatch<SentryDiagnosticsTelemetryPatch>();
-#if STS2_AT_LEAST_0_107_1 && !STS2_AT_LEAST_0_110_0
-            patcher.RegisterPatch<SentryGdExtensionShutdown1071WorkaroundPatch>();
+            patcher.RegisterOptionalPatch<SentryDiagnosticsTelemetryPatch>();
+            patcher.RegisterOptionalPatch<GodotExceptionDiagnosticsPatch>();
+#if !STS2_AT_LEAST_0_110_0
+            patcher.RegisterOptionalPatch<SentryGdExtensionShutdown1071WorkaroundPatch>();
 #endif
             patcher.RegisterPatch<RunHistoryMissingModelDbGetByIdTranspilerPatch>();
-#if STS2_AT_LEAST_0_106_1
             patcher.RegisterPatch<NRunHistoryDroppedFilePreviewPatch>();
-#endif
             patcher.RegisterPatch<NMultiplayerLoadGameScreenBeginRunMissingCharacterPatch>();
             patcher.RegisterPatch<NMultiplayerTestCharacterPaginatorAllCharactersPatch>();
             patcher.RegisterPatch<NCustomRunLoadScreenBeginRunMissingCharacterPatch>();
@@ -274,9 +310,7 @@ namespace STS2RitsuLib
             patcher.RegisterPatch<RitsuLibSidecarNativeTrailerSendPatch>();
             if (!RitsuLibMobileSteamRuntime.SuppressNativeSteamIntegration)
                 patcher.RegisterPatch<RitsuLibSidecarNativeTrailerSteamSendPatch>();
-#if STS2_AT_LEAST_0_106_1
             patcher.RegisterPatch<RitsuLibSidecarSyncNetBufferPatch>();
-#endif
             patcher.RegisterPatch<RitsuLibSidecarSyncLocationChangedPatch>();
             patcher.RegisterPatch<RitsuLibManagedNetActionMessagePatches.RequestSerialize>();
             patcher.RegisterPatch<RitsuLibManagedNetActionMessagePatches.QueueSend>();
@@ -345,9 +379,7 @@ namespace STS2RitsuLib
             patcher.RegisterPatch<AfterCardDiscardedLifecyclePatch>();
             patcher.RegisterPatch<AfterCardExhaustedLifecyclePatch>();
             patcher.RegisterPatch<BeforeFlushLifecyclePatch>();
-#if STS2_AT_LEAST_0_105_0
             patcher.RegisterPatch<AfterFlushLifecyclePatch>();
-#endif
             patcher.RegisterPatch<BeforeDeathLifecyclePatch>();
             patcher.RegisterPatch<AfterDeathLifecyclePatch>();
             patcher.RegisterPatch<AfterGoldGainedLifecyclePatch>();
@@ -460,9 +492,7 @@ namespace STS2RitsuLib
             patcher.RegisterPatch<NTargetManagerAllowedToTargetCreatureCustomTargetTypePatch>();
             patcher.RegisterPatch<CardModelCanPlayTargetingCustomTargetTypePatch>();
             patcher.RegisterPatch<CardModelIsValidTargetCustomTargetTypePatch>();
-#if STS2_AT_LEAST_0_106_0
             patcher.RegisterPatch<PotionModelIsValidTargetCustomTargetTypePatch>();
-#endif
             patcher.RegisterPatch<NCardPlayTryPlayCardCustomTargetTypePatch>();
             patcher.RegisterPatch<NMouseCardPlayTargetSelectionCustomTargetTypePatch>();
             patcher.RegisterPatch<NControllerCardPlayStartCustomTargetTypePatch>();
@@ -607,7 +637,7 @@ namespace STS2RitsuLib
             var patcher = CreatePatcher(Const.ModId, "framework-content-assets", "content assets");
             patcher.RegisterPatch<EpochPortraitPathPatch>();
             patcher.RegisterPatch<EpochBigPortraitPathPatch>();
-#if STS2_AT_LEAST_0_106_0 && !STS2_AT_LEAST_0_108_0
+#if !STS2_AT_LEAST_0_108_0
             patcher.RegisterPatch<EpochArtPlaceholderPatch>();
 #endif
             patcher.RegisterPatch<CardPortraitPathPatch>();
@@ -621,9 +651,7 @@ namespace STS2RitsuLib
             patcher.RegisterPatch<HoverTipCardVisualContextPatch>();
             patcher.RegisterPatch<CardPortraitBorderTexturePatch>();
             patcher.RegisterPatch<CardEnergyIconTexturePatch>();
-#if STS2_AT_LEAST_0_105_0
             patcher.RegisterPatch<CardAncientBorderTexturePatch>();
-#endif
             patcher.RegisterPatch<CardAncientTextBgTexturePatch>();
             patcher.RegisterPatch<CardFrameMaterialPatch>();
             patcher.RegisterPatch<CardPoolFrameMaterialPatch>();
@@ -741,7 +769,7 @@ namespace STS2RitsuLib
             patcher.RegisterPatch<SettingsSaveDuplicateWorkshopModListPatch>();
 #endif
             patcher.RegisterPatch<SettingsScreenModSettingsButtonPatch>();
-            patcher.RegisterPatch<MainMenuModSettingsButtonPatch>();
+            patcher.RegisterOptionalPatch<MainMenuModSettingsButtonPatch>();
             patcher.RegisterPatch<MainMenuScrollCreatePatch>();
             patcher.RegisterPatch<MainMenuScrollReadyPatch>();
             patcher.RegisterPatch<MainMenuScrollFocusConnectionsPatch>();
@@ -821,12 +849,7 @@ namespace STS2RitsuLib
             patcher.RegisterPatch<AllCharactersPatch>();
             patcher.RegisterPatch<AllMonstersPatch>();
             patcher.RegisterPatch<ActsPatch>();
-#if STS2_AT_LEAST_0_107_1
             patcher.RegisterPatch<ActsByIndexPatch>();
-#endif
-#if !STS2_AT_LEAST_0_107_1
-            patcher.RegisterPatch<RelicCollectionActListPatch>();
-#endif
             patcher.RegisterPatch<AllPowersPatch>();
             patcher.RegisterPatch<AllOrbsPatch>();
             patcher.RegisterPatch<OrbModelRandomPoolPolicyPatch>();

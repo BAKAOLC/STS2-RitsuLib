@@ -21,9 +21,17 @@ namespace STS2RitsuLib.Patching.Core
             BindingFlags.DeclaredOnly;
 
         /// <summary>
-        ///     <para xml:lang="en">Resolves a target from <paramref name="modPatchInfo" />.</para>
-        ///     <para xml:lang="zh-CN">从 <paramref name="modPatchInfo" /> 解析目标。</para>
+        ///     <para xml:lang="en">Resolves the target method described by <paramref name="modPatchInfo" />.</para>
+        ///     <para xml:lang="zh-CN">解析由 <paramref name="modPatchInfo" /> 描述的目标方法。</para>
         /// </summary>
+        /// <param name="modPatchInfo">
+        ///     <para xml:lang="en">Patch metadata specifying the target type, member name, optional overload signature, and Harmony method type.</para>
+        ///     <para xml:lang="zh-CN">指定目标类型、成员名称、可选重载签名和 Harmony 方法类型的补丁元数据。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The resolved non-abstract <see cref="MethodBase" />, or <see langword="null" /> if no matching method exists.</para>
+        ///     <para xml:lang="zh-CN">解析得到的非抽象 <see cref="MethodBase" />；若未找到匹配方法，则返回 <see langword="null" />。</para>
+        /// </returns>
         public static MethodBase? Resolve(ModPatchInfo modPatchInfo)
         {
             return Resolve(
@@ -34,18 +42,38 @@ namespace STS2RitsuLib.Patching.Core
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Resolves <paramref name="target" />.</para>
-        ///     <para xml:lang="zh-CN">解析 <paramref name="target" />。</para>
+        ///     <para xml:lang="en">Resolves the target method described by <paramref name="target" />.</para>
+        ///     <para xml:lang="zh-CN">解析由 <paramref name="target" /> 描述的目标方法。</para>
         /// </summary>
+        /// <param name="target">
+        ///     <para xml:lang="en">Target descriptor specifying the declaring type, member name, optional parameter types, and Harmony method type.</para>
+        ///     <para xml:lang="zh-CN">指定声明类型、成员名称、可选参数类型和 Harmony 方法类型的目标描述符。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The resolved non-abstract <see cref="MethodBase" />, or <see langword="null" /> if no matching method exists.</para>
+        ///     <para xml:lang="zh-CN">解析得到的非抽象 <see cref="MethodBase" />；若未找到匹配方法，则返回 <see langword="null" />。</para>
+        /// </returns>
         public static MethodBase? Resolve(ModPatchTarget target)
         {
             return Resolve(target.TargetType, target.MethodName, target.ParameterTypes, target.HarmonyMethodType);
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Resolves <paramref name="target" /> or throws <see cref="MissingMethodException" />.</para>
-        ///     <para xml:lang="zh-CN">解析 <paramref name="target" />；无法解析时抛出 <see cref="MissingMethodException" />。</para>
+        ///     <para xml:lang="en">Resolves the target method described by <paramref name="target" />, throwing if it cannot be found.</para>
+        ///     <para xml:lang="zh-CN">解析由 <paramref name="target" /> 描述的目标方法；若无法找到则抛出异常。</para>
         /// </summary>
+        /// <param name="target">
+        ///     <para xml:lang="en">Target descriptor to resolve.</para>
+        ///     <para xml:lang="zh-CN">要解析的目标描述符。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The resolved non-abstract <see cref="MethodBase" />.</para>
+        ///     <para xml:lang="zh-CN">解析得到的非抽象 <see cref="MethodBase" />。</para>
+        /// </returns>
+        /// <exception cref="MissingMethodException">
+        ///     <para xml:lang="en">Thrown when <paramref name="target" /> cannot be resolved to a concrete method.</para>
+        ///     <para xml:lang="zh-CN">当 <paramref name="target" /> 无法解析为具体方法时抛出。</para>
+        /// </exception>
         public static MethodBase ResolveRequired(ModPatchTarget target)
         {
             return Resolve(target) ?? throw new MissingMethodException(
@@ -54,9 +82,33 @@ namespace STS2RitsuLib.Patching.Core
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Resolves the specified target or throws <see cref="MissingMethodException" />.</para>
-        ///     <para xml:lang="zh-CN">解析指定目标；无法解析时抛出 <see cref="MissingMethodException" />。</para>
+        ///     <para xml:lang="en">Resolves the specified target method, throwing if it cannot be found.</para>
+        ///     <para xml:lang="zh-CN">解析指定的目标方法；若无法找到则抛出异常。</para>
         /// </summary>
+        /// <param name="targetType">
+        ///     <para xml:lang="en">Type on which to resolve the target member.</para>
+        ///     <para xml:lang="zh-CN">用于解析目标成员的类型。</para>
+        /// </param>
+        /// <param name="methodName">
+        ///     <para xml:lang="en">Name of the target method or property.</para>
+        ///     <para xml:lang="zh-CN">目标方法或属性的名称。</para>
+        /// </param>
+        /// <param name="parameterTypes">
+        ///     <para xml:lang="en">Exact parameter types used to disambiguate an overload, or <see langword="null" /> to match by name only.</para>
+        ///     <para xml:lang="zh-CN">用于区分重载的精确参数类型；为 <see langword="null" /> 时仅按名称匹配。</para>
+        /// </param>
+        /// <param name="harmonyMethodType">
+        ///     <para xml:lang="en">Harmony <see cref="MethodType" /> controlling how the member is resolved.</para>
+        ///     <para xml:lang="zh-CN">控制成员解析方式的 Harmony <see cref="MethodType" />。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The resolved non-abstract <see cref="MethodBase" />.</para>
+        ///     <para xml:lang="zh-CN">解析得到的非抽象 <see cref="MethodBase" />。</para>
+        /// </returns>
+        /// <exception cref="MissingMethodException">
+        ///     <para xml:lang="en">Thrown when no matching concrete method can be resolved.</para>
+        ///     <para xml:lang="zh-CN">当无法解析出匹配的具体方法时抛出。</para>
+        /// </exception>
         public static MethodBase ResolveRequired(
             Type targetType,
             string methodName,
@@ -69,14 +121,37 @@ namespace STS2RitsuLib.Patching.Core
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Resolves a target method. <see cref="MethodType.Normal" /> uses reflection with inherited-member
-        ///         lookup; other method types use Harmony <see cref="AccessTools" />.
+        ///         Resolves a concrete target method using <paramref name="harmonyMethodType" />.
+        ///         <see cref="MethodType.Normal" /> performs reflection with inherited-member lookup and resolves to
+        ///         the declaring implementation, while getters, setters, constructors, async state machines, and
+        ///         iterators delegate to Harmony <see cref="AccessTools" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         解析目标方法。<see cref="MethodType.Normal" /> 使用包含继承成员的反射查找；
-        ///         其他方法类型使用 Harmony <see cref="AccessTools" />。
+        ///         按 <paramref name="harmonyMethodType" /> 解析具体的目标方法。<see cref="MethodType.Normal" />
+        ///         使用包含继承成员的反射查找并定位到声明该实现的方法，而属性访问器、构造函数、异步状态机和迭代器则委托给 Harmony
+        ///         <see cref="AccessTools" /> 解析。
         ///     </para>
         /// </summary>
+        /// <param name="targetType">
+        ///     <para xml:lang="en">Type on which to resolve the target member.</para>
+        ///     <para xml:lang="zh-CN">用于解析目标成员的类型。</para>
+        /// </param>
+        /// <param name="methodName">
+        ///     <para xml:lang="en">Name of the target method or property.</para>
+        ///     <para xml:lang="zh-CN">目标方法或属性的名称。</para>
+        /// </param>
+        /// <param name="parameterTypes">
+        ///     <para xml:lang="en">Exact parameter types used to disambiguate an overload, or <see langword="null" /> to match by name only.</para>
+        ///     <para xml:lang="zh-CN">用于区分重载的精确参数类型；为 <see langword="null" /> 时仅按名称匹配。</para>
+        /// </param>
+        /// <param name="harmonyMethodType">
+        ///     <para xml:lang="en">Harmony <see cref="MethodType" /> controlling how the member is resolved.</para>
+        ///     <para xml:lang="zh-CN">控制成员解析方式的 Harmony <see cref="MethodType" />。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The resolved non-abstract <see cref="MethodBase" />, or <see langword="null" /> if no matching method exists.</para>
+        ///     <para xml:lang="zh-CN">解析得到的非抽象 <see cref="MethodBase" />；若未找到匹配方法，则返回 <see langword="null" />。</para>
+        /// </returns>
         public static MethodBase? Resolve(
             Type targetType,
             string methodName,

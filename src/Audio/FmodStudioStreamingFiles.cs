@@ -52,7 +52,7 @@ namespace STS2RitsuLib.Audio
         ///     <para xml:lang="zh-CN">可选的播放元数据。新句柄只会复制其中手动令牌的作用域或生命周期作用域。</para>
         /// </param>
         /// <returns>
-        ///     <para xml:lang="en">The typed handle, or null when resolution, loading, or instance creation fails.</para>
+        ///     <para xml:lang="en">The typed handle, or <see langword="null" /> when resolution, loading, or instance creation fails.</para>
         ///     <para xml:lang="zh-CN">类型化句柄；路径解析、加载或实例创建失败时为 <see langword="null" />。</para>
         /// </returns>
         public static AudioFileHandle? TryCreateSoundHandle(string absolutePath, AudioPlaybackOptions? options = null)
@@ -84,7 +84,7 @@ namespace STS2RitsuLib.Audio
         ///     <para xml:lang="zh-CN">可选的播放元数据。新句柄只会复制其中手动令牌的作用域或生命周期作用域。</para>
         /// </param>
         /// <returns>
-        ///     <para xml:lang="en">The typed handle, or null when materialization, loading, or instance creation fails.</para>
+        ///     <para xml:lang="en">The typed handle, or <see langword="null" /> when materialization, loading, or instance creation fails.</para>
         ///     <para xml:lang="zh-CN">类型化句柄；缓存写入、加载或实例创建失败时为 <see langword="null" />。</para>
         /// </returns>
         public static AudioFileHandle? TryCreateResourceSoundHandle(string resourcePath,
@@ -117,7 +117,7 @@ namespace STS2RitsuLib.Audio
         ///     <para xml:lang="zh-CN">可选的播放元数据。新句柄只会复制其中手动令牌的作用域或生命周期作用域。</para>
         /// </param>
         /// <returns>
-        ///     <para xml:lang="en">The typed music handle, or null when resolution, loading, or instance creation fails.</para>
+        ///     <para xml:lang="en">The typed music handle, or <see langword="null" /> when resolution, loading, or instance creation fails.</para>
         ///     <para xml:lang="zh-CN">类型化音乐句柄；路径解析、加载或实例创建失败时为 <see langword="null" />。</para>
         /// </returns>
         public static AudioMusicHandle? TryCreateStreamingMusicHandle(string absolutePath,
@@ -150,7 +150,7 @@ namespace STS2RitsuLib.Audio
         ///     <para xml:lang="zh-CN">可选的播放元数据。新句柄只会复制其中手动令牌的作用域或生命周期作用域。</para>
         /// </param>
         /// <returns>
-        ///     <para xml:lang="en">The typed music handle, or null when materialization, loading, or instance creation fails.</para>
+        ///     <para xml:lang="en">The typed music handle, or <see langword="null" /> when materialization, loading, or instance creation fails.</para>
         ///     <para xml:lang="zh-CN">类型化音乐句柄；缓存写入、加载或实例创建失败时为 <see langword="null" />。</para>
         /// </returns>
         public static AudioMusicHandle? TryCreateResourceStreamingMusicHandle(string resourcePath,
@@ -302,7 +302,7 @@ namespace STS2RitsuLib.Audio
         ///     <para xml:lang="zh-CN">绝对路径、<c>user://</c> 路径或原始 <c>res://</c> 音频路径。</para>
         /// </param>
         /// <returns>
-        ///     <para xml:lang="en">A valid paused sound instance, or null when resolution, preloading, or creation fails.</para>
+        ///     <para xml:lang="en">A valid paused sound instance, or <see langword="null" /> when resolution, preloading, or creation fails.</para>
         ///     <para xml:lang="zh-CN">有效的暂停音效实例；路径解析、预加载或创建失败时为 <see langword="null" />。</para>
         /// </returns>
         public static GodotObject? TryCreateSoundInstance(string absolutePath)
@@ -329,7 +329,7 @@ namespace STS2RitsuLib.Audio
         ///     <para xml:lang="zh-CN"><c>res://</c> 或 <c>user://</c> 音频资源路径。</para>
         /// </param>
         /// <returns>
-        ///     <para xml:lang="en">A valid paused sound instance, or null when materialization, preloading, or creation fails.</para>
+        ///     <para xml:lang="en">A valid paused sound instance, or <see langword="null" /> when materialization, preloading, or creation fails.</para>
         ///     <para xml:lang="zh-CN">有效的暂停音效实例；缓存写入、预加载或创建失败时为 <see langword="null" />。</para>
         /// </returns>
         public static GodotObject? TryCreateResourceSoundInstance(string resourcePath)
@@ -352,8 +352,8 @@ namespace STS2RitsuLib.Audio
         /// </param>
         /// <returns>
         ///     <para xml:lang="en">
-        ///         A valid paused streaming-music instance, or null when resolution, preloading, or creation
-        ///         fails.
+        ///         A valid paused streaming-music instance, or <see langword="null" /> when resolution, preloading,
+        ///         or creation fails.
         ///     </para>
         ///     <para xml:lang="zh-CN">有效的暂停流式音乐实例；路径解析、预加载或创建失败时为 <see langword="null" />。</para>
         /// </returns>
@@ -382,8 +382,8 @@ namespace STS2RitsuLib.Audio
         /// </param>
         /// <returns>
         ///     <para xml:lang="en">
-        ///         A valid paused streaming-music instance, or null when materialization, preloading, or creation
-        ///         fails.
+        ///         A valid paused streaming-music instance, or <see langword="null" /> when materialization,
+        ///         preloading, or creation fails.
         ///     </para>
         ///     <para xml:lang="zh-CN">有效的暂停流式音乐实例；缓存写入、预加载或创建失败时为 <see langword="null" />。</para>
         /// </returns>
@@ -404,18 +404,18 @@ namespace STS2RitsuLib.Audio
         /// </param>
         /// <param name="volume">
         ///     <para xml:lang="en">The unclamped linear volume passed to the sound instance.</para>
-        ///     <para xml:lang="zh-CN">传递给音效实例的未钳制线性音量。</para>
+        ///     <para xml:lang="zh-CN">传递给音效实例的未钳制的线性音量。</para>
         /// </param>
         /// <param name="pitch">
         ///     <para xml:lang="en">The unclamped pitch multiplier passed to the sound instance.</para>
-        ///     <para xml:lang="zh-CN">传递给音效实例的未钳制音高倍率。</para>
+        ///     <para xml:lang="zh-CN">传递给音效实例的未钳制的音高倍率。</para>
         /// </param>
         /// <returns>
         ///     <para xml:lang="en">
         ///         <see langword="true" /> when creation, setup, and start complete; otherwise
-        ///         <see langword="false" />. An instance that fails before start is stopped through its release method.
+        ///         <see langword="false" />. An instance that fails before starting is released automatically.
         ///     </para>
-        ///     <para xml:lang="zh-CN">创建、设置和启动均完成时为 <see langword="true" />；否则为 <see langword="false" />。启动前失败的实例会通过其释放方法停止。</para>
+        ///     <para xml:lang="zh-CN">创建、设置和启动均完成时为 <see langword="true" />；否则为 <see langword="false" />。启动前失败的实例会自动释放。</para>
         /// </returns>
         public static bool TryPlaySoundFile(string absolutePath, float volume = 1f, float pitch = 1f)
         {
@@ -436,18 +436,18 @@ namespace STS2RitsuLib.Audio
         /// </param>
         /// <param name="volume">
         ///     <para xml:lang="en">The unclamped linear volume passed to the sound instance.</para>
-        ///     <para xml:lang="zh-CN">传递给音效实例的未钳制线性音量。</para>
+        ///     <para xml:lang="zh-CN">传递给音效实例的未钳制的线性音量。</para>
         /// </param>
         /// <param name="pitch">
         ///     <para xml:lang="en">The unclamped pitch multiplier passed to the sound instance.</para>
-        ///     <para xml:lang="zh-CN">传递给音效实例的未钳制音高倍率。</para>
+        ///     <para xml:lang="zh-CN">传递给音效实例的未钳制的音高倍率。</para>
         /// </param>
         /// <returns>
         ///     <para xml:lang="en">
         ///         <see langword="true" /> when materialization, creation, setup, and start complete; otherwise
-        ///         <see langword="false" />. An instance that fails before start is stopped through its release method.
+        ///         <see langword="false" />. An instance that fails before starting is released automatically.
         ///     </para>
-        ///     <para xml:lang="zh-CN">缓存写入、创建、设置和启动均完成时为 <see langword="true" />；否则为 <see langword="false" />。启动前失败的实例会通过其释放方法停止。</para>
+        ///     <para xml:lang="zh-CN">缓存写入、创建、设置和启动均完成时为 <see langword="true" />；否则为 <see langword="false" />。启动前失败的实例会自动释放。</para>
         /// </returns>
         public static bool TryPlayResourceSound(string resourcePath, float volume = 1f, float pitch = 1f)
         {

@@ -2,6 +2,8 @@ using System.Reflection;
 using System.Text;
 using Godot;
 using HarmonyLib;
+using STS2RitsuLib.Compat;
+using STS2RitsuLib.Patching.Diagnostics;
 using FileAccess = System.IO.FileAccess;
 
 namespace STS2RitsuLib.Diagnostics
@@ -80,24 +82,31 @@ namespace STS2RitsuLib.Diagnostics
                 .OrderBy(m => m.DeclaringType?.FullName ?? "Unknown")
                 .ThenBy(m => m.Name)
                 .ToList();
+            var attributionSnapshot = Sts2ModManagerCompat.CaptureModAttributionSnapshot();
 
             var methodCount = 0;
             var totalPrefixes = 0;
             var totalPostfixes = 0;
             var totalTranspilers = 0;
             var totalFinalizers = 0;
+            var totalInnerPrefixes = 0;
+            var totalInnerPostfixes = 0;
 
             foreach (var patchedMethod in allPatchedMethods)
             {
                 methodCount++;
-                var (prefixes, postfixes, transpilers, finalizers) = LogPatchedMethodInfo(patchedMethod, streamWriter);
-                totalPrefixes += prefixes;
-                totalPostfixes += postfixes;
-                totalTranspilers += transpilers;
-                totalFinalizers += finalizers;
+                var counts = LogPatchedMethodInfo(patchedMethod, attributionSnapshot, streamWriter);
+                totalPrefixes += counts.Prefixes;
+                totalPostfixes += counts.Postfixes;
+                totalTranspilers += counts.Transpilers;
+                totalFinalizers += counts.Finalizers;
+                totalInnerPrefixes += counts.InnerPrefixes;
+                totalInnerPostfixes += counts.InnerPostfixes;
                 streamWriter.WriteLine();
             }
 
+            var totalAll = totalPrefixes + totalPostfixes + totalTranspilers + totalFinalizers +
+                           totalInnerPrefixes + totalInnerPostfixes;
             streamWriter.WriteLine("=======================================================");
             streamWriter.WriteLine("===                   Summary                      ===");
             streamWriter.WriteLine("=======================================================");
@@ -106,103 +115,51 @@ namespace STS2RitsuLib.Diagnostics
             streamWriter.WriteLine($"  - Postfix patches:    {totalPostfixes}");
             streamWriter.WriteLine($"  - Transpiler patches: {totalTranspilers}");
             streamWriter.WriteLine($"  - Finalizer patches:  {totalFinalizers}");
-            streamWriter.WriteLine(
-                $"  - Total patches:      {totalPrefixes + totalPostfixes + totalTranspilers + totalFinalizers}");
+            streamWriter.WriteLine($"  - InnerPrefix:        {totalInnerPrefixes}");
+            streamWriter.WriteLine($"  - InnerPostfix:       {totalInnerPostfixes}");
+            streamWriter.WriteLine($"  - Total patches:      {totalAll}");
             streamWriter.WriteLine("=======================================================");
         }
 
-        private static (int prefixes, int postfixes, int transpilers, int finalizers) LogPatchedMethodInfo(
-            MethodBase methodBase, StreamWriter streamWriter)
+        private static PatchCollectionCounts LogPatchedMethodInfo(
+            MethodBase methodBase,
+            Sts2ModAttributionSnapshot attributionSnapshot,
+            StreamWriter streamWriter)
         {
-            var patchInfo = Harmony.GetPatchInfo(methodBase);
-            if (patchInfo == null) return (0, 0, 0, 0);
+            var snapshot = HarmonyPatchDiagnostics.InspectTargetPatches(methodBase, attributionSnapshot);
+            if (snapshot.Entries.Count == 0 && snapshot.IsComplete)
+                return default;
 
             var declaringType = methodBase.DeclaringType?.FullName ?? "Unknown";
-            var methodSignature = GetMethodSignature(methodBase);
-            var returnType = methodBase is MethodInfo mi ? mi.ReturnType.Name : "void";
-
             streamWriter.WriteLine($"┌─ [{declaringType}]");
-            streamWriter.WriteLine($"│  Method: {returnType} {methodSignature}");
+            streamWriter.WriteLine($"│  Method: {snapshot.TargetSignature}");
+            if (!snapshot.IsComplete)
+                streamWriter.WriteLine(
+                    $"│  Warning: Patch snapshot incomplete ({snapshot.ReadError ?? "read failure"})");
             streamWriter.WriteLine("│");
 
-            var prefixCount = 0;
-            var postfixCount = 0;
-            var transpilerCount = 0;
-            var finalizerCount = 0;
-
-            if (patchInfo.Prefixes.Count > 0)
-            {
-                streamWriter.WriteLine($"│  ├─ Prefixes ({patchInfo.Prefixes.Count}):");
-                foreach (var patch in patchInfo.Prefixes.OrderBy(p => p.priority).ThenBy(p => p.owner))
-                {
-                    streamWriter.WriteLine($"│  │  {FormatPatchInfo(patch)}");
-                    prefixCount++;
-                }
-            }
-
-            if (patchInfo.Postfixes.Count > 0)
-            {
-                streamWriter.WriteLine($"│  ├─ Postfixes ({patchInfo.Postfixes.Count}):");
-                foreach (var patch in patchInfo.Postfixes.OrderBy(p => p.priority).ThenBy(p => p.owner))
-                {
-                    streamWriter.WriteLine($"│  │  {FormatPatchInfo(patch)}");
-                    postfixCount++;
-                }
-            }
-
-            if (patchInfo.Transpilers.Count > 0)
-            {
-                streamWriter.WriteLine($"│  ├─ Transpilers ({patchInfo.Transpilers.Count}):");
-                foreach (var patch in patchInfo.Transpilers.OrderBy(p => p.priority).ThenBy(p => p.owner))
-                {
-                    streamWriter.WriteLine($"│  │  {FormatPatchInfo(patch)}");
-                    transpilerCount++;
-                }
-            }
-
-            if (patchInfo.Finalizers.Count > 0)
-            {
-                streamWriter.WriteLine($"│  └─ Finalizers ({patchInfo.Finalizers.Count}):");
-                foreach (var patch in patchInfo.Finalizers.OrderBy(p => p.priority).ThenBy(p => p.owner))
-                {
-                    streamWriter.WriteLine($"│     {FormatPatchInfo(patch)}");
-                    finalizerCount++;
-                }
-            }
+            var sb = new StringBuilder();
+            HarmonyPatchDiagnostics.AppendSixCollectionDetails(sb, snapshot, "│  ");
+            if (sb.Length > 0)
+                streamWriter.Write(sb.ToString());
 
             streamWriter.WriteLine("└─────────────────────────────────────────────────────────────────");
 
-            return (prefixCount, postfixCount, transpilerCount, finalizerCount);
+            return new(
+                snapshot.CountByKind(HarmonyPatchKind.Prefix),
+                snapshot.CountByKind(HarmonyPatchKind.Postfix),
+                snapshot.CountByKind(HarmonyPatchKind.Transpiler),
+                snapshot.CountByKind(HarmonyPatchKind.Finalizer),
+                snapshot.CountByKind(HarmonyPatchKind.InnerPrefix),
+                snapshot.CountByKind(HarmonyPatchKind.InnerPostfix));
         }
 
-        private static string GetMethodSignature(MethodBase methodBase)
-        {
-            var parameters = methodBase.GetParameters();
-            var paramString = string.Join(", ", parameters.Select(p => $"{p.ParameterType.Name} {p.Name}"));
-            return $"{methodBase.Name}({paramString})";
-        }
-
-        private static string FormatPatchInfo(Patch patch)
-        {
-            var sb = new StringBuilder();
-            sb.Append($"├─ [Priority: {patch.priority}] ");
-            sb.Append($"[{patch.owner}] ");
-            var patchClass = patch.PatchMethod.DeclaringType?.FullName ?? "Unknown";
-            var patchMethodName = patch.PatchMethod.Name;
-            sb.Append($"{patchClass}.{patchMethodName}");
-
-            try
-            {
-                var moduleName = Path.GetFileName(patch.PatchMethod.Module.FullyQualifiedName);
-                if (!string.IsNullOrEmpty(moduleName) && moduleName != "<Unknown>")
-                    sb.Append($" (from {moduleName})");
-            }
-            catch
-            {
-                // ignored
-            }
-
-            return sb.ToString();
-        }
+        private readonly record struct PatchCollectionCounts(
+            int Prefixes,
+            int Postfixes,
+            int Transpilers,
+            int Finalizers,
+            int InnerPrefixes,
+            int InnerPostfixes);
     }
 }

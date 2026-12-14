@@ -69,9 +69,22 @@ namespace STS2RitsuLib.Interactions.RightClick
                 GameActionType.NonCombat);
 
         /// <summary>
-        ///     <para xml:lang="en">Registers a custom local handler. Higher-priority handlers run first.</para>
-        ///     <para xml:lang="zh-CN">注册自定义本地处理器；优先级越高，运行越早。</para>
+        ///     <para xml:lang="en">
+        ///         Registers a custom local right-click handler. Higher-priority handlers run first; duplicate
+        ///         registrations of an equal handler are ignored.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         注册自定义本地右键处理器；优先级越高，运行越早。重复注册相等的处理器会被忽略。
+        ///     </para>
         /// </summary>
+        /// <param name="handler">
+        ///     <para xml:lang="en">The local right-click handler to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的本地右键处理器。</para>
+        /// </param>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en">Thrown when <paramref name="handler" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">当 <paramref name="handler" /> 为 <see langword="null" /> 时抛出。</para>
+        /// </exception>
         public static void Register(IModRightClickHandler handler)
         {
             ArgumentNullException.ThrowIfNull(handler);
@@ -92,6 +105,10 @@ namespace STS2RitsuLib.Interactions.RightClick
         ///     </para>
         ///     <para xml:lang="zh-CN">为 <typeparamref name="TModel" /> 类型的模型注册同步右键绑定。</para>
         /// </summary>
+        /// <typeparam name="TModel">
+        ///     <para xml:lang="en">The model type handled by this binding.</para>
+        ///     <para xml:lang="zh-CN">此绑定处理的模型类型。</para>
+        /// </typeparam>
         /// <param name="modId">
         ///     <para xml:lang="en">The ID of the mod that owns the binding.</para>
         ///     <para xml:lang="zh-CN">拥有该绑定的模组 ID。</para>
@@ -121,6 +138,32 @@ namespace STS2RitsuLib.Interactions.RightClick
         ///     <para xml:lang="en">A handle whose disposal unregisters the binding.</para>
         ///     <para xml:lang="zh-CN">释放后会注销该绑定的句柄。</para>
         /// </returns>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en">
+        ///         Thrown when <paramref name="modId" /> or <paramref name="localStem" /> is <see langword="null" /> or
+        ///         whitespace.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         当 <paramref name="modId" /> 或 <paramref name="localStem" /> 为 <see langword="null" /> 或空白时抛出。
+        ///     </para>
+        /// </exception>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en">
+        ///         Thrown when <paramref name="canHandle" /> or <paramref name="execute" /> is <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         当 <paramref name="canHandle" /> 或 <paramref name="execute" /> 为 <see langword="null" /> 时抛出。
+        ///     </para>
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        ///     <para xml:lang="en">
+        ///         Thrown when a binding with the same qualified ID derived from <paramref name="modId" /> and
+        ///         <paramref name="localStem" /> is already registered.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         当由 <paramref name="modId" /> 与 <paramref name="localStem" /> 构成的限定 ID 已被注册时抛出。
+        ///     </para>
+        /// </exception>
         public static IDisposable Register<TModel>(
             string modId,
             string localStem,
@@ -146,6 +189,10 @@ namespace STS2RitsuLib.Interactions.RightClick
         ///     </para>
         ///     <para xml:lang="zh-CN">为 <typeparamref name="TModel" /> 类型的模型注册同步右键绑定。</para>
         /// </summary>
+        /// <typeparam name="TModel">
+        ///     <para xml:lang="en">The model type handled by this binding.</para>
+        ///     <para xml:lang="zh-CN">此绑定处理的模型类型。</para>
+        /// </typeparam>
         /// <param name="modId">
         ///     <para xml:lang="en">The ID of the mod that owns the binding.</para>
         ///     <para xml:lang="zh-CN">拥有该绑定的模组 ID。</para>
@@ -182,6 +229,28 @@ namespace STS2RitsuLib.Interactions.RightClick
         ///     <para xml:lang="en">A handle whose disposal unregisters the binding.</para>
         ///     <para xml:lang="zh-CN">释放后会注销该绑定的句柄。</para>
         /// </returns>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en">
+        ///         Thrown when <paramref name="modId" /> or <paramref name="localStem" /> is <see langword="null" /> or
+        ///         whitespace.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         当 <paramref name="modId" /> 或 <paramref name="localStem" /> 为 <see langword="null" /> 或空白时抛出。
+        ///     </para>
+        /// </exception>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en">Thrown when <paramref name="execute" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">当 <paramref name="execute" /> 为 <see langword="null" /> 时抛出。</para>
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        ///     <para xml:lang="en">
+        ///         Thrown when a binding with the same qualified ID derived from <paramref name="modId" /> and
+        ///         <paramref name="localStem" /> is already registered.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         当由 <paramref name="modId" /> 与 <paramref name="localStem" /> 构成的限定 ID 已被注册时抛出。
+        ///     </para>
+        /// </exception>
         public static IDisposable Register<TModel>(
             string modId,
             string localStem,
@@ -221,6 +290,19 @@ namespace STS2RitsuLib.Interactions.RightClick
         ///     <para xml:lang="en">Attempts to dispatch a local right-click request.</para>
         ///     <para xml:lang="zh-CN">尝试分发本地右键请求。</para>
         /// </summary>
+        /// <param name="context">
+        ///     <para xml:lang="en">The local right-click request context to dispatch.</para>
+        ///     <para xml:lang="zh-CN">要分发的本地右键请求上下文。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if a registered handler accepted the request; otherwise,
+        ///         <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         当任意已注册处理器接受该请求时返回 <see langword="true" />；否则返回 <see langword="false" />。
+        ///     </para>
+        /// </returns>
         public static bool TryDispatch(ModRightClickContext context)
         {
             RegisteredLocalRightClickHandler[] handlers;

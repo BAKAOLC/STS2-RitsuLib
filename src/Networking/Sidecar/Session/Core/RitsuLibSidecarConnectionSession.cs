@@ -22,6 +22,14 @@ namespace STS2RitsuLib.Networking.Sidecar
         ///         记录 <paramref name="remoteNetId" /> 报告的功能标志。
         ///     </para>
         /// </summary>
+        /// <param name="remoteNetId">
+        ///     <para xml:lang="en">Network ID of the remote peer.</para>
+        ///     <para xml:lang="zh-CN">远程对等端的网络 ID。</para>
+        /// </param>
+        /// <param name="features">
+        ///     <para xml:lang="en">Negotiated feature flags reported by the peer.</para>
+        ///     <para xml:lang="zh-CN">该对等端报告的协商功能标志。</para>
+        /// </param>
         public static void SetPeerFeatures(ulong remoteNetId, RitsuLibSidecarPeerFeatures features)
         {
             lock (Gate)
@@ -38,6 +46,29 @@ namespace STS2RitsuLib.Networking.Sidecar
         ///         尝试获取为 <paramref name="remoteNetId" /> 记录的最新功能标志。
         ///     </para>
         /// </summary>
+        /// <param name="remoteNetId">
+        ///     <para xml:lang="en">Network ID of the remote peer to query.</para>
+        ///     <para xml:lang="zh-CN">要查询的远程对等端网络 ID。</para>
+        /// </param>
+        /// <param name="features">
+        ///     <para xml:lang="en">
+        ///         When this method returns <see langword="true" />, contains the peer's recorded feature flags;
+        ///         otherwise, the default value.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         此方法返回 <see langword="true" /> 时包含已记录的对等端功能标志；否则为默认值。
+        ///     </para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if feature flags have been recorded for <paramref name="remoteNetId" />;
+        ///         otherwise, <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         如果已为 <paramref name="remoteNetId" /> 记录功能标志，则为 <see langword="true" />；否则为
+        ///         <see langword="false" />。
+        ///     </para>
+        /// </returns>
         public static bool TryGetPeerFeatures(ulong remoteNetId, out RitsuLibSidecarPeerFeatures features)
         {
             lock (Gate)

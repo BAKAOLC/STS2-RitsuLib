@@ -6,11 +6,11 @@ namespace STS2RitsuLib.Ui.Shell.Theme
 {
     /// <summary>
     ///     <para xml:lang="en">
-    ///         Represents an immutable snapshot of a resolved Shell theme. It exposes typed color, text, panel,
+    ///         Represents an immutable snapshot of a resolved shell theme. It exposes typed color, text, surface,
     ///         component, metric, and font tokens, as well as path-based access and per-mod extension data.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         表示已解析 Shell 主题的不可变快照。该快照公开类型化的颜色、文本、面板、组件、度量及字体令牌，
+    ///         表示已解析 Shell 主题的不可变快照。该快照公开类型化的颜色、文本、表面、组件、度量及字体令牌，
     ///         同时提供基于路径的访问方式和各模组的扩展数据。
     ///     </para>
     /// </summary>
@@ -46,10 +46,10 @@ namespace STS2RitsuLib.Ui.Shell.Theme
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets the snapshot currently published by <see cref="RitsuShellThemeRuntime" />.
+        ///         Gets the current global shell-theme snapshot published by <see cref="RitsuShellThemeRuntime" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         获取 <see cref="RitsuShellThemeRuntime" /> 当前发布的主题快照。
+        ///         获取由 <see cref="RitsuShellThemeRuntime" /> 发布的当前全局 Shell 主题快照。
         ///     </para>
         /// </summary>
         public static RitsuShellTheme Current => RitsuShellThemeRuntime.Current;
@@ -61,8 +61,11 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         public string Id { get; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the optional human-readable display name of the resolved theme.</para>
-        ///     <para xml:lang="zh-CN">获取已解析主题的可选易读显示名称。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the optional human-readable display name of the resolved theme, or <see langword="null" />
+        ///         if none is defined.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取已解析主题的可选显示名称；未定义时为 <see langword="null" />。</para>
         /// </summary>
         public string? DisplayName { get; }
 
@@ -81,14 +84,14 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         internal RitsuShellThemeLayoutCache LayoutCache { get; } = new();
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the top-level palette and shadow colors.</para>
-        ///     <para xml:lang="zh-CN">获取顶层调色板及阴影颜色。</para>
+        ///     <para xml:lang="en">Gets the primitive global colors and shared shadow colors.</para>
+        ///     <para xml:lang="zh-CN">获取基础全局颜色及共享阴影颜色。</para>
         /// </summary>
         public ColorTokens Color { get; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the colors used for rich text, labels, hints, and related text.</para>
-        ///     <para xml:lang="zh-CN">获取富文本、标签、提示及相关文本所用的颜色。</para>
+        ///     <para xml:lang="en">Gets the colors used for rich text, labels, hints, and related control text.</para>
+        ///     <para xml:lang="zh-CN">获取富文本、标签、提示及相关控件文本所用的颜色。</para>
         /// </summary>
         public TextTokens Text { get; }
 
@@ -105,14 +108,16 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         public ComponentTokens Component { get; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets radii, border widths, dimensions, font sizes, and other metrics.</para>
-        ///     <para xml:lang="zh-CN">获取圆角半径、边框宽度、尺寸、字号及其他度量。</para>
+        ///     <para xml:lang="en">
+        ///         Gets corner radii, border widths, dimensions, font sizes, and other layout metrics.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取圆角半径、边框宽度、尺寸、字号及其他布局度量。</para>
         /// </summary>
         public MetricTokens Metric { get; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the fonts resolved for the theme.</para>
-        ///     <para xml:lang="zh-CN">获取为该主题解析的字体。</para>
+        ///     <para xml:lang="en">Gets the font resources resolved for the theme.</para>
+        ///     <para xml:lang="zh-CN">获取为此主题解析的字体资源。</para>
         /// </summary>
         public FontTokens Font { get; }
 
@@ -333,15 +338,16 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         ///     </para>
         /// </summary>
         /// <param name="modId">
-        ///     <para xml:lang="en">The exact mod identifier used by the extension entry.</para>
-        ///     <para xml:lang="zh-CN">扩展条目使用的精确模组标识符。</para>
+        ///     <para xml:lang="en">The exact, case-sensitive mod identifier used by the extension entry.</para>
+        ///     <para xml:lang="zh-CN">扩展条目使用的精确模组标识符（区分大小写）。</para>
         /// </param>
         /// <param name="json">
         ///     <para xml:lang="en">
-        ///         Receives the extension JSON, or <see langword="default" /> if no entry exists.
+        ///         Receives a detached clone of the extension JSON, or <see langword="default" /> if no entry
+        ///         exists.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         接收扩展 JSON；条目不存在时为 <see langword="default" />。
+        ///         接收扩展 JSON 的独立副本；条目不存在时为 <see langword="default" />。
         ///     </para>
         /// </param>
         /// <returns>
@@ -374,8 +380,8 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         ///     </para>
         /// </summary>
         /// <returns>
-        ///     <para xml:lang="en">A new list sorted by ordinal identifier order.</para>
-        ///     <para xml:lang="zh-CN">按标识符序数顺序排列的新列表。</para>
+        ///     <para xml:lang="en">A new list sorted in ordinal identifier order.</para>
+        ///     <para xml:lang="zh-CN">按序数排序的模组标识符新列表。</para>
         /// </returns>
         public IReadOnlyList<string> ListExtensionModIds()
         {

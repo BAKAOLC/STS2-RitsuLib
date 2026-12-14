@@ -1,8 +1,4 @@
-#if !STS2_AT_LEAST_0_104_0
-using CombatStateLike = MegaCrit.Sts2.Core.Combat.CombatState;
-#else
 using CombatStateLike = MegaCrit.Sts2.Core.Combat.ICombatState;
-#endif
 using MegaCrit.Sts2.Core.Commands.Builders;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
@@ -121,9 +117,13 @@ namespace STS2RitsuLib.Combat.AttackHits
 #endif
 
         /// <summary>
-        ///     <para xml:lang="en">Gets or sets the targets passed to the damage command for this hit.</para>
-        ///     <para xml:lang="zh-CN">获取或设置此次命中传给伤害命令的目标列表。</para>
+        ///     <para xml:lang="en">Gets or sets the non-null targets passed to the damage command for this hit.</para>
+        ///     <para xml:lang="zh-CN">获取或设置此次命中传给伤害命令的非空目标列表。</para>
         /// </summary>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en">The assigned list or any target element in it is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">赋值的列表或其任意目标元素为 <see langword="null" />。</para>
+        /// </exception>
         public IReadOnlyList<Creature> Targets
         {
             get => _targets;
@@ -137,7 +137,9 @@ namespace STS2RitsuLib.Combat.AttackHits
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the target when this hit damages exactly one creature; otherwise <see langword="null" />.</para>
+        ///     <para xml:lang="en">
+        ///         Gets the target when this hit damages exactly one creature; otherwise, <see langword="null" />.
+        ///     </para>
         ///     <para xml:lang="zh-CN">此次命中只伤害一个生物时获取该目标；否则为 <see langword="null" />。</para>
         /// </summary>
         public Creature? SingleTarget => Targets.Count == 1 ? Targets[0] : null;

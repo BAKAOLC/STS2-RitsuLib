@@ -12,12 +12,12 @@ namespace STS2RitsuLib
     ///     <para xml:lang="zh-CN">存档管理器实例。</para>
     /// </param>
     /// <param name="ProfileId">
-    ///     <para xml:lang="en">Current profile id.</para>
+    ///     <para xml:lang="en">Active profile ID.</para>
     ///     <para xml:lang="zh-CN">当前档案 ID。</para>
     /// </param>
     /// <param name="OccurredAtUtc">
-    ///     <para xml:lang="en">When the event was raised.</para>
-    ///     <para xml:lang="zh-CN">事件触发的时间。</para>
+    ///     <para xml:lang="en">UTC timestamp when the event was raised.</para>
+    ///     <para xml:lang="zh-CN">事件触发时的 UTC 时间。</para>
     /// </param>
     public readonly record struct ProfileIdInitializedEvent(
         SaveManager SaveManager,
@@ -34,16 +34,16 @@ namespace STS2RitsuLib
     ///     <para xml:lang="zh-CN">存档管理器实例。</para>
     /// </param>
     /// <param name="PreviousProfileId">
-    ///     <para xml:lang="en">Prior profile id, if any.</para>
-    ///     <para xml:lang="zh-CN">之前的档案 ID（如果存在）。</para>
+    ///     <para xml:lang="en">Previous active profile ID, or <see langword="null" /> if none was active.</para>
+    ///     <para xml:lang="zh-CN">之前的活动档案 ID；此前无活动档案时为 <see langword="null" />。</para>
     /// </param>
     /// <param name="NextProfileId">
-    ///     <para xml:lang="en">Target profile id.</para>
+    ///     <para xml:lang="en">Target profile ID.</para>
     ///     <para xml:lang="zh-CN">目标档案 ID。</para>
     /// </param>
     /// <param name="OccurredAtUtc">
-    ///     <para xml:lang="en">When the event was raised.</para>
-    ///     <para xml:lang="zh-CN">事件触发的时间。</para>
+    ///     <para xml:lang="en">UTC timestamp when the event was raised.</para>
+    ///     <para xml:lang="zh-CN">事件触发时的 UTC 时间。</para>
     /// </param>
     public readonly record struct ProfileSwitchingEvent(
         SaveManager SaveManager,
@@ -61,16 +61,16 @@ namespace STS2RitsuLib
     ///     <para xml:lang="zh-CN">存档管理器实例。</para>
     /// </param>
     /// <param name="PreviousProfileId">
-    ///     <para xml:lang="en">Prior profile id, if any.</para>
-    ///     <para xml:lang="zh-CN">之前的档案 ID（如果存在）。</para>
+    ///     <para xml:lang="en">Previous active profile ID, or <see langword="null" /> if none was active.</para>
+    ///     <para xml:lang="zh-CN">之前的活动档案 ID；此前无活动档案时为 <see langword="null" />。</para>
     /// </param>
     /// <param name="CurrentProfileId">
-    ///     <para xml:lang="en">New active profile id.</para>
+    ///     <para xml:lang="en">New active profile ID.</para>
     ///     <para xml:lang="zh-CN">新的当前活动档案 ID。</para>
     /// </param>
     /// <param name="OccurredAtUtc">
-    ///     <para xml:lang="en">When the event was raised.</para>
-    ///     <para xml:lang="zh-CN">事件触发的时间。</para>
+    ///     <para xml:lang="en">UTC timestamp when the event was raised.</para>
+    ///     <para xml:lang="zh-CN">事件触发时的 UTC 时间。</para>
     /// </param>
     public readonly record struct ProfileSwitchedEvent(
         SaveManager SaveManager,
@@ -81,23 +81,29 @@ namespace STS2RitsuLib
 
     /// <summary>
     ///     <para xml:lang="en">A run save is about to be written.</para>
-    ///     <para xml:lang="zh-CN">局内存档即将写入。</para>
+    ///     <para xml:lang="zh-CN">单局存档即将写入。</para>
     /// </summary>
     /// <param name="SaveManager">
     ///     <para xml:lang="en">Save manager instance.</para>
     ///     <para xml:lang="zh-CN">存档管理器实例。</para>
     /// </param>
     /// <param name="PreFinishedRoom">
-    ///     <para xml:lang="en">Room snapshot before completion, when applicable.</para>
-    ///     <para xml:lang="zh-CN">适用时为完成前的房间快照。</para>
+    ///     <para xml:lang="en">
+    ///         Room snapshot captured before room completion, or <see langword="null" /> when not applicable.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">房间完成前捕获的房间快照；不适用时为 <see langword="null" />。</para>
     /// </param>
     /// <param name="SaveProgress">
-    ///     <para xml:lang="en">Whether progress should be persisted.</para>
-    ///     <para xml:lang="zh-CN">是否应持久化进度。</para>
+    ///     <para xml:lang="en">
+    ///         <see langword="true" /> if profile progress will also be persisted; otherwise, <see langword="false" />.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         若同时持久化档案进度则为 <see langword="true" />；否则为 <see langword="false" />。
+    ///     </para>
     /// </param>
     /// <param name="OccurredAtUtc">
-    ///     <para xml:lang="en">When the event was raised.</para>
-    ///     <para xml:lang="zh-CN">事件触发的时间。</para>
+    ///     <para xml:lang="en">UTC timestamp when the event was raised.</para>
+    ///     <para xml:lang="zh-CN">事件触发时的 UTC 时间。</para>
     /// </param>
     public readonly record struct RunSavingEvent(
         SaveManager SaveManager,
@@ -108,23 +114,29 @@ namespace STS2RitsuLib
 
     /// <summary>
     ///     <para xml:lang="en">A run save has been written.</para>
-    ///     <para xml:lang="zh-CN">局内存档已写入。</para>
+    ///     <para xml:lang="zh-CN">单局存档已写入。</para>
     /// </summary>
     /// <param name="SaveManager">
     ///     <para xml:lang="en">Save manager instance.</para>
     ///     <para xml:lang="zh-CN">存档管理器实例。</para>
     /// </param>
     /// <param name="PreFinishedRoom">
-    ///     <para xml:lang="en">Room snapshot before completion, when applicable.</para>
-    ///     <para xml:lang="zh-CN">适用时为完成前的房间快照。</para>
+    ///     <para xml:lang="en">
+    ///         Room snapshot captured before room completion, or <see langword="null" /> when not applicable.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">房间完成前捕获的房间快照；不适用时为 <see langword="null" />。</para>
     /// </param>
     /// <param name="SaveProgress">
-    ///     <para xml:lang="en">Whether progress was persisted.</para>
-    ///     <para xml:lang="zh-CN">是否已持久化进度。</para>
+    ///     <para xml:lang="en">
+    ///         <see langword="true" /> if profile progress was also persisted; otherwise, <see langword="false" />.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         若同时持久化了档案进度则为 <see langword="true" />；否则为 <see langword="false" />。
+    ///     </para>
     /// </param>
     /// <param name="OccurredAtUtc">
-    ///     <para xml:lang="en">When the event was raised.</para>
-    ///     <para xml:lang="zh-CN">事件触发的时间。</para>
+    ///     <para xml:lang="en">UTC timestamp when the event was raised.</para>
+    ///     <para xml:lang="zh-CN">事件触发时的 UTC 时间。</para>
     /// </param>
     public readonly record struct RunSavedEvent(
         SaveManager SaveManager,
@@ -142,12 +154,14 @@ namespace STS2RitsuLib
     ///     <para xml:lang="zh-CN">存档管理器实例。</para>
     /// </param>
     /// <param name="ProfileId">
-    ///     <para xml:lang="en">Profile being saved, when scoped.</para>
-    ///     <para xml:lang="zh-CN">有作用域时为正在保存的档案。</para>
+    ///     <para xml:lang="en">
+    ///         ID of the profile being saved, or <see langword="null" /> when not scoped to a specific profile.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">正在保存的档案 ID；未限定到特定档案时为 <see langword="null" />。</para>
     /// </param>
     /// <param name="OccurredAtUtc">
-    ///     <para xml:lang="en">When the event was raised.</para>
-    ///     <para xml:lang="zh-CN">事件触发的时间。</para>
+    ///     <para xml:lang="en">UTC timestamp when the event was raised.</para>
+    ///     <para xml:lang="zh-CN">事件触发时的 UTC 时间。</para>
     /// </param>
     public readonly record struct ProgressSavingEvent(
         SaveManager SaveManager,
@@ -164,12 +178,14 @@ namespace STS2RitsuLib
     ///     <para xml:lang="zh-CN">存档管理器实例。</para>
     /// </param>
     /// <param name="ProfileId">
-    ///     <para xml:lang="en">Profile that was saved, when scoped.</para>
-    ///     <para xml:lang="zh-CN">有作用域时为已保存的档案。</para>
+    ///     <para xml:lang="en">
+    ///         ID of the profile that was saved, or <see langword="null" /> when not scoped to a specific profile.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">已保存的档案 ID；未限定到特定档案时为 <see langword="null" />。</para>
     /// </param>
     /// <param name="OccurredAtUtc">
-    ///     <para xml:lang="en">When the event was raised.</para>
-    ///     <para xml:lang="zh-CN">事件触发的时间。</para>
+    ///     <para xml:lang="en">UTC timestamp when the event was raised.</para>
+    ///     <para xml:lang="zh-CN">事件触发时的 UTC 时间。</para>
     /// </param>
     public readonly record struct ProgressSavedEvent(
         SaveManager SaveManager,
@@ -186,12 +202,12 @@ namespace STS2RitsuLib
     ///     <para xml:lang="zh-CN">存档管理器实例。</para>
     /// </param>
     /// <param name="ProfileId">
-    ///     <para xml:lang="en">Profile slated for deletion.</para>
-    ///     <para xml:lang="zh-CN">计划删除的档案。</para>
+    ///     <para xml:lang="en">ID of the profile slated for deletion.</para>
+    ///     <para xml:lang="zh-CN">计划删除的档案 ID。</para>
     /// </param>
     /// <param name="OccurredAtUtc">
-    ///     <para xml:lang="en">When the event was raised.</para>
-    ///     <para xml:lang="zh-CN">事件触发的时间。</para>
+    ///     <para xml:lang="en">UTC timestamp when the event was raised.</para>
+    ///     <para xml:lang="zh-CN">事件触发时的 UTC 时间。</para>
     /// </param>
     public readonly record struct ProfileDeletingEvent(
         SaveManager SaveManager,
@@ -208,12 +224,12 @@ namespace STS2RitsuLib
     ///     <para xml:lang="zh-CN">存档管理器实例。</para>
     /// </param>
     /// <param name="ProfileId">
-    ///     <para xml:lang="en">Profile that was deleted.</para>
-    ///     <para xml:lang="zh-CN">已删除的档案。</para>
+    ///     <para xml:lang="en">ID of the profile that was deleted.</para>
+    ///     <para xml:lang="zh-CN">已删除的档案 ID。</para>
     /// </param>
     /// <param name="OccurredAtUtc">
-    ///     <para xml:lang="en">When the event was raised.</para>
-    ///     <para xml:lang="zh-CN">事件触发的时间。</para>
+    ///     <para xml:lang="en">UTC timestamp when the event was raised.</para>
+    ///     <para xml:lang="zh-CN">事件触发时的 UTC 时间。</para>
     /// </param>
     public readonly record struct ProfileDeletedEvent(
         SaveManager SaveManager,

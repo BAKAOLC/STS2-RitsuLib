@@ -33,6 +33,14 @@ namespace STS2RitsuLib.Scaffolding.Visuals.StateMachine.Backends
         ///         包装 <paramref name="sprite" />，并连接 <see cref="AnimatedSprite2D.AnimationFinished" /> 信号。
         ///     </para>
         /// </summary>
+        /// <param name="sprite">
+        ///     <para xml:lang="en">The Godot <see cref="AnimatedSprite2D" /> driven by this backend.</para>
+        ///     <para xml:lang="zh-CN">由此后端驱动的 Godot <see cref="AnimatedSprite2D" />。</para>
+        /// </param>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en"><paramref name="sprite" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="sprite" /> 为 <see langword="null" />。</para>
+        /// </exception>
         public AnimatedSprite2DBackend(AnimatedSprite2D sprite)
         {
             ArgumentNullException.ThrowIfNull(sprite);
@@ -152,8 +160,8 @@ namespace STS2RitsuLib.Scaffolding.Visuals.StateMachine.Backends
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Disconnects the signal handler. Repeated calls are safe.</para>
-        ///     <para xml:lang="zh-CN">断开信号处理程序；可安全地重复调用。</para>
+        ///     <para xml:lang="en">Disconnects the signal handler from the wrapped sprite. Repeated calls are safe.</para>
+        ///     <para xml:lang="zh-CN">断开与所包装精灵的信号处理程序连接；可安全地重复调用。</para>
         /// </summary>
         public void Dispose()
         {

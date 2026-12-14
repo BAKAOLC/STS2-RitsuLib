@@ -13,7 +13,7 @@ namespace STS2RitsuLib.Unlocks.Patches
     ///         discovery counts and timeline notifications.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         将游戏本体以涅奥为根的扩展遍历所遗漏、但已获得的模组纪元模板加入
+    ///         将游戏本体以涅奥为根的扩展遍历所遗漏、但已获得的模组历史节点模板加入
     ///         <see cref="ProgressSaveManager.GetRevealableEpochs" />，使独立的模组故事根节点可计入发现数量和时间线通知。
     ///     </para>
     /// </summary>

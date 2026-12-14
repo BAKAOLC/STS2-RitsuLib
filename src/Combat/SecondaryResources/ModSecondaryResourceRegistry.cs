@@ -54,6 +54,14 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///         获取 <paramref name="modId" /> 的注册表；忽略首尾空白。
         ///     </para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">The owning mod ID.</para>
+        ///     <para xml:lang="zh-CN">所属模组的 ID。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The singleton registry for <paramref name="modId" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="modId" /> 对应的单例注册表。</para>
+        /// </returns>
         public static ModSecondaryResourceRegistry For(string modId)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(modId);
@@ -74,6 +82,18 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     <para xml:lang="en">Builds a full resource ID from a mod ID and mod-local ID.</para>
         ///     <para xml:lang="zh-CN">根据模组 ID 和模组内 ID 构建完整资源 ID。</para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">The owning mod ID.</para>
+        ///     <para xml:lang="zh-CN">所属模组的 ID。</para>
+        /// </param>
+        /// <param name="localId">
+        ///     <para xml:lang="en">The mod-local resource identifier.</para>
+        ///     <para xml:lang="zh-CN">模组内的资源标识符。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The qualified compound resource ID.</para>
+        ///     <para xml:lang="zh-CN">组合后的完整限定资源 ID。</para>
+        /// </returns>
         public static string GetResourceId(string modId, string localId)
         {
             return ModContentRegistry.GetCompoundId(modId, IdTypeStem, localId);
@@ -86,6 +106,26 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     </para>
         ///     <para xml:lang="zh-CN">注册次级资源并返回绑定到模组后的定义；重复注册同一资源时返回最先注册的定义。</para>
         /// </summary>
+        /// <param name="localId">
+        ///     <para xml:lang="en">The mod-local resource identifier.</para>
+        ///     <para xml:lang="zh-CN">模组内的资源标识符。</para>
+        /// </param>
+        /// <param name="definition">
+        ///     <para xml:lang="en">The resource definition to bind and register.</para>
+        ///     <para xml:lang="zh-CN">要绑定并注册的资源定义。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The mod-bound resource definition, or the existing definition if already registered by this mod.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         绑定到当前模组后的资源定义；若已由本模组注册，则返回最先注册的定义。
+        ///     </para>
+        /// </returns>
+        /// <exception cref="InvalidOperationException">
+        ///     <para xml:lang="en">Another mod has already registered a resource with the same resolved ID.</para>
+        ///     <para xml:lang="zh-CN">其他模组已经注册了具有相同解析 ID 的次级资源。</para>
+        /// </exception>
         public SecondaryResourceDefinition Register(string localId, SecondaryResourceDefinition definition)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(localId);
@@ -116,6 +156,22 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     <para xml:lang="en">Attempts to get a registered definition by full resource ID.</para>
         ///     <para xml:lang="zh-CN">尝试按完整资源 ID 获取已注册定义。</para>
         /// </summary>
+        /// <param name="resourceId">
+        ///     <para xml:lang="en">The full resource ID to look up.</para>
+        ///     <para xml:lang="zh-CN">要查找的完整资源 ID。</para>
+        /// </param>
+        /// <param name="definition">
+        ///     <para xml:lang="en">The registered definition when found.</para>
+        ///     <para xml:lang="zh-CN">找到时返回已注册的定义。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> when the resource is registered; otherwise, <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         资源已注册时返回 <see langword="true" />；否则返回 <see langword="false" />。
+        ///     </para>
+        /// </returns>
         public static bool TryGet(string resourceId, out SecondaryResourceDefinition definition)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(resourceId);
@@ -130,6 +186,18 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     <para xml:lang="en">Gets a registered definition, or throws when the ID is unknown.</para>
         ///     <para xml:lang="zh-CN">获取已注册定义；ID 未知时抛出异常。</para>
         /// </summary>
+        /// <param name="resourceId">
+        ///     <para xml:lang="en">The full resource ID to look up.</para>
+        ///     <para xml:lang="zh-CN">要查找的完整资源 ID。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The registered resource definition.</para>
+        ///     <para xml:lang="zh-CN">已注册的资源定义。</para>
+        /// </returns>
+        /// <exception cref="KeyNotFoundException">
+        ///     <para xml:lang="en">No secondary resource is registered under <paramref name="resourceId" />.</para>
+        ///     <para xml:lang="zh-CN">未找到使用 <paramref name="resourceId" /> 注册的次级资源。</para>
+        /// </exception>
         public static SecondaryResourceDefinition Get(string resourceId)
         {
             return TryGet(resourceId, out var definition)
@@ -141,6 +209,10 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     <para xml:lang="en">Returns a deterministically ordered snapshot of registered definitions.</para>
         ///     <para xml:lang="zh-CN">返回按确定性顺序排列的已注册定义快照。</para>
         /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en">A new array containing all registered definitions sorted by ordinal resource ID.</para>
+        ///     <para xml:lang="zh-CN">按资源 ID 序数顺序包含全部已注册定义的新数组。</para>
+        /// </returns>
         public static SecondaryResourceDefinition[] GetDefinitionsSnapshot()
         {
             lock (SyncRoot)
@@ -165,6 +237,14 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     <para xml:lang="en">The optional maximum exposed to localization variables.</para>
         ///     <para xml:lang="zh-CN">提供给本地化变量的可选最大数量。</para>
         /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A localized <see cref="HoverTip" /> for the resource.</para>
+        ///     <para xml:lang="zh-CN">为该资源创建的本地化悬停提示。</para>
+        /// </returns>
+        /// <exception cref="KeyNotFoundException">
+        ///     <para xml:lang="en">No secondary resource is registered under <paramref name="resourceId" />.</para>
+        ///     <para xml:lang="zh-CN">未找到使用 <paramref name="resourceId" /> 注册的次级资源。</para>
+        /// </exception>
         public static HoverTip CreateHoverTip(string resourceId, int amount = 0, int? maxAmount = null)
         {
             return !TryGet(resourceId, out var definition)
@@ -179,6 +259,22 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     </para>
         ///     <para xml:lang="zh-CN">为一种资源注册额外的战斗界面可见性谓词；顺序值较小的先运行，相同时保持注册顺序。</para>
         /// </summary>
+        /// <param name="localId">
+        ///     <para xml:lang="en">The mod-local resource identifier.</para>
+        ///     <para xml:lang="zh-CN">模组内的资源标识符。</para>
+        /// </param>
+        /// <param name="predicate">
+        ///     <para xml:lang="en">
+        ///         The predicate returning <see langword="true" /> when the resource should remain visible in combat UI.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         判断该资源是否应在战斗界面始终显示的谓词，返回 <see langword="true" /> 时保持可见。
+        ///     </para>
+        /// </param>
+        /// <param name="order">
+        ///     <para xml:lang="en">Evaluation priority where smaller values run earlier. Defaults to <c>0</c>.</para>
+        ///     <para xml:lang="zh-CN">求值顺序优先级，数值越小越先执行；默认为 <c>0</c>。</para>
+        /// </param>
         public void RegisterCombatUiAlwaysVisibleWhen(
             string localId,
             SecondaryResourceCombatUiVisibilityPredicate predicate,
@@ -216,6 +312,18 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///         对 <typeparamref name="TCharacter" /> 始终在战斗界面显示资源，即使资源处于默认数量。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TCharacter">
+        ///     <para xml:lang="en">The character model type for which the resource stays visible.</para>
+        ///     <para xml:lang="zh-CN">使该资源始终可见的角色模型类型。</para>
+        /// </typeparam>
+        /// <param name="localId">
+        ///     <para xml:lang="en">The mod-local resource identifier.</para>
+        ///     <para xml:lang="zh-CN">模组内的资源标识符。</para>
+        /// </param>
+        /// <param name="order">
+        ///     <para xml:lang="en">Evaluation priority where smaller values run earlier. Defaults to <c>-1000</c>.</para>
+        ///     <para xml:lang="zh-CN">求值顺序优先级，数值越小越先执行；默认为 <c>-1000</c>。</para>
+        /// </param>
         public void AlwaysShowInCombatUiForCharacter<TCharacter>(string localId, int order = -1000)
             where TCharacter : CharacterModel
         {
@@ -226,6 +334,29 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     <para xml:lang="en">Keeps a resource visible for characters assignable to the specified type.</para>
         ///     <para xml:lang="zh-CN">对可赋值给指定类型的角色始终显示资源。</para>
         /// </summary>
+        /// <param name="localId">
+        ///     <para xml:lang="en">The mod-local resource identifier.</para>
+        ///     <para xml:lang="zh-CN">模组内的资源标识符。</para>
+        /// </param>
+        /// <param name="characterType">
+        ///     <para xml:lang="en">
+        ///         A closed <see cref="CharacterModel" /> subtype for which the resource stays visible.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">使该资源始终可见的封闭 <see cref="CharacterModel" /> 子类型。</para>
+        /// </param>
+        /// <param name="order">
+        ///     <para xml:lang="en">Evaluation priority where smaller values run earlier. Defaults to <c>-1000</c>.</para>
+        ///     <para xml:lang="zh-CN">求值顺序优先级，数值越小越先执行；默认为 <c>-1000</c>。</para>
+        /// </param>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en">
+        ///         <paramref name="characterType" /> is an interface, open generic type, or does not derive from
+        ///         <see cref="CharacterModel" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="characterType" /> 是接口、开放泛型类型，或未继承自 <see cref="CharacterModel" />。
+        ///     </para>
+        /// </exception>
         public void AlwaysShowInCombatUiForCharacter(string localId, Type characterType, int order = -1000)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(localId);
@@ -246,6 +377,14 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     <para xml:lang="en">Keeps a resource visible in combat UI for every character.</para>
         ///     <para xml:lang="zh-CN">对所有角色始终在战斗界面显示资源。</para>
         /// </summary>
+        /// <param name="localId">
+        ///     <para xml:lang="en">The mod-local resource identifier.</para>
+        ///     <para xml:lang="zh-CN">模组内的资源标识符。</para>
+        /// </param>
+        /// <param name="order">
+        ///     <para xml:lang="en">Evaluation priority where smaller values run earlier. Defaults to <c>-1000</c>.</para>
+        ///     <para xml:lang="zh-CN">求值顺序优先级，数值越小越先执行；默认为 <c>-1000</c>。</para>
+        /// </param>
         public void AlwaysShowInCombatUi(string localId, int order = -1000)
         {
             RegisterCombatUiAlwaysVisibleWhen(

@@ -11,14 +11,19 @@ namespace STS2RitsuLib.Timeline.Scaffolding
     ///         <see cref="TimelineColumnPackEntry{TStory}" />.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         提供通过 <see cref="TimelineColumnPackEntry{TStory}" /> 声明受限遗物类型的遗物解锁纪元。
+    ///         提供通过 <see cref="TimelineColumnPackEntry{TStory}" /> 声明受限遗物类型的遗物解锁历史节点。
     ///     </para>
     /// </summary>
     public abstract class PackDeclaredRelicUnlockEpochTemplate : ModEpochTemplate
     {
         /// <summary>
-        ///     <para xml:lang="en">Gets the relics registered for this epoch's <see cref="EpochModel.Id" />.</para>
-        ///     <para xml:lang="zh-CN">获取为此纪元的 <see cref="EpochModel.Id" /> 注册的遗物。</para>
+        ///     <para xml:lang="en">
+        ///         Resolved <see cref="RelicModel" /> instances registered for this epoch's <see cref="EpochModel.Id" />,
+        ///         validated to contain at least three entries for unlock presentation.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         为此历史节点的 <see cref="EpochModel.Id" /> 注册并解析得到的 <see cref="RelicModel" /> 实例列表，并已校验至少包含三项以供解锁展示。
+        ///     </para>
         /// </summary>
         public IReadOnlyList<RelicModel> Relics => RequireUnlockPresentationItems(
             ModEpochGatedContentRegistry.ResolveRelics(Id),
@@ -28,8 +33,8 @@ namespace STS2RitsuLib.Timeline.Scaffolding
         public override string UnlockText => CreateRelicUnlockText([.. Relics]);
 
         /// <summary>
-        ///     <para xml:lang="en">Gets additional epoch types appended when this epoch unlocks.</para>
-        ///     <para xml:lang="zh-CN">获取此纪元解锁时追加的其他纪元类型。</para>
+        ///     <para xml:lang="en">Additional epoch types appended to the timeline when this epoch unlocks.</para>
+        ///     <para xml:lang="zh-CN">此历史节点解锁时追加到时间线的其他历史节点类型。</para>
         /// </summary>
         protected virtual IEnumerable<Type> ExpansionEpochTypes => [];
 

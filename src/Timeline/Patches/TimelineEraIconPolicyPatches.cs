@@ -10,7 +10,7 @@ namespace STS2RitsuLib.Timeline.Patches
     ///     <para xml:lang="en">
     ///         Applies timeline-axis icon policies, hiding a custom era's icon by default when no texture is available.
     ///     </para>
-    ///     <para xml:lang="zh-CN">应用时间线坐标轴图标策略；自定义时代没有可用纹理时，默认隐藏其图标。</para>
+    ///     <para xml:lang="zh-CN">应用时间线坐标轴图标策略；自定义时期没有可用纹理时，默认隐藏其图标。</para>
     /// </summary>
     internal sealed class NTimelineScreenGetEraIconPolicyPatch : IPatchMethod
     {
@@ -78,7 +78,7 @@ namespace STS2RitsuLib.Timeline.Patches
 
     /// <summary>
     ///     <para xml:lang="en">Hides an era icon node when no texture was resolved.</para>
-    ///     <para xml:lang="zh-CN">未解析出纹理时隐藏时代图标节点。</para>
+    ///     <para xml:lang="zh-CN">未解析出纹理时隐藏时期图标节点。</para>
     /// </summary>
     internal sealed class NEraColumnHideEmptyIconPatch : IPatchMethod
     {

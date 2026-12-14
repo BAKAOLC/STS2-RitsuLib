@@ -90,6 +90,18 @@ namespace STS2RitsuLib.Scaffolding.Characters
         ///     <para xml:lang="en">Creates an entry for <typeparamref name="TCard" />.</para>
         ///     <para xml:lang="zh-CN">创建 <typeparamref name="TCard" /> 的条目。</para>
         /// </summary>
+        /// <typeparam name="TCard">
+        ///     <para xml:lang="en">Registered <see cref="CardModel" /> type to include in the starting deck.</para>
+        ///     <para xml:lang="zh-CN">要加入初始牌组的已注册 <see cref="CardModel" /> 类型。</para>
+        /// </typeparam>
+        /// <param name="count">
+        ///     <para xml:lang="en">Number of copies; non-positive values add none.</para>
+        ///     <para xml:lang="zh-CN">要添加的份数；非正数不会添加卡牌。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A starting-deck entry for <typeparamref name="TCard" />.</para>
+        ///     <para xml:lang="zh-CN">对应 <typeparamref name="TCard" /> 的初始牌组条目。</para>
+        /// </returns>
         public static StartingDeckEntry Of<TCard>(int count = 1) where TCard : CardModel
         {
             return new(typeof(TCard), count);
@@ -122,7 +134,7 @@ namespace STS2RitsuLib.Scaffolding.Characters
 
         /// <summary>
         ///     <para xml:lang="en">Merchant-room character scene path override.</para>
-        ///     <para xml:lang="zh-CN">商店房间角色场景的路径覆盖。</para>
+        ///     <para xml:lang="zh-CN">商人房间角色场景的路径覆盖。</para>
         /// </summary>
         string? CustomMerchantAnimPath { get; }
 
@@ -176,7 +188,7 @@ namespace STS2RitsuLib.Scaffolding.Characters
 
         /// <summary>
         ///     <para xml:lang="en">Run-map marker texture path override.</para>
-        ///     <para xml:lang="zh-CN">游戏地图标记贴图的路径覆盖。</para>
+        ///     <para xml:lang="zh-CN">单局地图标记贴图的路径覆盖。</para>
         /// </summary>
         string? CustomMapMarkerPath { get; }
 
@@ -262,7 +274,7 @@ namespace STS2RitsuLib.Scaffolding.Characters
 
         /// <summary>
         ///     <para xml:lang="en">Optional procedural merchant and rest-site visuals.</para>
-        ///     <para xml:lang="zh-CN">可选的程序化商店与休息处视觉资源。</para>
+        ///     <para xml:lang="zh-CN">可选的程序化商人与休息处视觉资源。</para>
         /// </summary>
         CharacterWorldProceduralVisualSet? WorldProceduralVisuals { get; }
 
@@ -286,6 +298,16 @@ namespace STS2RitsuLib.Scaffolding.Characters
         ///         <see langword="null" />。
         ///     </para>
         /// </summary>
+        /// <param name="relic">
+        ///     <para xml:lang="en">Owned relic model to inspect for a character-specific visual override.</para>
+        ///     <para xml:lang="zh-CN">要检查是否存在角色专属视觉覆盖的已持有遗物模型。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The replacement <see cref="RelicAssetProfile" />, or <see langword="null" /> when none applies.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">替换用的 <see cref="RelicAssetProfile" />；没有匹配项时返回 <see langword="null" />。</para>
+        /// </returns>
         RelicAssetProfile? TryGetVanillaRelicVisualOverrideForOwnedRelic(RelicModel relic);
 
         /// <summary>
@@ -298,6 +320,16 @@ namespace STS2RitsuLib.Scaffolding.Characters
         ///         <see langword="null" />。
         ///     </para>
         /// </summary>
+        /// <param name="potion">
+        ///     <para xml:lang="en">Potion model to inspect for a character-specific visual override.</para>
+        ///     <para xml:lang="zh-CN">要检查是否存在角色专属视觉覆盖的药水模型。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The replacement <see cref="PotionAssetProfile" />, or <see langword="null" /> when none applies.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">替换用的 <see cref="PotionAssetProfile" />；没有匹配项时返回 <see langword="null" />。</para>
+        /// </returns>
         PotionAssetProfile? TryGetVanillaPotionVisualOverrideForContext(PotionModel potion);
 
         /// <summary>
@@ -310,6 +342,16 @@ namespace STS2RitsuLib.Scaffolding.Characters
         ///         <see langword="null" />。
         ///     </para>
         /// </summary>
+        /// <param name="card">
+        ///     <para xml:lang="en">Card model to inspect for a character-specific visual override.</para>
+        ///     <para xml:lang="zh-CN">要检查是否存在角色专属视觉覆盖的卡牌模型。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The replacement <see cref="CardAssetProfile" />, or <see langword="null" /> when none applies.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">替换用的 <see cref="CardAssetProfile" />；没有匹配项时返回 <see langword="null" />。</para>
+        /// </returns>
         CardAssetProfile? TryGetVanillaCardVisualOverrideForContext(CardModel card);
     }
 
@@ -717,6 +759,13 @@ namespace STS2RitsuLib.Scaffolding.Characters
         ///         直接创建战斗视觉节点；返回 <see langword="null" /> 时使用已配置的场景路径。
         ///     </para>
         /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A constructed <see cref="NCreatureVisuals" /> instance, or <see langword="null" /> to fall back to
+        ///         scene loading.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">已构建的 <see cref="NCreatureVisuals" /> 实例；返回 <see langword="null" /> 时回退到场景加载。</para>
+        /// </returns>
         protected virtual NCreatureVisuals? TryCreateCreatureVisuals()
         {
             return null;
@@ -736,6 +785,13 @@ namespace STS2RitsuLib.Scaffolding.Characters
         ///     <para xml:lang="en">Spine controller attached to the combat visuals.</para>
         ///     <para xml:lang="zh-CN">附加到战斗视觉节点的 Spine 控制器。</para>
         /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A custom <see cref="CreatureAnimator" />, or <see langword="null" /> to use the base-game
+        ///         animator generator.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">自定义的 <see cref="CreatureAnimator" />；返回 <see langword="null" /> 时使用原版动画器生成逻辑。</para>
+        /// </returns>
         protected virtual CreatureAnimator? SetupCustomCreatureAnimator(MegaSprite controller)
         {
             return null;
@@ -758,6 +814,13 @@ namespace STS2RitsuLib.Scaffolding.Characters
         ///     <para xml:lang="en">Current character model.</para>
         ///     <para xml:lang="zh-CN">当前角色模型。</para>
         /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A custom combat <see cref="ModAnimStateMachine" />, or <see langword="null" /> to fall back to the
+        ///         default animator or visual-cue playback.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">自定义战斗 <see cref="ModAnimStateMachine" />；返回 <see langword="null" /> 时回退到默认动画器或视觉提示播放。</para>
+        /// </returns>
         protected virtual ModAnimStateMachine? SetupCustomCombatAnimationStateMachine(Node visualsRoot,
             CharacterModel character)
         {
@@ -778,17 +841,24 @@ namespace STS2RitsuLib.Scaffolding.Characters
         ///         visual-cue playback.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         创建商店房间动画状态机；返回 <see langword="null" /> 时使用视觉提示播放。
+        ///         创建商人房间动画状态机；返回 <see langword="null" /> 时使用视觉提示播放。
         ///     </para>
         /// </summary>
         /// <param name="merchantRoot">
         ///     <para xml:lang="en">Merchant character root node.</para>
-        ///     <para xml:lang="zh-CN">商店角色根节点。</para>
+        ///     <para xml:lang="zh-CN">商人房间角色根节点。</para>
         /// </param>
         /// <param name="character">
         ///     <para xml:lang="en">Current character model.</para>
         ///     <para xml:lang="zh-CN">当前角色模型。</para>
         /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A custom merchant-room <see cref="ModAnimStateMachine" />, or <see langword="null" /> to fall back
+        ///         to visual-cue playback.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">自定义商人房间 <see cref="ModAnimStateMachine" />；返回 <see langword="null" /> 时回退到视觉提示播放。</para>
+        /// </returns>
         protected virtual ModAnimStateMachine? SetupCustomMerchantAnimationStateMachine(Node merchantRoot,
             CharacterModel character)
         {
@@ -812,6 +882,13 @@ namespace STS2RitsuLib.Scaffolding.Characters
         ///     <para xml:lang="en">Current character model.</para>
         ///     <para xml:lang="zh-CN">当前角色模型。</para>
         /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A custom rest-site <see cref="ModAnimStateMachine" />, or <see langword="null" /> to fall back to
+        ///         visual-cue playback.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">自定义休息处 <see cref="ModAnimStateMachine" />；返回 <see langword="null" /> 时回退到视觉提示播放。</para>
+        /// </returns>
         protected virtual ModAnimStateMachine? SetupCustomRestSiteAnimationStateMachine(Node restSiteRoot,
             CharacterModel character)
         {
@@ -822,6 +899,18 @@ namespace STS2RitsuLib.Scaffolding.Characters
         ///     <para xml:lang="en">Resolves model types to registered <typeparamref name="TModel" /> instances.</para>
         ///     <para xml:lang="zh-CN">将模型类型解析为已注册的 <typeparamref name="TModel" /> 实例。</para>
         /// </summary>
+        /// <typeparam name="TModel">
+        ///     <para xml:lang="en">Expected base model type.</para>
+        ///     <para xml:lang="zh-CN">预期的模型基类型。</para>
+        /// </typeparam>
+        /// <param name="types">
+        ///     <para xml:lang="en">Sequence of registered model types to resolve.</para>
+        ///     <para xml:lang="zh-CN">要解析的已注册模型类型序列。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Resolved <typeparamref name="TModel" /> instances from <see cref="ModelDb" />.</para>
+        ///     <para xml:lang="zh-CN">从 <see cref="ModelDb" /> 解析得到的 <typeparamref name="TModel" /> 实例序列。</para>
+        /// </returns>
         protected static IEnumerable<TModel> ResolveModels<TModel>(IEnumerable<Type> types)
             where TModel : AbstractModel
         {

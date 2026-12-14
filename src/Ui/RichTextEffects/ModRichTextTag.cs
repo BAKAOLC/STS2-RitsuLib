@@ -17,6 +17,18 @@ namespace STS2RitsuLib.Ui.RichTextEffects
         ///         创建富文本标签参数。参数名会在构建标签时进行验证。
         ///     </para>
         /// </summary>
+        /// <param name="name">
+        ///     <para xml:lang="en">Parameter name, such as <c>seed</c> in <c>[glitch seed=123]</c>.</para>
+        ///     <para xml:lang="zh-CN">参数名，例如 <c>[glitch seed=123]</c> 中的 <c>seed</c>。</para>
+        /// </param>
+        /// <param name="value">
+        ///     <para xml:lang="en">Parameter value; <see langword="null" /> values are omitted when formatting.</para>
+        ///     <para xml:lang="zh-CN">参数值；格式化时会省略值为 <see langword="null" /> 的参数。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A new <see cref="ModRichTextTagParameter" /> carrying <paramref name="name" /> and <paramref name="value" />.</para>
+        ///     <para xml:lang="zh-CN">包含 <paramref name="name" /> 与 <paramref name="value" /> 的新 <see cref="ModRichTextTagParameter" />。</para>
+        /// </returns>
         public static ModRichTextTagParameter Param(string name, object? value)
         {
             return new(name, value);
@@ -33,6 +45,22 @@ namespace STS2RitsuLib.Ui.RichTextEffects
         ///         参数值使用与区域性无关的格式；值为 <see langword="null" /> 的参数会被省略。
         ///     </para>
         /// </summary>
+        /// <param name="bbcode">
+        ///     <para xml:lang="en">BBCode tag name containing only letters, digits, <c>_</c>, <c>-</c>, <c>:</c>, or <c>.</c>.</para>
+        ///     <para xml:lang="zh-CN">BBCode 标签名，仅允许字母、数字以及 <c>_</c>、<c>-</c>、<c>:</c>、<c>.</c> 字符。</para>
+        /// </param>
+        /// <param name="text">
+        ///     <para xml:lang="en">Inner text wrapped between the opening and closing tags.</para>
+        ///     <para xml:lang="zh-CN">包裹在起止标签之间的文本内容。</para>
+        /// </param>
+        /// <param name="parameters">
+        ///     <para xml:lang="en">Optional tag parameters formatted into the opening tag.</para>
+        ///     <para xml:lang="zh-CN">可选的标签参数，将格式化并写入起始标签。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Formatted BBCode string wrapping <paramref name="text" />.</para>
+        ///     <para xml:lang="zh-CN">包裹了 <paramref name="text" /> 的格式化 BBCode 字符串。</para>
+        /// </returns>
         public static string Wrap(string bbcode, string text, params ModRichTextTagParameter[] parameters)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(bbcode);
@@ -52,6 +80,22 @@ namespace STS2RitsuLib.Ui.RichTextEffects
         ///         使用带有可枚举参数序列的 BBCode 标签包裹 <paramref name="text" />。
         ///     </para>
         /// </summary>
+        /// <param name="bbcode">
+        ///     <para xml:lang="en">BBCode tag name containing only letters, digits, <c>_</c>, <c>-</c>, <c>:</c>, or <c>.</c>.</para>
+        ///     <para xml:lang="zh-CN">BBCode 标签名，仅允许字母、数字以及 <c>_</c>、<c>-</c>、<c>:</c>、<c>.</c> 字符。</para>
+        /// </param>
+        /// <param name="text">
+        ///     <para xml:lang="en">Inner text wrapped between the opening and closing tags.</para>
+        ///     <para xml:lang="zh-CN">包裹在起止标签之间的文本内容。</para>
+        /// </param>
+        /// <param name="parameters">
+        ///     <para xml:lang="en">Sequence of tag parameters; entries with <see langword="null" /> values are omitted.</para>
+        ///     <para xml:lang="zh-CN">标签参数序列；值为 <see langword="null" /> 的参数会被省略。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Formatted BBCode string wrapping <paramref name="text" />.</para>
+        ///     <para xml:lang="zh-CN">包裹了 <paramref name="text" /> 的格式化 BBCode 字符串。</para>
+        /// </returns>
         public static string Wrap(string bbcode, string text, IEnumerable<ModRichTextTagParameter> parameters)
         {
             ArgumentNullException.ThrowIfNull(parameters);

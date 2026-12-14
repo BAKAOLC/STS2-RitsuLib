@@ -6,7 +6,7 @@ namespace STS2RitsuLib.Settings
     ///         for scope badges.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         对设置值与持久化及对局状态之间的关系进行分类。设置界面使用此元数据显示作用域徽标。
+    ///         对设置值与持久化及单局状态之间的关系进行分类。设置界面使用此元数据显示作用域徽标。
     ///     </para>
     /// </summary>
     public enum ModSettingsValueSemantics
@@ -22,7 +22,7 @@ namespace STS2RitsuLib.Settings
         ///         A value owned by the current run that the mod is responsible for including in run save data.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         属于当前对局的值，模组负责将其写入对局存档数据。
+        ///         属于当前单局的值，模组负责将其写入单局存档数据。
         ///     </para>
         /// </summary>
         RunSnapshot,

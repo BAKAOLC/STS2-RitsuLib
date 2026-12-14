@@ -9,33 +9,63 @@ namespace STS2RitsuLib
         ///     <para xml:lang="en">Registers a synchronized right-click binding for models of type <typeparamref name="TModel" />.</para>
         ///     <para xml:lang="zh-CN">为 <typeparamref name="TModel" /> 类型的模型注册同步右键绑定。</para>
         /// </summary>
+        /// <typeparam name="TModel">
+        ///     <para xml:lang="en">The model type handled by this binding.</para>
+        ///     <para xml:lang="zh-CN">此绑定处理的模型类型。</para>
+        /// </typeparam>
         /// <param name="modId">
-        ///     <para xml:lang="en">Owning mod ID.</para>
-        ///     <para xml:lang="zh-CN">所属模组 ID。</para>
+        ///     <para xml:lang="en">The identifier of the mod that owns the binding.</para>
+        ///     <para xml:lang="zh-CN">拥有该绑定的模组标识符。</para>
         /// </param>
         /// <param name="localStem">
-        ///     <para xml:lang="en">Local binding-ID stem.</para>
-        ///     <para xml:lang="zh-CN">本地绑定 ID 词干。</para>
+        ///     <para xml:lang="en">The mod-local identifier stem used to form the binding's qualified ID.</para>
+        ///     <para xml:lang="zh-CN">用于构成绑定限定 ID 的模组内局部标识名。</para>
         /// </param>
         /// <param name="canHandle">
         ///     <para xml:lang="en">
-        ///         Execution-time guard, invoked after the synchronized action resolves the model on each peer; do
-        ///         not use it for local-only UI filtering.
+        ///         The execution-time guard invoked after each peer resolves the synchronized model. Do not use it for
+        ///         local-only UI filtering.
         ///     </para>
-        ///     <para xml:lang="zh-CN">执行期判定，在同步动作于各端解析模型后调用；不要将其用于仅本地的界面过滤。</para>
+        ///     <para xml:lang="zh-CN">执行阶段的判断条件，在各端解析出同步模型后调用。请勿将其用于仅限本地的界面筛选。</para>
         /// </param>
         /// <param name="execute">
-        ///     <para xml:lang="en">Synchronized right-click behavior.</para>
-        ///     <para xml:lang="zh-CN">同步右键行为。</para>
+        ///     <para xml:lang="en">The synchronized right-click behavior executed when the binding triggers.</para>
+        ///     <para xml:lang="zh-CN">绑定触发时同步执行的右键操作。</para>
         /// </param>
         /// <param name="priority">
-        ///     <para xml:lang="en">Binding priority; higher values run first.</para>
-        ///     <para xml:lang="zh-CN">绑定优先级；值越高越先运行。</para>
+        ///     <para xml:lang="en">The binding priority; bindings with higher values run first.</para>
+        ///     <para xml:lang="zh-CN">绑定优先级；数值越高，运行越早。</para>
         /// </param>
         /// <returns>
-        ///     <para xml:lang="en">Disposable registration handle.</para>
-        ///     <para xml:lang="zh-CN">可释放的注册句柄。</para>
+        ///     <para xml:lang="en">A disposable handle that unregisters the binding when disposed.</para>
+        ///     <para xml:lang="zh-CN">可释放的注册句柄；释放后将注销该绑定。</para>
         /// </returns>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en">
+        ///         Thrown when <paramref name="modId" /> or <paramref name="localStem" /> is <see langword="null" /> or
+        ///         whitespace.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         当 <paramref name="modId" /> 或 <paramref name="localStem" /> 为 <see langword="null" /> 或空白字符串时抛出。
+        ///     </para>
+        /// </exception>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en">
+        ///         Thrown when <paramref name="canHandle" /> or <paramref name="execute" /> is <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         当 <paramref name="canHandle" /> 或 <paramref name="execute" /> 为 <see langword="null" /> 时抛出。
+        ///     </para>
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        ///     <para xml:lang="en">
+        ///         Thrown when a binding with the same qualified ID derived from <paramref name="modId" /> and
+        ///         <paramref name="localStem" /> is already registered.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         当由 <paramref name="modId" /> 与 <paramref name="localStem" /> 构成的限定 ID 已被注册时抛出。
+        ///     </para>
+        /// </exception>
         public static IDisposable RegisterRightClick<TModel>(
             string modId,
             string localStem,
@@ -51,43 +81,68 @@ namespace STS2RitsuLib
         ///     <para xml:lang="en">Registers a synchronized right-click binding for models of type <typeparamref name="TModel" />.</para>
         ///     <para xml:lang="zh-CN">为 <typeparamref name="TModel" /> 类型的模型注册同步右键绑定。</para>
         /// </summary>
+        /// <typeparam name="TModel">
+        ///     <para xml:lang="en">The model type handled by this binding.</para>
+        ///     <para xml:lang="zh-CN">此绑定处理的模型类型。</para>
+        /// </typeparam>
         /// <param name="modId">
-        ///     <para xml:lang="en">Owning mod ID.</para>
-        ///     <para xml:lang="zh-CN">所属模组 ID。</para>
+        ///     <para xml:lang="en">The identifier of the mod that owns the binding.</para>
+        ///     <para xml:lang="zh-CN">拥有该绑定的模组标识符。</para>
         /// </param>
         /// <param name="localStem">
-        ///     <para xml:lang="en">Local binding-ID stem.</para>
-        ///     <para xml:lang="zh-CN">本地绑定 ID 词干。</para>
+        ///     <para xml:lang="en">The mod-local identifier stem used to form the binding's qualified ID.</para>
+        ///     <para xml:lang="zh-CN">用于构成绑定限定 ID 的模组内局部标识名。</para>
         /// </param>
         /// <param name="execute">
-        ///     <para xml:lang="en">Synchronized right-click behavior.</para>
-        ///     <para xml:lang="zh-CN">同步右键行为。</para>
+        ///     <para xml:lang="en">The synchronized right-click behavior executed when the binding triggers.</para>
+        ///     <para xml:lang="zh-CN">绑定触发时同步执行的右键操作。</para>
         /// </param>
         /// <param name="priority">
-        ///     <para xml:lang="en">Binding priority; higher values run first.</para>
-        ///     <para xml:lang="zh-CN">绑定优先级；值越高越先运行。</para>
+        ///     <para xml:lang="en">The binding priority; bindings with higher values run first.</para>
+        ///     <para xml:lang="zh-CN">绑定优先级；数值越高，运行越早。</para>
         /// </param>
         /// <param name="canHandleLocal">
         ///     <para xml:lang="en">
-        ///         Optional local-only fast filter; use only stable local UI facts, and check mutable gameplay
-        ///         state in <paramref name="canExecute" /> or <paramref name="execute" />.
+        ///         An optional local-only fast filter. Check only stable local UI facts here; mutable gameplay state
+        ///         should be checked in <paramref name="canExecute" /> or <paramref name="execute" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         可选的仅本地快速过滤；只应使用稳定的本地界面信息，可变游戏状态应在 <paramref name="canExecute" /> 或
+        ///         可选且仅在本地运行的快速筛选。此处只应检查稳定的本地界面信息；可变的游戏状态应在 <paramref name="canExecute" /> 或
         ///         <paramref name="execute" /> 中检查。
         ///     </para>
         /// </param>
         /// <param name="canExecute">
         ///     <para xml:lang="en">
-        ///         Optional execution-time guard, invoked after the synchronized action resolves the model on each
-        ///         peer.
+        ///         An optional execution-time guard invoked after each peer resolves the synchronized model.
         ///     </para>
-        ///     <para xml:lang="zh-CN">可选执行期判定，在同步动作于各端解析模型后调用。</para>
+        ///     <para xml:lang="zh-CN">可选的执行阶段判断条件，在各端解析出同步模型后调用。</para>
         /// </param>
         /// <returns>
-        ///     <para xml:lang="en">Disposable registration handle.</para>
-        ///     <para xml:lang="zh-CN">可释放的注册句柄。</para>
+        ///     <para xml:lang="en">A disposable handle that unregisters the binding when disposed.</para>
+        ///     <para xml:lang="zh-CN">可释放的注册句柄；释放后将注销该绑定。</para>
         /// </returns>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en">
+        ///         Thrown when <paramref name="modId" /> or <paramref name="localStem" /> is <see langword="null" /> or
+        ///         whitespace.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         当 <paramref name="modId" /> 或 <paramref name="localStem" /> 为 <see langword="null" /> 或空白字符串时抛出。
+        ///     </para>
+        /// </exception>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en">Thrown when <paramref name="execute" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">当 <paramref name="execute" /> 为 <see langword="null" /> 时抛出。</para>
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        ///     <para xml:lang="en">
+        ///         Thrown when a binding with the same qualified ID derived from <paramref name="modId" /> and
+        ///         <paramref name="localStem" /> is already registered.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         当由 <paramref name="modId" /> 与 <paramref name="localStem" /> 构成的限定 ID 已被注册时抛出。
+        ///     </para>
+        /// </exception>
         public static IDisposable RegisterRightClick<TModel>(
             string modId,
             string localStem,

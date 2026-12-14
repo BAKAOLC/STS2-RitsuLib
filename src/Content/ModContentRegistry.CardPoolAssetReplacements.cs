@@ -17,9 +17,17 @@ namespace STS2RitsuLib.Content
         ///         registrations take precedence.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         为卡牌牌池 ID 条目注册资源替换。后注册的非空字段优先。
+        ///         为卡牌池 ID 条目注册资源替换。后注册的非空字段优先。
         ///     </para>
         /// </summary>
+        /// <param name="cardPoolEntry">
+        ///     <para xml:lang="en">The card-pool model <c>Id.Entry</c> key to target.</para>
+        ///     <para xml:lang="zh-CN">目标卡牌池模型的 <c>Id.Entry</c> 键。</para>
+        /// </param>
+        /// <param name="assetProfile">
+        ///     <para xml:lang="en">The assets to override. Non-null fields from later registrations take precedence.</para>
+        ///     <para xml:lang="zh-CN">要替换的资源配置；后注册的非空字段优先。</para>
+        /// </param>
         public void RegisterCardPoolAssetReplacement(string cardPoolEntry, CardPoolAssetProfile assetProfile)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(cardPoolEntry);
@@ -61,7 +69,7 @@ namespace STS2RitsuLib.Content
         /// </typeparam>
         /// <param name="assetProfile">
         ///     <para xml:lang="en">The assets to override. Non-null fields from later registrations take precedence.</para>
-        ///     <para xml:lang="zh-CN">要替换的资源。后注册的非空字段优先。</para>
+        ///     <para xml:lang="zh-CN">要替换的资源配置；后注册的非空字段优先。</para>
         /// </param>
         public void RegisterCardPoolAssetReplacement<TPool>(CardPoolAssetProfile assetProfile)
             where TPool : CardPoolModel
@@ -73,8 +81,12 @@ namespace STS2RitsuLib.Content
         ///     <para xml:lang="en">
         ///         Removes this mod's asset replacements for the specified card-pool ID entry.
         ///     </para>
-        ///     <para xml:lang="zh-CN">移除此模组为指定卡牌牌池 ID 条目注册的资源替换。</para>
+        ///     <para xml:lang="zh-CN">移除此模组为指定卡牌池 ID 条目注册的资源替换。</para>
         /// </summary>
+        /// <param name="cardPoolEntry">
+        ///     <para xml:lang="en">The card-pool model <c>Id.Entry</c> key whose replacement should be removed.</para>
+        ///     <para xml:lang="zh-CN">要移除资源替换的目标卡牌池模型 <c>Id.Entry</c> 键。</para>
+        /// </param>
         /// <returns>
         ///     <para xml:lang="en">
         ///         <see langword="true" /> when a registration was removed; otherwise,
@@ -111,7 +123,25 @@ namespace STS2RitsuLib.Content
             return removed;
         }
 
-        /// <inheritdoc cref="RemoveCardPoolAssetReplacement(string)" />
+        /// <summary>
+        ///     <para xml:lang="en">
+        ///         Removes this mod's asset replacements for <typeparamref name="TPool" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">移除此模组为 <typeparamref name="TPool" /> 注册的资源替换。</para>
+        /// </summary>
+        /// <typeparam name="TPool">
+        ///     <para xml:lang="en">The target card-pool model type.</para>
+        ///     <para xml:lang="zh-CN">目标卡牌池模型类型。</para>
+        /// </typeparam>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> when a registration was removed; otherwise,
+        ///         <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         移除了注册时为 <see langword="true" />；否则为 <see langword="false" />。
+        ///     </para>
+        /// </returns>
         public bool RemoveCardPoolAssetReplacement<TPool>()
             where TPool : CardPoolModel
         {

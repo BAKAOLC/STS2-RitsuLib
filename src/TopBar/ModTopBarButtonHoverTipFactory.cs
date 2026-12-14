@@ -19,6 +19,18 @@ namespace STS2RitsuLib.TopBar
         ///         图标路径为空或资源不可用时创建纯文本提示。
         ///     </para>
         /// </summary>
+        /// <param name="definition">
+        ///     <para xml:lang="en">The registered top-bar button definition supplying localization keys and an optional icon path.</para>
+        ///     <para xml:lang="zh-CN">提供本地化键与可选图标路径的已注册顶部栏按钮定义。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A new <see cref="HoverTip" /> populated from <paramref name="definition" />.</para>
+        ///     <para xml:lang="zh-CN">基于 <paramref name="definition" /> 构建的新 <see cref="HoverTip" />。</para>
+        /// </returns>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en">Thrown when <paramref name="definition" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">当 <paramref name="definition" /> 为 <see langword="null" /> 时抛出。</para>
+        /// </exception>
         public static HoverTip Create(ModTopBarButtonDefinition definition)
         {
             ArgumentNullException.ThrowIfNull(definition);

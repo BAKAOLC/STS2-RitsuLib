@@ -53,37 +53,43 @@ namespace STS2RitsuLib.Updates
 
         /// <summary>
         ///     <para xml:lang="en">Network timeout; defaults to eight seconds.</para>
-        ///     <para xml:lang="zh-CN">网络超时时间；默认八秒。</para>
+        ///     <para xml:lang="zh-CN">网络超时时间；默认为 8 秒。</para>
         /// </summary>
         public TimeSpan Timeout { get; init; } = TimeSpan.FromSeconds(8d);
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Optional notification duration override in seconds. Leave null to use RitsuLib's default
-        ///         duration.
+        ///         Optional notification duration override in seconds. Leave <see langword="null" /> to use
+        ///         RitsuLib's default duration.
         ///     </para>
-        ///     <para xml:lang="zh-CN">可选通知显示时长覆盖值，单位秒；为 null 时使用 RitsuLib 默认时长。</para>
+        ///     <para xml:lang="zh-CN">可选的通知显示时长覆盖值（单位：秒）；为 <see langword="null" /> 时使用 RitsuLib 默认时长。</para>
         /// </summary>
         public double? ToastDurationSeconds { get; init; }
 
         /// <summary>
-        ///     <para xml:lang="en">Optional title override. Leave null to use the manifest title or the default title.</para>
-        ///     <para xml:lang="zh-CN">可选标题覆盖值；为 null 时使用清单标题或默认标题。</para>
+        ///     <para xml:lang="en">
+        ///         Optional title override. Leave <see langword="null" /> to use the manifest title or the default
+        ///         title.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">可选的标题覆盖值；为 <see langword="null" /> 时使用清单标题或默认标题。</para>
         /// </summary>
         public string? ToastTitle { get; init; }
 
         /// <summary>
-        ///     <para xml:lang="en">Optional body override. Leave null to use the manifest message or the default body.</para>
-        ///     <para xml:lang="zh-CN">可选正文覆盖值；为 null 时使用清单消息或默认正文。</para>
+        ///     <para xml:lang="en">
+        ///         Optional body override. Leave <see langword="null" /> to use the manifest message or the default
+        ///         body.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">可选的正文覆盖值；为 <see langword="null" /> 时使用清单消息或默认正文。</para>
         /// </summary>
         public string? ToastBody { get; init; }
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         When true, skips the external manifest check when the configured installation source came from
-        ///         Steam Workshop.
+        ///         When <see langword="true" />, skips the external manifest check when the configured installation
+        ///         source came from Steam Workshop.
         ///     </para>
-        ///     <para xml:lang="zh-CN">为 true 时，若配置的安装来源来自 Steam Workshop，则跳过外部清单检查。</para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时，若配置的安装来源来自 Steam Workshop，则跳过外部清单检查。</para>
         /// </summary>
         public bool SkipWhenLoadedFromSteamWorkshop { get; init; }
 
@@ -115,6 +121,32 @@ namespace STS2RitsuLib.Updates
         ///     <para xml:lang="en">Creates update-check options from string URLs for the common call path.</para>
         ///     <para xml:lang="zh-CN">从字符串 URL 创建常用调用路径所需的更新检查选项。</para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Stable mod ID used for diagnostics and one-check-per-session de-duplication.</para>
+        ///     <para xml:lang="zh-CN">用于诊断和每会话单次检查去重的稳定模组 ID。</para>
+        /// </param>
+        /// <param name="displayName">
+        ///     <para xml:lang="en">Display name shown in the default update notification.</para>
+        ///     <para xml:lang="zh-CN">默认更新通知中显示的模组名称。</para>
+        /// </param>
+        /// <param name="currentVersion">
+        ///     <para xml:lang="en">Currently installed mod version string.</para>
+        ///     <para xml:lang="zh-CN">当前安装的模组版本字符串。</para>
+        /// </param>
+        /// <param name="manifestUrl">
+        ///     <para xml:lang="en">Absolute URL string of the compact JSON update manifest.</para>
+        ///     <para xml:lang="zh-CN">精简 JSON 更新清单的绝对 URL 字符串。</para>
+        /// </param>
+        /// <param name="releasePageUrl">
+        ///     <para xml:lang="en">
+        ///         Optional fallback release page URL string opened when the update notification is selected.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">选中更新通知时打开的可选回退发布页 URL 字符串。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A configured <see cref="ModUpdateCheckOptions" /> instance.</para>
+        ///     <para xml:lang="zh-CN">配置完成的 <see cref="ModUpdateCheckOptions" /> 实例。</para>
+        /// </returns>
         public static ModUpdateCheckOptions Create(
             string modId,
             string displayName,
@@ -137,6 +169,32 @@ namespace STS2RitsuLib.Updates
         ///     <para xml:lang="en">Creates update-check options for the common call path.</para>
         ///     <para xml:lang="zh-CN">创建常用调用路径所需的更新检查选项。</para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Stable mod ID used for diagnostics and one-check-per-session de-duplication.</para>
+        ///     <para xml:lang="zh-CN">用于诊断和每会话单次检查去重的稳定模组 ID。</para>
+        /// </param>
+        /// <param name="displayName">
+        ///     <para xml:lang="en">Display name shown in the default update notification.</para>
+        ///     <para xml:lang="zh-CN">默认更新通知中显示的模组名称。</para>
+        /// </param>
+        /// <param name="currentVersion">
+        ///     <para xml:lang="en">Currently installed mod version string.</para>
+        ///     <para xml:lang="zh-CN">当前安装的模组版本字符串。</para>
+        /// </param>
+        /// <param name="manifestUri">
+        ///     <para xml:lang="en">Absolute URI of the compact JSON update manifest.</para>
+        ///     <para xml:lang="zh-CN">精简 JSON 更新清单的绝对 URI。</para>
+        /// </param>
+        /// <param name="releasePageUri">
+        ///     <para xml:lang="en">
+        ///         Optional fallback release page URI opened when the update notification is selected.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">选中更新通知时打开的可选回退发布页 URI。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A configured <see cref="ModUpdateCheckOptions" /> instance.</para>
+        ///     <para xml:lang="zh-CN">配置完成的 <see cref="ModUpdateCheckOptions" /> 实例。</para>
+        /// </returns>
         public static ModUpdateCheckOptions Create(
             string modId,
             string displayName,
@@ -279,6 +337,30 @@ namespace STS2RitsuLib.Updates
     ///     <para xml:lang="en">Contains the outcome and optional release details of a completed update check.</para>
     ///     <para xml:lang="zh-CN">包含已完成更新检查的结果及可选发布详情。</para>
     /// </summary>
+    /// <param name="Status">
+    ///     <para xml:lang="en">Outcome category of the update check.</para>
+    ///     <para xml:lang="zh-CN">更新检查的结果类别。</para>
+    /// </param>
+    /// <param name="CurrentVersion">
+    ///     <para xml:lang="en">Installed mod version that was evaluated.</para>
+    ///     <para xml:lang="zh-CN">参与比较的当前已安装模组版本。</para>
+    /// </param>
+    /// <param name="LatestVersion">
+    ///     <para xml:lang="en">Latest version reported by the manifest, or <see langword="null" /> when unavailable.</para>
+    ///     <para xml:lang="zh-CN">清单报告的最新版本；不可用时为 <see langword="null" />。</para>
+    /// </param>
+    /// <param name="ReleasePageUri">
+    ///     <para xml:lang="en">Resolved release page URI for the update, or <see langword="null" /> when unavailable.</para>
+    ///     <para xml:lang="zh-CN">解析得到的更新发布页 URI；不可用时为 <see langword="null" />。</para>
+    /// </param>
+    /// <param name="Title">
+    ///     <para xml:lang="en">Resolved notification title, or <see langword="null" /> when unavailable.</para>
+    ///     <para xml:lang="zh-CN">解析得到的通知标题；不可用时为 <see langword="null" />。</para>
+    /// </param>
+    /// <param name="Message">
+    ///     <para xml:lang="en">Resolved notification body message, or <see langword="null" /> when unavailable.</para>
+    ///     <para xml:lang="zh-CN">解析得到的通知正文消息；不可用时为 <see langword="null" />。</para>
+    /// </param>
     public sealed record ModUpdateCheckResult(
         ModUpdateCheckStatus Status,
         string CurrentVersion,

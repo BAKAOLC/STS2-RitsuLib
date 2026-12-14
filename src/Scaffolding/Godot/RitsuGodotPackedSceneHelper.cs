@@ -23,6 +23,14 @@ namespace STS2RitsuLib.Scaffolding.Godot
         ///         <see langword="null" />。
         ///     </para>
         /// </summary>
+        /// <param name="root">
+        ///     <para xml:lang="en">The live root node of the tree to pack.</para>
+        ///     <para xml:lang="zh-CN">要打包的现有节点树的根节点。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The packed <see cref="PackedScene" />, or <see langword="null" /> if packing fails.</para>
+        ///     <para xml:lang="zh-CN">打包得到的 <see cref="PackedScene" />；若打包失败则返回 <see langword="null" />。</para>
+        /// </returns>
         public static PackedScene? PackRootOrNull(Node root)
         {
             ArgumentNullException.ThrowIfNull(root);

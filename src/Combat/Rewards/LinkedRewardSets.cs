@@ -70,8 +70,12 @@ namespace STS2RitsuLib.Combat.Rewards
         ///     <para xml:lang="zh-CN">配置完成的原版关联奖励集合。</para>
         /// </returns>
         /// <exception cref="ArgumentNullException">
-        ///     <para xml:lang="en"><paramref name="rewards" />, <paramref name="player" />, or a child is null.</para>
-        ///     <para xml:lang="zh-CN"><paramref name="rewards" />、<paramref name="player" /> 或某个子奖励为 null。</para>
+        ///     <para xml:lang="en">
+        ///         <paramref name="rewards" />, <paramref name="player" />, or a child is <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="rewards" />、<paramref name="player" /> 或某个子奖励为 <see langword="null" />。
+        ///     </para>
         /// </exception>
         /// <exception cref="ArgumentOutOfRangeException">
         ///     <para xml:lang="en"><paramref name="mode" /> is not defined.</para>
@@ -126,8 +130,8 @@ namespace STS2RitsuLib.Combat.Rewards
         ///     <para xml:lang="zh-CN">返回 <paramref name="linkedRewardSet" />，便于链式调用。</para>
         /// </returns>
         /// <exception cref="ArgumentNullException">
-        ///     <para xml:lang="en"><paramref name="linkedRewardSet" /> is null.</para>
-        ///     <para xml:lang="zh-CN"><paramref name="linkedRewardSet" /> 为 null。</para>
+        ///     <para xml:lang="en"><paramref name="linkedRewardSet" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="linkedRewardSet" /> 为 <see langword="null" />。</para>
         /// </exception>
         /// <exception cref="ArgumentOutOfRangeException">
         ///     <para xml:lang="en"><paramref name="mode" /> is not defined.</para>
@@ -180,8 +184,8 @@ namespace STS2RitsuLib.Combat.Rewards
         ///     <para xml:lang="zh-CN">已配置的选择模式或默认模式。</para>
         /// </returns>
         /// <exception cref="ArgumentNullException">
-        ///     <para xml:lang="en"><paramref name="linkedRewardSet" /> is null.</para>
-        ///     <para xml:lang="zh-CN"><paramref name="linkedRewardSet" /> 为 null。</para>
+        ///     <para xml:lang="en"><paramref name="linkedRewardSet" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="linkedRewardSet" /> 为 <see langword="null" />。</para>
         /// </exception>
         public static LinkedRewardSelectionMode GetSelectionMode(LinkedRewardSet linkedRewardSet)
         {

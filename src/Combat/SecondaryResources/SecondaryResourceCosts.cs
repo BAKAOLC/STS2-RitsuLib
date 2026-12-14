@@ -1,8 +1,4 @@
-#if !STS2_AT_LEAST_0_104_0
-using CombatStateLike = MegaCrit.Sts2.Core.Combat.CombatState;
-#else
 using CombatStateLike = MegaCrit.Sts2.Core.Combat.ICombatState;
-#endif
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Hooks;
 using MegaCrit.Sts2.Core.Models;
@@ -15,7 +11,7 @@ namespace STS2RitsuLib.Combat.SecondaryResources
 {
     /// <summary>
     ///     <para xml:lang="en">Specifies how long an attached secondary-resource card cost remains active.</para>
-    ///     <para xml:lang="zh-CN">指定卡牌附加的次级资源费用保持生效的时长。</para>
+    ///     <para xml:lang="zh-CN">指定附加到卡牌上的次级资源费用的生效时长。</para>
     /// </summary>
     public enum SecondaryResourceCostDuration
     {
@@ -45,30 +41,70 @@ namespace STS2RitsuLib.Combat.SecondaryResources
     }
 
     /// <summary>
-    ///     <para xml:lang="en">Describes a fixed or X cost paid with one secondary resource.</para>
+    ///     <para xml:lang="en">Describes a fixed or X cost paid with a single secondary resource.</para>
     ///     <para xml:lang="zh-CN">描述使用一种次级资源支付的固定费用或 X 费用。</para>
     /// </summary>
+    /// <param name="Amount">
+    ///     <para xml:lang="en">
+    ///         The fixed amount required when <paramref name="CostsX" /> is <see langword="false" />.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         当 <paramref name="CostsX" /> 为 <see langword="false" /> 时需要支付的固定数量。
+    ///     </para>
+    /// </param>
+    /// <param name="CostsX">
+    ///     <para xml:lang="en">
+    ///         <see langword="true" /> to consume all available resource as an X cost; <see langword="false" /> for a
+    ///         fixed cost.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         为 <see langword="true" /> 时作为 X 费用消耗全部可用资源；为 <see langword="false" /> 时表示固定费用。
+    ///     </para>
+    /// </param>
+    /// <param name="XMultiplier">
+    ///     <para xml:lang="en">
+    ///         The positive multiplier applied to the resolved X value when <paramref name="CostsX" /> is
+    ///         <see langword="true" />.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         当 <paramref name="CostsX" /> 为 <see langword="true" /> 时应用于解析后 X 值的正数倍率。
+    ///     </para>
+    /// </param>
     public sealed record SecondaryResourceCost(
         int Amount,
         bool CostsX = false,
         int XMultiplier = 1)
     {
         /// <summary>
-        ///     <para xml:lang="en">Gets a fixed cost of zero.</para>
-        ///     <para xml:lang="zh-CN">获取数值为零的固定费用。</para>
+        ///     <para xml:lang="en">Gets a shared fixed cost of zero.</para>
+        ///     <para xml:lang="zh-CN">获取共享的零值固定费用。</para>
         /// </summary>
         public static SecondaryResourceCost Free { get; } = new(0);
 
         /// <summary>
-        ///     <para xml:lang="en">Gets whether the descriptor represents a payment-bearing cost.</para>
-        ///     <para xml:lang="zh-CN">获取该描述是否表示一项需要支付的费用。</para>
+        ///     <para xml:lang="en">
+        ///         Gets whether this descriptor requires payment (either an X cost or a positive fixed amount).
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取该描述是否表示需要支付的费用（X 费用或正数固定费用）。</para>
         /// </summary>
         public bool IsMaterial => CostsX || Amount > 0;
 
         /// <summary>
         ///     <para xml:lang="en">Creates an X-cost descriptor with the specified value multiplier.</para>
-        ///     <para xml:lang="zh-CN">创建一项使用指定数值倍率的 X 费用描述。</para>
+        ///     <para xml:lang="zh-CN">创建具有指定数值倍率的 X 费用描述。</para>
         /// </summary>
+        /// <param name="multiplier">
+        ///     <para xml:lang="en">The positive multiplier applied to the resolved X value.</para>
+        ///     <para xml:lang="zh-CN">应用于解析后 X 值的正数倍率。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A new <see cref="SecondaryResourceCost" /> configured as an X cost.</para>
+        ///     <para xml:lang="zh-CN">配置为 X 费用的新 <see cref="SecondaryResourceCost" /> 实例。</para>
+        /// </returns>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     <para xml:lang="en"><paramref name="multiplier" /> is less than or equal to zero.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="multiplier" /> 小于或等于零。</para>
+        /// </exception>
         public static SecondaryResourceCost X(int multiplier = 1)
         {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(multiplier);
@@ -77,8 +113,8 @@ namespace STS2RitsuLib.Combat.SecondaryResources
     }
 
     /// <summary>
-    ///     <para xml:lang="en">Stores layered secondary-resource costs attached to one card.</para>
-    ///     <para xml:lang="zh-CN">存储附加到一张卡牌上的分层次级资源费用。</para>
+    ///     <para xml:lang="en">Stores layered secondary-resource costs attached to a single card.</para>
+    ///     <para xml:lang="zh-CN">存储附加到单张卡牌上的分层次级资源费用。</para>
     /// </summary>
     public sealed class SecondaryResourceCostSet
     {
@@ -86,15 +122,17 @@ namespace STS2RitsuLib.Combat.SecondaryResources
             new(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
-        ///     <para xml:lang="en">Gets whether at least one active cost can require payment.</para>
-        ///     <para xml:lang="zh-CN">获取是否至少有一项当前费用可能需要支付。</para>
+        ///     <para xml:lang="en">Gets whether at least one attached cost layer can require payment.</para>
+        ///     <para xml:lang="zh-CN">获取是否至少有一个已附加的费用层可能需要支付。</para>
         /// </summary>
         public bool HasCosts =>
             _costs.Values.SelectMany(static layers => layers).Any(static layer => layer.Cost.IsMaterial);
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the resource identifiers that currently have attached cost layers.</para>
-        ///     <para xml:lang="zh-CN">获取当前存在附加费用层的资源标识符。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the resource IDs that currently have attached cost layers, in deterministic ordinal order.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取当前存在附加费用层的资源 ID，按确定的序数顺序排列。</para>
         /// </summary>
         public IReadOnlyList<string> ResourceIds =>
             [.. _costs.Keys.OrderBy(static id => id, StringComparer.Ordinal)];
@@ -107,33 +145,73 @@ namespace STS2RitsuLib.Combat.SecondaryResources
                 .Any(static layer => layer.Duration == SecondaryResourceCostDuration.Permanent);
 
         /// <summary>
-        ///     <para xml:lang="en">Occurs after the attached costs change.</para>
-        ///     <para xml:lang="zh-CN">在附加费用发生变化后触发。</para>
+        ///     <para xml:lang="en">Occurs after the attached cost layers change.</para>
+        ///     <para xml:lang="zh-CN">在附加费用层发生变化后触发。</para>
         /// </summary>
         public event Action? Changed;
 
         /// <summary>
-        ///     <para xml:lang="en">Sets a persistent fixed cost for one resource.</para>
-        ///     <para xml:lang="zh-CN">为一种资源设置持续生效的固定费用。</para>
+        ///     <para xml:lang="en">Sets a persistent fixed cost for a resource.</para>
+        ///     <para xml:lang="zh-CN">为指定资源设置持续生效的固定费用。</para>
         /// </summary>
+        /// <param name="resourceId">
+        ///     <para xml:lang="en">The full registered resource ID.</para>
+        ///     <para xml:lang="zh-CN">已注册资源的完整 ID。</para>
+        /// </param>
+        /// <param name="amount">
+        ///     <para xml:lang="en">The fixed cost amount; negative values are clamped to zero.</para>
+        ///     <para xml:lang="zh-CN">固定费用数量；负值会被限制为零。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">This <see cref="SecondaryResourceCostSet" /> instance for fluent chaining.</para>
+        ///     <para xml:lang="zh-CN">当前 <see cref="SecondaryResourceCostSet" /> 实例，便于链式调用。</para>
+        /// </returns>
         public SecondaryResourceCostSet Set(string resourceId, int amount)
         {
             return Set(resourceId, new SecondaryResourceCost(Math.Max(0, amount)));
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Sets a persistent cost descriptor for one resource.</para>
-        ///     <para xml:lang="zh-CN">为一种资源设置持续生效的费用描述。</para>
+        ///     <para xml:lang="en">Sets a persistent cost descriptor for a resource.</para>
+        ///     <para xml:lang="zh-CN">为指定资源设置持续生效的费用描述。</para>
         /// </summary>
+        /// <param name="resourceId">
+        ///     <para xml:lang="en">The full registered resource ID.</para>
+        ///     <para xml:lang="zh-CN">已注册资源的完整 ID。</para>
+        /// </param>
+        /// <param name="cost">
+        ///     <para xml:lang="en">The cost descriptor to attach.</para>
+        ///     <para xml:lang="zh-CN">要附加的费用描述。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">This <see cref="SecondaryResourceCostSet" /> instance for fluent chaining.</para>
+        ///     <para xml:lang="zh-CN">当前 <see cref="SecondaryResourceCostSet" /> 实例，便于链式调用。</para>
+        /// </returns>
         public SecondaryResourceCostSet Set(string resourceId, SecondaryResourceCost cost)
         {
             return Set(resourceId, cost, SecondaryResourceCostDuration.Permanent);
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Sets a cost descriptor for one resource at the specified duration.</para>
-        ///     <para xml:lang="zh-CN">为一种资源设置具有指定持续时间的费用描述。</para>
+        ///     <para xml:lang="en">Sets a cost descriptor for a resource with the specified duration.</para>
+        ///     <para xml:lang="zh-CN">为指定资源设置具有指定生效时长的费用描述。</para>
         /// </summary>
+        /// <param name="resourceId">
+        ///     <para xml:lang="en">The full registered resource ID.</para>
+        ///     <para xml:lang="zh-CN">已注册资源的完整 ID。</para>
+        /// </param>
+        /// <param name="cost">
+        ///     <para xml:lang="en">The cost descriptor to attach.</para>
+        ///     <para xml:lang="zh-CN">要附加的费用描述。</para>
+        /// </param>
+        /// <param name="duration">
+        ///     <para xml:lang="en">How long the cost layer remains active.</para>
+        ///     <para xml:lang="zh-CN">该费用层的生效时长。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">This <see cref="SecondaryResourceCostSet" /> instance for fluent chaining.</para>
+        ///     <para xml:lang="zh-CN">当前 <see cref="SecondaryResourceCostSet" /> 实例，便于链式调用。</para>
+        /// </returns>
         public SecondaryResourceCostSet Set(
             string resourceId,
             SecondaryResourceCost cost,
@@ -143,9 +221,43 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Sets a persistent fixed cost whose shortfall does not prevent card play.</para>
-        ///     <para xml:lang="zh-CN">设置一项持续生效且费用缺口不会阻止出牌的固定费用。</para>
+        ///     <para xml:lang="en">
+        ///         Sets a persistent fixed cost whose shortfall does not prevent the card from being played.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">设置一项持续生效、且出现缺口时不会阻止打出卡牌的固定费用。</para>
         /// </summary>
+        /// <param name="resourceId">
+        ///     <para xml:lang="en">The full registered resource ID.</para>
+        ///     <para xml:lang="zh-CN">已注册资源的完整 ID。</para>
+        /// </param>
+        /// <param name="amount">
+        ///     <para xml:lang="en">The fixed cost amount; negative values are clamped to zero.</para>
+        ///     <para xml:lang="zh-CN">固定费用数量；负值会被限制为零。</para>
+        /// </param>
+        /// <param name="onShortfall">
+        ///     <para xml:lang="en">An optional callback invoked after committing a payment with a remaining shortfall.</para>
+        ///     <para xml:lang="zh-CN">在提交仍有剩余缺口的支付后调用的可选回调。</para>
+        /// </param>
+        /// <param name="spendAvailable">
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> to spend any available resource before recording the shortfall;
+        ///         <see langword="false" /> to leave available resource untouched.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         为 <see langword="true" /> 时先消耗当前可用资源再记录缺口；为 <see langword="false" /> 时不消耗已有资源。
+        ///     </para>
+        /// </param>
+        /// <param name="resolveShortfall">
+        ///     <para xml:lang="en">
+        ///         An optional side-effect-free planner that covers part or all of the shortfall with a replacement
+        ///         payment.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">可选的无副作用替代支付规划器，用于以替代支付补足部分或全部缺口。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">This <see cref="SecondaryResourceCostSet" /> instance for fluent chaining.</para>
+        ///     <para xml:lang="zh-CN">当前 <see cref="SecondaryResourceCostSet" /> 实例，便于链式调用。</para>
+        /// </returns>
         public SecondaryResourceCostSet SetAllowingShortfall(
             string resourceId,
             int amount,
@@ -162,9 +274,45 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Sets a cost whose shortfall does not prevent card play.</para>
-        ///     <para xml:lang="zh-CN">设置一项费用缺口不会阻止出牌的费用。</para>
+        ///     <para xml:lang="en">Sets a cost descriptor whose shortfall does not prevent the card from being played.</para>
+        ///     <para xml:lang="zh-CN">设置一项出现缺口时不会阻止打出卡牌的费用描述。</para>
         /// </summary>
+        /// <param name="resourceId">
+        ///     <para xml:lang="en">The full registered resource ID.</para>
+        ///     <para xml:lang="zh-CN">已注册资源的完整 ID。</para>
+        /// </param>
+        /// <param name="cost">
+        ///     <para xml:lang="en">The cost descriptor to attach.</para>
+        ///     <para xml:lang="zh-CN">要附加的费用描述。</para>
+        /// </param>
+        /// <param name="onShortfall">
+        ///     <para xml:lang="en">An optional callback invoked after committing a payment with a remaining shortfall.</para>
+        ///     <para xml:lang="zh-CN">在提交仍有剩余缺口的支付后调用的可选回调。</para>
+        /// </param>
+        /// <param name="spendAvailable">
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> to spend any available resource before recording the shortfall;
+        ///         <see langword="false" /> to leave available resource untouched.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         为 <see langword="true" /> 时先消耗当前可用资源再记录缺口；为 <see langword="false" /> 时不消耗已有资源。
+        ///     </para>
+        /// </param>
+        /// <param name="resolveShortfall">
+        ///     <para xml:lang="en">
+        ///         An optional side-effect-free planner that covers part or all of the shortfall with a replacement
+        ///         payment.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">可选的无副作用替代支付规划器，用于以替代支付补足部分或全部缺口。</para>
+        /// </param>
+        /// <param name="duration">
+        ///     <para xml:lang="en">How long the cost layer remains active.</para>
+        ///     <para xml:lang="zh-CN">该费用层的生效时长。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">This <see cref="SecondaryResourceCostSet" /> instance for fluent chaining.</para>
+        ///     <para xml:lang="zh-CN">当前 <see cref="SecondaryResourceCostSet" /> 实例，便于链式调用。</para>
+        /// </returns>
         public SecondaryResourceCostSet SetAllowingShortfall(
             string resourceId,
             SecondaryResourceCost cost,
@@ -182,11 +330,50 @@ namespace STS2RitsuLib.Combat.SecondaryResources
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Sets a cost descriptor for one resource with the specified duration and insufficient-payment
-        ///         policy.
+        ///         Sets a cost descriptor for a resource with the specified duration and insufficient-payment policy,
+        ///         replacing any existing layer of the same duration.
         ///     </para>
-        ///     <para xml:lang="zh-CN">为一种资源设置具有指定持续时间及资源不足支付策略的费用描述。</para>
+        ///     <para xml:lang="zh-CN">
+        ///         为指定资源设置具有指定生效时长与资源不足支付策略的费用描述，并替换同一生效时长的已有费用层。
+        ///     </para>
         /// </summary>
+        /// <param name="resourceId">
+        ///     <para xml:lang="en">The full registered resource ID.</para>
+        ///     <para xml:lang="zh-CN">已注册资源的完整 ID。</para>
+        /// </param>
+        /// <param name="cost">
+        ///     <para xml:lang="en">The cost descriptor to attach.</para>
+        ///     <para xml:lang="zh-CN">要附加的费用描述。</para>
+        /// </param>
+        /// <param name="duration">
+        ///     <para xml:lang="en">How long the cost layer remains active.</para>
+        ///     <para xml:lang="zh-CN">该费用层的生效时长。</para>
+        /// </param>
+        /// <param name="insufficientPayment">
+        ///     <para xml:lang="en">
+        ///         The optional insufficient-payment policy for this layer, or <see langword="null" /> to fall back to
+        ///         the resource definition's default policy.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         该费用层专用的可选资源不足支付策略；为 <see langword="null" /> 时回退至资源定义的默认策略。
+        ///     </para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">This <see cref="SecondaryResourceCostSet" /> instance for fluent chaining.</para>
+        ///     <para xml:lang="zh-CN">当前 <see cref="SecondaryResourceCostSet" /> 实例，便于链式调用。</para>
+        /// </returns>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en"><paramref name="resourceId" /> is empty or whitespace.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="resourceId" /> 为空或仅包含空白字符。</para>
+        /// </exception>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en"><paramref name="cost" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="cost" /> 为 <see langword="null" />。</para>
+        /// </exception>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     <para xml:lang="en"><paramref name="cost" /> is an X cost with a non-positive multiplier.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="cost" /> 是倍率为非正数的 X 费用。</para>
+        /// </exception>
         public SecondaryResourceCostSet Set(
             string resourceId,
             SecondaryResourceCost cost,
@@ -205,9 +392,21 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Clears every cost layer for one resource.</para>
-        ///     <para xml:lang="zh-CN">清除一种资源的所有费用层。</para>
+        ///     <para xml:lang="en">Clears all cost layers attached for a resource.</para>
+        ///     <para xml:lang="zh-CN">清除指定资源附加的所有费用层。</para>
         /// </summary>
+        /// <param name="resourceId">
+        ///     <para xml:lang="en">The full registered resource ID.</para>
+        ///     <para xml:lang="zh-CN">已注册资源的完整 ID。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if any cost layers were removed; otherwise, <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         如果移除了任意费用层，则返回 <see langword="true" />；否则返回 <see langword="false" />。
+        ///     </para>
+        /// </returns>
         public bool Clear(string resourceId)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(resourceId);
@@ -219,9 +418,21 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Clears every cost layer with the specified duration.</para>
-        ///     <para xml:lang="zh-CN">清除所有具有指定持续时间的费用层。</para>
+        ///     <para xml:lang="en">Clears all cost layers with the specified duration across every resource.</para>
+        ///     <para xml:lang="zh-CN">清除所有资源中具有指定生效时长的费用层。</para>
         /// </summary>
+        /// <param name="duration">
+        ///     <para xml:lang="en">The duration of the cost layers to remove.</para>
+        ///     <para xml:lang="zh-CN">要移除的费用层的生效时长。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if at least one cost layer was removed; otherwise, <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         如果至少移除了一个费用层，则返回 <see langword="true" />；否则返回 <see langword="false" />。
+        ///     </para>
+        /// </returns>
         public bool ClearDuration(SecondaryResourceCostDuration duration)
         {
             var changed = false;
@@ -239,9 +450,22 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the active cost descriptor for one resource.</para>
-        ///     <para xml:lang="zh-CN">获取一种资源当前生效的费用描述。</para>
+        ///     <para xml:lang="en">Gets the currently active cost descriptor for a resource.</para>
+        ///     <para xml:lang="zh-CN">获取指定资源当前生效的费用描述。</para>
         /// </summary>
+        /// <param name="resourceId">
+        ///     <para xml:lang="en">The full registered resource ID.</para>
+        ///     <para xml:lang="zh-CN">已注册资源的完整 ID。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The topmost attached <see cref="SecondaryResourceCost" />, or <see cref="SecondaryResourceCost.Free" />
+        ///         when none is attached.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         最顶层附加的 <see cref="SecondaryResourceCost" />；未附加任何费用时返回 <see cref="SecondaryResourceCost.Free" />。
+        ///     </para>
+        /// </returns>
         public SecondaryResourceCost Get(string resourceId)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(resourceId);
@@ -252,9 +476,15 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Returns the active payment-bearing costs in deterministic resource order.</para>
-        ///     <para xml:lang="zh-CN">按确定的资源顺序返回当前需要支付的费用。</para>
+        ///     <para xml:lang="en">Returns a snapshot of the active payment-bearing costs in deterministic resource order.</para>
+        ///     <para xml:lang="zh-CN">按确定的资源顺序返回当前需要支付的费用快照。</para>
         /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A case-insensitive read-only dictionary mapping resource IDs to their active material costs.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">一个不区分大小写的只读字典，将资源 ID 映射到其当前需要支付的费用。</para>
+        /// </returns>
         public IReadOnlyDictionary<string, SecondaryResourceCost> Snapshot()
         {
             return _costs
@@ -354,17 +584,27 @@ namespace STS2RitsuLib.Combat.SecondaryResources
     }
 
     /// <summary>
-    ///     <para xml:lang="en">Provides access to secondary-resource costs attached to cards.</para>
-    ///     <para xml:lang="zh-CN">提供对卡牌附加次级资源费用的访问。</para>
+    ///     <para xml:lang="en">
+    ///         Provides extension methods for accessing and managing secondary-resource costs attached to cards.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">提供用于访问和管理卡牌附加次级资源费用的扩展方法。</para>
     /// </summary>
     public static partial class SecondaryResourceCardExtensions
     {
         private static readonly AttachedState<CardModel, SecondaryResourceCostSet> CostSets = new(() => new());
 
         /// <summary>
-        ///     <para xml:lang="en">Gets or creates the secondary-resource cost set attached to this card.</para>
-        ///     <para xml:lang="zh-CN">获取或创建附加到此卡牌的次级资源费用集合。</para>
+        ///     <para xml:lang="en">Gets or creates the secondary-resource cost set attached to <paramref name="card" />.</para>
+        ///     <para xml:lang="zh-CN">获取或创建附加到 <paramref name="card" /> 的次级资源费用集合。</para>
         /// </summary>
+        /// <param name="card">
+        ///     <para xml:lang="en">The card whose attached cost set is requested.</para>
+        ///     <para xml:lang="zh-CN">要获取附加费用集合的目标卡牌。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The <see cref="SecondaryResourceCostSet" /> attached to <paramref name="card" />.</para>
+        ///     <para xml:lang="zh-CN">附加到 <paramref name="card" /> 的 <see cref="SecondaryResourceCostSet" />。</para>
+        /// </returns>
         public static SecondaryResourceCostSet SecondaryCosts(this CardModel card)
         {
             ArgumentNullException.ThrowIfNull(card);
@@ -372,9 +612,29 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Tries to get the attached cost set without creating one.</para>
-        ///     <para xml:lang="zh-CN">尝试获取已附加的费用集合，且不会创建新集合。</para>
+        ///     <para xml:lang="en">
+        ///         Attempts to retrieve the secondary-resource cost set attached to <paramref name="card" /> without
+        ///         allocating a new one.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">尝试获取已附加到 <paramref name="card" /> 的次级资源费用集合，且不会创建新集合。</para>
         /// </summary>
+        /// <param name="card">
+        ///     <para xml:lang="en">The card to inspect.</para>
+        ///     <para xml:lang="zh-CN">要检查的卡牌。</para>
+        /// </param>
+        /// <param name="costs">
+        ///     <para xml:lang="en">
+        ///         When this method returns <see langword="true" />, receives the attached cost set; otherwise,
+        ///         <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         此方法返回 <see langword="true" /> 时接收已附加的费用集合；否则为 <see langword="null" />。
+        ///     </para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en"><see langword="true" /> if a cost set is attached; otherwise, <see langword="false" />.</para>
+        ///     <para xml:lang="zh-CN">如果已附加费用集合，则返回 <see langword="true" />；否则返回 <see langword="false" />。</para>
+        /// </returns>
         public static bool TryGetSecondaryCosts(this CardModel card, out SecondaryResourceCostSet costs)
         {
             ArgumentNullException.ThrowIfNull(card);
@@ -382,9 +642,23 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Clears costs that last until the card is played.</para>
-        ///     <para xml:lang="zh-CN">清除持续到卡牌打出为止的费用。</para>
+        ///     <para xml:lang="en">
+        ///         Clears secondary-resource costs and play uses that last until <paramref name="card" /> is next played.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">清除持续至 <paramref name="card" /> 下一次打出的次级资源费用和出牌支付条款。</para>
         /// </summary>
+        /// <param name="card">
+        ///     <para xml:lang="en">The card whose until-played cost and use layers should be cleared.</para>
+        ///     <para xml:lang="zh-CN">要清除直至打出费用层与支付条款层的卡牌。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if any cost or play-use layer was removed; otherwise, <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         如果移除了任意费用层或出牌支付条款层，则返回 <see langword="true" />；否则返回 <see langword="false" />。
+        ///     </para>
+        /// </returns>
         public static bool ClearSecondaryCostsUntilPlayed(this CardModel card)
         {
             var changed = card.TryGetSecondaryCosts(out var costs) &&
@@ -393,9 +667,23 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Clears costs that last for the current turn.</para>
-        ///     <para xml:lang="zh-CN">清除仅在当前回合生效的费用。</para>
+        ///     <para xml:lang="en">
+        ///         Clears secondary-resource costs and play uses that last only for the current turn.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">清除仅在当前回合生效的次级资源费用和出牌支付条款。</para>
         /// </summary>
+        /// <param name="card">
+        ///     <para xml:lang="en">The card whose current-turn cost and use layers should be cleared.</para>
+        ///     <para xml:lang="zh-CN">要清除当前回合费用层与支付条款层的卡牌。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if any cost or play-use layer was removed; otherwise, <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         如果移除了任意费用层或出牌支付条款层，则返回 <see langword="true" />；否则返回 <see langword="false" />。
+        ///     </para>
+        /// </returns>
         public static bool ClearSecondaryCostsThisTurn(this CardModel card)
         {
             var changed = card.TryGetSecondaryCosts(out var costs) &&
@@ -481,6 +769,48 @@ namespace STS2RitsuLib.Combat.SecondaryResources
     ///     <para xml:lang="en">Describes one resolved secondary-resource payment entry in a card-play plan.</para>
     ///     <para xml:lang="zh-CN">描述出牌计划中一项已解析的次级资源支付条目。</para>
     /// </summary>
+    /// <param name="ResourceId">
+    ///     <para xml:lang="en">The full registered ID of the secondary resource.</para>
+    ///     <para xml:lang="zh-CN">已注册次级资源的完整 ID。</para>
+    /// </param>
+    /// <param name="Definition">
+    ///     <para xml:lang="en">The registered definition of the secondary resource.</para>
+    ///     <para xml:lang="zh-CN">已注册次级资源的定义。</para>
+    /// </param>
+    /// <param name="Cost">
+    ///     <para xml:lang="en">
+    ///         The resolved displayed fixed cost, or the per-stack cost for a repeatable extra spend.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">解析后显示的固定费用；对于可重复额外支付，表示每层的费用。</para>
+    /// </param>
+    /// <param name="AmountAvailable">
+    ///     <para xml:lang="en">
+    ///         The resource amount available to this entry before spending, or zero in preview plans.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">该条目消耗前可用的资源数量；预览计划中为零。</para>
+    /// </param>
+    /// <param name="AmountToSpend">
+    ///     <para xml:lang="en">The resource amount planned to be spent when committing this entry.</para>
+    ///     <para xml:lang="zh-CN">提交该条目时计划消耗的资源数量。</para>
+    /// </param>
+    /// <param name="Value">
+    ///     <para xml:lang="en">
+    ///         The resolved effective value exposed to card effects: the fixed cost, the multiplied X value, or the
+    ///         number of extra stacks purchased.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">提供给卡牌效果的解析有效值：固定费用、乘以倍率后的 X 值或购买的额外支付层数。</para>
+    /// </param>
+    /// <param name="CostsX">
+    ///     <para xml:lang="en"><see langword="true" /> if this entry represents an X cost; otherwise, <see langword="false" />.</para>
+    ///     <para xml:lang="zh-CN">若该条目表示 X 费用，则为 <see langword="true" />；否则为 <see langword="false" />。</para>
+    /// </param>
+    /// <param name="IsFree">
+    ///     <para xml:lang="en">
+    ///         <see langword="true" /> if free-play rules waive this entry's payment; otherwise,
+    ///         <see langword="false" />.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">若免费出牌规则免除了该条目的支付，则为 <see langword="true" />；否则为 <see langword="false" />。</para>
+    /// </param>
     public sealed record SecondaryResourcePaymentLine(
         string ResourceId,
         SecondaryResourceDefinition Definition,
@@ -492,26 +822,29 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         bool IsFree)
     {
         /// <summary>
-        ///     <para xml:lang="en">Gets whether the entry is a preview, is free, or has enough primary resource.</para>
-        ///     <para xml:lang="zh-CN">获取该条目是否为预览、免费，或拥有足够的主要支付资源。</para>
+        ///     <para xml:lang="en">
+        ///         Gets whether the entry is a preview, is free, or has enough available resource to cover
+        ///         <see cref="Cost" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取该条目是否为预览、免费，或拥有足够的可用资源以支付 <see cref="Cost" />。</para>
         /// </summary>
         public bool IsAffordable => IsPreview || IsFree || AmountAvailable >= Cost;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the shortfall remaining after planned replacement payments.</para>
-        ///     <para xml:lang="zh-CN">获取规划的替代支付完成后仍剩余的费用缺口。</para>
+        ///     <para xml:lang="en">Gets the unpaid shortfall remaining after planned replacement payments are applied.</para>
+        ///     <para xml:lang="zh-CN">获取应用规划的替代支付后仍剩余的费用缺口。</para>
         /// </summary>
         public int Shortfall { get; init; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the shortfall before any replacement payment is applied.</para>
+        ///     <para xml:lang="en">Gets the unpaid shortfall before any replacement payment is applied.</para>
         ///     <para xml:lang="zh-CN">获取应用任何替代支付前的原始费用缺口。</para>
         /// </summary>
         public int OriginalShortfall { get; init; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the amount of the original shortfall covered by replacement payments.</para>
-        ///     <para xml:lang="zh-CN">获取替代支付在原始费用缺口中补足的数量。</para>
+        ///     <para xml:lang="en">Gets the portion of <see cref="OriginalShortfall" /> covered by replacement payments.</para>
+        ///     <para xml:lang="zh-CN">获取替代支付在 <see cref="OriginalShortfall" /> 中补足的数量。</para>
         /// </summary>
         public int CoveredShortfall { get; init; }
 
@@ -523,25 +856,25 @@ namespace STS2RitsuLib.Combat.SecondaryResources
             SecondaryResourceInsufficientPayment.BlockPlay;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets whether the resource-payment hooks permit this entry's planned spend.</para>
-        ///     <para xml:lang="zh-CN">获取资源支付钩子是否允许该条目的规划消耗。</para>
+        ///     <para xml:lang="en">Gets whether secondary-resource spend hooks permit this entry's planned spend.</para>
+        ///     <para xml:lang="zh-CN">获取次级资源支付钩子是否允许该条目的计划消耗。</para>
         /// </summary>
         public bool SpendAllowed { get; init; } = true;
 
         /// <summary>
         ///     <para xml:lang="en">Gets whether this entry can execute its planned resource spend.</para>
-        ///     <para xml:lang="zh-CN">获取该条目是否可以执行规划的资源消耗。</para>
+        ///     <para xml:lang="zh-CN">获取该条目是否可以执行其计划的资源消耗。</para>
         /// </summary>
         public bool CanSpend => IsPreview || IsFree || AmountToSpend <= 0 || SpendAllowed;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets whether this entry cannot by itself prevent the card from being played.</para>
+        ///     <para xml:lang="en">Gets whether this entry cannot prevent the card from being played on its own.</para>
         ///     <para xml:lang="zh-CN">获取该条目是否不会单独阻止卡牌打出。</para>
         /// </summary>
         public bool IsOptional => !BlocksPlay;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets whether this entry is a repeatable extra payment.</para>
+        ///     <para xml:lang="en">Gets whether this entry represents a repeatable extra payment.</para>
         ///     <para xml:lang="zh-CN">获取该条目是否为可重复的额外支付。</para>
         /// </summary>
         public bool IsExtraSpend => Kind == SecondaryResourceUseKind.ExtraSpend;
@@ -565,8 +898,8 @@ namespace STS2RitsuLib.Combat.SecondaryResources
             InsufficientPayment.AllowsPlay;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets whether replacement payments cover the entire original shortfall.</para>
-        ///     <para xml:lang="zh-CN">获取替代支付是否已补足全部原始费用缺口。</para>
+        ///     <para xml:lang="en">Gets whether planned replacement payments cover the entire <see cref="OriginalShortfall" />.</para>
+        ///     <para xml:lang="zh-CN">获取规划的替代支付是否已补足全部 <see cref="OriginalShortfall" />。</para>
         /// </summary>
         public bool IsShortfallCovered =>
             BlocksPlay &&
@@ -582,8 +915,8 @@ namespace STS2RitsuLib.Combat.SecondaryResources
             SecondaryResourceShortfallResolution.None;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the number of complete extra-payment units bought by this entry.</para>
-        ///     <para xml:lang="zh-CN">获取该条目购买的完整额外支付单位数。</para>
+        ///     <para xml:lang="en">Gets the number of complete repeatable extra-payment units purchased by this entry.</para>
+        ///     <para xml:lang="zh-CN">获取该条目购买的完整可重复额外支付单位数。</para>
         /// </summary>
         public int ExtraStacks { get; init; }
 
@@ -618,26 +951,36 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         public bool Activated { get; init; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets whether this entry was resolved without an owning player for display only.</para>
-        ///     <para xml:lang="zh-CN">获取该条目是否在没有所属玩家的情况下解析，仅供显示使用。</para>
+        ///     <para xml:lang="en">
+        ///         Gets whether this entry was resolved without an owning player or combat state for display only.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取该条目是否在没有所属玩家或战斗状态的情况下解析，仅供显示使用。</para>
         /// </summary>
         public bool IsPreview { get; init; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the current unmodified fixed cost used for display-color comparison.</para>
-        ///     <para xml:lang="zh-CN">获取用于比较显示颜色的当前未修正固定费用。</para>
+        ///     <para xml:lang="en">Gets the baseline fixed cost used for display-color comparison.</para>
+        ///     <para xml:lang="zh-CN">获取用于显示颜色对比的基础固定费用。</para>
         /// </summary>
         public int BaseCost { get; init; } = Cost;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the fixed cost before the upgrade currently being previewed, if known.</para>
-        ///     <para xml:lang="zh-CN">获取当前预览的升级生效前的固定费用（如果已知）。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the fixed cost before the upgrade currently being previewed, or <see langword="null" /> when no
+        ///         upgrade preview baseline is available.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         获取当前预览升级生效前的固定费用；若无升级预览基准值，则为 <see langword="null" />。
+        ///     </para>
         /// </summary>
         public int? UpgradePreviewBaseCost { get; init; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets whether a runtime effect participates in this entry's displayed fixed cost.</para>
-        ///     <para xml:lang="zh-CN">获取运行时效果是否参与计算该条目的显示固定费用。</para>
+        ///     <para xml:lang="en">
+        ///         Gets whether a temporary layer, cost modifier, or free-play state affects this entry's displayed fixed
+        ///         cost.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取临时费用层、费用修正或免费出牌状态是否影响了该条目显示的固定费用。</para>
         /// </summary>
         public bool HasRuntimeCostModifier { get; init; }
     }
@@ -646,6 +989,27 @@ namespace STS2RitsuLib.Combat.SecondaryResources
     ///     <para xml:lang="en">Describes the resolved secondary-resource payment plan for one card play.</para>
     ///     <para xml:lang="zh-CN">描述一次出牌所采用的已解析次级资源支付计划。</para>
     /// </summary>
+    /// <param name="Card">
+    ///     <para xml:lang="en">The card for which the payment plan was resolved.</para>
+    ///     <para xml:lang="zh-CN">为其解析支付计划的卡牌。</para>
+    /// </param>
+    /// <param name="Player">
+    ///     <para xml:lang="en">
+    ///         The owning player, or <see langword="null" /> when resolved as a display-only preview without an owner.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">卡牌所属玩家；在无所属玩家的情况下解析为仅供显示的预览计划时为 <see langword="null" />。</para>
+    /// </param>
+    /// <param name="IsFree">
+    ///     <para xml:lang="en">
+    ///         <see langword="true" /> if free-play rules applied while resolving the plan; otherwise,
+    ///         <see langword="false" />.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">若解析该计划时适用了免费出牌规则，则为 <see langword="true" />；否则为 <see langword="false" />。</para>
+    /// </param>
+    /// <param name="Lines">
+    ///     <para xml:lang="en">The ordered list of resolved secondary-resource payment entries.</para>
+    ///     <para xml:lang="zh-CN">按顺序排列的已解析次级资源支付条目列表。</para>
+    /// </param>
     public sealed record SecondaryResourcePaymentPlan(
         CardModel Card,
         Player? Player,
@@ -653,8 +1017,8 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         IReadOnlyList<SecondaryResourcePaymentLine> Lines)
     {
         /// <summary>
-        ///     <para xml:lang="en">Gets whether every payment entry permits the card to be played.</para>
-        ///     <para xml:lang="zh-CN">获取每项支付条目是否都允许打出卡牌。</para>
+        ///     <para xml:lang="en">Gets whether every payment entry in <see cref="Lines" /> permits the card to be played.</para>
+        ///     <para xml:lang="zh-CN">获取 <see cref="Lines" /> 中的每项支付条目是否都允许打出卡牌。</para>
         /// </summary>
         public bool IsAffordable => Lines.All(static line => line.CanPlay);
 
@@ -674,6 +1038,26 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     <para xml:lang="en">Creates a payment plan with no secondary-resource entries.</para>
         ///     <para xml:lang="zh-CN">创建一项不包含次级资源支付条目的计划。</para>
         /// </summary>
+        /// <param name="card">
+        ///     <para xml:lang="en">The card associated with the empty payment plan.</para>
+        ///     <para xml:lang="zh-CN">与空支付计划关联的卡牌。</para>
+        /// </param>
+        /// <param name="player">
+        ///     <para xml:lang="en">The owning player, or <see langword="null" /> for a preview plan.</para>
+        ///     <para xml:lang="zh-CN">所属玩家；预览计划中为 <see langword="null" />。</para>
+        /// </param>
+        /// <param name="isFree">
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> to mark the empty plan as free-play; otherwise, <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         为 <see langword="true" /> 时将空计划标记为免费出牌；否则为 <see langword="false" />。
+        ///     </para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">An empty <see cref="SecondaryResourcePaymentPlan" />.</para>
+        ///     <para xml:lang="zh-CN">空的 <see cref="SecondaryResourcePaymentPlan" />。</para>
+        /// </returns>
         public static SecondaryResourcePaymentPlan Empty(CardModel card, Player? player, bool isFree = false)
         {
             return new(card, player, isFree, []);
@@ -708,9 +1092,30 @@ namespace STS2RitsuLib.Combat.SecondaryResources
     public static class SecondaryResourcePaymentResolver
     {
         /// <summary>
-        ///     <para xml:lang="en">Resolves the card's secondary-resource payment plan.</para>
-        ///     <para xml:lang="zh-CN">解析该卡牌的次级资源支付计划。</para>
+        ///     <para xml:lang="en">Resolves the secondary-resource payment plan for <paramref name="card" />.</para>
+        ///     <para xml:lang="zh-CN">解析 <paramref name="card" /> 的次级资源支付计划。</para>
         /// </summary>
+        /// <param name="card">
+        ///     <para xml:lang="en">The card whose secondary-resource costs and play uses are resolved.</para>
+        ///     <para xml:lang="zh-CN">要解析次级资源费用和出牌支付条款的卡牌。</para>
+        /// </param>
+        /// <param name="isFree">
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> to resolve all secondary-resource costs as free; otherwise,
+        ///         <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         为 <see langword="true" /> 时将所有次级资源费用按免费解析；否则为 <see langword="false" />。
+        ///     </para>
+        /// </param>
+        /// <param name="source">
+        ///     <para xml:lang="en">The optional model responsible for initiating the card play.</para>
+        ///     <para xml:lang="zh-CN">发起此次出牌的可选模型。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The resolved <see cref="SecondaryResourcePaymentPlan" />.</para>
+        ///     <para xml:lang="zh-CN">解析得到的 <see cref="SecondaryResourcePaymentPlan" />。</para>
+        /// </returns>
         public static SecondaryResourcePaymentPlan Plan(
             CardModel card,
             bool isFree = false,
@@ -788,18 +1193,52 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Returns whether every secondary-resource payment permits the card to be played.</para>
-        ///     <para xml:lang="zh-CN">返回每项次级资源支付是否都允许打出该卡牌。</para>
+        ///     <para xml:lang="en">Determines whether every secondary-resource payment permits <paramref name="card" /> to be played.</para>
+        ///     <para xml:lang="zh-CN">判断每项次级资源支付是否都允许打出 <paramref name="card" />。</para>
         /// </summary>
+        /// <param name="card">
+        ///     <para xml:lang="en">The card to check.</para>
+        ///     <para xml:lang="zh-CN">要检查的卡牌。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if all secondary-resource payment entries allow play; otherwise,
+        ///         <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         如果所有次级资源支付条目都允许出牌，则返回 <see langword="true" />；否则返回 <see langword="false" />。
+        ///     </para>
+        /// </returns>
         public static bool CanPay(CardModel card)
         {
             return Plan(card).IsAffordable;
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Commits a still-valid resolved payment plan and returns its play ledger.</para>
-        ///     <para xml:lang="zh-CN">提交一项仍然有效的已解析支付计划，并返回本次出牌的支付记录。</para>
+        ///     <para xml:lang="en">Commits a still-valid resolved payment plan, queues its pending play ledger, and executes any shortfall handlers.</para>
+        ///     <para xml:lang="zh-CN">提交一项仍然有效的已解析支付计划，将待绑定的出牌支付记录加入队列，并执行所需的缺口处理回调。</para>
         /// </summary>
+        /// <param name="plan">
+        ///     <para xml:lang="en">The resolved payment plan to commit.</para>
+        ///     <para xml:lang="zh-CN">要提交的已解析支付计划。</para>
+        /// </param>
+        /// <param name="source">
+        ///     <para xml:lang="en">The optional model recorded as the payment source; defaults to the card when <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">记录为支付来源的可选模型；为 <see langword="null" /> 时默认使用该卡牌。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A task that resolves to the committed <see cref="SecondaryResourcePlayLedger" />.</para>
+        ///     <para xml:lang="zh-CN">解析为已提交 <see cref="SecondaryResourcePlayLedger" /> 的异步任务。</para>
+        /// </returns>
+        /// <exception cref="InvalidOperationException">
+        ///     <para xml:lang="en">
+        ///         <paramref name="plan" /> contains duplicate use IDs, includes an unplayable entry, lacks an owning
+        ///         player while having entries, or no longer has enough resource to complete payment.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="plan" /> 包含重复的支付条款 ID、存在不可打出的条目、在包含条目时缺少所属玩家，或剩余资源已不足以完成支付。
+        ///     </para>
+        /// </exception>
         public static async Task<SecondaryResourcePlayLedger> Commit(
             SecondaryResourcePaymentPlan plan,
             AbstractModel? source = null)
@@ -922,9 +1361,17 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Creates and queues a free-play ledger without changing resource amounts.</para>
-        ///     <para xml:lang="zh-CN">创建并排队等待绑定一份免费出牌支付记录，不改变资源数量。</para>
+        ///     <para xml:lang="en">Creates and queues a pending free-play ledger without modifying any resource amounts.</para>
+        ///     <para xml:lang="zh-CN">创建并将一份待绑定的免费出牌支付记录加入队列，且不改变任何资源数量。</para>
         /// </summary>
+        /// <param name="plan">
+        ///     <para xml:lang="en">The payment plan whose entries are recorded as free.</para>
+        ///     <para xml:lang="zh-CN">要以免费方式记录其条目的支付计划。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The queued free-play <see cref="SecondaryResourcePlayLedger" />.</para>
+        ///     <para xml:lang="zh-CN">已加入队列的免费出牌 <see cref="SecondaryResourcePlayLedger" />。</para>
+        /// </returns>
         public static SecondaryResourcePlayLedger CommitFree(SecondaryResourcePaymentPlan plan)
         {
             ArgumentNullException.ThrowIfNull(plan);

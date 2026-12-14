@@ -364,6 +364,207 @@ namespace STS2RitsuLib.Compat
             return info != null;
         }
 
+        internal static Sts2ModAttributionSnapshot CaptureModAttributionSnapshot()
+        {
+            var byAssemblyName =
+                new Dictionary<string, List<Sts2ModAssemblyCandidate>>(StringComparer.OrdinalIgnoreCase);
+            var failedMods = new List<Sts2ModAssemblyCandidate>();
+
+            foreach (var mod in EnumerateModsForManifestLookup())
+                try
+                {
+                    var manifest = ReadManifest(mod);
+                    var errors = ReadErrors(mod);
+                    var loadState = ReadLoadState(mod, errors.Count);
+                    var source = ReadSource(mod);
+                    var workshopItemId = TryGetWorkshopItemId(mod);
+                    var errorSummaries = ExtractErrorSummaries(errors);
+                    var assemblies = ReadAssemblies(mod)
+                        .Where(static assembly => assembly != null && !assembly.IsCollectible)
+                        .Distinct()
+                        .ToArray();
+
+                    var primaryAssembly = assemblies.FirstOrDefault();
+                    var primaryAssemblyName = ResolveAssemblyName(primaryAssembly);
+                    var fallbackName = primaryAssemblyName?.Name ?? "<unknown>";
+                    var hasManifest = manifest != null;
+                    var modId = manifest == null ? fallbackName : ReadManifestId(manifest) ?? fallbackName;
+                    var modName = manifest == null ? fallbackName : ReadManifestName(manifest) ?? fallbackName;
+                    var version = manifest == null ? null : ReadManifestVersion(manifest);
+
+                    if (assemblies.Length == 0)
+                    {
+                        if (string.Equals(loadState, nameof(ModLoadState.Failed), StringComparison.OrdinalIgnoreCase) ||
+                            errors.Count > 0)
+                            failedMods.Add(new(
+                                modId,
+                                modName,
+                                version,
+                                hasManifest,
+                                loadState,
+                                source,
+                                workshopItemId,
+                                errors.Count,
+                                errorSummaries,
+                                fallbackName,
+                                null,
+                                true));
+                        continue;
+                    }
+
+                    for (var i = 0; i < assemblies.Length; i++)
+                    {
+                        var assembly = assemblies[i];
+                        var asmName = ResolveAssemblyName(assembly);
+                        var simpleName = asmName?.Name;
+                        if (string.IsNullOrWhiteSpace(simpleName))
+                            continue;
+
+                        var candidate = new Sts2ModAssemblyCandidate(
+                            modId,
+                            modName,
+                            version,
+                            hasManifest,
+                            loadState,
+                            source,
+                            workshopItemId,
+                            errors.Count,
+                            errorSummaries,
+                            simpleName,
+                            asmName?.FullName,
+                            i == 0);
+
+                        if (!byAssemblyName.TryGetValue(simpleName, out var list))
+                        {
+                            list = [];
+                            byAssemblyName[simpleName] = list;
+                        }
+
+                        list.Add(candidate);
+                        if (i == 0 &&
+                            (string.Equals(loadState, nameof(ModLoadState.Failed),
+                                 StringComparison.OrdinalIgnoreCase) ||
+                             errors.Count > 0))
+                            failedMods.Add(candidate);
+                    }
+                }
+                catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+                {
+                    // Skip entries whose version-specific metadata cannot be read safely.
+                    _ = ex;
+                }
+
+            var immutableMap = new Dictionary<string, IReadOnlyList<Sts2ModAssemblyCandidate>>(
+                byAssemblyName.Count,
+                StringComparer.OrdinalIgnoreCase);
+            foreach (var (key, value) in byAssemblyName)
+                immutableMap[key] = [.. value];
+            return new(immutableMap, [.. failedMods]);
+        }
+
+        internal static IReadOnlyList<Sts2ModAssemblyCandidate> FindModCandidatesForAssembly(
+            Assembly? assembly,
+            string? assemblyNameHint = null)
+        {
+            var results = new List<Sts2ModAssemblyCandidate>();
+            var simpleHint = assemblyNameHint;
+            if (assembly != null)
+                simpleHint = ResolveAssemblyName(assembly)?.Name ?? simpleHint;
+
+            if ((assembly == null && string.IsNullOrWhiteSpace(simpleHint)) ||
+                assembly is { IsCollectible: true })
+                return results;
+
+            foreach (var mod in EnumerateModsForManifestLookup())
+                try
+                {
+                    var assemblies = ReadAssemblies(mod);
+                    var matchedIndex = -1;
+                    Assembly? matchedAssembly = null;
+                    for (var i = 0; i < assemblies.Count; i++)
+                    {
+                        var candidateAssembly = assemblies[i];
+                        if (candidateAssembly == null || candidateAssembly.IsCollectible)
+                            continue;
+
+                        if (assembly != null && ReferenceEquals(candidateAssembly, assembly))
+                        {
+                            matchedIndex = i;
+                            matchedAssembly = candidateAssembly;
+                            break;
+                        }
+
+                        if (!string.IsNullOrWhiteSpace(simpleHint) &&
+                            string.Equals(ResolveAssemblyName(candidateAssembly)?.Name, simpleHint,
+                                StringComparison.OrdinalIgnoreCase))
+                        {
+                            matchedIndex = i;
+                            matchedAssembly = candidateAssembly;
+                        }
+                    }
+
+                    if (matchedIndex < 0 || matchedAssembly == null)
+                        continue;
+
+                    var manifest = ReadManifest(mod);
+                    var errors = ReadErrors(mod);
+                    var loadState = ReadLoadState(mod, errors.Count);
+                    var source = ReadSource(mod);
+                    var workshopItemId = TryGetWorkshopItemId(mod);
+                    var asmName = ResolveAssemblyName(matchedAssembly);
+                    var resolvedAssemblyName = asmName?.Name ?? simpleHint ?? "<unknown>";
+                    var modId = manifest == null
+                        ? resolvedAssemblyName
+                        : ReadManifestId(manifest) ?? resolvedAssemblyName;
+                    var modName = manifest == null
+                        ? resolvedAssemblyName
+                        : ReadManifestName(manifest) ?? resolvedAssemblyName;
+
+                    results.Add(new(
+                        modId,
+                        modName,
+                        manifest == null ? null : ReadManifestVersion(manifest),
+                        manifest != null,
+                        loadState,
+                        source,
+                        workshopItemId,
+                        errors.Count,
+                        ExtractErrorSummaries(errors),
+                        resolvedAssemblyName,
+                        asmName?.FullName,
+                        matchedIndex == 0));
+                }
+                catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+                {
+                    _ = ex;
+                }
+
+            return results;
+        }
+
+        private static IReadOnlyList<string> ExtractErrorSummaries(IReadOnlyList<LocString> errors)
+        {
+            if (errors.Count == 0)
+                return [];
+
+            var summaries = new List<string>(Math.Min(errors.Count, 4));
+            for (var i = 0; i < errors.Count && summaries.Count < 4; i++)
+                try
+                {
+                    var formatted = errors[i].GetFormattedText();
+                    if (!string.IsNullOrWhiteSpace(formatted))
+                        summaries.Add(formatted.Trim());
+                }
+                catch
+                {
+                    var fallback = errors[i].LocEntryKey;
+                    if (!string.IsNullOrWhiteSpace(fallback))
+                        summaries.Add(fallback.Trim());
+                }
+
+            return summaries;
+        }
+
         private static Sts2ModInventoryEntry? TryBuildModInventoryEntry(Mod mod)
         {
             try
@@ -772,4 +973,36 @@ namespace STS2RitsuLib.Compat
         string Name,
         string? Version,
         Assembly Assembly);
+
+    internal sealed record Sts2ModAssemblyCandidate(
+        string ModId,
+        string ModName,
+        string? Version,
+        bool HasManifest,
+        string LoadState,
+        string Source,
+        ulong? WorkshopItemId,
+        int ErrorCount,
+        IReadOnlyList<string> ErrorSummaries,
+        string AssemblyName,
+        string? AssemblyFullName,
+        bool IsPrimaryAssembly);
+
+    internal sealed record Sts2ModAttributionSnapshot(
+        IReadOnlyDictionary<string, IReadOnlyList<Sts2ModAssemblyCandidate>> CandidatesByAssemblyName,
+        IReadOnlyList<Sts2ModAssemblyCandidate> FailedMods)
+    {
+        internal static readonly Sts2ModAttributionSnapshot Empty =
+            new(new Dictionary<string, IReadOnlyList<Sts2ModAssemblyCandidate>>(StringComparer.OrdinalIgnoreCase), []);
+
+        internal IReadOnlyList<Sts2ModAssemblyCandidate> FindByAssemblyName(string? assemblyName)
+        {
+            if (string.IsNullOrWhiteSpace(assemblyName))
+                return [];
+
+            return CandidatesByAssemblyName.TryGetValue(assemblyName, out var candidates)
+                ? candidates
+                : [];
+        }
+    }
 }

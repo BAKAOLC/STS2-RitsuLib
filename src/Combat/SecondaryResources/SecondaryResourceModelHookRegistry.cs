@@ -28,6 +28,28 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     <para xml:lang="en">Registers or replaces cost hooks for the exact model type <typeparamref name="TModel" />.</para>
         ///     <para xml:lang="zh-CN">为精确模型类型 <typeparamref name="TModel" /> 注册或替换费用钩子。</para>
         /// </summary>
+        /// <typeparam name="TModel">
+        ///     <para xml:lang="en">The exact <see cref="AbstractModel" /> runtime type to bind cost hooks to.</para>
+        ///     <para xml:lang="zh-CN">要绑定费用钩子的精确 <see cref="AbstractModel" /> 运行时类型。</para>
+        /// </typeparam>
+        /// <param name="modifyCost">
+        ///     <para xml:lang="en">
+        ///         An optional callback invoked during the normal cost-modification pass, receiving the model instance,
+        ///         cost context, and current cost.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">在常规费用修正阶段调用的可选回调，接收模型实例、费用上下文和当前费用。</para>
+        /// </param>
+        /// <param name="modifyCostLate">
+        ///     <para xml:lang="en">
+        ///         An optional callback invoked during the late cost-modification pass, receiving the model instance,
+        ///         cost context, and current cost.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">在后置费用修正阶段调用的可选回调，接收模型实例、费用上下文和当前费用。</para>
+        /// </param>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en">Both <paramref name="modifyCost" /> and <paramref name="modifyCostLate" /> are <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="modifyCost" /> 与 <paramref name="modifyCostLate" /> 均为 <see langword="null" />。</para>
+        /// </exception>
         public static void RegisterCostHooks<TModel>(
             Func<TModel, SecondaryResourceCostContext, decimal, decimal>? modifyCost = null,
             Func<TModel, SecondaryResourceCostContext, decimal, decimal>? modifyCostLate = null)
@@ -46,6 +68,35 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     <para xml:lang="en">Registers or replaces cost hooks for an exact runtime model type.</para>
         ///     <para xml:lang="zh-CN">为精确的运行时模型类型注册或替换费用钩子。</para>
         /// </summary>
+        /// <param name="modelType">
+        ///     <para xml:lang="en">The exact runtime <see cref="Type" /> deriving from <see cref="AbstractModel" />.</para>
+        ///     <para xml:lang="zh-CN">派生自 <see cref="AbstractModel" /> 的精确运行时 <see cref="Type" />。</para>
+        /// </param>
+        /// <param name="modifyCost">
+        ///     <para xml:lang="en">
+        ///         An optional callback invoked during the normal cost-modification pass, receiving the model instance,
+        ///         cost context, and current cost.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">在常规费用修正阶段调用的可选回调，接收模型实例、费用上下文和当前费用。</para>
+        /// </param>
+        /// <param name="modifyCostLate">
+        ///     <para xml:lang="en">
+        ///         An optional callback invoked during the late cost-modification pass, receiving the model instance,
+        ///         cost context, and current cost.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">在后置费用修正阶段调用的可选回调，接收模型实例、费用上下文和当前费用。</para>
+        /// </param>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en"><paramref name="modelType" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="modelType" /> 为 <see langword="null" />。</para>
+        /// </exception>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en">
+        ///         <paramref name="modelType" /> does not derive from <see cref="AbstractModel" />, or both
+        ///         <paramref name="modifyCost" /> and <paramref name="modifyCostLate" /> are <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN"><paramref name="modelType" /> 未派生自 <see cref="AbstractModel" />，或 <paramref name="modifyCost" /> 与 <paramref name="modifyCostLate" /> 均为 <see langword="null" />。</para>
+        /// </exception>
         public static void RegisterCostHooks(
             Type modelType,
             Func<AbstractModel, SecondaryResourceCostContext, decimal, decimal>? modifyCost = null,
@@ -70,6 +121,17 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///         移除精确模型类型 <typeparamref name="TModel" /> 的费用钩子，包括内置兼容性钩子。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TModel">
+        ///     <para xml:lang="en">The exact <see cref="AbstractModel" /> runtime type whose hooks should be removed.</para>
+        ///     <para xml:lang="zh-CN">要移除费用钩子的精确 <see cref="AbstractModel" /> 运行时类型。</para>
+        /// </typeparam>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if hooks were registered for <typeparamref name="TModel" /> and removed;
+        ///         otherwise, <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">如果为 <typeparamref name="TModel" /> 注册的钩子已存在并被移除，则返回 <see langword="true" />；否则返回 <see langword="false" />。</para>
+        /// </returns>
         public static bool UnregisterCostHooks<TModel>()
             where TModel : AbstractModel
         {
@@ -80,6 +142,21 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     <para xml:lang="en">Removes cost hooks for an exact runtime model type.</para>
         ///     <para xml:lang="zh-CN">移除精确运行时模型类型的费用钩子。</para>
         /// </summary>
+        /// <param name="modelType">
+        ///     <para xml:lang="en">The exact runtime model type whose registered cost hooks should be removed.</para>
+        ///     <para xml:lang="zh-CN">要移除已注册费用钩子的精确运行时模型类型。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if hooks were registered for <paramref name="modelType" /> and removed;
+        ///         otherwise, <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">如果为 <paramref name="modelType" /> 注册的钩子已存在并被移除，则返回 <see langword="true" />；否则返回 <see langword="false" />。</para>
+        /// </returns>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en"><paramref name="modelType" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="modelType" /> 为 <see langword="null" />。</para>
+        /// </exception>
         public static bool UnregisterCostHooks(Type modelType)
         {
             ArgumentNullException.ThrowIfNull(modelType);

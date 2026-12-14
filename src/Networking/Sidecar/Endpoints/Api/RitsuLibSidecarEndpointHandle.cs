@@ -63,6 +63,13 @@
         ///         返回兼容路由参与方的不可变快照。空结果表示当前没有可用路由。
         ///     </para>
         /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         An immutable list of compatible session peer IDs, or an empty list when no route is currently
+        ///         available.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">兼容会话对等方 ID 的不可变列表；当前没有可用路由时为空列表。</para>
+        /// </returns>
         public IReadOnlyList<ulong> GetParticipantsSnapshot()
         {
             return _registration.GetRoute() is { } route
@@ -78,6 +85,13 @@
         ///     <para xml:lang="en">Logical payload copied before this method returns.</para>
         ///     <para xml:lang="zh-CN">会在此方法返回前复制的逻辑载荷。</para>
         /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A <see cref="RitsuLibSidecarSendResult" /> describing whether the frame was accepted into the local
+        ///         outbound queue or rejected.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">描述帧是被本地出站队列接受还是被拒绝的 <see cref="RitsuLibSidecarSendResult" />。</para>
+        /// </returns>
         public RitsuLibSidecarSendResult SendToHost(ReadOnlySpan<byte> payload)
         {
             return RitsuLibSidecarEndpointProtocol.Send(
@@ -101,6 +115,13 @@
         ///     <para xml:lang="en">Logical payload copied before this method returns.</para>
         ///     <para xml:lang="zh-CN">会在此方法返回前复制的逻辑载荷。</para>
         /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A <see cref="RitsuLibSidecarSendResult" /> describing whether the broadcast was accepted into the local
+        ///         outbound queue or rejected.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">描述广播是被本地出站队列接受还是被拒绝的 <see cref="RitsuLibSidecarSendResult" />。</para>
+        /// </returns>
         public RitsuLibSidecarSendResult Broadcast(ReadOnlySpan<byte> payload)
         {
             return RitsuLibSidecarEndpointProtocol.Send(
@@ -127,6 +148,13 @@
         ///     <para xml:lang="en">Logical payload copied before this method returns.</para>
         ///     <para xml:lang="zh-CN">会在此方法返回前复制的逻辑载荷。</para>
         /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A <see cref="RitsuLibSidecarSendResult" /> describing whether the frame was accepted into the local
+        ///         outbound queue or rejected.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">描述帧是被本地出站队列接受还是被拒绝的 <see cref="RitsuLibSidecarSendResult" />。</para>
+        /// </returns>
         /// <exception cref="ArgumentOutOfRangeException">
         ///     <para xml:lang="en"><paramref name="peerNetId" /> is zero.</para>
         ///     <para xml:lang="zh-CN"><paramref name="peerNetId" /> 为零。</para>

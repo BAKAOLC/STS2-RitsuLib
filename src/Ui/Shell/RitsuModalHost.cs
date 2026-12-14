@@ -13,38 +13,56 @@ namespace STS2RitsuLib.Ui.Shell
     public sealed class RitsuModalOptions
     {
         /// <summary>
-        ///     <para xml:lang="en">Gets the dialog title text.</para>
-        ///     <para xml:lang="zh-CN">获取对话框标题文本。</para>
+        ///     <para xml:lang="en">Dialog title text displayed at the top of the modal; hidden when blank.</para>
+        ///     <para xml:lang="zh-CN">显示在对话框顶部的标题文本；为空或空白时隐藏。</para>
         /// </summary>
         public string Title { get; init; } = "";
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the optional body text displayed inside the scrollable area.</para>
-        ///     <para xml:lang="zh-CN">获取显示在滚动区域内的可选正文文本。</para>
+        ///     <para xml:lang="en">
+        ///         Optional body text displayed beneath the title; hidden when <see langword="null" /> or whitespace.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         显示在标题下方的可选正文文本；为 <see langword="null" /> 或空白时隐藏。
+        ///     </para>
         /// </summary>
         public string? Body { get; init; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the minimum content area width and height.</para>
-        ///     <para xml:lang="zh-CN">获取内容区域的最小宽度与高度。</para>
+        ///     <para xml:lang="en">Minimum content area width and height in pixels. Defaults to 420×0.</para>
+        ///     <para xml:lang="zh-CN">内容区域的最小宽度与高度（像素），默认为 420×0。</para>
         /// </summary>
         public Vector2 MinimumContentSize { get; init; } = new(420f, 0f);
 
         /// <summary>
-        ///     <para xml:lang="en">Gets whether pressing Escape / Cancel dismisses the dialog.</para>
-        ///     <para xml:lang="zh-CN">获取按下 Escape / 取消键时是否关闭对话框。</para>
+        ///     <para xml:lang="en">
+        ///         Whether pressing Escape or a cancel action dismisses the dialog. Defaults to <see langword="true" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         按下 Escape 或取消操作时是否关闭对话框，默认为 <see langword="true" />。
+        ///     </para>
         /// </summary>
         public bool DismissOnEscape { get; init; } = true;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets whether clicking the dim backdrop outside the card dismisses the dialog.</para>
-        ///     <para xml:lang="zh-CN">获取点击对话框外部半透明遮罩时是否关闭对话框。</para>
+        ///     <para xml:lang="en">
+        ///         Whether clicking the dim backdrop outside the dialog card dismisses the dialog. Defaults to
+        ///         <see langword="true" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         点击对话框外部半透明遮罩时是否关闭对话框，默认为 <see langword="true" />。
+        ///     </para>
         /// </summary>
         public bool DismissOnBackdropClick { get; init; } = true;
 
         /// <summary>
-        ///     <para xml:lang="en">Optional module theme scope used to style this modal instead of the global theme.</para>
-        ///     <para xml:lang="zh-CN">可选的模块主题作用域，用于替代全局主题为此模态框着色。</para>
+        ///     <para xml:lang="en">
+        ///         Optional module <see cref="RitsuShellThemeScope" /> used to style this modal instead of the global
+        ///         shell theme.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         可选的模块 <see cref="RitsuShellThemeScope" />，用于替代全局 Shell 主题为此模态框着色。
+        ///     </para>
         /// </summary>
         public RitsuShellThemeScope? ThemeScope { get; init; }
     }
@@ -71,14 +89,14 @@ namespace STS2RitsuLib.Ui.Shell
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the hosting <see cref="CanvasLayer" />.</para>
-        ///     <para xml:lang="zh-CN">获取承载该对话框的 <see cref="CanvasLayer" />。</para>
+        ///     <para xml:lang="en">Hosting <see cref="CanvasLayer" /> for this modal dialog.</para>
+        ///     <para xml:lang="zh-CN">承载该模态对话框的 <see cref="CanvasLayer" />。</para>
         /// </summary>
         public CanvasLayer Layer { get; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the vertical container where dialog controls are mounted.</para>
-        ///     <para xml:lang="zh-CN">获取用于挂载对话框内容的垂直容器。</para>
+        ///     <para xml:lang="en">Vertical container where custom dialog controls are mounted.</para>
+        ///     <para xml:lang="zh-CN">用于挂载自定义对话框控件的垂直容器。</para>
         /// </summary>
         public VBoxContainer ContentHost { get; }
 
@@ -86,6 +104,10 @@ namespace STS2RitsuLib.Ui.Shell
         ///     <para xml:lang="en">Configures keyboard/controller focus trapping across <paramref name="controls" />.</para>
         ///     <para xml:lang="zh-CN">在 <paramref name="controls" /> 之间配置键盘与手柄焦点循环限制。</para>
         /// </summary>
+        /// <param name="controls">
+        ///     <para xml:lang="en">Ordered list of focusable controls cycled by Tab and Shift+Tab inside the modal.</para>
+        ///     <para xml:lang="zh-CN">模态框内按 Tab 与 Shift+Tab 顺序循环切换的可聚焦控件列表。</para>
+        /// </param>
         public void WireFocusOrder(IReadOnlyList<Control> controls)
         {
             ArgumentNullException.ThrowIfNull(controls);
@@ -121,6 +143,20 @@ namespace STS2RitsuLib.Ui.Shell
         ///     <para xml:lang="en">Returns whether any public modal dialog is currently open in <paramref name="viewport" />.</para>
         ///     <para xml:lang="zh-CN">返回 <paramref name="viewport" /> 中当前是否存在已打开的公开模态对话框。</para>
         /// </summary>
+        /// <param name="viewport">
+        ///     <para xml:lang="en">Viewport to inspect, or <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">要检查的视口，可为 <see langword="null" />。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if <paramref name="viewport" /> is valid and currently hosts at least one open
+        ///         <see cref="RitsuModalDialog" />; otherwise, <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         若 <paramref name="viewport" /> 有效且当前至少打开了一个 <see cref="RitsuModalDialog" />，则返回
+        ///         <see langword="true" />；否则返回 <see langword="false" />。
+        ///     </para>
+        /// </returns>
         public static bool HasActiveModal(Viewport? viewport)
         {
             if (viewport == null || !GodotObject.IsInstanceValid(viewport))
@@ -138,6 +174,52 @@ namespace STS2RitsuLib.Ui.Shell
         ///     <para xml:lang="en">Opens a themed confirmation modal with Confirm and Cancel actions.</para>
         ///     <para xml:lang="zh-CN">打开一个带确认与取消操作的主题确认对话框。</para>
         /// </summary>
+        /// <param name="attachParent">
+        ///     <para xml:lang="en">Scene-tree node under which the modal <see cref="CanvasLayer" /> is attached.</para>
+        ///     <para xml:lang="zh-CN">用于挂载模态 <see cref="CanvasLayer" /> 的场景树父节点。</para>
+        /// </param>
+        /// <param name="title">
+        ///     <para xml:lang="en">Dialog title text.</para>
+        ///     <para xml:lang="zh-CN">对话框标题文本。</para>
+        /// </param>
+        /// <param name="message">
+        ///     <para xml:lang="en">Body message describing the action to confirm.</para>
+        ///     <para xml:lang="zh-CN">说明待确认操作的正文消息。</para>
+        /// </param>
+        /// <param name="onConfirm">
+        ///     <para xml:lang="en">Callback invoked after the user confirms and the dialog closes.</para>
+        ///     <para xml:lang="zh-CN">用户点击确认并关闭对话框后调用的回调。</para>
+        /// </param>
+        /// <param name="onCancel">
+        ///     <para xml:lang="en">Optional callback invoked when canceled via the Cancel button, Escape, or backdrop click.</para>
+        ///     <para xml:lang="zh-CN">用户通过取消按钮、Escape 或点击遮罩取消时调用的可选回调。</para>
+        /// </param>
+        /// <param name="confirmText">
+        ///     <para xml:lang="en">Optional label for the confirm button; defaults to <c>"Confirm"</c>.</para>
+        ///     <para xml:lang="zh-CN">确认按钮的可选文本；默认使用 <c>"Confirm"</c>。</para>
+        /// </param>
+        /// <param name="cancelText">
+        ///     <para xml:lang="en">Optional label for the cancel button; defaults to <c>"Cancel"</c>.</para>
+        ///     <para xml:lang="zh-CN">取消按钮的可选文本；默认使用 <c>"Cancel"</c>。</para>
+        /// </param>
+        /// <param name="destructive">
+        ///     <para xml:lang="en">
+        ///         When <see langword="true" />, styles the confirm button with <see cref="ModSettingsButtonTone.Danger" />;
+        ///         otherwise uses <see cref="ModSettingsButtonTone.Accent" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         为 <see langword="true" /> 时以 <see cref="ModSettingsButtonTone.Danger" /> 样式渲染确认按钮；
+        ///         否则使用 <see cref="ModSettingsButtonTone.Accent" />。
+        ///     </para>
+        /// </param>
+        /// <param name="themeScope">
+        ///     <para xml:lang="en">Optional module theme scope; <see langword="null" /> uses the global shell theme.</para>
+        ///     <para xml:lang="zh-CN">可选的模块主题作用域；为 <see langword="null" /> 时使用全局 Shell 主题。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Handle representing the newly opened <see cref="RitsuModalDialog" />.</para>
+        ///     <para xml:lang="zh-CN">表示新打开的 <see cref="RitsuModalDialog" /> 的句柄。</para>
+        /// </returns>
         public static RitsuModalDialog ShowConfirm(
             Node attachParent,
             string title,
@@ -207,6 +289,34 @@ namespace STS2RitsuLib.Ui.Shell
         ///     <para xml:lang="en">Opens a themed single-button notice modal.</para>
         ///     <para xml:lang="zh-CN">打开一个单按钮主题提示对话框。</para>
         /// </summary>
+        /// <param name="attachParent">
+        ///     <para xml:lang="en">Scene-tree node under which the modal <see cref="CanvasLayer" /> is attached.</para>
+        ///     <para xml:lang="zh-CN">用于挂载模态 <see cref="CanvasLayer" /> 的场景树父节点。</para>
+        /// </param>
+        /// <param name="title">
+        ///     <para xml:lang="en">Dialog title text.</para>
+        ///     <para xml:lang="zh-CN">对话框标题文本。</para>
+        /// </param>
+        /// <param name="message">
+        ///     <para xml:lang="en">Body message presented in the notice.</para>
+        ///     <para xml:lang="zh-CN">提示框中展示的正文消息。</para>
+        /// </param>
+        /// <param name="onDismiss">
+        ///     <para xml:lang="en">Optional callback invoked after the notice is dismissed.</para>
+        ///     <para xml:lang="zh-CN">提示框关闭后调用的可选回调。</para>
+        /// </param>
+        /// <param name="dismissText">
+        ///     <para xml:lang="en">Optional label for the dismiss button; defaults to <c>"OK"</c>.</para>
+        ///     <para xml:lang="zh-CN">关闭按钮的可选文本；默认使用 <c>"OK"</c>。</para>
+        /// </param>
+        /// <param name="themeScope">
+        ///     <para xml:lang="en">Optional module theme scope; <see langword="null" /> uses the global shell theme.</para>
+        ///     <para xml:lang="zh-CN">可选的模块主题作用域；为 <see langword="null" /> 时使用全局 Shell 主题。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Handle representing the newly opened <see cref="RitsuModalDialog" />.</para>
+        ///     <para xml:lang="zh-CN">表示新打开的 <see cref="RitsuModalDialog" /> 的句柄。</para>
+        /// </returns>
         public static RitsuModalDialog ShowNotice(
             Node attachParent,
             string title,
@@ -258,6 +368,41 @@ namespace STS2RitsuLib.Ui.Shell
         ///     <para xml:lang="en">Opens a custom modal dialog and invokes <paramref name="buildContent" /> to populate it.</para>
         ///     <para xml:lang="zh-CN">打开自定义模态对话框，并调用 <paramref name="buildContent" /> 填充内容。</para>
         /// </summary>
+        /// <param name="attachParent">
+        ///     <para xml:lang="en">
+        ///         Scene-tree node inside an active viewport under which the modal <see cref="CanvasLayer" /> is
+        ///         attached.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         位于活动视口内、用于挂载模态 <see cref="CanvasLayer" /> 的场景树父节点。
+        ///     </para>
+        /// </param>
+        /// <param name="options">
+        ///     <para xml:lang="en">Presentation, dismissal, and theme-scope options for the modal.</para>
+        ///     <para xml:lang="zh-CN">控制模态框显示、关闭行为与主题作用域的配置选项。</para>
+        /// </param>
+        /// <param name="buildContent">
+        ///     <para xml:lang="en">
+        ///         Builder callback receiving the custom content <see cref="VBoxContainer" /> and the dialog handle.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         用于填充自定义内容的构建回调，接收内容 <see cref="VBoxContainer" /> 与对话框句柄。
+        ///     </para>
+        /// </param>
+        /// <param name="onDismissed">
+        ///     <para xml:lang="en">
+        ///         Optional callback invoked when the user dismisses the modal via Escape or backdrop click (not when
+        ///         closed programmatically via <see cref="RitsuModalDialog.Close" />).
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         用户通过 Escape 或点击遮罩关闭模态框时调用的可选回调（通过 <see cref="RitsuModalDialog.Close" />
+        ///         以代码关闭时不会触发）。
+        ///     </para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Handle representing the newly opened <see cref="RitsuModalDialog" />.</para>
+        ///     <para xml:lang="zh-CN">表示新打开的 <see cref="RitsuModalDialog" /> 的句柄。</para>
+        /// </returns>
         public static RitsuModalDialog OpenCustom(
             Node attachParent,
             RitsuModalOptions options,

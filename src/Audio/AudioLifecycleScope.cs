@@ -26,7 +26,7 @@ namespace STS2RitsuLib.Audio
 
         /// <summary>
         ///     <para xml:lang="en">Cleaned up when the run ends.</para>
-        ///     <para xml:lang="zh-CN">在跑局结束时清理。</para>
+        ///     <para xml:lang="zh-CN">在本局结束时清理。</para>
         /// </summary>
         Run = 3,
 

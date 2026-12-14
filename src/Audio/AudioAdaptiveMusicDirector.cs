@@ -7,7 +7,7 @@ namespace STS2RitsuLib.Audio
     ///         Tracks adaptive music plans and switches their room, combat, and victory tracks in response to
     ///         run lifecycle events.
     ///     </para>
-    ///     <para xml:lang="zh-CN">跟踪自适应音乐方案，并响应跑局生命周期事件切换其房间、战斗和胜利曲目。</para>
+    ///     <para xml:lang="zh-CN">跟踪自适应音乐方案，并响应单局生命周期事件切换其房间、战斗和胜利曲目。</para>
     /// </summary>
     public sealed class AudioAdaptiveMusicDirector : IDisposable
     {

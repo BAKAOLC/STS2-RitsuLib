@@ -13,7 +13,7 @@ namespace STS2RitsuLib.Settings
     ///         A themed drag handle with a one-based row label. Drag data belongs to the caller's
     ///         drag-and-drop protocol. Use on the Godot main thread.
     ///     </para>
-    ///     <para xml:lang="zh-CN">显示从一开始的行号的主题拖拽手柄。拖拽数据由调用方的拖放协议定义。请在 Godot 主线程使用。</para>
+    ///     <para xml:lang="zh-CN">显示从 1 开始的行号的主题拖拽手柄。拖拽数据由调用方的拖放协议定义。请在 Godot 主线程使用。</para>
     /// </summary>
     public sealed partial class ModSettingsDragHandle : Button
     {
@@ -28,23 +28,30 @@ namespace STS2RitsuLib.Settings
         private Vector2 _lastThemeMinSize;
 
         /// <summary>
-        ///     <para xml:lang="en">Creates and configures the control on the Godot main thread.</para>
-        ///     <para xml:lang="zh-CN">在 Godot 主线程创建并配置此控件。</para>
+        ///     <para xml:lang="en">Creates and configures a drag handle on the Godot main thread.</para>
+        ///     <para xml:lang="zh-CN">在 Godot 主线程创建并配置拖拽手柄。</para>
         /// </summary>
         /// <param name="rowIndexZeroBased">
-        ///     <para xml:lang="en">Returns the current nonnegative zero-based row index; callback exceptions propagate.</para>
-        ///     <para xml:lang="zh-CN">返回当前从零开始的非负行号；回调异常会继续传播。</para>
+        ///     <para xml:lang="en">
+        ///         Callback returning the current non-negative zero-based row index; invoked during construction and on
+        ///         <see cref="RefreshIndexDisplay" />, with exceptions propagating.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">返回当前从 0 开始的非负行号的回调；在构造期间和调用 <see cref="RefreshIndexDisplay" /> 时执行，其抛出的异常会继续向上传播。</para>
         /// </param>
         /// <param name="dragDataProvider">
         ///     <para xml:lang="en">
-        ///         Returns drag data understood by the drop target. Called when dragging starts; exceptions
-        ///         propagate.
+        ///         Callback returning drag data understood by the drop target; invoked when dragging starts, with
+        ///         exceptions propagating.
         ///     </para>
-        ///     <para xml:lang="zh-CN">返回放置目标可理解的拖拽数据。在拖拽开始时调用；异常会继续传播。</para>
+        ///     <para xml:lang="zh-CN">返回放置目标可识别的拖拽数据的回调；在开始拖拽时调用，其抛出的异常会继续向上传播。</para>
         /// </param>
         /// <exception cref="ArgumentNullException">
-        ///     <para xml:lang="en">A required reference argument is null.</para>
-        ///     <para xml:lang="zh-CN">必需的引用参数为 null。</para>
+        ///     <para xml:lang="en"><paramref name="rowIndexZeroBased" /> or <paramref name="dragDataProvider" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="rowIndexZeroBased" /> 或 <paramref name="dragDataProvider" /> 为 <see langword="null" />。</para>
+        /// </exception>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     <para xml:lang="en"><paramref name="rowIndexZeroBased" /> returns a negative index.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="rowIndexZeroBased" /> 返回了负数索引。</para>
         /// </exception>
         public ModSettingsDragHandle(Func<int> rowIndexZeroBased, Func<Dictionary> dragDataProvider)
         {
@@ -104,8 +111,8 @@ namespace STS2RitsuLib.Settings
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Initializes the control for Godot scene deserialization.</para>
-        ///     <para xml:lang="zh-CN">为 Godot 场景反序列化初始化此控件。</para>
+        ///     <para xml:lang="en">Initializes an unconfigured drag handle for Godot scene deserialization.</para>
+        ///     <para xml:lang="zh-CN">为 Godot 场景反序列化初始化尚未配置的拖拽手柄。</para>
         /// </summary>
         public ModSettingsDragHandle()
         {
@@ -113,11 +120,15 @@ namespace STS2RitsuLib.Settings
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Refreshes the displayed row number by invoking the index callback. Callback exceptions
+        ///         Refreshes the displayed one-based row number by invoking the index callback. Callback exceptions
         ///         propagate.
         ///     </para>
-        ///     <para xml:lang="zh-CN">调用行号回调刷新显示的行号；回调异常会继续传播。</para>
+        ///     <para xml:lang="zh-CN">调用行号回调刷新显示的从 1 开始的行号；回调抛出的异常会继续向上传播。</para>
         /// </summary>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     <para xml:lang="en">The row-index callback returns a negative index.</para>
+        ///     <para xml:lang="zh-CN">行号回调返回了负数索引。</para>
+        /// </exception>
         public void RefreshIndexDisplay()
         {
             if (_indexNumberLabel != null && _rowIndexZeroBased != null)

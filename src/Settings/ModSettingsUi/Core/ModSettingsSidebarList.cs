@@ -21,6 +21,8 @@ namespace STS2RitsuLib.Settings
     {
         public bool Selected { get; set; }
 
+        public Action? CollapseToggle { get; init; }
+
         public ModSettingsSidebarTooltipInfo? TooltipInfo { get; init; }
 
         public bool Visible { get; set; } = true;
@@ -38,6 +40,7 @@ namespace STS2RitsuLib.Settings
     {
         private const float ModTooltipImageSize = 128f;
         private const float ModTooltipWidth = 492f;
+        private const float ModGroupChevronHitWidth = 30f;
 
         private static readonly Dictionary<string, Texture2D?> ModImageTextureCache =
             new(StringComparer.OrdinalIgnoreCase);
@@ -112,12 +115,21 @@ namespace STS2RitsuLib.Settings
                 };
             }
 
+            var selectedPriority = -1;
             for (var i = 0; i < _visibleRows.Count; i++)
             {
                 if (!_visibleRows[i].Selected)
                     continue;
+                var priority = _visibleRows[i].Kind switch
+                {
+                    ModSettingsSidebarItemKind.Section => 3,
+                    ModSettingsSidebarItemKind.Page => 2,
+                    _ => 1,
+                };
+                if (priority < selectedPriority)
+                    continue;
+                selectedPriority = priority;
                 selectedVisibleIndex = i;
-                break;
             }
 
             if (selectedVisibleIndex >= 0)
@@ -259,7 +271,14 @@ namespace STS2RitsuLib.Settings
                     if (SetHoverFromY(mouse.Position.Y, true))
                     {
                         ActiveVisibleIndex = _hoveredVisibleIndex;
-                        ActivateCurrent();
+                        if (GetActiveRow() is
+                            {
+                                Kind: ModSettingsSidebarItemKind.ModGroup,
+                                CollapseToggle: { } collapseToggle,
+                            } && mouse.Position.X < ModGroupChevronHitWidth)
+                            InvokeRowAction(collapseToggle);
+                        else
+                            ActivateCurrent();
                     }
 
                     AcceptEvent();
@@ -352,10 +371,10 @@ namespace STS2RitsuLib.Settings
                 : theme.Font.Body;
             var fontSize = row.Kind switch
             {
-                ModSettingsSidebarItemKind.ModGroup => 22,
-                ModSettingsSidebarItemKind.Page => 19,
-                ModSettingsSidebarItemKind.Section => 16,
-                _ => 17,
+                ModSettingsSidebarItemKind.ModGroup => 19,
+                ModSettingsSidebarItemKind.Page => 17,
+                ModSettingsSidebarItemKind.Section => 15,
+                _ => 16,
             };
             var left = style.ContentMarginLeft + ResolveTextLeftInset(row.Kind);
             var right = style.ContentMarginRight;
@@ -452,9 +471,14 @@ namespace STS2RitsuLib.Settings
             if (row == null)
                 return;
 
+            InvokeRowAction(row.Activate);
+        }
+
+        private static void InvokeRowAction(Action action)
+        {
             try
             {
-                row.Activate();
+                action();
             }
             catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
             {
@@ -746,8 +770,8 @@ namespace STS2RitsuLib.Settings
         {
             return kind switch
             {
-                ModSettingsSidebarItemKind.Page => 10f,
-                ModSettingsSidebarItemKind.Section => 14f,
+                ModSettingsSidebarItemKind.Page => 8f,
+                ModSettingsSidebarItemKind.Section => 12f,
                 _ => 0f,
             };
         }

@@ -33,6 +33,28 @@ namespace STS2RitsuLib.Interop
         ///     <para xml:lang="en">A channel containing the compiled delegates.</para>
         ///     <para xml:lang="zh-CN">包含已编译委托的通道。</para>
         /// </returns>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en">
+        ///         <paramref name="providerType" />, <paramref name="convention" />,
+        ///         <see cref="ReflectionInteropConvention.ObjectGetMethodName" />, or
+        ///         <see cref="ReflectionInteropConvention.ObjectSetMethodName" /> is <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="providerType" />、<paramref name="convention" />、
+        ///         <see cref="ReflectionInteropConvention.ObjectGetMethodName" /> 或
+        ///         <see cref="ReflectionInteropConvention.ObjectSetMethodName" /> 为 <see langword="null" />。
+        ///     </para>
+        /// </exception>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en">
+        ///         <see cref="ReflectionInteropConvention.ObjectGetMethodName" /> or
+        ///         <see cref="ReflectionInteropConvention.ObjectSetMethodName" /> is empty or whitespace.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <see cref="ReflectionInteropConvention.ObjectGetMethodName" /> 或
+        ///         <see cref="ReflectionInteropConvention.ObjectSetMethodName" /> 为空或仅包含空白。
+        ///     </para>
+        /// </exception>
         /// <exception cref="InvalidOperationException">
         ///     <para xml:lang="en">The required object methods are missing or have incompatible signatures.</para>
         ///     <para xml:lang="zh-CN">必需的对象方法缺失或签名不兼容。</para>

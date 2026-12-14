@@ -7,9 +7,17 @@ namespace STS2RitsuLib.Networking.Sidecar
     public static class RitsuLibSidecarEvents
     {
         /// <summary>
-        ///     <para xml:lang="en">Subscribes session-bound events.</para>
+        ///     <para xml:lang="en">Subscribes to session-bound events.</para>
         ///     <para xml:lang="zh-CN">订阅会话绑定事件。</para>
         /// </summary>
+        /// <param name="handler">
+        ///     <para xml:lang="en">Callback invoked when a sidecar session binds.</para>
+        ///     <para xml:lang="zh-CN">Sidecar 会话绑定时调用的回调。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Subscription handle whose disposal unsubscribes <paramref name="handler" />.</para>
+        ///     <para xml:lang="zh-CN">释放时可取消订阅 <paramref name="handler" /> 的句柄。</para>
+        /// </returns>
         public static IDisposable OnSessionBound(Action<SidecarSessionBoundEvent> handler)
         {
             RitsuLibSidecarSessionManager.SessionBound += handler;
@@ -17,9 +25,17 @@ namespace STS2RitsuLib.Networking.Sidecar
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Subscribes session-unbound events.</para>
+        ///     <para xml:lang="en">Subscribes to session-unbound events.</para>
         ///     <para xml:lang="zh-CN">订阅会话解绑事件。</para>
         /// </summary>
+        /// <param name="handler">
+        ///     <para xml:lang="en">Callback invoked when a sidecar session unbinds.</para>
+        ///     <para xml:lang="zh-CN">Sidecar 会话解绑时调用的回调。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Subscription handle whose disposal unsubscribes <paramref name="handler" />.</para>
+        ///     <para xml:lang="zh-CN">释放时可取消订阅 <paramref name="handler" /> 的句柄。</para>
+        /// </returns>
         public static IDisposable OnSessionUnbound(Action<SidecarSessionUnboundEvent> handler)
         {
             RitsuLibSidecarSessionManager.SessionUnbound += handler;
@@ -27,9 +43,17 @@ namespace STS2RitsuLib.Networking.Sidecar
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Subscribes peer reachability transition events.</para>
+        ///     <para xml:lang="en">Subscribes to peer reachability transition events.</para>
         ///     <para xml:lang="zh-CN">订阅对等端可达性变化事件。</para>
         /// </summary>
+        /// <param name="handler">
+        ///     <para xml:lang="en">Callback invoked when a peer's reachability changes.</para>
+        ///     <para xml:lang="zh-CN">对等端可达性状态变化时调用的回调。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Subscription handle whose disposal unsubscribes <paramref name="handler" />.</para>
+        ///     <para xml:lang="zh-CN">释放时可取消订阅 <paramref name="handler" /> 的句柄。</para>
+        /// </returns>
         public static IDisposable OnPeerReachabilityChanged(Action<SidecarPeerReachabilityChangedEvent> handler)
         {
             RitsuLibSidecarSessionManager.PeerReachabilityChanged += handler;
@@ -37,9 +61,17 @@ namespace STS2RitsuLib.Networking.Sidecar
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Subscribes handshake-completed events.</para>
+        ///     <para xml:lang="en">Subscribes to handshake-completed events.</para>
         ///     <para xml:lang="zh-CN">订阅握手完成事件。</para>
         /// </summary>
+        /// <param name="handler">
+        ///     <para xml:lang="en">Callback invoked when a peer completes the sidecar handshake.</para>
+        ///     <para xml:lang="zh-CN">对等端完成 Sidecar 握手时调用的回调。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Subscription handle whose disposal unsubscribes <paramref name="handler" />.</para>
+        ///     <para xml:lang="zh-CN">释放时可取消订阅 <paramref name="handler" /> 的句柄。</para>
+        /// </returns>
         public static IDisposable OnHandshakeCompleted(Action<SidecarHandshakeCompletedEvent> handler)
         {
             RitsuLibSidecarSessionManager.HandshakeCompleted += handler;
@@ -47,9 +79,17 @@ namespace STS2RitsuLib.Networking.Sidecar
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Subscribes typed-message receive events.</para>
+        ///     <para xml:lang="en">Subscribes to typed-message receive events.</para>
         ///     <para xml:lang="zh-CN">订阅类型化消息接收事件。</para>
         /// </summary>
+        /// <param name="handler">
+        ///     <para xml:lang="en">Callback invoked when a registered typed sidecar message is received.</para>
+        ///     <para xml:lang="zh-CN">接收到已注册类型化 Sidecar 消息时调用的回调。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Subscription handle whose disposal unsubscribes <paramref name="handler" />.</para>
+        ///     <para xml:lang="zh-CN">释放时可取消订阅 <paramref name="handler" /> 的句柄。</para>
+        /// </returns>
         public static IDisposable OnTypedMessageReceived(Action<SidecarTypedMessageReceivedEvent> handler)
         {
             RitsuLibSidecarTypedMessageRegistry.TypedMessageReceived += handler;
@@ -57,9 +97,17 @@ namespace STS2RitsuLib.Networking.Sidecar
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Subscribes config topic-change events.</para>
+        ///     <para xml:lang="en">Subscribes to config topic-change events.</para>
         ///     <para xml:lang="zh-CN">订阅配置主题变更事件。</para>
         /// </summary>
+        /// <param name="handler">
+        ///     <para xml:lang="en">Callback invoked when a synchronized config topic changes.</para>
+        ///     <para xml:lang="zh-CN">同步配置主题发生变更时调用的回调。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Subscription handle whose disposal unsubscribes <paramref name="handler" />.</para>
+        ///     <para xml:lang="zh-CN">释放时可取消订阅 <paramref name="handler" /> 的句柄。</para>
+        /// </returns>
         public static IDisposable OnConfigTopicChanged(Action<SidecarConfigTopicChangedEvent> handler)
         {
             RitsuLibSidecarConfigSyncService.TopicChanged += handler;
@@ -67,9 +115,17 @@ namespace STS2RitsuLib.Networking.Sidecar
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Subscribes required-capability validation completion events.</para>
+        ///     <para xml:lang="en">Subscribes to required-capability validation completion events.</para>
         ///     <para xml:lang="zh-CN">订阅所需能力验证完成事件。</para>
         /// </summary>
+        /// <param name="handler">
+        ///     <para xml:lang="en">Callback invoked after required-capability validation completes.</para>
+        ///     <para xml:lang="zh-CN">所需能力验证完成时调用的回调。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Subscription handle whose disposal unsubscribes <paramref name="handler" />.</para>
+        ///     <para xml:lang="zh-CN">释放时可取消订阅 <paramref name="handler" /> 的句柄。</para>
+        /// </returns>
         public static IDisposable OnRequiredCapabilityCheck(
             Action<SidecarRequiredCapabilityCheckCompletedEvent> handler)
         {

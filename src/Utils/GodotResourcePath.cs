@@ -25,6 +25,19 @@ namespace STS2RitsuLib.Utils
         ///         <see cref="ResourceUid.EnsurePath" /> 替代路径。
         ///     </para>
         /// </summary>
+        /// <param name="rawPath">
+        ///     <para xml:lang="en">Raw Godot resource path or <c>uid://</c> string to expand.</para>
+        ///     <para xml:lang="zh-CN">要展开的原始 Godot 资源路径或 <c>uid://</c> 字符串。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         Ordered sequence of candidate resource paths, or an empty sequence when <paramref name="rawPath" />
+        ///         is <see langword="null" /> or whitespace.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         按优先顺序排列的候选资源路径序列；当 <paramref name="rawPath" /> 为 <see langword="null" /> 或空白时返回空序列。
+        ///     </para>
+        /// </returns>
         public static IEnumerable<string> EnumerateCandidatePaths(string? rawPath)
         {
             if (string.IsNullOrWhiteSpace(rawPath))
@@ -44,6 +57,24 @@ namespace STS2RitsuLib.Utils
         ///         未知或解析失败时返回 <see langword="false" />。
         ///     </para>
         /// </summary>
+        /// <param name="pathOrUid">
+        ///     <para xml:lang="en">Godot resource path or <c>uid://</c> string to resolve.</para>
+        ///     <para xml:lang="zh-CN">要解析的 Godot 资源路径或 <c>uid://</c> 字符串。</para>
+        /// </param>
+        /// <param name="path">
+        ///     <para xml:lang="en">
+        ///         When this method returns <see langword="true" />, contains the resolved project path; otherwise,
+        ///         <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">此方法返回 <see langword="true" /> 时包含解析得到的项目路径；否则为 <see langword="null" />。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if a non-empty project path was resolved; otherwise,
+        ///         <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">成功解析出非空项目路径时为 <see langword="true" />；否则为 <see langword="false" />。</para>
+        /// </returns>
         public static bool TryEnsurePath(string? pathOrUid, [NotNullWhen(true)] out string? path)
         {
             path = null;
@@ -69,6 +100,17 @@ namespace STS2RitsuLib.Utils
         ///         <see cref="ResourceLoader.Exists(string, string)" /> 会先检查缓存和内存资源，再检查文件系统。
         ///     </para>
         /// </summary>
+        /// <param name="rawPath">
+        ///     <para xml:lang="en">Raw Godot resource path or <c>uid://</c> string to check.</para>
+        ///     <para xml:lang="zh-CN">要检查的原始 Godot 资源路径或 <c>uid://</c> 字符串。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if any normalized candidate path exists in <see cref="ResourceLoader" />;
+        ///         otherwise, <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">若任一规范化候选路径在 <see cref="ResourceLoader" /> 中存在则为 <see langword="true" />；否则为 <see langword="false" />。</para>
+        /// </returns>
         public static bool ResourceExists(string? rawPath)
         {
             return !string.IsNullOrWhiteSpace(rawPath) &&
@@ -80,14 +122,36 @@ namespace STS2RitsuLib.Utils
         ///         Loads the first resolvable candidate assignable to <typeparamref name="T" />. The resource is loaded
         ///         without a type hint and then cast, allowing compatible concrete resource types that differ from a
         ///         narrower request. Returns <see langword="false" /> without loading when <paramref name="rawPath" />
-        ///         is null or blank.
+        ///         is <see langword="null" /> or blank.
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         加载第一个可解析且可赋值给 <typeparamref name="T" /> 的候选资源。该方法不带类型提示加载资源后再转型，
-        ///         因而允许具体资源类型与较窄请求不同但仍然兼容。<paramref name="rawPath" /> 为 null 或空白时不加载，
+        ///         因而允许具体资源类型与较窄请求不同但仍然兼容。<paramref name="rawPath" /> 为 <see langword="null" /> 或空白时不加载，
         ///         并返回 <see langword="false" />。
         ///     </para>
         /// </summary>
+        /// <typeparam name="T">
+        ///     <para xml:lang="en">Expected reference type of the loaded Godot resource.</para>
+        ///     <para xml:lang="zh-CN">期望加载的 Godot 资源引用类型。</para>
+        /// </typeparam>
+        /// <param name="rawPath">
+        ///     <para xml:lang="en">Raw Godot resource path or <c>uid://</c> string to load.</para>
+        ///     <para xml:lang="zh-CN">要加载的原始 Godot 资源路径或 <c>uid://</c> 字符串。</para>
+        /// </param>
+        /// <param name="resource">
+        ///     <para xml:lang="en">
+        ///         When this method returns <see langword="true" />, contains the loaded resource; otherwise,
+        ///         <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">此方法返回 <see langword="true" /> 时包含已加载的资源；否则为 <see langword="null" />。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if a compatible resource was found and loaded; otherwise,
+        ///         <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">成功找到并加载兼容资源时为 <see langword="true" />；否则为 <see langword="false" />。</para>
+        /// </returns>
         public static bool TryLoad<T>(string? rawPath, [NotNullWhen(true)] out T? resource)
             where T : class
         {

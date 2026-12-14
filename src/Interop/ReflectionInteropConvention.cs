@@ -44,11 +44,13 @@ namespace STS2RitsuLib.Interop
         /// <summary>
         ///     <para xml:lang="en">
         ///         Optional RFC 7386 JSON Merge Patch application method name:
-        ///         <c>(string key, JsonNode? patch) → void</c>.
+        ///         <c>(string key, JsonNode? patch) → void</c> or
+        ///         <c>(string key, JsonObject patch) → void</c>.
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         可选的 RFC 7386 JSON 合并补丁应用方法名：
-        ///         <c>(string key, JsonNode? patch) → void</c>。
+        ///         <c>(string key, JsonNode? patch) → void</c> 或
+        ///         <c>(string key, JsonObject patch) → void</c>。
         ///     </para>
         /// </summary>
         public string? MergePatchApplyMethodName { get; init; }
@@ -59,7 +61,7 @@ namespace STS2RitsuLib.Interop
         ///         <c>(string key) → JsonArray?</c> or another <c>JsonNode?</c> subtype.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         可选的 RFC 6902 JSON Patch 读取方法名：
+        ///         可选的 RFC 6902 JSON 补丁读取方法名：
         ///         <c>(string key) → JsonArray?</c> 或其他 <c>JsonNode?</c> 子类型。
         ///     </para>
         /// </summary>
@@ -68,12 +70,12 @@ namespace STS2RitsuLib.Interop
         /// <summary>
         ///     <para xml:lang="en">
         ///         Optional RFC 6902 JSON Patch application method name:
-        ///         <c>(string key, JsonArray patch) → void</c> or
+        ///         <c>(string key, JsonArray patch) → void</c>, <c>(string key, JsonObject patch) → void</c>, or
         ///         <c>(string key, JsonNode? patch) → void</c>.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         可选的 RFC 6902 JSON Patch 应用方法名：
-        ///         <c>(string key, JsonArray patch) → void</c> 或
+        ///         可选的 RFC 6902 JSON 补丁应用方法名：
+        ///         <c>(string key, JsonArray patch) → void</c>、<c>(string key, JsonObject patch) → void</c> 或
         ///         <c>(string key, JsonNode? patch) → void</c>。
         ///     </para>
         /// </summary>

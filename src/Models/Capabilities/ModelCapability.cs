@@ -12,7 +12,7 @@ namespace STS2RitsuLib.Models.Capabilities
     ///         stable <see cref="ModelId" /> and persistence identity.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         基于模型的能力基类。子类需要稳定的 <see cref="ModelId" /> 和持久化身份时，应将其注册为模型能力。
+    ///         基于模型的能力基类。当子类需要稳定的 <see cref="ModelId" /> 和持久化身份时，应将其注册为模型能力。
     ///     </para>
     /// </summary>
     public abstract class ModelCapability : AbstractModel, IModelCapability, IModelCapabilityJsonState,
@@ -29,14 +29,21 @@ namespace STS2RitsuLib.Models.Capabilities
         /// <summary>
         ///     <para xml:lang="en">
         ///         Gets capability-owned dynamic variables used by localized text, gameplay commands, and card previews
-        ///         when the owner is a card. This set is independent of the owner's dynamic variables; read owner
-        ///         variables through <see cref="Owner" /> when capability behavior depends on them.
+        ///         when the owner is a card.
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         获取能力自有的动态变量；这些变量可用于本地化文本、游戏指令，并在所属模型为卡牌时用于卡牌预览。
-        ///         此集合独立于所属模型的动态变量；能力行为依赖所属模型变量时，应通过 <see cref="Owner" /> 读取。
         ///     </para>
         /// </summary>
+        /// <remarks>
+        ///     <para xml:lang="en">
+        ///         This set is independent of the owner's dynamic variables; read owner variables through
+        ///         <see cref="Owner" /> when capability behavior depends on them.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         此集合独立于所属模型的动态变量；当能力行为依赖所属模型变量时，应通过 <see cref="Owner" /> 读取。
+        ///     </para>
+        /// </remarks>
         public DynamicVarSet DynamicVars
         {
             get
@@ -51,11 +58,11 @@ namespace STS2RitsuLib.Models.Capabilities
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets the capability's canonical dynamic variables. Override this property to register variables
-        ///         directly on the capability.
+        ///         Gets the capability's canonical dynamic variable definitions. Override this property to declare
+        ///         variables owned directly by the capability.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         获取能力的规范动态变量。重写此属性可直接在能力上注册变量。
+        ///         获取能力的规范动态变量定义。重写此属性可直接声明由能力自有的变量。
         ///     </para>
         /// </summary>
         protected virtual IEnumerable<DynamicVar> CanonicalVars => [];
@@ -136,22 +143,26 @@ namespace STS2RitsuLib.Models.Capabilities
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Invokes <paramref name="modifier" /> and marks the owning capability set dirty even if the callback
-        ///         throws.
+        ///         Invokes <paramref name="modifier" /> against this capability and marks the owning capability set dirty
+        ///         even if the callback throws.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         调用 <paramref name="modifier" />；即使回调抛出异常，也会将所属能力集合标记为脏。
+        ///         对此能力调用 <paramref name="modifier" />；即使回调抛出异常，也会将所属能力集合标记为脏。
         ///     </para>
         /// </summary>
         /// <param name="modifier">
         ///     <para xml:lang="en">
-        ///         The mutation to apply. External callers can use it to update capability-owned
+        ///         The mutation callback to run. External callers can use it to update capability-owned
         ///         <see cref="DynamicVars" /> without separately marking the owner dirty.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         要应用的修改。外部调用方可借此更新能力自有的 <see cref="DynamicVars" />，无需另行将所属模型标记为脏。
+        ///         要执行的修改回调。外部调用方可借此更新能力自有的 <see cref="DynamicVars" />，无需另行将所属模型标记为脏。
         ///     </para>
         /// </param>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en">Thrown when <paramref name="modifier" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">当 <paramref name="modifier" /> 为 <see langword="null" /> 时抛出。</para>
+        /// </exception>
         public void Modify(Action<ModelCapability> modifier)
         {
             ArgumentNullException.ThrowIfNull(modifier);
@@ -166,8 +177,10 @@ namespace STS2RitsuLib.Models.Capabilities
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Marks the owning capability set dirty after an in-place state change.</para>
-        ///     <para xml:lang="zh-CN">在原地修改状态后将所属能力集合标记为脏。</para>
+        ///     <para xml:lang="en">
+        ///         Marks the owning capability set dirty after an in-place state change when attached.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">在已附加且发生原地状态变更后，将所属能力集合标记为脏。</para>
         /// </summary>
         protected void MarkDirty()
         {
@@ -176,25 +189,47 @@ namespace STS2RitsuLib.Models.Capabilities
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Saves capability state in addition to its dynamic variables.</para>
-        ///     <para xml:lang="zh-CN">保存能力动态变量之外的额外状态。</para>
+        ///     <para xml:lang="en">Saves capability state beyond its capability-owned <see cref="DynamicVars" />.</para>
+        ///     <para xml:lang="zh-CN">保存能力自有 <see cref="DynamicVars" /> 之外的额外状态。</para>
         /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A JSON node representing the additional state, or <see langword="null" /> if there is no extra state
+        ///         to persist.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         表示额外状态的 JSON 节点；若无额外状态需要持久化则返回 <see langword="null" />。
+        ///     </para>
+        /// </returns>
         protected virtual JsonNode? SaveAdditionalState()
         {
             return null;
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Loads capability state in addition to its dynamic variables.</para>
-        ///     <para xml:lang="zh-CN">加载能力动态变量之外的额外状态。</para>
+        ///     <para xml:lang="en">Restores capability state beyond its capability-owned <see cref="DynamicVars" />.</para>
+        ///     <para xml:lang="zh-CN">恢复能力自有 <see cref="DynamicVars" /> 之外的额外状态。</para>
         /// </summary>
+        /// <param name="state">
+        ///     <para xml:lang="en">
+        ///         The serialized additional state node, or <see langword="null" /> when none was saved.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">序列化后的额外状态节点；未保存额外状态时为 <see langword="null" />。</para>
+        /// </param>
+        /// <param name="schemaVersion">
+        ///     <para xml:lang="en">Schema version recorded when <paramref name="state" /> was written.</para>
+        ///     <para xml:lang="zh-CN">写入 <paramref name="state" /> 时记录的架构版本。</para>
+        /// </param>
         protected virtual void LoadAdditionalState(JsonNode? state, int schemaVersion)
         {
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Resets capability-owned dynamic variables to their canonical definitions.</para>
-        ///     <para xml:lang="zh-CN">将能力自有的动态变量重置为规范定义。</para>
+        ///     <para xml:lang="en">
+        ///         Resets capability-owned <see cref="DynamicVars" /> to their canonical definitions and marks the owner
+        ///         dirty.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">将能力自有的 <see cref="DynamicVars" /> 重置为规范定义，并将所属模型标记为脏。</para>
         /// </summary>
         protected void ResetDynamicVarsToCanonical()
         {
@@ -231,12 +266,21 @@ namespace STS2RitsuLib.Models.Capabilities
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Removes this capability from its owner's capability set when currently attached.
+        ///         Removes this capability from its owner's capability set if currently attached.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         当前能力已附加时，将其从所属模型的能力集合中移除。
+        ///         若此能力当前已附加，则将其从所属模型的能力集合中移除。
         ///     </para>
         /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if the capability was attached and removed; otherwise
+        ///         <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         若此能力原本已附加并成功移除则返回 <see langword="true" />；否则返回 <see langword="false" />。
+        ///     </para>
+        /// </returns>
         public bool RemoveFromOwner()
         {
             var owner = Owner;
@@ -244,17 +288,31 @@ namespace STS2RitsuLib.Models.Capabilities
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Called when this capability is attached.</para>
-        ///     <para xml:lang="zh-CN">此能力被附加时调用。</para>
+        ///     <para xml:lang="en">
+        ///         Called after this capability is attached to <paramref name="owner" /> through a non-internal attach
+        ///         operation.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">在非内部附加操作将此能力附加到 <paramref name="owner" /> 之后调用。</para>
         /// </summary>
+        /// <param name="owner">
+        ///     <para xml:lang="en">The model that now owns this capability.</para>
+        ///     <para xml:lang="zh-CN">当前拥有此能力的模型。</para>
+        /// </param>
         protected virtual void OnAttach(AbstractModel owner)
         {
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Called when this capability is detached.</para>
-        ///     <para xml:lang="zh-CN">此能力被分离时调用。</para>
+        ///     <para xml:lang="en">
+        ///         Called before this capability is detached from <paramref name="owner" /> through a non-internal detach
+        ///         operation.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">在非内部移除操作将此能力从 <paramref name="owner" /> 分离之前调用。</para>
         /// </summary>
+        /// <param name="owner">
+        ///     <para xml:lang="en">The model from which this capability is being detached.</para>
+        ///     <para xml:lang="zh-CN">正在分离此能力的原所属模型。</para>
+        /// </param>
         protected virtual void OnDetach(AbstractModel owner)
         {
         }
@@ -373,12 +431,16 @@ namespace STS2RitsuLib.Models.Capabilities
 
     /// <summary>
     ///     <para xml:lang="en">
-    ///         Typed base class for model-backed capabilities that attach only to <typeparamref name="TModel" />.
+    ///         Typed base class for model-backed capabilities that can attach only to <typeparamref name="TModel" />.
     ///     </para>
     ///     <para xml:lang="zh-CN">
     ///         仅可附加到 <typeparamref name="TModel" /> 的类型化模型能力基类。
     ///     </para>
     /// </summary>
+    /// <typeparam name="TModel">
+    ///     <para xml:lang="en">The model type this capability can attach to.</para>
+    ///     <para xml:lang="zh-CN">此能力可附加的模型类型。</para>
+    /// </typeparam>
     public abstract class ModelCapability<TModel> : ModelCapability, IModelCapability<TModel>
         where TModel : AbstractModel
     {
@@ -398,17 +460,29 @@ namespace STS2RitsuLib.Models.Capabilities
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Called when this capability is attached to a typed owner.</para>
-        ///     <para xml:lang="zh-CN">此能力附加到类型化所属模型时调用。</para>
+        ///     <para xml:lang="en">
+        ///         Called after this capability is attached to a typed owner through a non-internal attach operation.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">在非内部附加操作将此能力附加到类型化所属模型之后调用。</para>
         /// </summary>
+        /// <param name="owner">
+        ///     <para xml:lang="en">The typed model that now owns this capability.</para>
+        ///     <para xml:lang="zh-CN">当前拥有此能力的类型化模型。</para>
+        /// </param>
         protected virtual void OnAttach(TModel owner)
         {
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Called when this capability is detached from a typed owner.</para>
-        ///     <para xml:lang="zh-CN">此能力从类型化所属模型分离时调用。</para>
+        ///     <para xml:lang="en">
+        ///         Called before this capability is detached from a typed owner through a non-internal detach operation.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">在非内部移除操作将此能力从类型化所属模型分离之前调用。</para>
         /// </summary>
+        /// <param name="owner">
+        ///     <para xml:lang="en">The typed model from which this capability is being detached.</para>
+        ///     <para xml:lang="zh-CN">正在分离此能力的原类型化所属模型。</para>
+        /// </param>
         protected virtual void OnDetach(TModel owner)
         {
         }
@@ -421,6 +495,10 @@ namespace STS2RitsuLib.Models.Capabilities
         ///         读取一局游戏的存档并恢复此能力的类型化所属模型后调用。
         ///     </para>
         /// </summary>
+        /// <param name="owner">
+        ///     <para xml:lang="en">The restored typed owning model.</para>
+        ///     <para xml:lang="zh-CN">已恢复的类型化所属模型。</para>
+        /// </param>
         protected virtual void OnLoadedFromSave(TModel owner)
         {
         }
@@ -446,15 +524,19 @@ namespace STS2RitsuLib.Models.Capabilities
     }
 
     /// <summary>
-    ///     <para xml:lang="en">Base class for model capabilities with a typed JSON state payload.</para>
+    ///     <para xml:lang="en">Base class for model-backed capabilities with a typed JSON state payload.</para>
     ///     <para xml:lang="zh-CN">带类型化 JSON 状态负载的模型能力基类。</para>
     /// </summary>
+    /// <typeparam name="TState">
+    ///     <para xml:lang="en">The serializable state object type persisted alongside dynamic variables.</para>
+    ///     <para xml:lang="zh-CN">与动态变量一并持久化的可序列化状态对象类型。</para>
+    /// </typeparam>
     public abstract class StatefulModelCapability<TState> : ModelCapability
         where TState : class, new()
     {
         /// <summary>
-        ///     <para xml:lang="en">Gets the mutable capability state.</para>
-        ///     <para xml:lang="zh-CN">获取可变的能力状态。</para>
+        ///     <para xml:lang="en">Gets the current mutable capability state payload.</para>
+        ///     <para xml:lang="zh-CN">获取当前可变的能力状态负载。</para>
         /// </summary>
         protected TState State { get; private set; } = new();
 
@@ -471,9 +553,21 @@ namespace STS2RitsuLib.Models.Capabilities
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Replaces the state and marks the owning capability set dirty.</para>
-        ///     <para xml:lang="zh-CN">替换状态，并将所属能力集合标记为脏。</para>
+        ///     <para xml:lang="en">
+        ///         Replaces <see cref="State" /> with <paramref name="state" /> and marks the owning capability set dirty.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         将 <see cref="State" /> 替换为 <paramref name="state" />，并将所属能力集合标记为脏。
+        ///     </para>
         /// </summary>
+        /// <param name="state">
+        ///     <para xml:lang="en">The new state object to store.</para>
+        ///     <para xml:lang="zh-CN">要保存的新状态对象。</para>
+        /// </param>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en">Thrown when <paramref name="state" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">当 <paramref name="state" /> 为 <see langword="null" /> 时抛出。</para>
+        /// </exception>
         protected void SetState(TState state)
         {
             ArgumentNullException.ThrowIfNull(state);
@@ -483,13 +577,21 @@ namespace STS2RitsuLib.Models.Capabilities
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Invokes <paramref name="mutate" /> and marks the owning capability set dirty even if the callback
-        ///         throws.
+        ///         Invokes <paramref name="mutate" /> against <see cref="State" /> and marks the owning capability set
+        ///         dirty even if the callback throws.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         调用 <paramref name="mutate" />；即使回调抛出异常，也会将所属能力集合标记为脏。
+        ///         对 <see cref="State" /> 调用 <paramref name="mutate" />；即使回调抛出异常，也会将所属能力集合标记为脏。
         ///     </para>
         /// </summary>
+        /// <param name="mutate">
+        ///     <para xml:lang="en">The mutation callback applied to <see cref="State" />.</para>
+        ///     <para xml:lang="zh-CN">应用于 <see cref="State" /> 的修改回调。</para>
+        /// </param>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en">Thrown when <paramref name="mutate" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">当 <paramref name="mutate" /> 为 <see langword="null" /> 时抛出。</para>
+        /// </exception>
         protected void MutateState(Action<TState> mutate)
         {
             ArgumentNullException.ThrowIfNull(mutate);
@@ -504,9 +606,32 @@ namespace STS2RitsuLib.Models.Capabilities
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Reads state, allowing subclasses to migrate older schema versions.</para>
-        ///     <para xml:lang="zh-CN">读取状态，并允许子类迁移旧版架构。</para>
+        ///     <para xml:lang="en">
+        ///         Deserializes <paramref name="state" /> into a <typeparamref name="TState" /> instance; override to
+        ///         migrate older schema versions.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         将 <paramref name="state" /> 反序列化为 <typeparamref name="TState" /> 实例；重写此方法可迁移旧版架构。
+        ///     </para>
         /// </summary>
+        /// <param name="state">
+        ///     <para xml:lang="en">The serialized JSON state node, or <see langword="null" /> when absent.</para>
+        ///     <para xml:lang="zh-CN">序列化后的 JSON 状态节点；不存在时为 <see langword="null" />。</para>
+        /// </param>
+        /// <param name="schemaVersion">
+        ///     <para xml:lang="en">Schema version recorded when <paramref name="state" /> was saved.</para>
+        ///     <para xml:lang="zh-CN">保存 <paramref name="state" /> 时记录的架构版本。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The deserialized <typeparamref name="TState" />, or a fresh default instance when
+        ///         <paramref name="state" /> is <see langword="null" /> or deserializes to <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         反序列化后的 <typeparamref name="TState" />；当 <paramref name="state" /> 为 <see langword="null" />
+        ///         或反序列化结果为 <see langword="null" /> 时返回新的默认实例。
+        ///     </para>
+        /// </returns>
         protected virtual TState ReadState(JsonNode? state, int schemaVersion)
         {
             return state?.Deserialize<TState>(ModelSavedDataJson.Options) ?? new TState();
@@ -514,16 +639,29 @@ namespace STS2RitsuLib.Models.Capabilities
     }
 
     /// <summary>
-    ///     <para xml:lang="en">Typed base class for model capabilities with a typed JSON state payload.</para>
-    ///     <para xml:lang="zh-CN">带类型化 JSON 状态负载的类型化模型能力基类。</para>
+    ///     <para xml:lang="en">
+    ///         Typed base class for model-backed capabilities restricted to <typeparamref name="TModel" /> with a
+    ///         typed JSON state payload.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         仅适用于 <typeparamref name="TModel" /> 且带类型化 JSON 状态负载的模型能力基类。
+    ///     </para>
     /// </summary>
+    /// <typeparam name="TModel">
+    ///     <para xml:lang="en">The model type this capability can attach to.</para>
+    ///     <para xml:lang="zh-CN">此能力可附加的模型类型。</para>
+    /// </typeparam>
+    /// <typeparam name="TState">
+    ///     <para xml:lang="en">The serializable state object type persisted alongside dynamic variables.</para>
+    ///     <para xml:lang="zh-CN">与动态变量一并持久化的可序列化状态对象类型。</para>
+    /// </typeparam>
     public abstract class StatefulModelCapability<TModel, TState> : ModelCapability<TModel>
         where TModel : AbstractModel
         where TState : class, new()
     {
         /// <summary>
-        ///     <para xml:lang="en">Gets the mutable capability state.</para>
-        ///     <para xml:lang="zh-CN">获取可变的能力状态。</para>
+        ///     <para xml:lang="en">Gets the current mutable capability state payload.</para>
+        ///     <para xml:lang="zh-CN">获取当前可变的能力状态负载。</para>
         /// </summary>
         protected TState State { get; private set; } = new();
 
@@ -540,9 +678,21 @@ namespace STS2RitsuLib.Models.Capabilities
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Replaces the state and marks the owning capability set dirty.</para>
-        ///     <para xml:lang="zh-CN">替换状态，并将所属能力集合标记为脏。</para>
+        ///     <para xml:lang="en">
+        ///         Replaces <see cref="State" /> with <paramref name="state" /> and marks the owning capability set dirty.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         将 <see cref="State" /> 替换为 <paramref name="state" />，并将所属能力集合标记为脏。
+        ///     </para>
         /// </summary>
+        /// <param name="state">
+        ///     <para xml:lang="en">The new state object to store.</para>
+        ///     <para xml:lang="zh-CN">要保存的新状态对象。</para>
+        /// </param>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en">Thrown when <paramref name="state" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">当 <paramref name="state" /> 为 <see langword="null" /> 时抛出。</para>
+        /// </exception>
         protected void SetState(TState state)
         {
             ArgumentNullException.ThrowIfNull(state);
@@ -552,13 +702,21 @@ namespace STS2RitsuLib.Models.Capabilities
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Invokes <paramref name="mutate" /> and marks the owning capability set dirty even if the callback
-        ///         throws.
+        ///         Invokes <paramref name="mutate" /> against <see cref="State" /> and marks the owning capability set
+        ///         dirty even if the callback throws.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         调用 <paramref name="mutate" />；即使回调抛出异常，也会将所属能力集合标记为脏。
+        ///         对 <see cref="State" /> 调用 <paramref name="mutate" />；即使回调抛出异常，也会将所属能力集合标记为脏。
         ///     </para>
         /// </summary>
+        /// <param name="mutate">
+        ///     <para xml:lang="en">The mutation callback applied to <see cref="State" />.</para>
+        ///     <para xml:lang="zh-CN">应用于 <see cref="State" /> 的修改回调。</para>
+        /// </param>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en">Thrown when <paramref name="mutate" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">当 <paramref name="mutate" /> 为 <see langword="null" /> 时抛出。</para>
+        /// </exception>
         protected void MutateState(Action<TState> mutate)
         {
             ArgumentNullException.ThrowIfNull(mutate);
@@ -573,9 +731,32 @@ namespace STS2RitsuLib.Models.Capabilities
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Reads state, allowing subclasses to migrate older schema versions.</para>
-        ///     <para xml:lang="zh-CN">读取状态，并允许子类迁移旧版架构。</para>
+        ///     <para xml:lang="en">
+        ///         Deserializes <paramref name="state" /> into a <typeparamref name="TState" /> instance; override to
+        ///         migrate older schema versions.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         将 <paramref name="state" /> 反序列化为 <typeparamref name="TState" /> 实例；重写此方法可迁移旧版架构。
+        ///     </para>
         /// </summary>
+        /// <param name="state">
+        ///     <para xml:lang="en">The serialized JSON state node, or <see langword="null" /> when absent.</para>
+        ///     <para xml:lang="zh-CN">序列化后的 JSON 状态节点；不存在时为 <see langword="null" />。</para>
+        /// </param>
+        /// <param name="schemaVersion">
+        ///     <para xml:lang="en">Schema version recorded when <paramref name="state" /> was saved.</para>
+        ///     <para xml:lang="zh-CN">保存 <paramref name="state" /> 时记录的架构版本。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The deserialized <typeparamref name="TState" />, or a fresh default instance when
+        ///         <paramref name="state" /> is <see langword="null" /> or deserializes to <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         反序列化后的 <typeparamref name="TState" />；当 <paramref name="state" /> 为 <see langword="null" />
+        ///         或反序列化结果为 <see langword="null" /> 时返回新的默认实例。
+        ///     </para>
+        /// </returns>
         protected virtual TState ReadState(JsonNode? state, int schemaVersion)
         {
             return state?.Deserialize<TState>(ModelSavedDataJson.Options) ?? new TState();

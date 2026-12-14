@@ -24,8 +24,8 @@ namespace STS2RitsuLib.Audio
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets the controllable handle created for the request, or null for handleless playback and
-        ///         failures.
+        ///         Gets the controllable handle created for the request, or <see langword="null" /> for handleless playback
+        ///         and failures.
         ///     </para>
         ///     <para xml:lang="zh-CN">获取为请求创建的可控制句柄；无句柄播放和失败结果中为 <see langword="null" />。</para>
         /// </summary>

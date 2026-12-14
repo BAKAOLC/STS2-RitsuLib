@@ -15,9 +15,16 @@ using STS2RitsuLib.Utils.HarmonyIl;
 namespace STS2RitsuLib.Performance.Patches
 {
     /// <summary>
-    ///     Scopes native <see cref="Hook" /> and <see cref="CardCostHelper" /> listener iterations through
-    ///     incrementally maintained per-pile indices and accelerates <see cref="PlayerCombatState.RecalculateCardValues" />
-    ///     using surgical <see cref="HarmonyIlRewriter" /> transpilers.
+    ///     <para xml:lang="en">
+    ///         Scopes native <see cref="Hook" /> and <see cref="CardCostHelper" /> listener iterations through
+    ///         incrementally maintained per-pile indices and accelerates
+    ///         <see cref="PlayerCombatState.RecalculateCardValues" /> using surgical <see cref="HarmonyIlRewriter" />
+    ///         transpilers.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         通过增量维护的逐牌堆索引缩小原生 <see cref="Hook" /> 与 <see cref="CardCostHelper" /> 监听器遍历范围，并借助精准的
+    ///         <see cref="HarmonyIlRewriter" /> 转译补丁加速 <see cref="PlayerCombatState.RecalculateCardValues" />。
+    ///     </para>
     /// </summary>
     internal static class HookListenerIndexPatches
     {

@@ -27,7 +27,7 @@ namespace STS2RitsuLib.Audio
         ///     <para xml:lang="zh-CN">可选的播放元数据。新句柄只会复制其中手动令牌的作用域或生命周期作用域。</para>
         /// </param>
         /// <returns>
-        ///     <para xml:lang="en">The started snapshot handle, or null when creation or start fails.</para>
+        ///     <para xml:lang="en">The started snapshot handle, or <see langword="null" /> when creation or start fails.</para>
         ///     <para xml:lang="zh-CN">已启动的快照句柄；创建或启动失败时为 <see langword="null" />。</para>
         /// </returns>
         public static AudioSnapshotHandle? TryStartHandle(string snapshotPath, AudioPlaybackOptions? options = null)
@@ -50,7 +50,7 @@ namespace STS2RitsuLib.Audio
         /// </param>
         /// <returns>
         ///     <para xml:lang="en">
-        ///         The started instance, or null when creation or start fails. The caller owns a successful
+        ///         The started instance, or <see langword="null" /> when creation or start fails. The caller owns a successful
         ///         instance and must pass it to <see cref="StopAndRelease" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
@@ -81,7 +81,7 @@ namespace STS2RitsuLib.Audio
         /// </param>
         /// <returns>
         ///     <para xml:lang="en">
-        ///         The started instance, or null when normalization, creation, or start fails. The caller owns a
+        ///         The started instance, or <see langword="null" /> when normalization, creation, or start fails. The caller owns a
         ///         successful instance and must pass it to <see cref="StopAndRelease" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
@@ -110,7 +110,7 @@ namespace STS2RitsuLib.Audio
         ///     <para xml:lang="zh-CN">尝试停止并随后释放快照实例；停止失败时保留实例，以便调用方重试。</para>
         /// </summary>
         /// <param name="snapshotInstance">
-        ///     <para xml:lang="en">The snapshot instance; null or invalid objects are ignored.</para>
+        ///     <para xml:lang="en">The snapshot instance; <see langword="null" /> or invalid objects are ignored.</para>
         ///     <para xml:lang="zh-CN">快照实例；为 <see langword="null" /> 或无效时会被忽略。</para>
         /// </param>
         /// <param name="allowFadeOut">

@@ -7,30 +7,39 @@ namespace STS2RitsuLib.Models.Capabilities
     /// <summary>
     ///     <para xml:lang="en">
     ///         Opt-in contract for model-backed capabilities that should receive the owner's vanilla model hook callbacks.
-    ///         Gameplay-affecting multiplayer logic should use this path because vanilla hooks await model callbacks.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         基于模型的能力可实现此契约，以接收所属模型的游戏原版模型钩子回调。
-    ///         影响多人同步的游戏逻辑应使用此路径，因为游戏原版钩子会等待模型回调完成。
+    ///         基于模型的能力可实现此可选契约，以接收所属模型的游戏原版模型钩子回调。
     ///     </para>
     /// </summary>
+    /// <remarks>
+    ///     <para xml:lang="en">
+    ///         Gameplay-affecting multiplayer logic should use this path because vanilla hooks await model callbacks
+    ///         deterministically.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         影响多人同步的游戏逻辑应使用此路径，因为游戏原版钩子会按确定性顺序等待模型回调完成。
+    ///     </para>
+    /// </remarks>
     public interface IModelCapabilityHookListener
     {
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Whether this capability should be inserted into the owning model's vanilla hook listener
-        ///         stream.
+        ///         Indicates whether this capability is inserted into its owning model's vanilla hook listener stream.
+        ///         Defaults to <see langword="true" />.
         ///     </para>
-        ///     <para xml:lang="zh-CN">获取此能力是否应插入所属模型的游戏原版钩子监听器流。</para>
+        ///     <para xml:lang="zh-CN">指示此能力是否加入所属模型的游戏原版钩子监听器流；默认为 <see langword="true" />。</para>
         /// </summary>
         bool ShouldReceiveOwnerHooks => true;
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Ordering relative to the owner. Negative values run before the owner, zero and positive values
-        ///         after.
+        ///         Execution order relative to the owning model. Negative values run before the owner; zero and positive
+        ///         values run after the owner, with ties preserving capability order. Defaults to <c>0</c>.
         ///     </para>
-        ///     <para xml:lang="zh-CN">相对所属模型的顺序。负值先于所属模型运行，零和正值在其后运行。</para>
+        ///     <para xml:lang="zh-CN">
+        ///         相对所属模型的执行顺序。负值先于所属模型运行，零和正值在所属模型之后运行；数值相同时保持能力附加顺序。默认为 <c>0</c>。
+        ///     </para>
         /// </summary>
         int OwnerHookOrder => 0;
     }

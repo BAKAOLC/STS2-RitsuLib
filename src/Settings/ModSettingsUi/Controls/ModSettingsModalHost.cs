@@ -62,243 +62,283 @@ namespace STS2RitsuLib.Settings
                 Layer = Math.Min(RitsuUiLayer.MaxModal, RitsuUiLayer.Modal + existingDepth),
                 Name = layerName,
             };
-            attachParent.AddChild(canvasLayer);
-
-            var shield = new ModalShield(escapeTriggersCancel)
-            {
-                Name = "ModalShieldRoot",
-            };
-            canvasLayer.AddChild(shield);
-
-            var dim = new ColorRect
-            {
-                Name = "ModalDim",
-                MouseFilter = Control.MouseFilterEnum.Stop,
-            };
-            dim.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-            shield.AddChild(dim);
-
-            var center = new CenterContainer
-            {
-                MouseFilter = Control.MouseFilterEnum.Ignore,
-            };
-            center.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-            shield.AddChild(center);
-
-            var rootPanel = new PanelContainer
-            {
-                MouseFilter = Control.MouseFilterEnum.Stop,
-            };
-            center.AddChild(rootPanel);
-
-            var margin = new MarginContainer
-            {
-                MouseFilter = Control.MouseFilterEnum.Ignore,
-            };
-            rootPanel.AddChild(margin);
-
-            var bodyStack = new VBoxContainer
-            {
-                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-                MouseFilter = Control.MouseFilterEnum.Ignore,
-            };
-            margin.AddChild(bodyStack);
-
-            var titleLabel = ModSettingsUiFactory.CreateHeaderLabel(title, 22, HorizontalAlignment.Left, null,
-                RitsuShellTheme.Current.Text.RichTitle);
-            titleLabel.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            bodyStack.AddChild(titleLabel);
-
-            var bodyScroll = new ScrollContainer
-            {
-                Name = "ModalBodyScroll",
-                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-                HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
-                VerticalScrollMode = ScrollContainer.ScrollMode.Auto,
-                MouseFilter = Control.MouseFilterEnum.Pass,
-            };
-            ModSettingsUiControlTheming.ApplySettingsScrollContainerTheme(bodyScroll);
-            bodyStack.AddChild(bodyScroll);
-
-            var bodyScrollFrame = new MarginContainer
-            {
-                Name = "ModalBodyScrollFrame",
-                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-                MouseFilter = Control.MouseFilterEnum.Ignore,
-            };
-            bodyScroll.AddChild(bodyScrollFrame);
-
-            var scrollContent = new VBoxContainer
-            {
-                Name = "ModalBodyScrollContent",
-                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-                MouseFilter = Control.MouseFilterEnum.Ignore,
-            };
-            bodyScrollFrame.AddChild(scrollContent);
-
-            var bodyLabel = ModSettingsUiFactory.CreateHeaderLabel(
-                string.IsNullOrWhiteSpace(body) ? "\u200b" : body.Trim(),
-                17,
-                HorizontalAlignment.Left,
-                null,
-                RitsuShellTheme.Current.Text.RichBody);
-            bodyLabel.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            bodyLabel.FitContent = true;
-            bodyLabel.Visible = !string.IsNullOrWhiteSpace(body);
-            scrollContent.AddChild(bodyLabel);
-
+            ModalEntry? entry = null;
+            var addedToStack = false;
+            Action? connectedViewportSized = null;
+            CanvasItem? connectedHostCanvas = null;
+            Action? connectedHostHidden = null;
             var activeMinContent = defaultContentMinSize;
             var updatingScrollLayout = false;
             var lastScrollHeight = -1f;
             var lastRightGutter = -1;
 
-            RitsuShellThemeBinding.Attach(shield, ApplyTheme, applyImmediately: true);
-
-            bodyLabel.Resized += RequestScrollLayoutUpdate;
-            scrollContent.MinimumSizeChanged += RequestScrollLayoutUpdate;
-            viewport.SizeChanged += FitToViewport;
-            FitToViewport();
-            Callable.From(FitToViewport).CallDeferred();
-
-            var entry = new ModalEntry(viewportId, viewport, attachParent, canvasLayer, shield, previousFocus,
-                FitToViewport);
-            shield.SetCallbacks(
-                () => ReferenceEquals(GetTopEntry(viewportId), entry),
-                isEscapeKey => onEscapeDismiss(entry, isEscapeKey));
-            if (attachParent is CanvasItem hostCanvas)
+            try
             {
-                var onHostHidden = () => RemoveEntry(entry, false);
-                entry.HostCanvas = hostCanvas;
-                entry.HostHiddenHandler = onHostHidden;
-                hostCanvas.Hidden += onHostHidden;
-            }
+                attachParent.AddChild(canvasLayer);
 
-            if (!StacksByViewport.TryGetValue(viewportId, out var stack))
-            {
-                stack = [];
-                StacksByViewport[viewportId] = stack;
-            }
-
-            stack.Add(entry);
-            canvasLayer.ClosedExternally = () => RemoveEntry(entry, false);
-            return new(entry, bodyStack, bodyScroll, scrollContent, RequestScrollLayoutUpdate);
-
-            void ApplyTheme(RitsuShellTheme theme)
-            {
-                dim.Color = theme.Color.ModalBackdrop;
-                rootPanel.AddThemeStyleboxOverride("panel", ModSettingsUiFactory.CreateSurfaceStyle());
-                ModSettingsUiControlTheming.ApplySettingsScrollContainerTheme(bodyScroll);
-                var margins = RitsuShellThemeLayoutResolver.ResolveEdges(theme,
-                    $"{layoutPrefix}.margin", 22);
-                margins = new(
-                    RitsuShellThemeLayoutResolver.ResolveInt(theme, $"{layoutPrefix}.margin.left", margins.Left),
-                    RitsuShellThemeLayoutResolver.ResolveInt(theme, $"{layoutPrefix}.margin.top", 20),
-                    RitsuShellThemeLayoutResolver.ResolveInt(theme, $"{layoutPrefix}.margin.right", margins.Right),
-                    RitsuShellThemeLayoutResolver.ResolveInt(theme, $"{layoutPrefix}.margin.bottom", 20));
-                margin.AddThemeConstantOverride("margin_left", margins.Left);
-                margin.AddThemeConstantOverride("margin_top", margins.Top);
-                margin.AddThemeConstantOverride("margin_right", margins.Right);
-                margin.AddThemeConstantOverride("margin_bottom", margins.Bottom);
-
-                activeMinContent = RitsuShellThemeLayoutResolver.ResolveMinSize(theme,
-                    $"{layoutPrefix}.contentMinSize", defaultContentMinSize);
-                var minPanel = RitsuShellThemeLayoutResolver.ResolveMinSize(theme,
-                    $"{layoutPrefix}.minSize", Vector2.Zero);
-                bodyStack.CustomMinimumSize = activeMinContent;
-                if (minPanel.X > 0f || minPanel.Y > 0f)
-                    rootPanel.CustomMinimumSize = minPanel;
-                var separation = RitsuShellThemeLayoutResolver.ResolveInt(theme, $"{layoutPrefix}.separation",
-                    defaultSeparation);
-                bodyStack.AddThemeConstantOverride("separation", separation);
-                scrollContent.AddThemeConstantOverride("separation", Math.Max(8, separation - 2));
-
-                titleLabel.AddThemeColorOverride("default_color", theme.Text.RichTitle);
-                bodyLabel.AddThemeColorOverride("default_color", theme.Text.RichBody);
-                RequestScrollLayoutUpdate();
-            }
-
-            void FitToViewport()
-            {
-                if (!GodotObject.IsInstanceValid(shield) || !GodotObject.IsInstanceValid(viewport))
-                    return;
-                var size = viewport.GetVisibleRect().Size;
-                shield.Position = Vector2.Zero;
-                shield.Size = size;
-                UpdateScrollLayout();
-            }
-
-            void RequestScrollLayoutUpdate()
-            {
-                if (updatingScrollLayout || !GodotObject.IsInstanceValid(bodyScroll))
-                    return;
-                Callable.From(UpdateScrollLayout).CallDeferred();
-            }
-
-            void UpdateScrollLayout()
-            {
-                if (updatingScrollLayout ||
-                    !GodotObject.IsInstanceValid(viewport) ||
-                    !GodotObject.IsInstanceValid(bodyStack) ||
-                    !GodotObject.IsInstanceValid(bodyScroll) ||
-                    !GodotObject.IsInstanceValid(bodyScrollFrame) ||
-                    !GodotObject.IsInstanceValid(scrollContent))
-                    return;
-
-                updatingScrollLayout = true;
-                try
+                var shield = new ModalShield(escapeTriggersCancel)
                 {
-                    var viewportSize = viewport.GetVisibleRect().Size;
-                    var maxContentWidth = MathF.Max(320f, viewportSize.X - 120f);
-                    var clampedWidth = activeMinContent.X > 0f
-                        ? MathF.Min(activeMinContent.X, maxContentWidth)
-                        : 0f;
-                    if (MathF.Abs(bodyStack.CustomMinimumSize.X - clampedWidth) > 0.5f ||
-                        MathF.Abs(bodyStack.CustomMinimumSize.Y - activeMinContent.Y) > 0.5f)
-                        bodyStack.CustomMinimumSize = new(clampedWidth, activeMinContent.Y);
+                    Name = "ModalShieldRoot",
+                };
+                canvasLayer.AddChild(shield);
 
-                    var hasVisibleContent = scrollContent.GetChildren()
-                        .OfType<Control>()
-                        .Any(static child => child.Visible);
-                    bodyScroll.Visible = hasVisibleContent;
-                    if (!hasVisibleContent)
+                var dim = new ColorRect
+                {
+                    Name = "ModalDim",
+                    MouseFilter = Control.MouseFilterEnum.Stop,
+                };
+                dim.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+                shield.AddChild(dim);
+
+                var center = new CenterContainer
+                {
+                    MouseFilter = Control.MouseFilterEnum.Ignore,
+                };
+                center.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+                shield.AddChild(center);
+
+                var rootPanel = new PanelContainer
+                {
+                    MouseFilter = Control.MouseFilterEnum.Stop,
+                };
+                center.AddChild(rootPanel);
+
+                var margin = new MarginContainer
+                {
+                    MouseFilter = Control.MouseFilterEnum.Ignore,
+                };
+                rootPanel.AddChild(margin);
+
+                var bodyStack = new VBoxContainer
+                {
+                    SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+                    MouseFilter = Control.MouseFilterEnum.Ignore,
+                };
+                margin.AddChild(bodyStack);
+
+                var titleLabel = ModSettingsUiFactory.CreateHeaderLabel(title, 22, HorizontalAlignment.Left, null,
+                    RitsuShellTheme.Current.Text.RichTitle);
+                titleLabel.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+                bodyStack.AddChild(titleLabel);
+
+                var bodyScroll = new ScrollContainer
+                {
+                    Name = "ModalBodyScroll",
+                    SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+                    HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+                    VerticalScrollMode = ScrollContainer.ScrollMode.Auto,
+                    MouseFilter = Control.MouseFilterEnum.Pass,
+                };
+                ModSettingsUiControlTheming.ApplySettingsScrollContainerTheme(bodyScroll);
+                bodyStack.AddChild(bodyScroll);
+
+                var bodyScrollFrame = new MarginContainer
+                {
+                    Name = "ModalBodyScrollFrame",
+                    SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+                    MouseFilter = Control.MouseFilterEnum.Ignore,
+                };
+                bodyScroll.AddChild(bodyScrollFrame);
+
+                var scrollContent = new VBoxContainer
+                {
+                    Name = "ModalBodyScrollContent",
+                    SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+                    MouseFilter = Control.MouseFilterEnum.Ignore,
+                };
+                bodyScrollFrame.AddChild(scrollContent);
+
+                var bodyLabel = ModSettingsUiFactory.CreateHeaderLabel(
+                    string.IsNullOrWhiteSpace(body) ? "\u200b" : body.Trim(),
+                    17,
+                    HorizontalAlignment.Left,
+                    null,
+                    RitsuShellTheme.Current.Text.RichBody);
+                bodyLabel.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+                bodyLabel.FitContent = true;
+                bodyLabel.Visible = !string.IsNullOrWhiteSpace(body);
+                scrollContent.AddChild(bodyLabel);
+
+                RitsuShellThemeBinding.Attach(shield, ApplyTheme, applyImmediately: true);
+
+                bodyLabel.Resized += RequestScrollLayoutUpdate;
+                scrollContent.MinimumSizeChanged += RequestScrollLayoutUpdate;
+                var viewportSizedHandler = FitToViewport;
+                viewport.SizeChanged += viewportSizedHandler;
+                connectedViewportSized = viewportSizedHandler;
+                FitToViewport();
+                Callable.From(FitToViewport).CallDeferred();
+
+                entry = new(viewportId, viewport, attachParent, canvasLayer, shield, previousFocus,
+                    viewportSizedHandler);
+                shield.SetCallbacks(
+                    () => ReferenceEquals(GetTopEntry(viewportId), entry),
+                    isEscapeKey => onEscapeDismiss(entry, isEscapeKey));
+                if (attachParent is CanvasItem hostCanvas)
+                {
+                    var onHostHidden = () => RemoveEntry(entry, false);
+                    entry.HostCanvas = hostCanvas;
+                    entry.HostHiddenHandler = onHostHidden;
+                    hostCanvas.Hidden += onHostHidden;
+                    connectedHostCanvas = hostCanvas;
+                    connectedHostHidden = onHostHidden;
+                }
+
+                if (!StacksByViewport.TryGetValue(viewportId, out var stack))
+                {
+                    stack = [];
+                    StacksByViewport[viewportId] = stack;
+                }
+
+                stack.Add(entry);
+                addedToStack = true;
+                canvasLayer.ClosedExternally = () => RemoveEntry(entry, false);
+                return new(entry, bodyStack, bodyScroll, scrollContent, RequestScrollLayoutUpdate);
+
+                void ApplyTheme(RitsuShellTheme theme)
+                {
+                    dim.Color = theme.Color.ModalBackdrop;
+                    rootPanel.AddThemeStyleboxOverride("panel", ModSettingsUiFactory.CreateSurfaceStyle());
+                    ModSettingsUiControlTheming.ApplySettingsScrollContainerTheme(bodyScroll);
+                    var margins = RitsuShellThemeLayoutResolver.ResolveEdges(theme,
+                        $"{layoutPrefix}.margin", 22);
+                    margins = new(
+                        RitsuShellThemeLayoutResolver.ResolveInt(theme, $"{layoutPrefix}.margin.left", margins.Left),
+                        RitsuShellThemeLayoutResolver.ResolveInt(theme, $"{layoutPrefix}.margin.top", 20),
+                        RitsuShellThemeLayoutResolver.ResolveInt(theme, $"{layoutPrefix}.margin.right", margins.Right),
+                        RitsuShellThemeLayoutResolver.ResolveInt(theme, $"{layoutPrefix}.margin.bottom", 20));
+                    margin.AddThemeConstantOverride("margin_left", margins.Left);
+                    margin.AddThemeConstantOverride("margin_top", margins.Top);
+                    margin.AddThemeConstantOverride("margin_right", margins.Right);
+                    margin.AddThemeConstantOverride("margin_bottom", margins.Bottom);
+
+                    activeMinContent = RitsuShellThemeLayoutResolver.ResolveMinSize(theme,
+                        $"{layoutPrefix}.contentMinSize", defaultContentMinSize);
+                    var minPanel = RitsuShellThemeLayoutResolver.ResolveMinSize(theme,
+                        $"{layoutPrefix}.minSize", Vector2.Zero);
+                    bodyStack.CustomMinimumSize = activeMinContent;
+                    if (minPanel.X > 0f || minPanel.Y > 0f)
+                        rootPanel.CustomMinimumSize = minPanel;
+                    var separation = RitsuShellThemeLayoutResolver.ResolveInt(theme, $"{layoutPrefix}.separation",
+                        defaultSeparation);
+                    bodyStack.AddThemeConstantOverride("separation", separation);
+                    scrollContent.AddThemeConstantOverride("separation", Math.Max(8, separation - 2));
+
+                    titleLabel.AddThemeColorOverride("default_color", theme.Text.RichTitle);
+                    bodyLabel.AddThemeColorOverride("default_color", theme.Text.RichBody);
+                    RequestScrollLayoutUpdate();
+                }
+
+                void FitToViewport()
+                {
+                    if (!GodotObject.IsInstanceValid(shield) || !GodotObject.IsInstanceValid(viewport))
+                        return;
+                    var size = viewport.GetVisibleRect().Size;
+                    shield.Position = Vector2.Zero;
+                    shield.Size = size;
+                    UpdateScrollLayout();
+                }
+
+                void RequestScrollLayoutUpdate()
+                {
+                    if (updatingScrollLayout || !GodotObject.IsInstanceValid(bodyScroll))
+                        return;
+                    Callable.From(UpdateScrollLayout).CallDeferred();
+                }
+
+                void UpdateScrollLayout()
+                {
+                    if (updatingScrollLayout ||
+                        !GodotObject.IsInstanceValid(viewport) ||
+                        !GodotObject.IsInstanceValid(bodyStack) ||
+                        !GodotObject.IsInstanceValid(bodyScroll) ||
+                        !GodotObject.IsInstanceValid(bodyScrollFrame) ||
+                        !GodotObject.IsInstanceValid(scrollContent))
                         return;
 
-                    var reservedHeight = MathF.Max(220f,
-                        titleLabel.GetCombinedMinimumSize().Y + 180f);
-                    var maxScrollHeight = MathF.Max(140f,
-                        MathF.Min(viewportSize.Y - reservedHeight, viewportSize.Y * 0.64f));
-
-                    var contentHeight = scrollContent.GetCombinedMinimumSize().Y;
-                    if (bodyLabel.Visible)
+                    updatingScrollLayout = true;
+                    try
                     {
-                        var richHeight = MathF.Max(bodyLabel.GetContentHeight(),
-                            bodyLabel.GetCombinedMinimumSize().Y);
-                        contentHeight = MathF.Max(contentHeight, richHeight);
+                        var viewportSize = viewport.GetVisibleRect().Size;
+                        var maxContentWidth = MathF.Max(320f, viewportSize.X - 120f);
+                        var clampedWidth = activeMinContent.X > 0f
+                            ? MathF.Min(activeMinContent.X, maxContentWidth)
+                            : 0f;
+                        if (MathF.Abs(bodyStack.CustomMinimumSize.X - clampedWidth) > 0.5f ||
+                            MathF.Abs(bodyStack.CustomMinimumSize.Y - activeMinContent.Y) > 0.5f)
+                            bodyStack.CustomMinimumSize = new(clampedWidth, activeMinContent.Y);
+
+                        var hasVisibleContent = scrollContent.GetChildren()
+                            .OfType<Control>()
+                            .Any(static child => child.Visible);
+                        bodyScroll.Visible = hasVisibleContent;
+                        if (!hasVisibleContent)
+                            return;
+
+                        var reservedHeight = MathF.Max(220f,
+                            titleLabel.GetCombinedMinimumSize().Y + 180f);
+                        var maxScrollHeight = MathF.Max(140f,
+                            MathF.Min(viewportSize.Y - reservedHeight, viewportSize.Y * 0.64f));
+
+                        var contentHeight = scrollContent.GetCombinedMinimumSize().Y;
+                        if (bodyLabel.Visible)
+                        {
+                            var richHeight = MathF.Max(bodyLabel.GetContentHeight(),
+                                bodyLabel.GetCombinedMinimumSize().Y);
+                            contentHeight = MathF.Max(contentHeight, richHeight);
+                        }
+
+                        var desiredHeight = contentHeight + 4f;
+                        var targetHeight = MathF.Min(desiredHeight, maxScrollHeight);
+                        var needsScroll = desiredHeight > maxScrollHeight + 1f;
+                        var rightGutter = needsScroll
+                            ? ModSettingsUiControlTheming.ResolveSettingsScrollContentRightGutter(bodyScroll)
+                            : 0;
+
+                        if (rightGutter != lastRightGutter)
+                        {
+                            lastRightGutter = rightGutter;
+                            bodyScrollFrame.AddThemeConstantOverride("margin_right", rightGutter);
+                        }
+
+                        if (MathF.Abs(targetHeight - lastScrollHeight) > 1f)
+                        {
+                            lastScrollHeight = targetHeight;
+                            bodyScroll.CustomMinimumSize = new(0f, targetHeight);
+                        }
                     }
-
-                    var desiredHeight = contentHeight + 4f;
-                    var targetHeight = MathF.Min(desiredHeight, maxScrollHeight);
-                    var needsScroll = desiredHeight > maxScrollHeight + 1f;
-                    var rightGutter = needsScroll
-                        ? ModSettingsUiControlTheming.ResolveSettingsScrollContentRightGutter(bodyScroll)
-                        : 0;
-
-                    if (rightGutter != lastRightGutter)
+                    finally
                     {
-                        lastRightGutter = rightGutter;
-                        bodyScrollFrame.AddThemeConstantOverride("margin_right", rightGutter);
-                    }
-
-                    if (MathF.Abs(targetHeight - lastScrollHeight) > 1f)
-                    {
-                        lastScrollHeight = targetHeight;
-                        bodyScroll.CustomMinimumSize = new(0f, targetHeight);
+                        updatingScrollLayout = false;
                     }
                 }
-                finally
+            }
+            catch
+            {
+                if (addedToStack && entry != null)
                 {
-                    updatingScrollLayout = false;
+                    RemoveEntry(entry, true);
                 }
+                else
+                {
+                    if (connectedViewportSized != null && GodotObject.IsInstanceValid(viewport))
+                        viewport.SizeChanged -= connectedViewportSized;
+                    if (connectedHostCanvas != null && connectedHostHidden != null &&
+                        GodotObject.IsInstanceValid(connectedHostCanvas))
+                        connectedHostCanvas.Hidden -= connectedHostHidden;
+                    if (GodotObject.IsInstanceValid(canvasLayer))
+                    {
+                        RitsuBlockingOverlayRegistry.Unregister(canvasLayer);
+                        canvasLayer.GetParent()?.RemoveChild(canvasLayer);
+                        canvasLayer.QueueFree();
+                    }
+
+                    if (previousFocus != null && GodotObject.IsInstanceValid(previousFocus) &&
+                        previousFocus.IsInsideTree() && previousFocus.IsVisibleInTree())
+                        previousFocus.GrabFocus();
+                }
+
+                throw;
             }
         }
 

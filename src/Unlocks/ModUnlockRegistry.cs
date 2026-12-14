@@ -19,7 +19,7 @@ namespace STS2RitsuLib.Unlocks
     ///     <para xml:lang="en">
     ///         Registers a mod's epoch requirements and its post-run or combat-derived unlock rules.
     ///     </para>
-    ///     <para xml:lang="zh-CN">注册模组的纪元要求，以及一局游戏结束后或由战斗结果触发的解锁规则。</para>
+    ///     <para xml:lang="zh-CN">注册模组的历史节点要求，以及一局游戏结束后或由战斗结果触发的解锁规则。</para>
     /// </summary>
     public sealed class ModUnlockRegistry
     {
@@ -62,6 +62,18 @@ namespace STS2RitsuLib.Unlocks
         ///     <para xml:lang="en">Returns the unlock registry for <paramref name="modId" />.</para>
         ///     <para xml:lang="zh-CN">返回 <paramref name="modId" /> 对应的解锁注册表。</para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Unique identifier of the owning mod.</para>
+        ///     <para xml:lang="zh-CN">所属模组的唯一标识符。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The existing or newly created <see cref="ModUnlockRegistry" /> for <paramref name="modId" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="modId" /> 对应的现有或新建 <see cref="ModUnlockRegistry" /> 实例。</para>
+        /// </returns>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en"><paramref name="modId" /> is <see langword="null" />, empty, or whitespace.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="modId" /> 为 <see langword="null" />、空字符串或仅包含空白字符。</para>
+        /// </exception>
         public static ModUnlockRegistry For(string modId)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(modId);
@@ -88,6 +100,18 @@ namespace STS2RitsuLib.Unlocks
         ///         <see cref="RequireEpoch(Type,string)" /> 要求。相应角色的进阶显示规则也会遵循此设置。
         ///     </para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Unique identifier of the mod whose models are affected.</para>
+        ///     <para xml:lang="zh-CN">受影响模型所属模组的唯一标识符。</para>
+        /// </param>
+        /// <param name="ignored">
+        ///     <para xml:lang="en"><see langword="true" /> to ignore epoch requirements for models owned by <paramref name="modId" />; <see langword="false" /> to enforce them.</para>
+        ///     <para xml:lang="zh-CN">传入 <see langword="true" /> 以忽略 <paramref name="modId" /> 所属模型的历史节点要求；传入 <see langword="false" /> 以恢复校验。</para>
+        /// </param>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en"><paramref name="modId" /> is <see langword="null" />, empty, or whitespace.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="modId" /> 为 <see langword="null" />、空字符串或仅包含空白字符。</para>
+        /// </exception>
         public static void SetEpochRequirementsIgnoredForMod(string modId, bool ignored = true)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(modId);
@@ -162,6 +186,14 @@ namespace STS2RitsuLib.Unlocks
         ///         在获得或揭示 <typeparamref name="TEpoch" /> 前保持 <typeparamref name="TModel" /> 锁定。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TModel">
+        ///     <para xml:lang="en">Model type gated by the epoch requirement.</para>
+        ///     <para xml:lang="zh-CN">受该历史节点要求锁定的模型类型。</para>
+        /// </typeparam>
+        /// <typeparam name="TEpoch">
+        ///     <para xml:lang="en">Prerequisite epoch type that unlocks <typeparamref name="TModel" />.</para>
+        ///     <para xml:lang="zh-CN">用于解锁 <typeparamref name="TModel" /> 的前置历史节点类型。</para>
+        /// </typeparam>
         public void RequireEpoch<TModel, TEpoch>()
             where TModel : AbstractModel
             where TEpoch : EpochModel, new()
@@ -177,6 +209,14 @@ namespace STS2RitsuLib.Unlocks
         ///         在获得或揭示 <paramref name="epochType" /> 前保持 <paramref name="modelType" /> 锁定。
         ///     </para>
         /// </summary>
+        /// <param name="modelType">
+        ///     <para xml:lang="en">Closed subtype of <see cref="AbstractModel" /> gated by the epoch requirement.</para>
+        ///     <para xml:lang="zh-CN">受该历史节点要求锁定的 <see cref="AbstractModel" /> 具体子类型。</para>
+        /// </param>
+        /// <param name="epochType">
+        ///     <para xml:lang="en">Prerequisite <see cref="EpochModel" /> type that unlocks <paramref name="modelType" />.</para>
+        ///     <para xml:lang="zh-CN">用于解锁 <paramref name="modelType" /> 的前置 <see cref="EpochModel" /> 类型。</para>
+        /// </param>
         public void RequireEpoch(Type modelType, Type epochType)
         {
             RequireEpoch(modelType, ModTimelineRegistry.GetEpochId(epochType));
@@ -190,6 +230,14 @@ namespace STS2RitsuLib.Unlocks
         ///         在获得或揭示 <paramref name="epochId" /> 前保持 <paramref name="modelType" /> 锁定。
         ///     </para>
         /// </summary>
+        /// <param name="modelType">
+        ///     <para xml:lang="en">Closed subtype of <see cref="AbstractModel" /> gated by the epoch requirement.</para>
+        ///     <para xml:lang="zh-CN">受该历史节点要求锁定的 <see cref="AbstractModel" /> 具体子类型。</para>
+        /// </param>
+        /// <param name="epochId">
+        ///     <para xml:lang="en">Identifier of the prerequisite epoch that unlocks <paramref name="modelType" />.</para>
+        ///     <para xml:lang="zh-CN">用于解锁 <paramref name="modelType" /> 的前置历史节点 ID。</para>
+        /// </param>
         public void RequireEpoch(Type modelType, string epochId)
         {
             RequireEpochCore(modelType, epochId, true);
@@ -228,6 +276,14 @@ namespace STS2RitsuLib.Unlocks
         ///         <typeparamref name="TEpoch" />。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TCharacter">
+        ///     <para xml:lang="en">Character type that must complete the run.</para>
+        ///     <para xml:lang="zh-CN">需要完成本局游戏的角色类型。</para>
+        /// </typeparam>
+        /// <typeparam name="TEpoch">
+        ///     <para xml:lang="en">Epoch type obtained after the run ends.</para>
+        ///     <para xml:lang="zh-CN">单局结束后获得的历史节点类型。</para>
+        /// </typeparam>
         public void UnlockEpochAfterRunAs<TCharacter, TEpoch>()
             where TCharacter : CharacterModel
             where TEpoch : EpochModel, new()
@@ -245,6 +301,14 @@ namespace STS2RitsuLib.Unlocks
         ///         <paramref name="epochType" />。
         ///     </para>
         /// </summary>
+        /// <param name="characterType">
+        ///     <para xml:lang="en">Closed subtype of <see cref="CharacterModel" /> that must complete the run.</para>
+        ///     <para xml:lang="zh-CN">需要完成本局游戏的 <see cref="CharacterModel" /> 具体子类型。</para>
+        /// </param>
+        /// <param name="epochType">
+        ///     <para xml:lang="en"><see cref="EpochModel" /> type obtained after the run ends.</para>
+        ///     <para xml:lang="zh-CN">单局结束后获得的 <see cref="EpochModel" /> 类型。</para>
+        /// </param>
         public void UnlockEpochAfterRunAs(Type characterType, Type epochType)
         {
             EnsureModelType(characterType, typeof(CharacterModel), nameof(characterType));
@@ -265,6 +329,14 @@ namespace STS2RitsuLib.Unlocks
         ///         以 <typeparamref name="TCharacter" /> 赢得一局游戏后获得 <typeparamref name="TEpoch" />。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TCharacter">
+        ///     <para xml:lang="en">Character type that must win the run.</para>
+        ///     <para xml:lang="zh-CN">需要赢得本局游戏的角色类型。</para>
+        /// </typeparam>
+        /// <typeparam name="TEpoch">
+        ///     <para xml:lang="en">Epoch type obtained after winning the run.</para>
+        ///     <para xml:lang="zh-CN">赢得单局后获得的历史节点类型。</para>
+        /// </typeparam>
         public void UnlockEpochAfterWinAs<TCharacter, TEpoch>()
             where TCharacter : CharacterModel
             where TEpoch : EpochModel, new()
@@ -280,6 +352,14 @@ namespace STS2RitsuLib.Unlocks
         ///         以 <paramref name="characterType" /> 赢得一局游戏后获得 <paramref name="epochType" />。
         ///     </para>
         /// </summary>
+        /// <param name="characterType">
+        ///     <para xml:lang="en">Closed subtype of <see cref="CharacterModel" /> that must win the run.</para>
+        ///     <para xml:lang="zh-CN">需要赢得本局游戏的 <see cref="CharacterModel" /> 具体子类型。</para>
+        /// </param>
+        /// <param name="epochType">
+        ///     <para xml:lang="en"><see cref="EpochModel" /> type obtained after winning the run.</para>
+        ///     <para xml:lang="zh-CN">赢得单局后获得的 <see cref="EpochModel" /> 类型。</para>
+        /// </param>
         public void UnlockEpochAfterWinAs(Type characterType, Type epochType)
         {
             EnsureModelType(characterType, typeof(CharacterModel), nameof(characterType));
@@ -301,6 +381,18 @@ namespace STS2RitsuLib.Unlocks
         ///         <typeparamref name="TEpoch" />。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TCharacter">
+        ///     <para xml:lang="en">Character type that must win the run.</para>
+        ///     <para xml:lang="zh-CN">需要赢得本局游戏的角色类型。</para>
+        /// </typeparam>
+        /// <typeparam name="TEpoch">
+        ///     <para xml:lang="en">Epoch type obtained after winning at or above <paramref name="ascensionLevel" />.</para>
+        ///     <para xml:lang="zh-CN">在达到或超过 <paramref name="ascensionLevel" /> 进阶获胜后获得的历史节点类型。</para>
+        /// </typeparam>
+        /// <param name="ascensionLevel">
+        ///     <para xml:lang="en">Minimum non-negative Ascension level required for the victory.</para>
+        ///     <para xml:lang="zh-CN">获胜所需的最低进阶等级（非负整数）。</para>
+        /// </param>
         public void UnlockEpochAfterAscensionWin<TCharacter, TEpoch>(int ascensionLevel)
             where TCharacter : CharacterModel
             where TEpoch : EpochModel, new()
@@ -318,6 +410,18 @@ namespace STS2RitsuLib.Unlocks
         ///         <paramref name="epochType" />。
         ///     </para>
         /// </summary>
+        /// <param name="characterType">
+        ///     <para xml:lang="en">Closed subtype of <see cref="CharacterModel" /> that must win the run.</para>
+        ///     <para xml:lang="zh-CN">需要赢得本局游戏的 <see cref="CharacterModel" /> 具体子类型。</para>
+        /// </param>
+        /// <param name="epochType">
+        ///     <para xml:lang="en"><see cref="EpochModel" /> type obtained after winning at or above <paramref name="ascensionLevel" />.</para>
+        ///     <para xml:lang="zh-CN">在达到或超过 <paramref name="ascensionLevel" /> 进阶获胜后获得的 <see cref="EpochModel" /> 类型。</para>
+        /// </param>
+        /// <param name="ascensionLevel">
+        ///     <para xml:lang="en">Minimum non-negative Ascension level required for the victory.</para>
+        ///     <para xml:lang="zh-CN">获胜所需的最低进阶等级（非负整数）。</para>
+        /// </param>
         public void UnlockEpochAfterAscensionWin(Type characterType, Type epochType, int ascensionLevel)
         {
             EnsureModelType(characterType, typeof(CharacterModel), nameof(characterType));
@@ -343,6 +447,18 @@ namespace STS2RitsuLib.Unlocks
         ///         <paramref name="requireVictory" /> 为 <see langword="true" /> 时，触发判断的当前一局必须获胜。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TEpoch">
+        ///     <para xml:lang="en">Epoch type obtained once the run-count threshold is reached.</para>
+        ///     <para xml:lang="zh-CN">达到游戏局数阈值后获得的历史节点类型。</para>
+        /// </typeparam>
+        /// <param name="requiredRuns">
+        ///     <para xml:lang="en">Minimum total runs recorded in the profile; must be at least <c>1</c>.</para>
+        ///     <para xml:lang="zh-CN">档案中所需记录的最少总游戏局数，至少为 <c>1</c>。</para>
+        /// </param>
+        /// <param name="requireVictory">
+        ///     <para xml:lang="en"><see langword="true" /> to require the triggering run to end in victory; otherwise, <see langword="false" />.</para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时要求触发该规则的本局游戏必须获胜；否则为 <see langword="false" />。</para>
+        /// </param>
         public void UnlockEpochAfterRunCount<TEpoch>(int requiredRuns, bool requireVictory = false)
             where TEpoch : EpochModel, new()
         {
@@ -358,8 +474,12 @@ namespace STS2RitsuLib.Unlocks
 
         /// <summary>
         ///     <para xml:lang="en">Registers a custom post-run epoch unlock rule.</para>
-        ///     <para xml:lang="zh-CN">注册自定义的一局游戏结束后纪元解锁规则。</para>
+        ///     <para xml:lang="zh-CN">注册自定义的一局游戏结束后历史节点解锁规则。</para>
         /// </summary>
+        /// <param name="rule">
+        ///     <para xml:lang="en">Validated post-run unlock rule to evaluate after each standard run.</para>
+        ///     <para xml:lang="zh-CN">每场标准单局结束后评估的解锁规则。</para>
+        /// </param>
         public void RegisterPostRunRule(PostRunEpochUnlockRule rule)
         {
             ArgumentNullException.ThrowIfNull(rule);
@@ -383,6 +503,18 @@ namespace STS2RitsuLib.Unlocks
         ///         <typeparamref name="TEpoch" />。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TCharacter">
+        ///     <para xml:lang="en">Character type whose elite victories are counted.</para>
+        ///     <para xml:lang="zh-CN">需要统计精英战胜利次数的角色类型。</para>
+        /// </typeparam>
+        /// <typeparam name="TEpoch">
+        ///     <para xml:lang="en">Epoch type obtained once the elite-victory threshold is met.</para>
+        ///     <para xml:lang="zh-CN">达到精英战胜利数要求后获得的历史节点类型。</para>
+        /// </typeparam>
+        /// <param name="requiredEliteWins">
+        ///     <para xml:lang="en">Minimum cumulative elite victories required; must be at least <c>1</c>.</para>
+        ///     <para xml:lang="zh-CN">所需的最少累计精英战胜利次数，至少为 <c>1</c>。</para>
+        /// </param>
         public void UnlockEpochAfterEliteVictories<TCharacter, TEpoch>(int requiredEliteWins = 15)
             where TCharacter : CharacterModel
             where TEpoch : EpochModel, new()
@@ -400,6 +532,18 @@ namespace STS2RitsuLib.Unlocks
         ///         <paramref name="epochType" />。
         ///     </para>
         /// </summary>
+        /// <param name="characterType">
+        ///     <para xml:lang="en">Closed subtype of <see cref="CharacterModel" /> whose elite victories are counted.</para>
+        ///     <para xml:lang="zh-CN">需要统计精英战胜利次数的 <see cref="CharacterModel" /> 具体子类型。</para>
+        /// </param>
+        /// <param name="epochType">
+        ///     <para xml:lang="en"><see cref="EpochModel" /> type obtained once the elite-victory threshold is met.</para>
+        ///     <para xml:lang="zh-CN">达到精英战胜利数要求后获得的 <see cref="EpochModel" /> 类型。</para>
+        /// </param>
+        /// <param name="requiredEliteWins">
+        ///     <para xml:lang="en">Minimum cumulative elite victories required; must be at least <c>1</c>.</para>
+        ///     <para xml:lang="zh-CN">所需的最少累计精英战胜利次数，至少为 <c>1</c>。</para>
+        /// </param>
         public void UnlockEpochAfterEliteVictories(Type characterType, Type epochType, int requiredEliteWins = 15)
         {
             EnsureModelType(characterType, typeof(CharacterModel), nameof(characterType));
@@ -414,8 +558,12 @@ namespace STS2RitsuLib.Unlocks
 
         /// <summary>
         ///     <para xml:lang="en">Registers a custom elite-victory epoch rule for a character.</para>
-        ///     <para xml:lang="zh-CN">为角色注册自定义精英战胜利纪元规则。</para>
+        ///     <para xml:lang="zh-CN">为角色注册自定义精英战胜利历史节点规则。</para>
         /// </summary>
+        /// <param name="rule">
+        ///     <para xml:lang="en">Elite-victory unlock rule replacing any previous rule registered for the same character.</para>
+        ///     <para xml:lang="zh-CN">精英战胜利解锁规则；若同一角色已注册同类规则则会将其覆盖。</para>
+        /// </param>
         public void RegisterEliteEpochRule(EliteEpochUnlockRule rule)
         {
             ArgumentNullException.ThrowIfNull(rule);
@@ -439,6 +587,18 @@ namespace STS2RitsuLib.Unlocks
         ///         <typeparamref name="TEpoch" />。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TCharacter">
+        ///     <para xml:lang="en">Character type whose boss victories are counted.</para>
+        ///     <para xml:lang="zh-CN">需要统计首领战胜利次数的角色类型。</para>
+        /// </typeparam>
+        /// <typeparam name="TEpoch">
+        ///     <para xml:lang="en">Epoch type obtained once the boss-victory threshold is met.</para>
+        ///     <para xml:lang="zh-CN">达到首领战胜利数要求后获得的历史节点类型。</para>
+        /// </typeparam>
+        /// <param name="requiredBossWins">
+        ///     <para xml:lang="en">Minimum cumulative boss victories required; must be at least <c>1</c>.</para>
+        ///     <para xml:lang="zh-CN">所需的最少累计首领战胜利次数，至少为 <c>1</c>。</para>
+        /// </param>
         public void UnlockEpochAfterBossVictories<TCharacter, TEpoch>(int requiredBossWins = 15)
             where TCharacter : CharacterModel
             where TEpoch : EpochModel, new()
@@ -456,6 +616,18 @@ namespace STS2RitsuLib.Unlocks
         ///         <paramref name="epochType" />。
         ///     </para>
         /// </summary>
+        /// <param name="characterType">
+        ///     <para xml:lang="en">Closed subtype of <see cref="CharacterModel" /> whose boss victories are counted.</para>
+        ///     <para xml:lang="zh-CN">需要统计首领战胜利次数的 <see cref="CharacterModel" /> 具体子类型。</para>
+        /// </param>
+        /// <param name="epochType">
+        ///     <para xml:lang="en"><see cref="EpochModel" /> type obtained once the boss-victory threshold is met.</para>
+        ///     <para xml:lang="zh-CN">达到首领战胜利数要求后获得的 <see cref="EpochModel" /> 类型。</para>
+        /// </param>
+        /// <param name="requiredBossWins">
+        ///     <para xml:lang="en">Minimum cumulative boss victories required; must be at least <c>1</c>.</para>
+        ///     <para xml:lang="zh-CN">所需的最少累计首领战胜利次数，至少为 <c>1</c>。</para>
+        /// </param>
         public void UnlockEpochAfterBossVictories(Type characterType, Type epochType, int requiredBossWins = 15)
         {
             EnsureModelType(characterType, typeof(CharacterModel), nameof(characterType));
@@ -470,8 +642,12 @@ namespace STS2RitsuLib.Unlocks
 
         /// <summary>
         ///     <para xml:lang="en">Registers a custom boss-victory epoch rule for a character.</para>
-        ///     <para xml:lang="zh-CN">为角色注册自定义首领战胜利纪元规则。</para>
+        ///     <para xml:lang="zh-CN">为角色注册自定义首领战胜利历史节点规则。</para>
         /// </summary>
+        /// <param name="rule">
+        ///     <para xml:lang="en">Boss-victory unlock rule replacing any previous rule registered for the same character.</para>
+        ///     <para xml:lang="zh-CN">首领战胜利解锁规则；若同一角色已注册同类规则则会将其覆盖。</para>
+        /// </param>
         public void RegisterBossEpochRule(CountedEpochUnlockRule rule)
         {
             ArgumentNullException.ThrowIfNull(rule);
@@ -494,6 +670,14 @@ namespace STS2RitsuLib.Unlocks
         ///         以 <typeparamref name="TCharacter" /> 赢得进阶 1 后获得 <typeparamref name="TEpoch" />。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TCharacter">
+        ///     <para xml:lang="en">Character type that must win an Ascension 1 run.</para>
+        ///     <para xml:lang="zh-CN">需要赢得进阶 1 单局的角色类型。</para>
+        /// </typeparam>
+        /// <typeparam name="TEpoch">
+        ///     <para xml:lang="en">Epoch type granted after the Ascension 1 victory.</para>
+        ///     <para xml:lang="zh-CN">赢得进阶 1 后授予的历史节点类型。</para>
+        /// </typeparam>
         public void UnlockEpochAfterAscensionOneWin<TCharacter, TEpoch>()
             where TCharacter : CharacterModel
             where TEpoch : EpochModel, new()
@@ -510,6 +694,14 @@ namespace STS2RitsuLib.Unlocks
         ///         以 <paramref name="characterType" /> 赢得进阶 1 后获得 <paramref name="epochType" />。
         ///     </para>
         /// </summary>
+        /// <param name="characterType">
+        ///     <para xml:lang="en">Closed subtype of <see cref="CharacterModel" /> that must win an Ascension 1 run.</para>
+        ///     <para xml:lang="zh-CN">需要赢得进阶 1 单局的 <see cref="CharacterModel" /> 具体子类型。</para>
+        /// </param>
+        /// <param name="epochType">
+        ///     <para xml:lang="en"><see cref="EpochModel" /> type granted after the Ascension 1 victory.</para>
+        ///     <para xml:lang="zh-CN">赢得进阶 1 后授予的 <see cref="EpochModel" /> 类型。</para>
+        /// </param>
         public void UnlockEpochAfterAscensionOneWin(Type characterType, Type epochType)
         {
             EnsureModelType(characterType, typeof(CharacterModel), nameof(characterType));
@@ -521,8 +713,16 @@ namespace STS2RitsuLib.Unlocks
         ///     <para xml:lang="en">
         ///         Registers the epoch granted after an Ascension 1 victory by <paramref name="characterId" />.
         ///     </para>
-        ///     <para xml:lang="zh-CN">注册 <paramref name="characterId" /> 赢得进阶 1 后授予的纪元。</para>
+        ///     <para xml:lang="zh-CN">注册 <paramref name="characterId" /> 赢得进阶 1 后授予的历史节点。</para>
         /// </summary>
+        /// <param name="characterId">
+        ///     <para xml:lang="en">Model identifier of the character.</para>
+        ///     <para xml:lang="zh-CN">角色的模型标识符。</para>
+        /// </param>
+        /// <param name="epochId">
+        ///     <para xml:lang="en">Identifier of the epoch granted after an Ascension 1 victory.</para>
+        ///     <para xml:lang="zh-CN">赢得进阶 1 后授予的历史节点 ID。</para>
+        /// </param>
         public void RegisterAscensionOneEpoch(ModelId characterId, string epochId)
         {
             EnsureMutable($"register ascension-one epoch '{epochId}'");
@@ -543,6 +743,14 @@ namespace STS2RitsuLib.Unlocks
         ///         揭示 <typeparamref name="TEpoch" /> 后显示 <typeparamref name="TCharacter" /> 的进阶界面。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TCharacter">
+        ///     <para xml:lang="en">Character type whose Ascension UI is gated.</para>
+        ///     <para xml:lang="zh-CN">进阶界面受控的角色类型。</para>
+        /// </typeparam>
+        /// <typeparam name="TEpoch">
+        ///     <para xml:lang="en">Epoch type that must be revealed before showing Ascension.</para>
+        ///     <para xml:lang="zh-CN">显示进阶界面前必须先揭示的历史节点类型。</para>
+        /// </typeparam>
         public void RevealAscensionAfterEpoch<TCharacter, TEpoch>()
             where TCharacter : CharacterModel
             where TEpoch : EpochModel, new()
@@ -559,6 +767,14 @@ namespace STS2RitsuLib.Unlocks
         ///         揭示 <paramref name="epochType" /> 后显示 <paramref name="characterType" /> 的进阶界面。
         ///     </para>
         /// </summary>
+        /// <param name="characterType">
+        ///     <para xml:lang="en">Closed subtype of <see cref="CharacterModel" /> whose Ascension UI is gated.</para>
+        ///     <para xml:lang="zh-CN">进阶界面受控的 <see cref="CharacterModel" /> 具体子类型。</para>
+        /// </param>
+        /// <param name="epochType">
+        ///     <para xml:lang="en"><see cref="EpochModel" /> type that must be revealed before showing Ascension.</para>
+        ///     <para xml:lang="zh-CN">显示进阶界面前必须先揭示的 <see cref="EpochModel" /> 类型。</para>
+        /// </param>
         public void RevealAscensionAfterEpoch(Type characterType, Type epochType)
         {
             EnsureModelType(characterType, typeof(CharacterModel), nameof(characterType));
@@ -572,9 +788,17 @@ namespace STS2RitsuLib.Unlocks
         ///         <paramref name="characterId" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         注册 <paramref name="characterId" /> 显示进阶界面前必须先揭示的纪元。
+        ///         注册 <paramref name="characterId" /> 显示进阶界面前必须先揭示的历史节点。
         ///     </para>
         /// </summary>
+        /// <param name="characterId">
+        ///     <para xml:lang="en">Model identifier of the character.</para>
+        ///     <para xml:lang="zh-CN">角色的模型标识符。</para>
+        /// </param>
+        /// <param name="epochId">
+        ///     <para xml:lang="en">Identifier of the epoch that must be revealed before showing Ascension.</para>
+        ///     <para xml:lang="zh-CN">显示进阶界面前必须先揭示的历史节点 ID。</para>
+        /// </param>
         public void RegisterAscensionRevealEpoch(ModelId characterId, string epochId)
         {
             EnsureMutable($"register ascension reveal epoch '{epochId}'");
@@ -592,9 +816,17 @@ namespace STS2RitsuLib.Unlocks
         ///         <typeparamref name="TCharacter" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         注册以 <typeparamref name="TCharacter" /> 完成一局游戏后获得的游戏本体式角色解锁纪元。
+        ///         注册以 <typeparamref name="TCharacter" /> 完成一局游戏后获得的游戏本体式角色解锁历史节点。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TCharacter">
+        ///     <para xml:lang="en">Prerequisite character type played to unlock the epoch.</para>
+        ///     <para xml:lang="zh-CN">用于触发解锁的前置角色类型。</para>
+        /// </typeparam>
+        /// <typeparam name="TEpoch">
+        ///     <para xml:lang="en">Character-unlock epoch type granted after completing a run.</para>
+        ///     <para xml:lang="zh-CN">完成单局后授予的角色解锁历史节点类型。</para>
+        /// </typeparam>
         public void UnlockCharacterAfterRunAs<TCharacter, TEpoch>()
             where TCharacter : CharacterModel
             where TEpoch : EpochModel, new()
@@ -608,9 +840,17 @@ namespace STS2RitsuLib.Unlocks
         ///         <paramref name="characterType" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         注册以 <paramref name="characterType" /> 完成一局游戏后获得的游戏本体式角色解锁纪元。
+        ///         注册以 <paramref name="characterType" /> 完成一局游戏后获得的游戏本体式角色解锁历史节点。
         ///     </para>
         /// </summary>
+        /// <param name="characterType">
+        ///     <para xml:lang="en">Closed subtype of <see cref="CharacterModel" /> played to unlock the epoch.</para>
+        ///     <para xml:lang="zh-CN">用于触发解锁的前置 <see cref="CharacterModel" /> 具体子类型。</para>
+        /// </param>
+        /// <param name="epochType">
+        ///     <para xml:lang="en">Character-unlock <see cref="EpochModel" /> type granted after completing a run.</para>
+        ///     <para xml:lang="zh-CN">完成单局后授予的角色解锁 <see cref="EpochModel" /> 类型。</para>
+        /// </param>
         public void UnlockCharacterAfterRunAs(Type characterType, Type epochType)
         {
             EnsureModelType(characterType, typeof(CharacterModel), nameof(characterType));
@@ -625,9 +865,17 @@ namespace STS2RitsuLib.Unlocks
         ///         <paramref name="characterId" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         注册一局游戏结束后角色解锁检查为 <paramref name="characterId" /> 授予的纪元。
+        ///         注册一局游戏结束后角色解锁检查为 <paramref name="characterId" /> 授予的历史节点。
         ///     </para>
         /// </summary>
+        /// <param name="characterId">
+        ///     <para xml:lang="en">Model identifier of the prerequisite character played in the run.</para>
+        ///     <para xml:lang="zh-CN">本局所使用的前置角色模型标识符。</para>
+        /// </param>
+        /// <param name="epochId">
+        ///     <para xml:lang="en">Identifier of the character-unlock epoch to grant after the run.</para>
+        ///     <para xml:lang="zh-CN">单局结束后要授予的角色解锁历史节点 ID。</para>
+        /// </param>
         public void RegisterPostRunCharacterUnlockEpoch(ModelId characterId, string epochId)
         {
             EnsureMutable($"register post-run character unlock epoch '{epochId}'");
@@ -719,10 +967,22 @@ namespace STS2RitsuLib.Unlocks
         ///         <see cref="UnlockState" />, so this check does not read the local profile.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         返回 <paramref name="model" /> 是否满足 <paramref name="unlockState" /> 中的纪元要求。内容生成可能使用
+        ///         返回 <paramref name="model" /> 是否满足 <paramref name="unlockState" /> 中的历史节点要求。内容生成可能使用
         ///         多人游戏合并后的 <see cref="UnlockState" />，因此此检查不会直接读取本机档案。
         ///     </para>
         /// </summary>
+        /// <param name="model">
+        ///     <para xml:lang="en">Model whose epoch requirement is evaluated.</para>
+        ///     <para xml:lang="zh-CN">需要检查历史节点要求的模型。</para>
+        /// </param>
+        /// <param name="unlockState">
+        ///     <para xml:lang="en">Effective unlock state for the current run or lobby.</para>
+        ///     <para xml:lang="zh-CN">当前单局或大厅生效的解锁状态。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en"><see langword="true" /> if <paramref name="model" /> has no requirement, its owning mod ignores epoch requirements, or its required epoch is unlocked; otherwise, <see langword="false" />.</para>
+        ///     <para xml:lang="zh-CN">若 <paramref name="model" /> 无解锁要求、所属模组已忽略历史节点要求，或所需历史节点已解锁则为 <see langword="true" />；否则为 <see langword="false" />。</para>
+        /// </returns>
         internal static bool IsUnlocked(AbstractModel model, UnlockState unlockState)
         {
             lock (SyncRoot)
@@ -955,11 +1215,11 @@ namespace STS2RitsuLib.Unlocks
 
     /// <summary>
     ///     <para xml:lang="en">Describes an epoch granted when a post-run predicate returns <see langword="true" />.</para>
-    ///     <para xml:lang="zh-CN">描述一局游戏结束后谓词返回 <see langword="true" /> 时授予的纪元。</para>
+    ///     <para xml:lang="zh-CN">描述一局游戏结束后谓词返回 <see langword="true" /> 时授予的历史节点。</para>
     /// </summary>
     /// <param name="EpochId">
     ///     <para xml:lang="en">The ID of the epoch to obtain.</para>
-    ///     <para xml:lang="zh-CN">要获得的纪元 ID。</para>
+    ///     <para xml:lang="zh-CN">要获得的历史节点 ID。</para>
     /// </param>
     /// <param name="Description">
     ///     <para xml:lang="en">A human-readable label used in logs.</para>
@@ -978,6 +1238,22 @@ namespace STS2RitsuLib.Unlocks
         ///     <para xml:lang="en">Creates a rule after validating its inputs.</para>
         ///     <para xml:lang="zh-CN">验证输入后创建规则。</para>
         /// </summary>
+        /// <param name="epochId">
+        ///     <para xml:lang="en">Non-whitespace ID of the epoch to obtain.</para>
+        ///     <para xml:lang="zh-CN">要获得的非空白历史节点 ID。</para>
+        /// </param>
+        /// <param name="description">
+        ///     <para xml:lang="en">Non-whitespace human-readable label used in logs.</para>
+        ///     <para xml:lang="zh-CN">日志中使用的非空白可读标签。</para>
+        /// </param>
+        /// <param name="shouldUnlock">
+        ///     <para xml:lang="en">Predicate evaluated after each standard run ends.</para>
+        ///     <para xml:lang="zh-CN">每场标准单局结束后评估的谓词。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A validated <see cref="PostRunEpochUnlockRule" /> instance.</para>
+        ///     <para xml:lang="zh-CN">经过验证的 <see cref="PostRunEpochUnlockRule" /> 实例。</para>
+        /// </returns>
         public static PostRunEpochUnlockRule Create(string epochId, string description,
             Func<PostRunUnlockContext, bool> shouldUnlock)
         {
@@ -990,7 +1266,7 @@ namespace STS2RitsuLib.Unlocks
 
     /// <summary>
     ///     <para xml:lang="en">Describes an epoch obtained after a character records enough elite victories.</para>
-    ///     <para xml:lang="zh-CN">描述角色记录足够精英战胜利后获得的纪元。</para>
+    ///     <para xml:lang="zh-CN">描述角色记录足够精英战胜利后获得的历史节点。</para>
     /// </summary>
     /// <param name="CharacterId">
     ///     <para xml:lang="en">The ID of the character whose elite victories are counted.</para>
@@ -998,7 +1274,7 @@ namespace STS2RitsuLib.Unlocks
     /// </param>
     /// <param name="EpochId">
     ///     <para xml:lang="en">The ID of the epoch to obtain.</para>
-    ///     <para xml:lang="zh-CN">要获得的纪元 ID。</para>
+    ///     <para xml:lang="zh-CN">要获得的历史节点 ID。</para>
     /// </param>
     /// <param name="RequiredEliteWins">
     ///     <para xml:lang="en">The minimum number of elite victories required.</para>
@@ -1018,6 +1294,26 @@ namespace STS2RitsuLib.Unlocks
         ///     <para xml:lang="en">Creates a rule after validating its inputs.</para>
         ///     <para xml:lang="zh-CN">验证输入后创建规则。</para>
         /// </summary>
+        /// <param name="characterId">
+        ///     <para xml:lang="en">Model ID of the character whose elite victories are counted.</para>
+        ///     <para xml:lang="zh-CN">要统计精英战胜利次数的角色模型 ID。</para>
+        /// </param>
+        /// <param name="epochId">
+        ///     <para xml:lang="en">Non-whitespace ID of the epoch to obtain.</para>
+        ///     <para xml:lang="zh-CN">要获得的非空白历史节点 ID。</para>
+        /// </param>
+        /// <param name="requiredEliteWins">
+        ///     <para xml:lang="en">Minimum cumulative elite victories required; must be at least <c>1</c>.</para>
+        ///     <para xml:lang="zh-CN">所需的最少累计精英战胜利次数，至少为 <c>1</c>。</para>
+        /// </param>
+        /// <param name="description">
+        ///     <para xml:lang="en">Non-whitespace human-readable label used in logs.</para>
+        ///     <para xml:lang="zh-CN">日志中使用的非空白可读标签。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A validated <see cref="EliteEpochUnlockRule" /> instance.</para>
+        ///     <para xml:lang="zh-CN">经过验证的 <see cref="EliteEpochUnlockRule" /> 实例。</para>
+        /// </returns>
         public static EliteEpochUnlockRule Create(
             ModelId characterId,
             string epochId,
@@ -1033,7 +1329,7 @@ namespace STS2RitsuLib.Unlocks
 
     /// <summary>
     ///     <para xml:lang="en">Describes a character-specific counted-victory rule, used for boss epochs.</para>
-    ///     <para xml:lang="zh-CN">描述按角色统计胜利次数的规则，用于首领纪元。</para>
+    ///     <para xml:lang="zh-CN">描述按角色统计胜利次数的规则，用于首领历史节点。</para>
     /// </summary>
     /// <param name="CharacterId">
     ///     <para xml:lang="en">The ID of the character whose victories are counted.</para>
@@ -1041,7 +1337,7 @@ namespace STS2RitsuLib.Unlocks
     /// </param>
     /// <param name="EpochId">
     ///     <para xml:lang="en">The ID of the epoch to obtain.</para>
-    ///     <para xml:lang="zh-CN">要获得的纪元 ID。</para>
+    ///     <para xml:lang="zh-CN">要获得的历史节点 ID。</para>
     /// </param>
     /// <param name="RequiredWins">
     ///     <para xml:lang="en">The minimum number of victories required.</para>
@@ -1061,6 +1357,26 @@ namespace STS2RitsuLib.Unlocks
         ///     <para xml:lang="en">Creates a rule after validating its inputs.</para>
         ///     <para xml:lang="zh-CN">验证输入后创建规则。</para>
         /// </summary>
+        /// <param name="characterId">
+        ///     <para xml:lang="en">Model ID of the character whose victories are counted.</para>
+        ///     <para xml:lang="zh-CN">要统计胜利次数的角色模型 ID。</para>
+        /// </param>
+        /// <param name="epochId">
+        ///     <para xml:lang="en">Non-whitespace ID of the epoch to obtain.</para>
+        ///     <para xml:lang="zh-CN">要获得的非空白历史节点 ID。</para>
+        /// </param>
+        /// <param name="requiredWins">
+        ///     <para xml:lang="en">Minimum cumulative victories required; must be at least <c>1</c>.</para>
+        ///     <para xml:lang="zh-CN">所需的最少累计胜利次数，至少为 <c>1</c>。</para>
+        /// </param>
+        /// <param name="description">
+        ///     <para xml:lang="en">Non-whitespace human-readable label used in logs.</para>
+        ///     <para xml:lang="zh-CN">日志中使用的非空白可读标签。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A validated <see cref="CountedEpochUnlockRule" /> instance.</para>
+        ///     <para xml:lang="zh-CN">经过验证的 <see cref="CountedEpochUnlockRule" /> 实例。</para>
+        /// </returns>
         public static CountedEpochUnlockRule Create(
             ModelId characterId,
             string epochId,

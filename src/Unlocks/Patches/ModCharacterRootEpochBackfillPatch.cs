@@ -13,7 +13,7 @@ namespace STS2RitsuLib.Unlocks.Patches
     ///     <para xml:lang="en">
     ///         Backfills mod character root epochs from existing run history for their prerequisite characters.
     ///     </para>
-    ///     <para xml:lang="zh-CN">根据前置角色已有的游戏记录补发模组角色的根纪元。</para>
+    ///     <para xml:lang="zh-CN">根据前置角色已有的游戏记录补发模组角色的根历史节点。</para>
     /// </summary>
     internal sealed class ModCharacterRootEpochBackfillPatch : IPatchMethod
     {

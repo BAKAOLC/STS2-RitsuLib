@@ -97,15 +97,26 @@ namespace STS2RitsuLib.Settings.Patches
                     return;
 
                 var populateMethod = AccessTools.Method(submenuType, "PopulateModList", [typeof(string)]);
-                if (populateMethod == null)
+                if (populateMethod != null)
+                {
+                    var postfix =
+                        AccessTools.Method(typeof(ModSettingsSubmenuPatch), nameof(BaseLibPopulateModListPostfix));
+                    if (postfix != null)
+                        BaseLibInteropHarmony.Patch(populateMethod, postfix: new(postfix));
+                    return;
+                }
+
+                var legacyPopulateMethod = AccessTools.Method(submenuType, "PopulateModList", Type.EmptyTypes);
+                if (legacyPopulateMethod == null)
                     return;
 
-                var postfix =
-                    AccessTools.Method(typeof(ModSettingsSubmenuPatch), nameof(BaseLibPopulateModListPostfix));
-                if (postfix == null)
+                var legacyPostfix = AccessTools.Method(
+                    typeof(ModSettingsSubmenuPatch),
+                    nameof(BaseLibPopulateModListLegacyPostfix));
+                if (legacyPostfix == null)
                     return;
 
-                BaseLibInteropHarmony.Patch(populateMethod, postfix: new(postfix));
+                BaseLibInteropHarmony.Patch(legacyPopulateMethod, postfix: new(legacyPostfix));
             }
         }
 
@@ -113,6 +124,12 @@ namespace STS2RitsuLib.Settings.Patches
         {
             EnsureBaseLibFilterSubmitHandler(__instance);
             TryAddBaseLibShortcut(__instance, filterText, true);
+        }
+
+        private static void BaseLibPopulateModListLegacyPostfix(NSubmenu __instance)
+        {
+            EnsureBaseLibFilterSubmitHandler(__instance);
+            TryAddBaseLibShortcut(__instance, GetCurrentFilterText(__instance), true);
         }
 
         private static void EnsureBaseLibFilterSubmitHandler(NSubmenu submenu)
@@ -223,8 +240,11 @@ namespace STS2RitsuLib.Settings.Patches
                 header.AddChild(headerTitle);
                 header.AddChild(CreateHeaderLine());
                 section.AddChild(header);
+                var hasTrailingSpacer = list.GetChildCount() > 0 &&
+                                        list.GetChild(list.GetChildCount() - 1).GetType() == typeof(Control);
                 list.AddChild(section);
-                list.MoveChild(section, Math.Max(0, list.GetChildCount() - 2));
+                if (hasTrailingSpacer)
+                    list.MoveChild(section, Math.Max(0, list.GetChildCount() - 2));
 
                 var localization = ModSettingsLocalization.Instance;
                 var headerSubscribed = false;
@@ -300,12 +320,13 @@ namespace STS2RitsuLib.Settings.Patches
 
                 void AddShortcut(string name, string modId, string? pageId, Func<string> resolveTitle)
                 {
-                    if (Activator.CreateInstance(buttonType, name) is not NButton button)
+                    var initialTitle = resolveTitle();
+                    if (CreateBaseLibListButton(buttonType, initialTitle) is not { } button)
                         return;
 
                     button.Name = name;
-                    if (button.GetChildren().OfType<Label>().FirstOrDefault() is { } label)
-                        label.Text = resolveTitle();
+                    if (FindBaseLibListButtonLabel(button) is { } label)
+                        label.Text = initialTitle;
                     button.Connect(NClickableControl.SignalName.Released,
                         Callable.From<NClickableControl>(_ => OpenRitsuLibSettings(modId, pageId)));
                     button.AddChild(new ColorRect
@@ -335,6 +356,67 @@ namespace STS2RitsuLib.Settings.Patches
             {
                 RitsuLibFramework.Logger.Warn($"[Settings] Failed to add BaseLib shortcut: {ex.Message}");
             }
+        }
+
+        internal static NButton? CreateBaseLibListButton(Type buttonType, string labelText)
+        {
+            var constructors = buttonType.GetConstructors(
+                BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            ConstructorInfo? bestCtor = null;
+            object?[]? bestArgs = null;
+
+            foreach (var ctor in constructors)
+            {
+                var parameters = ctor.GetParameters();
+                if (parameters.Length == 0 || parameters[0].ParameterType != typeof(string))
+                    continue;
+
+                var args = new object?[parameters.Length];
+                args[0] = labelText;
+                var compatible = true;
+                for (var i = 1; i < parameters.Length; i++)
+                {
+                    var parameter = parameters[i];
+                    if (parameter.HasDefaultValue)
+                    {
+                        args[i] = parameter.DefaultValue;
+                    }
+                    else if (!parameter.ParameterType.IsValueType ||
+                             Nullable.GetUnderlyingType(parameter.ParameterType) != null)
+                    {
+                        args[i] = null;
+                    }
+                    else
+                    {
+                        compatible = false;
+                        break;
+                    }
+                }
+
+                if (!compatible)
+                    continue;
+
+                if (bestCtor != null && parameters.Length >= bestCtor.GetParameters().Length)
+                    continue;
+
+                bestCtor = ctor;
+                bestArgs = args;
+            }
+
+            if (bestCtor == null)
+            {
+                RitsuLibFramework.Logger.Warn(
+                    $"[Settings] Could not find a compatible constructor on {buttonType.FullName} for BaseLib shortcut.");
+                return null;
+            }
+
+            return bestCtor.Invoke(bestArgs) as NButton;
+        }
+
+        private static Label? FindBaseLibListButtonLabel(NButton button)
+        {
+            return button.GetChildren().OfType<Label>().FirstOrDefault() ??
+                   AccessTools.Field(button.GetType(), "_label")?.GetValue(button) as Label;
         }
 
         private static List<BaseLibShortcutEntry> BuildShortcutEntries(string filter)
@@ -440,7 +522,7 @@ namespace STS2RitsuLib.Settings.Patches
 
         private static void SubscribeToShortcutTitleChanges(NButton button, Func<string> resolveTitle)
         {
-            if (button.GetChildren().OfType<Label>().FirstOrDefault() is not { } label)
+            if (FindBaseLibListButtonLabel(button) is not { } label)
                 return;
 
             var localization = ModSettingsLocalization.Instance;
@@ -504,7 +586,7 @@ namespace STS2RitsuLib.Settings.Patches
     ///         per stack, matching <see cref="ModSettingsSubmenuPatch" />.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         为对局内子菜单栈添加 <see cref="RitsuModSettingsSubmenu" /> 支持，并为每个栈复用一个实例，
+    ///         为单局内子菜单栈添加 <see cref="RitsuModSettingsSubmenu" /> 支持，并为每个栈复用一个实例，
     ///         与 <see cref="ModSettingsSubmenuPatch" /> 保持一致。
     ///     </para>
     /// </summary>
@@ -538,11 +620,11 @@ namespace STS2RitsuLib.Settings.Patches
     ///         The mod settings entry remains available in a run and is shown even when no mod pages are registered.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         在游戏的“游戏设置”标签页中添加“Mod Settings (RitsuLib)”与“Open Logs Folder”行，
+    ///         在游戏的“游戏设置”标签页中添加“模组设置（RitsuLib）”与“打开日志文件夹”行，
     ///         并同步面板尺寸和焦点导航。
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         模组设置入口在对局内仍可使用，且即使没有已注册的模组页面也会显示。
+    ///         模组设置入口在单局内仍可使用，且即使没有已注册的模组页面也会显示。
     ///     </para>
     /// </summary>
     [HarmonyAfter(Const.BaseLibHarmonyId)]
@@ -824,6 +906,10 @@ namespace STS2RitsuLib.Settings.Patches
         ///         按游戏逻辑额外加入父控件高度的 40% 作为底部滚动余量。
         ///     </para>
         /// </summary>
+        /// <param name="panel">
+        ///     <para xml:lang="en">The settings panel whose size is recalculated.</para>
+        ///     <para xml:lang="zh-CN">要重新计算尺寸的设置面板。</para>
+        /// </param>
         private static void RefreshPanelSize(NSettingsPanel panel)
         {
             try
@@ -866,6 +952,14 @@ namespace STS2RitsuLib.Settings.Patches
         ///         计算可见直接子控件的组合最小高度及其垂直间距，在根容器暂时报告过小的最小尺寸时用作回退。
         ///     </para>
         /// </summary>
+        /// <param name="box">
+        ///     <para xml:lang="en">The vertical container whose visible direct children are measured.</para>
+        ///     <para xml:lang="zh-CN">要测量可见直接子控件的垂直容器。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The combined minimum height of visible children including vertical separation.</para>
+        ///     <para xml:lang="zh-CN">包含垂直间距在内的可见子控件组合最小高度。</para>
+        /// </returns>
         private static float ComputeVBoxContentMinHeight(VBoxContainer box)
         {
             var sep = box.GetThemeConstant("separation");
@@ -889,11 +983,11 @@ namespace STS2RitsuLib.Settings.Patches
     /// <summary>
     ///     <para xml:lang="en">
     ///         Rebuilds the General settings tab's vertical focus chain after the injected rows are present, following
-    ///         the same rules that <see cref="NSettingsPanel" /> applies during <c>_Ready</c>.
+    ///         the same rules that <see cref="NSettingsPanel" /> applies during <see cref="NSettingsPanel._Ready" />.
     ///     </para>
     ///     <para xml:lang="zh-CN">
     ///         在注入行存在后重建“游戏设置”标签页的垂直焦点链，采用
-    ///         <see cref="NSettingsPanel" /> 在 <c>_Ready</c> 期间使用的相同规则。
+    ///         <see cref="NSettingsPanel" /> 在 <see cref="NSettingsPanel._Ready" /> 期间使用的相同规则。
     ///     </para>
     /// </summary>
     internal static class GeneralSettingsModEntryFocusWire

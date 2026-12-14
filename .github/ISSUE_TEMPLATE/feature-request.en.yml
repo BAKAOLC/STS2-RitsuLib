@@ -7,7 +7,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Please describe the problem you are trying to solve and what a good solution looks like.
+        Describe the problem you are trying to solve and the API or behavior you have in mind.
   - type: dropdown
     id: area
     attributes:
@@ -21,7 +21,7 @@ body:
         - Localization
         - Mod loading
         - Compatibility
-        - Build/CI
+        - Build / CI
         - Docs
         - Tests / samples
         - Other
@@ -31,14 +31,14 @@ body:
     id: motivation
     attributes:
       label: Motivation / use case
-      description: What are you trying to achieve?
+      description: What mod workflow or problem does this address?
     validations:
       required: true
   - type: textarea
     id: proposal
     attributes:
       label: Proposed solution
-      description: Describe the API/behavior you want.
+      description: Describe the API, behavior, or constraints you want.
     validations:
       required: true
   - type: textarea

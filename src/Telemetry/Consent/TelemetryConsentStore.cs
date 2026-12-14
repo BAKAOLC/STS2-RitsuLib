@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using STS2RitsuLib.Utils;
 
 namespace STS2RitsuLib.Telemetry
@@ -6,6 +7,7 @@ namespace STS2RitsuLib.Telemetry
     {
         private static readonly Lock Sync = new();
         private static TelemetryConsentDocument? _document;
+        private static FrozenSet<string> _grantedDiagnosticsApplicants = FrozenSet<string>.Empty;
 
         internal static TelemetryConsentDocument Snapshot()
         {
@@ -33,6 +35,30 @@ namespace STS2RitsuLib.Telemetry
                 var consent = GetOrCreate(applicant.ApplicantId);
                 return consent.Consent == TelemetryConsentState.Granted &&
                        consent.GrantedRequests.Contains(request.RequestId);
+            }
+        }
+
+        internal static bool IsDiagnosticsRequestGrantedSnapshot(string applicantId)
+        {
+            // ReSharper disable once InconsistentlySynchronizedField
+            return !string.IsNullOrWhiteSpace(applicantId) &&
+                   Volatile.Read(ref _grantedDiagnosticsApplicants).Contains(applicantId);
+        }
+
+        internal static void EnsureSnapshotLoaded()
+        {
+            lock (Sync)
+            {
+                EnsureLoaded();
+            }
+        }
+
+        internal static void SetConsentDocumentForTesting(TelemetryConsentDocument? document)
+        {
+            lock (Sync)
+            {
+                _document = document == null ? null : Normalize(document);
+                PublishDiagnosticsConsentSnapshotNoLock();
             }
         }
 
@@ -100,6 +126,7 @@ namespace STS2RitsuLib.Telemetry
                     throw;
                 }
 
+                PublishDiagnosticsConsentSnapshotNoLock();
                 RitsuLibFramework.Logger.Info(
                     $"[Telemetry] Applicant consent updated: {applicantId} -> {state} ({consent.GrantedRequests.Count} granted request(s)).");
             }
@@ -156,6 +183,7 @@ namespace STS2RitsuLib.Telemetry
                     throw;
                 }
 
+                PublishDiagnosticsConsentSnapshotNoLock();
                 RitsuLibFramework.Logger.Info(
                     $"[Telemetry] Applicant consent selections updated: {applicantId} -> {state} " +
                     $"({consent.GrantedRequests.Count} granted request(s), " +
@@ -219,6 +247,7 @@ namespace STS2RitsuLib.Telemetry
                     throw;
                 }
 
+                PublishDiagnosticsConsentSnapshotNoLock();
                 RitsuLibFramework.Logger.Info(
                     $"[Telemetry] Request consent updated: applicant={applicantId}, request={requestId}, " +
                     $"granted={granted}, state={resultingState} ({consent.GrantedRequests.Count} granted request(s)).");
@@ -292,6 +321,23 @@ namespace STS2RitsuLib.Telemetry
                 TelemetryJson.Options,
                 "TelemetryConsent");
             _document = Normalize(result is { Success: true, Data: not null } ? result.Data : new());
+            PublishDiagnosticsConsentSnapshotNoLock();
+        }
+
+        private static void PublishDiagnosticsConsentSnapshotNoLock()
+        {
+            if (_document == null)
+            {
+                Volatile.Write(ref _grantedDiagnosticsApplicants, FrozenSet<string>.Empty);
+                return;
+            }
+
+            var granted = _document.Applicants
+                .Where(static pair => pair.Value.Consent == TelemetryConsentState.Granted &&
+                                      pair.Value.GrantedRequests.Contains("diagnostics"))
+                .Select(static pair => pair.Key)
+                .ToFrozenSet(StringComparer.OrdinalIgnoreCase);
+            Volatile.Write(ref _grantedDiagnosticsApplicants, granted);
         }
 
         private static TelemetryApplicantConsent GetOrCreate(string applicantId)

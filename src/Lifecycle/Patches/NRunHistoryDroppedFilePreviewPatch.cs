@@ -1,4 +1,3 @@
-#if STS2_AT_LEAST_0_106_1
 using System.Reflection;
 using System.Text.Json.Nodes;
 using Godot;
@@ -368,4 +367,3 @@ namespace STS2RitsuLib.Lifecycle.Patches
         }
     }
 }
-#endif

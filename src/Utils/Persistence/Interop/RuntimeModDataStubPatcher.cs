@@ -2,7 +2,9 @@ using System.Collections.Concurrent;
 using System.Reflection;
 using HarmonyLib;
 using STS2RitsuLib.Data;
+using STS2RitsuLib.Diagnostics;
 using STS2RitsuLib.Patching.Core;
+using STS2RitsuLib.Patching.Diagnostics;
 
 namespace STS2RitsuLib.Utils.Persistence.Interop
 {
@@ -15,12 +17,16 @@ namespace STS2RitsuLib.Utils.Persistence.Interop
     /// </summary>
     internal static class RuntimeModDataStubPatcher
     {
+        private const string HarmonyId = $"{Const.ModId}.mod-data-interop";
+
         private const BindingFlags StaticMethodFlags =
             BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static;
 
         private static readonly Lock Gate = new();
-        private static readonly Harmony Harmony = new($"{Const.ModId}.mod-data-interop");
+        private static readonly Harmony Harmony = new(HarmonyId);
         private static readonly HashSet<MethodBase> PatchedMethods = [];
+        private static readonly HashSet<MethodBase> UncertainTargets = [];
+        private static readonly HashSet<MethodBase> ReportedUncertainDiagnostics = [];
         private static readonly Dictionary<MethodBase, StubRoute> Routes = [];
         private static readonly ConcurrentDictionary<MethodBase, MethodInfo> PrefixImplementations = new();
 
@@ -73,9 +79,18 @@ namespace STS2RitsuLib.Utils.Persistence.Interop
             lock (Gate)
             {
                 foreach (var plan in plans)
+                {
+                    if (UncertainTargets.Contains(plan.Original))
+                    {
+                        RitsuLibFramework.Logger.Warn(
+                            $"[RuntimeModDataInteropSource] Refused to re-patch uncertain ModData stub target '{FormatMethod(plan.Original)}'.");
+                        return false;
+                    }
+
                     if (Routes.TryGetValue(plan.Original, out var existingRoute) && existingRoute != route)
                         throw new InvalidOperationException(
                             $"ModData stub method '{FormatMethod(plan.Original)}' already routes to another entry.");
+                }
 
                 var installed = new List<StubPatchPlan>();
                 var committed = false;
@@ -89,14 +104,34 @@ namespace STS2RitsuLib.Utils.Persistence.Interop
                         if (PatchedMethods.Contains(plan.Original))
                             continue;
 
+                        if (UncertainTargets.Contains(plan.Original))
+                            throw new InvalidOperationException(
+                                $"ModData stub target '{FormatMethod(plan.Original)}' is in Uncertain state.");
+
+                        var preCheck = HarmonyPatchDiagnostics.CheckExternalOpenGenericConflict(
+                            plan.Original,
+                            HarmonyId);
+                        if (preCheck.IsBlocked)
+                            throw new InvalidOperationException(
+                                preCheck.Reason ??
+                                $"Blocked by conservative pre-check on '{FormatMethod(plan.Original)}'.");
+
                         PrefixImplementations[plan.Original] = plan.Prefix;
+                        var enteredHarmony = false;
                         try
                         {
+                            enteredHarmony = true;
                             Harmony.Patch(plan.Original, new(PrefixFactoryMethod));
                         }
                         catch
                         {
-                            PrefixImplementations.TryRemove(plan.Original, out _);
+                            if (enteredHarmony)
+                                MarkTargetUncertainNoLock(
+                                    plan.Original,
+                                    "Apply",
+                                    "Harmony.Patch failed after entering mutation; retaining PrefixImplementations mapping.");
+                            else
+                                PrefixImplementations.TryRemove(plan.Original, out _);
                             throw;
                         }
 
@@ -126,13 +161,108 @@ namespace STS2RitsuLib.Utils.Persistence.Interop
                         for (var index = installed.Count - 1; index >= 0; index--)
                         {
                             var plan = installed[index];
-                            Harmony.Unpatch(plan.Original, PrefixFactoryMethod);
-                            PrefixImplementations.TryRemove(plan.Original, out _);
+                            TryOwnershipSafeRollbackNoLock(plan.Original);
                             Routes.Remove(plan.Original);
                             PatchedMethods.Remove(plan.Original);
                         }
                 }
             }
+        }
+
+        internal static bool IsTargetUncertain(MethodBase target)
+        {
+            lock (Gate)
+            {
+                return UncertainTargets.Contains(target);
+            }
+        }
+
+        internal static bool HasPrefixImplementation(MethodBase target)
+        {
+            return PrefixImplementations.ContainsKey(target);
+        }
+
+        private static void TryOwnershipSafeRollbackNoLock(MethodBase original)
+        {
+            if (UncertainTargets.Contains(original))
+                return;
+
+            var snapshot = HarmonyPatchDiagnostics.InspectTargetPatches(original);
+            if (!snapshot.IsComplete)
+            {
+                MarkTargetUncertainNoLock(
+                    original,
+                    "Rollback",
+                    $"Incomplete Harmony patch snapshot ({snapshot.ReadError ?? "unknown error"}); retained PrefixImplementations.");
+                return;
+            }
+
+            var hasExternalOpenGeneric = snapshot.Entries.Any(static entry =>
+                !string.Equals(entry.Owner, HarmonyId, StringComparison.Ordinal) &&
+                (entry.IsOpenGeneric || entry.DeclaringTypeIsOpenGeneric));
+            if (hasExternalOpenGeneric)
+            {
+                MarkTargetUncertainNoLock(
+                    original,
+                    "Rollback",
+                    "External open-generic patch present on target; skipped unpatch and retained PrefixImplementations.");
+                return;
+            }
+
+            var ownedEntries = snapshot.Entries
+                .Where(static entry => string.Equals(entry.Owner, HarmonyId, StringComparison.Ordinal))
+                .ToArray();
+            if (ownedEntries.Length == 0)
+            {
+                PrefixImplementations.TryRemove(original, out _);
+                return;
+            }
+
+            var isExactOwnedPrefix =
+                ownedEntries is [{ Kind: HarmonyPatchKind.Prefix } ownedEntry] &&
+                ownedEntry.PatchMethod == PrefixFactoryMethod;
+            if (!isExactOwnedPrefix)
+            {
+                MarkTargetUncertainNoLock(
+                    original,
+                    "Rollback",
+                    "Owned Harmony patch entry could not be uniquely verified; skipped unpatch and retained PrefixImplementations.");
+                return;
+            }
+
+            try
+            {
+                Harmony.Unpatch(original, HarmonyPatchType.Prefix, HarmonyId);
+                PrefixImplementations.TryRemove(original, out _);
+            }
+            catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+            {
+                MarkTargetUncertainNoLock(
+                    original,
+                    "Rollback",
+                    $"Owner-scoped Harmony.Unpatch failed ({ex.GetBaseException().Message}); retained PrefixImplementations.");
+            }
+        }
+
+        private static void MarkTargetUncertainNoLock(MethodBase original, string stage, string reason)
+        {
+            UncertainTargets.Add(original);
+            if (!ReportedUncertainDiagnostics.Add(original))
+                return;
+
+            var targetSignature = HarmonyPatchDiagnostics.FormatMethodSignature(original);
+            RitsuLibFramework.Logger.Warn(
+                $"[RuntimeModDataInteropSource] Target '{targetSignature}' marked Uncertain at {stage}: {reason}");
+            RitsuDiagnosticStore.RecordIssue(new(
+                RitsuDiagnosticSeverity.Warning,
+                RitsuDiagnosticCategory.FrameworkDegradedFeature,
+                RitsuDiagnosticConfidence.Medium,
+                false,
+                $"moddata_stub_uncertain|{targetSignature}",
+                $"RuntimeModDataStubPatcher.{stage}",
+                "ModData interop stub target left in uncertain state",
+                $"{targetSignature}: {reason}",
+                TargetSignature: targetSignature));
         }
 
         private static MethodInfo CreatePrefix(MethodBase original)
@@ -261,6 +391,12 @@ namespace STS2RitsuLib.Utils.Persistence.Interop
 
         private static bool TryGetRoute(MethodBase originalMethod, out StubRoute route)
         {
+            if (RitsuLibFramework.IsExecutionHalted)
+            {
+                route = default;
+                return false;
+            }
+
             lock (Gate)
             {
                 return Routes.TryGetValue(originalMethod, out route);

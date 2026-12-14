@@ -1,15 +1,14 @@
 ## Summary / 概要
 - 
 
-## Why / 背景与动机
+## Changes / 主要变更
 - 
 
-## What changed / 变更点
-- 
-
-## Test plan / 测试计划
+## Validation / 验证情况
+- [ ] Formatted and inspected changed C# files / 已格式化并通过代码检查
 - [ ] Build passes / 构建通过
-- [ ] Basic runtime smoke test (if applicable) / 基本运行时冒烟测试（如适用）
+- [ ] Verified in-game (if applicable) / 已在游戏内验证（如适用）
+- Tested game / API version(s) / 已测试的游戏与 API 版本：
 
-## Notes / 备注
+## Notes / 补充说明
 - 

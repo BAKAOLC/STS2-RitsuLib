@@ -5,7 +5,7 @@ namespace STS2RitsuLib.Diagnostics.CompendiumExport
     ///         Specifies options for exporting compendium detail views for relics and potions to PNG.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         指定将遗物和药水的图鉴详情视图批量导出为 PNG 的选项。
+    ///         指定将遗物与药水的百科大全详情视图批量导出为 PNG 的选项。
     ///     </para>
     /// </summary>
     public readonly struct CompendiumPngExportRequest
@@ -17,14 +17,24 @@ namespace STS2RitsuLib.Diagnostics.CompendiumExport
         public required string OutputDirectory { get; init; }
 
         /// <summary>
-        ///     <para xml:lang="en">The uniform output scale.</para>
-        ///     <para xml:lang="zh-CN">统一输出缩放比例。</para>
+        ///     <para xml:lang="en">
+        ///         The uniform output scale factor. Must be a finite number; values below <c>0.25</c> are clamped to
+        ///         <c>0.25</c> during export.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         统一输出缩放比例。必须为有限数值；导出时低于 <c>0.25</c> 的值会被钳制为 <c>0.25</c>。
+        ///     </para>
         /// </summary>
         public double Scale { get; init; }
 
         /// <summary>
-        ///     <para xml:lang="en">An optional case-insensitive model-ID substring filter.</para>
-        ///     <para xml:lang="zh-CN">可选的忽略大小写模型 ID 子字符串筛选条件。</para>
+        ///     <para xml:lang="en">
+        ///         An optional case-insensitive model-ID substring filter; <see langword="null" /> or whitespace disables
+        ///         filtering.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         可选的忽略大小写模型 ID 子字符串筛选条件；为 <see langword="null" /> 或空白时不筛选。
+        ///     </para>
         /// </summary>
         public string? IdFilterSubstring { get; init; }
 
@@ -61,12 +71,25 @@ namespace STS2RitsuLib.Diagnostics.CompendiumExport
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Creates a request with scale <c>1</c> and both relic and potion export enabled.
+        ///         Creates a request with scale <c>1</c>, relic and potion export enabled, and relic hover tips included.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         创建缩放比例为 <c>1</c>且启用遗物和药水导出的请求。
+        ///         创建缩放比例为 <c>1</c>、同时启用遗物与药水导出并包含遗物悬停提示的请求。
         ///     </para>
         /// </summary>
+        /// <param name="outputDirectory">
+        ///     <para xml:lang="en">The absolute or Godot <c>user://</c> or <c>res://</c> output directory.</para>
+        ///     <para xml:lang="zh-CN">绝对路径或 Godot <c>user://</c>、<c>res://</c> 输出目录。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A default-configured <see cref="CompendiumPngExportRequest" /> targeting
+        ///         <paramref name="outputDirectory" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         指向 <paramref name="outputDirectory" /> 的默认配置 <see cref="CompendiumPngExportRequest" />。
+        ///     </para>
+        /// </returns>
         public static CompendiumPngExportRequest CreateDefault(string outputDirectory)
         {
             return new()

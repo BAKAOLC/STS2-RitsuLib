@@ -9,17 +9,26 @@ namespace STS2RitsuLib.Utils
     public static class CreatureHpDisplayExtensions
     {
         /// <summary>
-        ///     <para xml:lang="en">Returns whether the creature's HP display is currently in infinite mode.</para>
-        ///     <para xml:lang="zh-CN">返回该生物的生命值显示当前是否处于无限模式。</para>
+        ///     <para xml:lang="en">
+        ///         Determines whether <paramref name="creature" />'s HP display is currently in infinite mode.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">判断 <paramref name="creature" /> 的生命值显示当前是否处于无限模式。</para>
         /// </summary>
+        /// <param name="creature">
+        ///     <para xml:lang="en">The creature whose HP display state is inspected.</para>
+        ///     <para xml:lang="zh-CN">要检查生命值显示状态的生物。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if the creature's HP display is in infinite mode; otherwise,
+        ///         <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">若该生物的生命值显示处于无限模式则为 <see langword="true" />；否则为 <see langword="false" />。</para>
+        /// </returns>
         public static bool IsInfiniteHpDisplayed(this Creature creature)
         {
             ArgumentNullException.ThrowIfNull(creature);
-#if !STS2_AT_LEAST_0_105_0
-            return creature.ShowsInfiniteHp;
-#else
             return creature.HpDisplay.IsInfinite();
-#endif
         }
     }
 }

@@ -24,12 +24,41 @@ namespace STS2RitsuLib.Telemetry
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Creates an adapter that sends batches to <paramref name="endpoint" /> with HTTP POST requests.
+        ///         Initializes an adapter that sends JSON telemetry batches to <paramref name="endpoint" /> via HTTP POST
+        ///         requests.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         创建通过 HTTP POST 请求向 <paramref name="endpoint" /> 发送批次的适配器。
+        ///         初始化一个通过 HTTP POST 请求向 <paramref name="endpoint" /> 发送 JSON 遥测批次的适配器。
         ///     </para>
         /// </summary>
+        /// <param name="endpoint">
+        ///     <para xml:lang="en">Absolute HTTP or HTTPS endpoint URL that receives telemetry batches.</para>
+        ///     <para xml:lang="zh-CN">接收遥测批次的绝对 HTTP 或 HTTPS 端点 URL。</para>
+        /// </param>
+        /// <param name="headers">
+        ///     <para xml:lang="en">
+        ///         Optional additional HTTP headers copied case-insensitively and sent with each POST request, or
+        ///         <see langword="null" /> for no extra headers.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         可选的附加 HTTP 请求头，会按不区分大小写的方式复制并随每次 POST 请求发送；不需要时可为
+        ///         <see langword="null" />。
+        ///     </para>
+        /// </param>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en">
+        ///         <paramref name="endpoint" /> is <see langword="null" />, empty, whitespace, or does not use the
+        ///         <c>http</c> or <c>https</c> scheme.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="endpoint" /> 为 <see langword="null" />、空字符串、仅含空白字符，或未使用
+        ///         <c>http</c> 或 <c>https</c> 协议。
+        ///     </para>
+        /// </exception>
+        /// <exception cref="UriFormatException">
+        ///     <para xml:lang="en"><paramref name="endpoint" /> is not a valid absolute URI.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="endpoint" /> 不是有效的绝对 URI。</para>
+        /// </exception>
         public HttpJsonTelemetryAdapter(string endpoint, IReadOnlyDictionary<string, string>? headers = null)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(endpoint);

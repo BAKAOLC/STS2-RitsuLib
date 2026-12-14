@@ -215,7 +215,7 @@ namespace STS2RitsuLib.Diagnostics
                 $"RitsuLib Version: {Const.Version}",
                 $"RitsuLib Informational Version: {RitsuLibBuildInfo.InformationalVersion}",
                 $"RitsuLib Is Dev Build: {RitsuLibBuildInfo.IsDevBuild}",
-                $"Compat Branch: {RitsuLibFramework.GetCompatBranchLabel()}",
+                $"API Compat Baseline: {RitsuLibFramework.GetCompatBaselineExplanation()}",
                 $"Host Version: {Sts2HostVersion.ReleaseLabel ?? Sts2HostVersion.Numeric?.ToString() ?? "unknown"}",
                 $"Godot OS Name: {SafeGodotString(OS.GetName)}",
                 $"Godot Executable Path: {SanitizeForReport(SafeGodotString(OS.GetExecutablePath))}",

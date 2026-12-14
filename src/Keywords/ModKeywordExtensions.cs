@@ -9,12 +9,12 @@ namespace STS2RitsuLib.Keywords
     ///     <para xml:lang="en">
     ///         Provides helpers for applying runtime keywords and creating their hover tips. Operations on
     ///         <see cref="CardModel" /> use deterministic <see cref="CardKeyword" /> values directly in the native
-    ///         <c>CardModel.Keywords</c> set, so native add, remove, clone, and canonical-seeding paths carry mod
+    ///         <see cref="CardModel.Keywords" /> set, so native add, remove, clone, and canonical-seeding paths carry mod
     ///         keywords without parallel state.
     ///     </para>
     ///     <para xml:lang="zh-CN">
     ///         提供应用运行时关键词和创建对应悬停提示的辅助方法。对 <see cref="CardModel" /> 的操作会使用确定性的
-    ///         <see cref="CardKeyword" /> 值直接读写原版 <c>CardModel.Keywords</c> 集合，因此原版的添加、移除、
+    ///         <see cref="CardKeyword" /> 值直接读写原版 <see cref="CardModel.Keywords" /> 集合，因此原版的添加、移除、
     ///         克隆和初始关键词填充流程均可携带模组关键词，无需并行状态。
     ///     </para>
     /// </summary>
@@ -27,9 +27,17 @@ namespace STS2RitsuLib.Keywords
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         将预先生成的模组 <see cref="CardKeyword" /> 值加入原版卡牌关键词集合。调用
-        ///         <see cref="CardModel.AddKeyword" /> 前会先通过原版 getter 创建该集合。
+        ///         <see cref="CardModel.AddKeyword" /> 前会先通过原版 getter 初始化该集合。
         ///     </para>
         /// </summary>
+        /// <param name="card">
+        ///     <para xml:lang="en">Target card whose keyword set will be updated.</para>
+        ///     <para xml:lang="zh-CN">要更新关键词集合的目标卡牌。</para>
+        /// </param>
+        /// <param name="value">
+        ///     <para xml:lang="en">Deterministic mod <see cref="CardKeyword" /> value to add.</para>
+        ///     <para xml:lang="zh-CN">要添加的确定性模组 <see cref="CardKeyword" /> 值。</para>
+        /// </param>
         public static void AddModKeyword(this CardModel card, CardKeyword value)
         {
             ArgumentNullException.ThrowIfNull(card);
@@ -47,6 +55,14 @@ namespace STS2RitsuLib.Keywords
         ///         关键词集合。
         ///     </para>
         /// </summary>
+        /// <param name="card">
+        ///     <para xml:lang="en">Target card whose keyword set will be updated.</para>
+        ///     <para xml:lang="zh-CN">要更新关键词集合的目标卡牌。</para>
+        /// </param>
+        /// <param name="keywordId">
+        ///     <para xml:lang="en">Registered mod keyword ID to resolve and add.</para>
+        ///     <para xml:lang="zh-CN">要解析并添加的已注册模组关键词 ID。</para>
+        /// </param>
         /// <exception cref="KeyNotFoundException">
         ///     <para xml:lang="en">No mod keyword with the specified ID is registered.</para>
         ///     <para xml:lang="zh-CN">未注册具有指定 ID 的模组关键词。</para>
@@ -65,6 +81,24 @@ namespace STS2RitsuLib.Keywords
         ///         从原版卡牌关键词集合中移除 <paramref name="value" />。
         ///     </para>
         /// </summary>
+        /// <param name="card">
+        ///     <para xml:lang="en">Target card whose keyword set will be updated.</para>
+        ///     <para xml:lang="zh-CN">要更新关键词集合的目标卡牌。</para>
+        /// </param>
+        /// <param name="value">
+        ///     <para xml:lang="en">Mod <see cref="CardKeyword" /> value to remove.</para>
+        ///     <para xml:lang="zh-CN">要移除的模组 <see cref="CardKeyword" /> 值。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if the keyword was present on <paramref name="card" /> and removed; otherwise,
+        ///         <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         若 <paramref name="card" /> 包含该关键词并已成功移除则为 <see langword="true" />；否则为
+        ///         <see langword="false" />。
+        ///     </para>
+        /// </returns>
         public static bool RemoveModKeyword(this CardModel card, CardKeyword value)
         {
             ArgumentNullException.ThrowIfNull(card);
@@ -83,6 +117,24 @@ namespace STS2RitsuLib.Keywords
         ///         返回 <paramref name="card" /> 当前是否包含 <paramref name="value" />。
         ///     </para>
         /// </summary>
+        /// <param name="card">
+        ///     <para xml:lang="en">Card to inspect.</para>
+        ///     <para xml:lang="zh-CN">要检查的卡牌。</para>
+        /// </param>
+        /// <param name="value">
+        ///     <para xml:lang="en">Mod <see cref="CardKeyword" /> value to check for.</para>
+        ///     <para xml:lang="zh-CN">要检查的模组 <see cref="CardKeyword" /> 值。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if <paramref name="card" /> contains <paramref name="value" />; otherwise,
+        ///         <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         若 <paramref name="card" /> 包含 <paramref name="value" /> 则为 <see langword="true" />；否则为
+        ///         <see langword="false" />。
+        ///     </para>
+        /// </returns>
         public static bool HasModKeyword(this CardModel card, CardKeyword value)
         {
             ArgumentNullException.ThrowIfNull(card);
@@ -99,6 +151,24 @@ namespace STS2RitsuLib.Keywords
         ///         关键词；ID 未注册时返回 <see langword="false" />。
         ///     </para>
         /// </summary>
+        /// <param name="card">
+        ///     <para xml:lang="en">Card to inspect.</para>
+        ///     <para xml:lang="zh-CN">要检查的卡牌。</para>
+        /// </param>
+        /// <param name="keywordId">
+        ///     <para xml:lang="en">Mod keyword ID to resolve and check for.</para>
+        ///     <para xml:lang="zh-CN">要解析并检查的模组关键词 ID。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if <paramref name="keywordId" /> is registered and present on
+        ///         <paramref name="card" />; otherwise, <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         若 <paramref name="keywordId" /> 已注册且存在于 <paramref name="card" /> 上则为
+        ///         <see langword="true" />；否则为 <see langword="false" />。
+        ///     </para>
+        /// </returns>
         public static bool HasModKeyword(this CardModel card, string keywordId)
         {
             ArgumentNullException.ThrowIfNull(card);
@@ -119,6 +189,20 @@ namespace STS2RitsuLib.Keywords
         ///         会从原版关键词集合反向映射已注册的动态值，并忽略原版值和未注册值。
         ///     </para>
         /// </summary>
+        /// <param name="target">
+        ///     <para xml:lang="en">Object to inspect for runtime mod keywords.</para>
+        ///     <para xml:lang="zh-CN">要检查运行时模组关键词的目标对象。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         Ordinal-sorted list of registered mod keyword IDs active on <paramref name="target" />, or an empty
+        ///         list if <paramref name="target" /> is not a <see cref="CardModel" /> or has none.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         按序号排序的、当前在 <paramref name="target" /> 上生效的已注册模组关键词 ID 列表；若
+        ///         <paramref name="target" /> 不是 <see cref="CardModel" /> 或不含任何模组关键词，则返回空列表。
+        ///     </para>
+        /// </returns>
         public static IReadOnlyList<string> GetModKeywordIds(this object target)
         {
             ArgumentNullException.ThrowIfNull(target);
@@ -143,6 +227,19 @@ namespace STS2RitsuLib.Keywords
         ///         返回 <paramref name="target" /> 上所有生效运行时关键词 ID 对应的悬停提示。
         ///     </para>
         /// </summary>
+        /// <param name="target">
+        ///     <para xml:lang="en">Object whose active runtime mod keywords will be converted to hover tips.</para>
+        ///     <para xml:lang="zh-CN">要将生效运行时模组关键词转换为悬停提示的目标对象。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         Sequence of <see cref="IHoverTip" /> instances for hover-tip-enabled mod keywords on
+        ///         <paramref name="target" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="target" /> 上启用悬停提示的模组关键词对应的 <see cref="IHoverTip" /> 序列。
+        ///     </para>
+        /// </returns>
         public static IEnumerable<IHoverTip> GetModKeywordHoverTips(this object target)
         {
             ArgumentNullException.ThrowIfNull(target);
@@ -151,12 +248,29 @@ namespace STS2RitsuLib.Keywords
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Checks whether the sequence contains <paramref name="keywordId" />, ignoring case.
+        ///         Checks whether <paramref name="keywords" /> contains <paramref name="keywordId" />, ignoring
+        ///         surrounding whitespace and case.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         检查序列是否包含 <paramref name="keywordId" />；比较时不区分大小写。
+        ///         检查 <paramref name="keywords" /> 序列是否包含 <paramref name="keywordId" />；比较时忽略首尾空白且不区分大小写。
         ///     </para>
         /// </summary>
+        /// <param name="keywords">
+        ///     <para xml:lang="en">Sequence of keyword IDs to search.</para>
+        ///     <para xml:lang="zh-CN">要搜索的关键词 ID 序列。</para>
+        /// </param>
+        /// <param name="keywordId">
+        ///     <para xml:lang="en">Keyword ID to look for.</para>
+        ///     <para xml:lang="zh-CN">要查找的关键词 ID。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if a matching keyword ID is found; otherwise, <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         若找到匹配的关键词 ID 则为 <see langword="true" />；否则为 <see langword="false" />。
+        ///     </para>
+        /// </returns>
         public static bool ContainsModKeyword(this IEnumerable<string> keywords, string keywordId)
         {
             ArgumentNullException.ThrowIfNull(keywords);
@@ -177,6 +291,16 @@ namespace STS2RitsuLib.Keywords
         ///         <see cref="ModKeywordDefinition.IncludeInCardHoverTip" />；其他可解析值使用原版悬停提示工厂。
         ///     </para>
         /// </summary>
+        /// <param name="keywords">
+        ///     <para xml:lang="en">Sequence of mod keyword IDs or native keyword names to convert.</para>
+        ///     <para xml:lang="zh-CN">要转换的模组关键词 ID 或原版关键词名称序列。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         Distinct <see cref="IHoverTip" /> instances produced for all resolvable, hover-tip-enabled entries.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">为所有可解析且启用悬停提示的条目生成的去重 <see cref="IHoverTip" /> 集合。</para>
+        /// </returns>
         public static IEnumerable<IHoverTip> ToHoverTips(this IEnumerable<string> keywords)
         {
             ArgumentNullException.ThrowIfNull(keywords);
@@ -211,6 +335,14 @@ namespace STS2RitsuLib.Keywords
         ///         获取已注册关键词 ID 对应的内联卡牌 BBCode。
         ///     </para>
         /// </summary>
+        /// <param name="keywordId">
+        ///     <para xml:lang="en">Registered mod keyword ID.</para>
+        ///     <para xml:lang="zh-CN">已注册的模组关键词 ID。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Formatted BBCode string containing the gold keyword title and localized period.</para>
+        ///     <para xml:lang="zh-CN">包含金色关键词标题及本地化句号的格式化 BBCode 字符串。</para>
+        /// </returns>
         public static string GetModKeywordCardText(this string keywordId)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(keywordId);
@@ -225,6 +357,14 @@ namespace STS2RitsuLib.Keywords
         ///         获取已注册模组 <see cref="CardKeyword" /> 值对应的内联卡牌 BBCode。
         ///     </para>
         /// </summary>
+        /// <param name="value">
+        ///     <para xml:lang="en">Registered mod <see cref="CardKeyword" /> value.</para>
+        ///     <para xml:lang="zh-CN">已注册的模组 <see cref="CardKeyword" /> 值。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Formatted BBCode string containing the gold keyword title and localized period.</para>
+        ///     <para xml:lang="zh-CN">包含金色关键词标题及本地化句号的格式化 BBCode 字符串。</para>
+        /// </returns>
         public static string GetModKeywordCardText(this CardKeyword value)
         {
             return ModKeywordRegistry.GetCardText(value);
@@ -238,6 +378,14 @@ namespace STS2RitsuLib.Keywords
         ///         获取已注册模组 <see cref="CardKeyword" /> 值的标题 <see cref="LocString" />。
         ///     </para>
         /// </summary>
+        /// <param name="value">
+        ///     <para xml:lang="en">Registered mod <see cref="CardKeyword" /> value.</para>
+        ///     <para xml:lang="zh-CN">已注册的模组 <see cref="CardKeyword" /> 值。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Localized title <see cref="LocString" /> configured with standard icon tokens.</para>
+        ///     <para xml:lang="zh-CN">已配置标准图标占位符的本地化标题 <see cref="LocString" />。</para>
+        /// </returns>
         public static LocString GetModKeywordTitle(this CardKeyword value)
         {
             return ModKeywordRegistry.GetTitle(value);
@@ -252,6 +400,16 @@ namespace STS2RitsuLib.Keywords
         ///         获取已注册模组 <see cref="CardKeyword" /> 值的描述 <see cref="LocString" />。
         ///     </para>
         /// </summary>
+        /// <param name="value">
+        ///     <para xml:lang="en">Registered mod <see cref="CardKeyword" /> value.</para>
+        ///     <para xml:lang="zh-CN">已注册的模组 <see cref="CardKeyword" /> 值。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         Localized description <see cref="LocString" /> configured with standard icon tokens.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">已配置标准图标占位符的本地化描述 <see cref="LocString" />。</para>
+        /// </returns>
         public static LocString GetModKeywordDescription(this CardKeyword value)
         {
             return ModKeywordRegistry.GetDescription(value);
@@ -267,6 +425,14 @@ namespace STS2RitsuLib.Keywords
         ///         使用。
         ///     </para>
         /// </summary>
+        /// <param name="keywordId">
+        ///     <para xml:lang="en">Keyword ID whose deterministic enum value will be computed.</para>
+        ///     <para xml:lang="zh-CN">要计算确定性枚举值的关键词 ID。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Deterministic <see cref="CardKeyword" /> value for <paramref name="keywordId" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="keywordId" /> 对应的确定性 <see cref="CardKeyword" /> 值。</para>
+        /// </returns>
         public static CardKeyword GetModCardKeyword(this string keywordId)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(keywordId);
@@ -281,6 +447,14 @@ namespace STS2RitsuLib.Keywords
         ///         提供 <see cref="GetModCardKeyword" /> 的兼容别名。
         ///     </para>
         /// </summary>
+        /// <param name="keywordId">
+        ///     <para xml:lang="en">Keyword ID whose deterministic enum value will be computed.</para>
+        ///     <para xml:lang="zh-CN">要计算确定性枚举值的关键词 ID。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Deterministic <see cref="CardKeyword" /> value for <paramref name="keywordId" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="keywordId" /> 对应的确定性 <see cref="CardKeyword" /> 值。</para>
+        /// </returns>
         public static CardKeyword GetModKeywordCardKeyword(this string keywordId)
         {
             return keywordId.GetModCardKeyword();
@@ -294,6 +468,29 @@ namespace STS2RitsuLib.Keywords
         ///         尝试将动态生成的模组 <see cref="CardKeyword" /> 值反向映射为已注册的字符串 ID。
         ///     </para>
         /// </summary>
+        /// <param name="value">
+        ///     <para xml:lang="en">Minted <see cref="CardKeyword" /> value to look up.</para>
+        ///     <para xml:lang="zh-CN">要查找的动态生成 <see cref="CardKeyword" /> 值。</para>
+        /// </param>
+        /// <param name="id">
+        ///     <para xml:lang="en">
+        ///         When this method returns <see langword="true" />, receives the registered string ID; otherwise,
+        ///         <see cref="string.Empty" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         返回 <see langword="true" /> 时接收已注册的字符串 ID；否则为 <see cref="string.Empty" />。
+        ///     </para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if <paramref name="value" /> maps to a registered mod keyword; otherwise,
+        ///         <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         若 <paramref name="value" /> 对应已注册的模组关键词则为 <see langword="true" />；否则为
+        ///         <see langword="false" />。
+        ///     </para>
+        /// </returns>
         public static bool TryGetModKeywordId(this CardKeyword value, out string id)
         {
             return ModKeywordRegistry.TryGetId(value, out id);
@@ -307,6 +504,14 @@ namespace STS2RitsuLib.Keywords
         ///         将动态生成的模组 <see cref="CardKeyword" /> 值反向映射为已注册的字符串 ID。
         ///     </para>
         /// </summary>
+        /// <param name="value">
+        ///     <para xml:lang="en">Minted <see cref="CardKeyword" /> value to look up.</para>
+        ///     <para xml:lang="zh-CN">要查找的动态生成 <see cref="CardKeyword" /> 值。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Registered string ID associated with <paramref name="value" />.</para>
+        ///     <para xml:lang="zh-CN">与 <paramref name="value" /> 关联的已注册字符串 ID。</para>
+        /// </returns>
         /// <exception cref="KeyNotFoundException">
         ///     <para xml:lang="en">
         ///         The value is not a registered mod keyword.

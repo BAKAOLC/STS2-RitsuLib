@@ -104,29 +104,7 @@ namespace STS2RitsuLib.Combat.CardTargeting
 
         private static bool IsValidTarget(PotionModel potion, Creature? target)
         {
-#if STS2_AT_LEAST_0_106_0
             return potion.IsValidTarget(target);
-#else
-            if (target == null)
-                return potion.TargetType == TargetType.TargetedNoCreature || !potion.TargetType.IsSingleTarget();
-
-            if (!target.IsAlive)
-                return false;
-
-            if (potion.TargetType == TargetType.AnyEnemy)
-                return target.Side != potion.Owner.Creature.Side;
-
-            if (potion.TargetType == TargetType.AnyAlly)
-                return target.Side == potion.Owner.Creature.Side && target != potion.Owner.Creature;
-
-            if (potion.TargetType == TargetType.AnyPlayer)
-                return target.IsPlayer;
-
-            if (potion.TargetType == TargetType.Self)
-                return target == potion.Owner.Creature;
-
-            return false;
-#endif
         }
     }
 }

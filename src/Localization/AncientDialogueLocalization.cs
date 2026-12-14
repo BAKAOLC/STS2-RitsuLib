@@ -9,9 +9,9 @@ namespace STS2RitsuLib.Localization
     /// <summary>
     ///     <para xml:lang="en">
     ///         Loads ancient-event dialogue lines from localization tables and adds them to
-    ///         <c>AncientDialogueSet</c> instances for modded characters.
+    ///         <see cref="AncientDialogueSet" /> instances for modded characters.
     ///     </para>
-    ///     <para xml:lang="zh-CN">从本地化表加载先古之民事件对话，并将其添加到模组角色的 <c>AncientDialogueSet</c> 实例中。</para>
+    ///     <para xml:lang="zh-CN">从本地化表加载先古之民事件对话，并将其添加到模组角色的 <see cref="AncientDialogueSet" /> 实例中。</para>
     /// </summary>
     public static class AncientDialogueLocalization
     {
@@ -30,6 +30,18 @@ namespace STS2RitsuLib.Localization
         ///     </para>
         ///     <para xml:lang="zh-CN">为先古之民事件和角色条目 ID 构建 <c>{ancient}.talk.{character}.</c> 本地化键前缀。</para>
         /// </summary>
+        /// <param name="ancientEntry">
+        ///     <para xml:lang="en">Model entry ID of the ancient event.</para>
+        ///     <para xml:lang="zh-CN">先古之民事件的模型条目 ID。</para>
+        /// </param>
+        /// <param name="characterEntry">
+        ///     <para xml:lang="en">Model entry ID of the character, or a special group key such as <c>ANY</c>.</para>
+        ///     <para xml:lang="zh-CN">角色的模型条目 ID，或诸如 <c>ANY</c> 的特殊分组键。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The formatted localization-key prefix ending with a dot.</para>
+        ///     <para xml:lang="zh-CN">以句点结尾的格式化本地化键前缀。</para>
+        /// </returns>
         public static string BaseLocKey(string ancientEntry, string characterEntry)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(ancientEntry);
@@ -44,6 +56,20 @@ namespace STS2RitsuLib.Localization
         ///     </para>
         ///     <para xml:lang="zh-CN">从 <c>ancients</c> 本地化表读取指定先古之民事件和角色从零开始、连续编号的对话序列。</para>
         /// </summary>
+        /// <param name="ancientEntry">
+        ///     <para xml:lang="en">Model entry ID of the ancient event.</para>
+        ///     <para xml:lang="zh-CN">先古之民事件的模型条目 ID。</para>
+        /// </param>
+        /// <param name="character">
+        ///     <para xml:lang="en">Character whose dialogue sequences will be read.</para>
+        ///     <para xml:lang="zh-CN">要读取对话序列的角色。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         Ordered list of <see cref="AncientDialogue" /> sequences found for <paramref name="character" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">为 <paramref name="character" /> 查找到的有序 <see cref="AncientDialogue" /> 序列列表。</para>
+        /// </returns>
         public static List<AncientDialogue> GetDialoguesForCharacter(string ancientEntry, CharacterModel character)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(ancientEntry);
@@ -61,6 +87,23 @@ namespace STS2RitsuLib.Localization
         ///         下的对话序列。序列索引和行索引均须从零开始且连续；遇到首个缺失索引时即停止扫描。
         ///     </para>
         /// </summary>
+        /// <param name="locTable">
+        ///     <para xml:lang="en">Name of the localization table to read from.</para>
+        ///     <para xml:lang="zh-CN">要读取的本地化表名称。</para>
+        /// </param>
+        /// <param name="baseKey">
+        ///     <para xml:lang="en">Localization-key prefix under which dialogue indices are scanned.</para>
+        ///     <para xml:lang="zh-CN">用于扫描对话索引的本地化键前缀。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         Ordered list of <see cref="AncientDialogue" /> sequences populated with visit indices, sound paths,
+        ///         and attacker flags.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         已填充访问索引、音效路径及攻击者标记的有序 <see cref="AncientDialogue" /> 序列列表。
+        ///     </para>
+        /// </returns>
         public static List<AncientDialogue> GetDialoguesForKey(string locTable, string baseKey)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(locTable);
@@ -111,6 +154,17 @@ namespace STS2RitsuLib.Localization
         ///         <c>{id}.talk.firstVisitEver.*</c> 序列、全部 <c>{id}.talk.ANY.*</c> 序列，以及每个原版角色的对话序列。
         ///     </para>
         /// </summary>
+        /// <param name="ancientEntry">
+        ///     <para xml:lang="en">Model entry ID of the modded ancient event.</para>
+        ///     <para xml:lang="zh-CN">模组先古之民事件的模型条目 ID。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         An <see cref="AncientDialogueSet" /> populated with first-visit, base-game character, and agnostic
+        ///         dialogues.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">已填充首次访问、原版角色及通用对话的 <see cref="AncientDialogueSet" />。</para>
+        /// </returns>
         /// <remarks>
         ///     <para xml:lang="en">
         ///         Characters registered in <see cref="ModContentRegistry" /> are intentionally omitted.
@@ -167,9 +221,21 @@ namespace STS2RitsuLib.Localization
         ///         本地化对话；重复调用或重复传入角色不会再次追加相同索引。
         ///     </para>
         /// </summary>
+        /// <param name="dialogueSet">
+        ///     <para xml:lang="en">Target <see cref="AncientDialogueSet" /> to append character dialogues into.</para>
+        ///     <para xml:lang="zh-CN">要追加角色对话的目标 <see cref="AncientDialogueSet" />。</para>
+        /// </param>
+        /// <param name="ancientEntry">
+        ///     <para xml:lang="en">Model entry ID of the ancient event.</para>
+        ///     <para xml:lang="zh-CN">先古之民事件的模型条目 ID。</para>
+        /// </param>
+        /// <param name="characters">
+        ///     <para xml:lang="en">Characters whose localized dialogue sequences should be appended; <see langword="null" /> elements are skipped.</para>
+        ///     <para xml:lang="zh-CN">要追加本地化对话序列的角色集合；<see langword="null" /> 元素会被跳过。</para>
+        /// </param>
         /// <returns>
-        ///     <para xml:lang="en">The number of <c>AncientDialogue</c> instances appended.</para>
-        ///     <para xml:lang="zh-CN">追加的 <c>AncientDialogue</c> 实例数。</para>
+        ///     <para xml:lang="en">The number of <see cref="AncientDialogue" /> instances appended.</para>
+        ///     <para xml:lang="zh-CN">追加的 <see cref="AncientDialogue" /> 实例数。</para>
         /// </returns>
         public static int AppendCharacterDialogues(
             AncientDialogueSet dialogueSet,

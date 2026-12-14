@@ -30,6 +30,10 @@ namespace STS2RitsuLib.Scaffolding.Content
         ///     <para xml:lang="en">Registers this entry with <paramref name="registry" />.</para>
         ///     <para xml:lang="zh-CN">向 <paramref name="registry" /> 注册此条目。</para>
         /// </summary>
+        /// <param name="registry">
+        ///     <para xml:lang="en">The content registry receiving this registration.</para>
+        ///     <para xml:lang="zh-CN">接收此注册条目的内容注册表。</para>
+        /// </param>
         void Register(ModContentRegistry registry);
     }
 
@@ -65,6 +69,18 @@ namespace STS2RitsuLib.Scaffolding.Content
         ///         <typeparamref name="TCard" />。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TCard">
+        ///     <para xml:lang="en">The starting <see cref="CardModel" /> type to add.</para>
+        ///     <para xml:lang="zh-CN">要追加的初始 <see cref="CardModel" /> 类型。</para>
+        /// </typeparam>
+        /// <param name="count">
+        ///     <para xml:lang="en">The number of copies to append to the starting deck.</para>
+        ///     <para xml:lang="zh-CN">要追加到初始牌组的卡牌数量。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">This registration entry for fluent chaining.</para>
+        ///     <para xml:lang="zh-CN">用于链式调用的当前注册条目。</para>
+        /// </returns>
         public CharacterRegistrationEntry<TCharacter> AddStartingCard<TCard>(int count = 1)
             where TCard : CardModel
         {
@@ -81,6 +97,22 @@ namespace STS2RitsuLib.Scaffolding.Content
         ///         <typeparamref name="TCard" />。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TCard">
+        ///     <para xml:lang="en">The starting <see cref="CardModel" /> type to add.</para>
+        ///     <para xml:lang="zh-CN">要追加的初始 <see cref="CardModel" /> 类型。</para>
+        /// </typeparam>
+        /// <param name="count">
+        ///     <para xml:lang="en">The number of copies to append to the starting deck.</para>
+        ///     <para xml:lang="zh-CN">要追加到初始牌组的卡牌数量。</para>
+        /// </param>
+        /// <param name="order">
+        ///     <para xml:lang="en">The relative registration order used when sorting starter-card entries.</para>
+        ///     <para xml:lang="zh-CN">排序初始卡牌条目时使用的相对注册顺序。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">This registration entry for fluent chaining.</para>
+        ///     <para xml:lang="zh-CN">用于链式调用的当前注册条目。</para>
+        /// </returns>
         public CharacterRegistrationEntry<TCharacter> AddStartingCard<TCard>(int count, int order)
             where TCard : CardModel
         {
@@ -99,6 +131,18 @@ namespace STS2RitsuLib.Scaffolding.Content
         ///         <typeparamref name="TRelic" />。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TRelic">
+        ///     <para xml:lang="en">The starting <see cref="RelicModel" /> type to add.</para>
+        ///     <para xml:lang="zh-CN">要追加的初始 <see cref="RelicModel" /> 类型。</para>
+        /// </typeparam>
+        /// <param name="count">
+        ///     <para xml:lang="en">The number of copies to append to the starting relics.</para>
+        ///     <para xml:lang="zh-CN">要追加到初始遗物的数量。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">This registration entry for fluent chaining.</para>
+        ///     <para xml:lang="zh-CN">用于链式调用的当前注册条目。</para>
+        /// </returns>
         public CharacterRegistrationEntry<TCharacter> AddStartingRelic<TRelic>(int count = 1)
             where TRelic : RelicModel
         {
@@ -115,6 +159,22 @@ namespace STS2RitsuLib.Scaffolding.Content
         ///         <typeparamref name="TRelic" />。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TRelic">
+        ///     <para xml:lang="en">The starting <see cref="RelicModel" /> type to add.</para>
+        ///     <para xml:lang="zh-CN">要追加的初始 <see cref="RelicModel" /> 类型。</para>
+        /// </typeparam>
+        /// <param name="count">
+        ///     <para xml:lang="en">The number of copies to append to the starting relics.</para>
+        ///     <para xml:lang="zh-CN">要追加到初始遗物的数量。</para>
+        /// </param>
+        /// <param name="order">
+        ///     <para xml:lang="en">The relative registration order used when sorting starter-relic entries.</para>
+        ///     <para xml:lang="zh-CN">排序初始遗物条目时使用的相对注册顺序。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">This registration entry for fluent chaining.</para>
+        ///     <para xml:lang="zh-CN">用于链式调用的当前注册条目。</para>
+        /// </returns>
         public CharacterRegistrationEntry<TCharacter> AddStartingRelic<TRelic>(int count, int order)
             where TRelic : RelicModel
         {
@@ -133,6 +193,18 @@ namespace STS2RitsuLib.Scaffolding.Content
         ///         <typeparamref name="TPotion" />。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TPotion">
+        ///     <para xml:lang="en">The starting <see cref="PotionModel" /> type to add.</para>
+        ///     <para xml:lang="zh-CN">要追加的初始 <see cref="PotionModel" /> 类型。</para>
+        /// </typeparam>
+        /// <param name="count">
+        ///     <para xml:lang="en">The number of copies to append to the starting potions.</para>
+        ///     <para xml:lang="zh-CN">要追加到初始药水的数量。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">This registration entry for fluent chaining.</para>
+        ///     <para xml:lang="zh-CN">用于链式调用的当前注册条目。</para>
+        /// </returns>
         public CharacterRegistrationEntry<TCharacter> AddStartingPotion<TPotion>(int count = 1)
             where TPotion : PotionModel
         {
@@ -149,6 +221,22 @@ namespace STS2RitsuLib.Scaffolding.Content
         ///         <typeparamref name="TPotion" />。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TPotion">
+        ///     <para xml:lang="en">The starting <see cref="PotionModel" /> type to add.</para>
+        ///     <para xml:lang="zh-CN">要追加的初始 <see cref="PotionModel" /> 类型。</para>
+        /// </typeparam>
+        /// <param name="count">
+        ///     <para xml:lang="en">The number of copies to append to the starting potions.</para>
+        ///     <para xml:lang="zh-CN">要追加到初始药水的数量。</para>
+        /// </param>
+        /// <param name="order">
+        ///     <para xml:lang="en">The relative registration order used when sorting starter-potion entries.</para>
+        ///     <para xml:lang="zh-CN">排序初始药水条目时使用的相对注册顺序。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">This registration entry for fluent chaining.</para>
+        ///     <para xml:lang="zh-CN">用于链式调用的当前注册条目。</para>
+        /// </returns>
         public CharacterRegistrationEntry<TCharacter> AddStartingPotion<TPotion>(int count, int order)
             where TPotion : PotionModel
         {
@@ -162,6 +250,22 @@ namespace STS2RitsuLib.Scaffolding.Content
     ///     <para xml:lang="en">Registers additional starting-deck cards for a known character type.</para>
     ///     <para xml:lang="zh-CN">为已知角色类型注册额外的初始牌组卡牌。</para>
     /// </summary>
+    /// <typeparam name="TCharacter">
+    ///     <para xml:lang="en">The target <see cref="CharacterModel" /> type.</para>
+    ///     <para xml:lang="zh-CN">目标 <see cref="CharacterModel" /> 类型。</para>
+    /// </typeparam>
+    /// <typeparam name="TCard">
+    ///     <para xml:lang="en">The starting <see cref="CardModel" /> type to append.</para>
+    ///     <para xml:lang="zh-CN">要追加的初始 <see cref="CardModel" /> 类型。</para>
+    /// </typeparam>
+    /// <param name="count">
+    ///     <para xml:lang="en">The number of copies to append to the starting deck.</para>
+    ///     <para xml:lang="zh-CN">要追加到初始牌组的卡牌数量。</para>
+    /// </param>
+    /// <param name="order">
+    ///     <para xml:lang="en">The relative registration order used when sorting starter-card entries.</para>
+    ///     <para xml:lang="zh-CN">排序初始卡牌条目时使用的相对注册顺序。</para>
+    /// </param>
     public sealed class CharacterStarterCardRegistrationEntry<TCharacter, TCard>(int count = 1, int order = 0)
         : IContentRegistrationEntry
         where TCharacter : CharacterModel
@@ -178,6 +282,22 @@ namespace STS2RitsuLib.Scaffolding.Content
     ///     <para xml:lang="en">Registers additional starting relics for a known character type.</para>
     ///     <para xml:lang="zh-CN">为已知角色类型注册额外的初始遗物。</para>
     /// </summary>
+    /// <typeparam name="TCharacter">
+    ///     <para xml:lang="en">The target <see cref="CharacterModel" /> type.</para>
+    ///     <para xml:lang="zh-CN">目标 <see cref="CharacterModel" /> 类型。</para>
+    /// </typeparam>
+    /// <typeparam name="TRelic">
+    ///     <para xml:lang="en">The starting <see cref="RelicModel" /> type to append.</para>
+    ///     <para xml:lang="zh-CN">要追加的初始 <see cref="RelicModel" /> 类型。</para>
+    /// </typeparam>
+    /// <param name="count">
+    ///     <para xml:lang="en">The number of copies to append to the starting relics.</para>
+    ///     <para xml:lang="zh-CN">要追加到初始遗物的数量。</para>
+    /// </param>
+    /// <param name="order">
+    ///     <para xml:lang="en">The relative registration order used when sorting starter-relic entries.</para>
+    ///     <para xml:lang="zh-CN">排序初始遗物条目时使用的相对注册顺序。</para>
+    /// </param>
     public sealed class CharacterStarterRelicRegistrationEntry<TCharacter, TRelic>(int count = 1, int order = 0)
         : IContentRegistrationEntry
         where TCharacter : CharacterModel
@@ -194,6 +314,22 @@ namespace STS2RitsuLib.Scaffolding.Content
     ///     <para xml:lang="en">Registers additional starting potions for a known character type.</para>
     ///     <para xml:lang="zh-CN">为已知角色类型注册额外的初始药水。</para>
     /// </summary>
+    /// <typeparam name="TCharacter">
+    ///     <para xml:lang="en">The target <see cref="CharacterModel" /> type.</para>
+    ///     <para xml:lang="zh-CN">目标 <see cref="CharacterModel" /> 类型。</para>
+    /// </typeparam>
+    /// <typeparam name="TPotion">
+    ///     <para xml:lang="en">The starting <see cref="PotionModel" /> type to append.</para>
+    ///     <para xml:lang="zh-CN">要追加的初始 <see cref="PotionModel" /> 类型。</para>
+    /// </typeparam>
+    /// <param name="count">
+    ///     <para xml:lang="en">The number of copies to append to the starting potions.</para>
+    ///     <para xml:lang="zh-CN">要追加到初始药水的数量。</para>
+    /// </param>
+    /// <param name="order">
+    ///     <para xml:lang="en">The relative registration order used when sorting starter-potion entries.</para>
+    ///     <para xml:lang="zh-CN">排序初始药水条目时使用的相对注册顺序。</para>
+    /// </param>
     public sealed class CharacterStarterPotionRegistrationEntry<TCharacter, TPotion>(int count = 1, int order = 0)
         : IContentRegistrationEntry
         where TCharacter : CharacterModel
@@ -210,6 +346,14 @@ namespace STS2RitsuLib.Scaffolding.Content
     ///     <para xml:lang="en">Registers a direct asset replacement for a base-game or mod character ID.</para>
     ///     <para xml:lang="zh-CN">为游戏本体或模组角色 ID 注册直接资源替换。</para>
     /// </summary>
+    /// <param name="characterEntry">
+    ///     <para xml:lang="en">The target character model ID entry.</para>
+    ///     <para xml:lang="zh-CN">目标角色模型 ID 条目。</para>
+    /// </param>
+    /// <param name="assetProfile">
+    ///     <para xml:lang="en">The asset profile supplying replacement visuals for the character.</para>
+    ///     <para xml:lang="zh-CN">为该角色提供替换形象资源的资源配置。</para>
+    /// </param>
     public sealed class CharacterAssetReplacementRegistrationEntry(
         string characterEntry,
         CharacterAssetProfile assetProfile) : IContentRegistrationEntry
@@ -223,7 +367,7 @@ namespace STS2RitsuLib.Scaffolding.Content
 
     /// <summary>
     ///     <para xml:lang="en">Registers a mod act model type.</para>
-    ///     <para xml:lang="zh-CN">注册模组章节模型类型。</para>
+    ///     <para xml:lang="zh-CN">注册模组阶段模型类型。</para>
     /// </summary>
     /// <typeparam name="TAct">
     ///     <para xml:lang="en">The concrete <see cref="ActModel" /> type to register.</para>
@@ -308,6 +452,10 @@ namespace STS2RitsuLib.Scaffolding.Content
     ///         通过 <see cref="ModCardHandOutlineRegistry" /> 为卡牌类型注册自定义手牌描边颜色规则。
     ///     </para>
     /// </summary>
+    /// <typeparam name="TCard">
+    ///     <para xml:lang="en">The <see cref="CardModel" /> subtype.</para>
+    ///     <para xml:lang="zh-CN"><see cref="CardModel" /> 子类型。</para>
+    /// </typeparam>
     public sealed class CardHandOutlineRegistrationEntry<TCard> : IContentRegistrationEntry where TCard : CardModel
     {
         private readonly ModCardHandOutlineRules _rules;
@@ -316,6 +464,10 @@ namespace STS2RitsuLib.Scaffolding.Content
         ///     <para xml:lang="en">Creates an entry from typed hand-outline rules.</para>
         ///     <para xml:lang="zh-CN">使用强类型手牌描边规则创建条目。</para>
         /// </summary>
+        /// <param name="rules">
+        ///     <para xml:lang="en">The typed hand-outline color rules to register for <typeparamref name="TCard" />.</para>
+        ///     <para xml:lang="zh-CN">要为 <typeparamref name="TCard" /> 注册的强类型手牌描边颜色规则。</para>
+        /// </param>
         public CardHandOutlineRegistrationEntry(ModCardHandOutlineRules<TCard> rules)
             : this(rules.ToUntyped(), true)
         {
@@ -325,6 +477,10 @@ namespace STS2RitsuLib.Scaffolding.Content
         ///     <para xml:lang="en">Creates an entry from one typed hand-outline switch rule.</para>
         ///     <para xml:lang="zh-CN">使用一条强类型手牌描边切换规则创建条目。</para>
         /// </summary>
+        /// <param name="rule">
+        ///     <para xml:lang="en">The single typed hand-outline switch rule to register for <typeparamref name="TCard" />.</para>
+        ///     <para xml:lang="zh-CN">要为 <typeparamref name="TCard" /> 注册的单条强类型手牌描边切换规则。</para>
+        /// </param>
         public CardHandOutlineRegistrationEntry(ModCardHandOutlineSwitchRule<TCard> rule)
             : this(ModCardHandOutlineRules<TCard>.Of(rule))
         {
@@ -659,6 +815,14 @@ namespace STS2RitsuLib.Scaffolding.Content
     ///     <para xml:lang="en">Registers an encounter model for <typeparamref name="TAct" />.</para>
     ///     <para xml:lang="zh-CN">为 <typeparamref name="TAct" /> 注册遭遇模型。</para>
     /// </summary>
+    /// <typeparam name="TAct">
+    ///     <para xml:lang="en">The target <see cref="ActModel" /> type.</para>
+    ///     <para xml:lang="zh-CN">目标 <see cref="ActModel" /> 类型。</para>
+    /// </typeparam>
+    /// <typeparam name="TEncounter">
+    ///     <para xml:lang="en">The concrete <see cref="EncounterModel" /> type to register.</para>
+    ///     <para xml:lang="zh-CN">要注册的具体 <see cref="EncounterModel" /> 类型。</para>
+    /// </typeparam>
     public sealed class ActEncounterRegistrationEntry<TAct, TEncounter> : IContentRegistrationEntry
         where TAct : ActModel
         where TEncounter : EncounterModel
@@ -672,7 +836,7 @@ namespace STS2RitsuLib.Scaffolding.Content
 
     /// <summary>
     ///     <para xml:lang="en">Registers an encounter model in every act's encounter list.</para>
-    ///     <para xml:lang="zh-CN">将遭遇模型注册到所有章节的遭遇列表中。</para>
+    ///     <para xml:lang="zh-CN">将遭遇模型注册到所有阶段的遭遇列表中。</para>
     /// </summary>
     /// <typeparam name="TEncounter">
     ///     <para xml:lang="en">The concrete <see cref="EncounterModel" /> type.</para>
@@ -692,6 +856,14 @@ namespace STS2RitsuLib.Scaffolding.Content
     ///     <para xml:lang="en">Registers an event model for <typeparamref name="TAct" />.</para>
     ///     <para xml:lang="zh-CN">为 <typeparamref name="TAct" /> 注册事件模型。</para>
     /// </summary>
+    /// <typeparam name="TAct">
+    ///     <para xml:lang="en">The target <see cref="ActModel" /> type.</para>
+    ///     <para xml:lang="zh-CN">目标 <see cref="ActModel" /> 类型。</para>
+    /// </typeparam>
+    /// <typeparam name="TEvent">
+    ///     <para xml:lang="en">The concrete <see cref="EventModel" /> type to register.</para>
+    ///     <para xml:lang="zh-CN">要注册的具体 <see cref="EventModel" /> 类型。</para>
+    /// </typeparam>
     public sealed class ActEventRegistrationEntry<TAct, TEvent> : IContentRegistrationEntry
         where TAct : ActModel
         where TEvent : EventModel
@@ -725,6 +897,14 @@ namespace STS2RitsuLib.Scaffolding.Content
     ///     <para xml:lang="en">Registers an Ancient event model for <typeparamref name="TAct" />.</para>
     ///     <para xml:lang="zh-CN">为 <typeparamref name="TAct" /> 注册先古之民事件模型。</para>
     /// </summary>
+    /// <typeparam name="TAct">
+    ///     <para xml:lang="en">The target <see cref="ActModel" /> type.</para>
+    ///     <para xml:lang="zh-CN">目标 <see cref="ActModel" /> 类型。</para>
+    /// </typeparam>
+    /// <typeparam name="TAncient">
+    ///     <para xml:lang="en">The concrete <see cref="AncientEventModel" /> type to register.</para>
+    ///     <para xml:lang="zh-CN">要注册的具体 <see cref="AncientEventModel" /> 类型。</para>
+    /// </typeparam>
     public sealed class ActAncientRegistrationEntry<TAct, TAncient> : IContentRegistrationEntry
         where TAct : ActModel
         where TAncient : AncientEventModel
@@ -740,6 +920,14 @@ namespace STS2RitsuLib.Scaffolding.Content
     ///     <para xml:lang="en">Registers an additional initial-option rule for an Ancient model type.</para>
     ///     <para xml:lang="zh-CN">为先古之民模型类型注册额外的初始选项规则。</para>
     /// </summary>
+    /// <typeparam name="TAncient">
+    ///     <para xml:lang="en">The target <see cref="AncientEventModel" /> type.</para>
+    ///     <para xml:lang="zh-CN">目标 <see cref="AncientEventModel" /> 类型。</para>
+    /// </typeparam>
+    /// <param name="rule">
+    ///     <para xml:lang="en">The initial-option rule to attach to <typeparamref name="TAncient" />.</para>
+    ///     <para xml:lang="zh-CN">要附加到 <typeparamref name="TAncient" /> 的初始选项规则。</para>
+    /// </param>
     public sealed class AncientOptionRegistrationEntry<TAncient>(ModAncientOptionRule rule) : IContentRegistrationEntry
         where TAncient : AncientEventModel
     {
@@ -754,6 +942,10 @@ namespace STS2RitsuLib.Scaffolding.Content
     ///     <para xml:lang="en">Registers a card candidate for the Trash Heap event's Grab option.</para>
     ///     <para xml:lang="zh-CN">为“垃圾堆”事件的“拿取”选项注册候选卡牌。</para>
     /// </summary>
+    /// <typeparam name="TCard">
+    ///     <para xml:lang="en">The concrete <see cref="CardModel" /> type to add as a candidate.</para>
+    ///     <para xml:lang="zh-CN">要作为候选添加的具体 <see cref="CardModel" /> 类型。</para>
+    /// </typeparam>
     public sealed class TrashHeapCardRegistrationEntry<TCard> : IContentRegistrationEntry
         where TCard : CardModel
     {
@@ -768,6 +960,10 @@ namespace STS2RitsuLib.Scaffolding.Content
     ///     <para xml:lang="en">Registers a relic candidate for the Trash Heap event's Dive In option.</para>
     ///     <para xml:lang="zh-CN">为“垃圾堆”事件的“深入翻找”选项注册候选遗物。</para>
     /// </summary>
+    /// <typeparam name="TRelic">
+    ///     <para xml:lang="en">The concrete <see cref="RelicModel" /> type to add as a candidate.</para>
+    ///     <para xml:lang="zh-CN">要作为候选添加的具体 <see cref="RelicModel" /> 类型。</para>
+    /// </typeparam>
     public sealed class TrashHeapRelicRegistrationEntry<TRelic> : IContentRegistrationEntry
         where TRelic : RelicModel
     {
@@ -782,6 +978,18 @@ namespace STS2RitsuLib.Scaffolding.Content
     ///     <para xml:lang="en">Registers a generated placeholder card from a stable entry stem.</para>
     ///     <para xml:lang="zh-CN">使用稳定条目前缀注册生成的占位卡牌。</para>
     /// </summary>
+    /// <typeparam name="TPool">
+    ///     <para xml:lang="en">The target <see cref="CardPoolModel" /> type.</para>
+    ///     <para xml:lang="zh-CN">目标 <see cref="CardPoolModel" /> 类型。</para>
+    /// </typeparam>
+    /// <param name="stableEntryStem">
+    ///     <para xml:lang="en">The stable entry stem used to derive the placeholder card's model ID.</para>
+    ///     <para xml:lang="zh-CN">用于推导占位卡牌模型 ID 的稳定条目前缀。</para>
+    /// </param>
+    /// <param name="descriptor">
+    ///     <para xml:lang="en">Optional placeholder card metadata and gameplay settings.</para>
+    ///     <para xml:lang="zh-CN">可选的占位卡牌元数据与玩法设置。</para>
+    /// </param>
     public sealed class PlaceholderCardRegistrationEntry<TPool>(
         string stableEntryStem,
         PlaceholderCardDescriptor descriptor = default) : IContentRegistrationEntry
@@ -802,6 +1010,18 @@ namespace STS2RitsuLib.Scaffolding.Content
     ///         使用显式公开条目设置注册生成的占位卡牌。
     ///     </para>
     /// </summary>
+    /// <typeparam name="TPool">
+    ///     <para xml:lang="en">The target <see cref="CardPoolModel" /> type.</para>
+    ///     <para xml:lang="zh-CN">目标 <see cref="CardPoolModel" /> 类型。</para>
+    /// </typeparam>
+    /// <param name="publicEntry">
+    ///     <para xml:lang="en">The explicit stable-entry and visibility settings.</para>
+    ///     <para xml:lang="zh-CN">显式的稳定条目和可见性设置。</para>
+    /// </param>
+    /// <param name="descriptor">
+    ///     <para xml:lang="en">Optional placeholder card metadata and gameplay settings.</para>
+    ///     <para xml:lang="zh-CN">可选的占位卡牌元数据与玩法设置。</para>
+    /// </param>
     public sealed class PlaceholderCardFromOptionsRegistrationEntry<TPool>(
         ModelPublicEntryOptions publicEntry,
         PlaceholderCardDescriptor descriptor = default) : IContentRegistrationEntry
@@ -818,6 +1038,18 @@ namespace STS2RitsuLib.Scaffolding.Content
     ///     <para xml:lang="en">Registers a generated placeholder relic from a stable entry stem.</para>
     ///     <para xml:lang="zh-CN">使用稳定条目前缀注册生成的占位遗物。</para>
     /// </summary>
+    /// <typeparam name="TPool">
+    ///     <para xml:lang="en">The target <see cref="RelicPoolModel" /> type.</para>
+    ///     <para xml:lang="zh-CN">目标 <see cref="RelicPoolModel" /> 类型。</para>
+    /// </typeparam>
+    /// <param name="stableEntryStem">
+    ///     <para xml:lang="en">The stable entry stem used to derive the placeholder relic's model ID.</para>
+    ///     <para xml:lang="zh-CN">用于推导占位遗物模型 ID 的稳定条目前缀。</para>
+    /// </param>
+    /// <param name="descriptor">
+    ///     <para xml:lang="en">Optional placeholder relic metadata and gameplay settings.</para>
+    ///     <para xml:lang="zh-CN">可选的占位遗物元数据与玩法设置。</para>
+    /// </param>
     public sealed class PlaceholderRelicRegistrationEntry<TPool>(
         string stableEntryStem,
         PlaceholderRelicDescriptor descriptor = default) : IContentRegistrationEntry
@@ -838,6 +1070,18 @@ namespace STS2RitsuLib.Scaffolding.Content
     ///         使用显式公开条目设置注册生成的占位遗物。
     ///     </para>
     /// </summary>
+    /// <typeparam name="TPool">
+    ///     <para xml:lang="en">The target <see cref="RelicPoolModel" /> type.</para>
+    ///     <para xml:lang="zh-CN">目标 <see cref="RelicPoolModel" /> 类型。</para>
+    /// </typeparam>
+    /// <param name="publicEntry">
+    ///     <para xml:lang="en">The explicit stable-entry and visibility settings.</para>
+    ///     <para xml:lang="zh-CN">显式的稳定条目和可见性设置。</para>
+    /// </param>
+    /// <param name="descriptor">
+    ///     <para xml:lang="en">Optional placeholder relic metadata and gameplay settings.</para>
+    ///     <para xml:lang="zh-CN">可选的占位遗物元数据与玩法设置。</para>
+    /// </param>
     public sealed class PlaceholderRelicFromOptionsRegistrationEntry<TPool>(
         ModelPublicEntryOptions publicEntry,
         PlaceholderRelicDescriptor descriptor = default) : IContentRegistrationEntry
@@ -854,6 +1098,18 @@ namespace STS2RitsuLib.Scaffolding.Content
     ///     <para xml:lang="en">Registers a generated placeholder potion from a stable entry stem.</para>
     ///     <para xml:lang="zh-CN">使用稳定条目前缀注册生成的占位药水。</para>
     /// </summary>
+    /// <typeparam name="TPool">
+    ///     <para xml:lang="en">The target <see cref="PotionPoolModel" /> type.</para>
+    ///     <para xml:lang="zh-CN">目标 <see cref="PotionPoolModel" /> 类型。</para>
+    /// </typeparam>
+    /// <param name="stableEntryStem">
+    ///     <para xml:lang="en">The stable entry stem used to derive the placeholder potion's model ID.</para>
+    ///     <para xml:lang="zh-CN">用于推导占位药水模型 ID 的稳定条目前缀。</para>
+    /// </param>
+    /// <param name="descriptor">
+    ///     <para xml:lang="en">Optional placeholder potion metadata and gameplay settings.</para>
+    ///     <para xml:lang="zh-CN">可选的占位药水元数据与玩法设置。</para>
+    /// </param>
     public sealed class PlaceholderPotionRegistrationEntry<TPool>(
         string stableEntryStem,
         PlaceholderPotionDescriptor descriptor = default) : IContentRegistrationEntry
@@ -874,6 +1130,18 @@ namespace STS2RitsuLib.Scaffolding.Content
     ///         使用显式公开条目设置注册生成的占位药水。
     ///     </para>
     /// </summary>
+    /// <typeparam name="TPool">
+    ///     <para xml:lang="en">The target <see cref="PotionPoolModel" /> type.</para>
+    ///     <para xml:lang="zh-CN">目标 <see cref="PotionPoolModel" /> 类型。</para>
+    /// </typeparam>
+    /// <param name="publicEntry">
+    ///     <para xml:lang="en">The explicit stable-entry and visibility settings.</para>
+    ///     <para xml:lang="zh-CN">显式的稳定条目和可见性设置。</para>
+    /// </param>
+    /// <param name="descriptor">
+    ///     <para xml:lang="en">Optional placeholder potion metadata and gameplay settings.</para>
+    ///     <para xml:lang="zh-CN">可选的占位药水元数据与玩法设置。</para>
+    /// </param>
     public sealed class PlaceholderPotionFromOptionsRegistrationEntry<TPool>(
         ModelPublicEntryOptions publicEntry,
         PlaceholderPotionDescriptor descriptor = default) : IContentRegistrationEntry
@@ -950,6 +1218,14 @@ namespace STS2RitsuLib.Scaffolding.Content
     ///     <para xml:lang="en">Registers a character-to-Ancient-card candidate for <see cref="DustyTome" />.</para>
     ///     <para xml:lang="zh-CN">为 <see cref="DustyTome" /> 注册角色到先古卡牌的候选映射。</para>
     /// </summary>
+    /// <typeparam name="TCharacter">
+    ///     <para xml:lang="en">The <see cref="CharacterModel" /> type to match.</para>
+    ///     <para xml:lang="zh-CN">要匹配的 <see cref="CharacterModel" /> 类型。</para>
+    /// </typeparam>
+    /// <typeparam name="TAncientCard">
+    ///     <para xml:lang="en">The Ancient <see cref="CardModel" /> type offered as a candidate.</para>
+    ///     <para xml:lang="zh-CN">作为候选提供的先古 <see cref="CardModel" /> 类型。</para>
+    /// </typeparam>
     public sealed class DustyTomeCardRegistrationEntry<TCharacter, TAncientCard> : IContentRegistrationEntry
         where TCharacter : CharacterModel
         where TAncientCard : CardModel
@@ -969,6 +1245,14 @@ namespace STS2RitsuLib.Scaffolding.Content
     ///         使用显式角色 ID 和先古卡牌类型注册 <see cref="DustyTome" /> 候选。
     ///     </para>
     /// </summary>
+    /// <param name="CharacterId">
+    ///     <para xml:lang="en">The character model ID to match.</para>
+    ///     <para xml:lang="zh-CN">要匹配的角色模型 ID。</para>
+    /// </param>
+    /// <param name="AncientCardType">
+    ///     <para xml:lang="en">The concrete Ancient card type resolved through <see cref="ModelDb" />.</para>
+    ///     <para xml:lang="zh-CN">通过 <see cref="ModelDb" /> 解析的具体先古卡牌类型。</para>
+    /// </param>
     public sealed record DustyTomeCardByIdRegistrationEntry(
         ModelId CharacterId,
         Type AncientCardType) : IContentRegistrationEntry

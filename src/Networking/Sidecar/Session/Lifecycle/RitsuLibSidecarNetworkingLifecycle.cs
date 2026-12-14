@@ -26,7 +26,7 @@ namespace STS2RitsuLib.Networking.Sidecar
         ///         acquired subscriptions are disposed before the failure is rethrown, so a later call may retry.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         在每个进程中安装一次生命周期订阅和逐帧监视器。安装失败时会先释放已获取的订阅，再重新抛出失败，
+        ///         在每个进程中安装一次生命周期订阅和逐帧监视器。安装失败时会先释放已获取的订阅，再重新抛出异常，
         ///         因此后续调用可以重试。
         ///     </para>
         /// </summary>

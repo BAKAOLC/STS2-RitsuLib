@@ -29,11 +29,31 @@ namespace STS2RitsuLib.Settings
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Attempts to read non-whitespace clipboard text, returning false when the clipboard is empty,
-        ///         unavailable, or cannot be read.
+        ///         Attempts to read non-whitespace clipboard text, returning <see langword="false" /> when the clipboard
+        ///         is empty, unavailable, or cannot be read.
         ///     </para>
-        ///     <para xml:lang="zh-CN">尝试读取非空白剪贴板文本；剪贴板为空、不可用或无法读取时返回 false。</para>
+        ///     <para xml:lang="zh-CN">
+        ///         尝试读取非空白剪贴板文本；剪贴板为空、不可用或无法读取时返回 <see langword="false" />。
+        ///     </para>
         /// </summary>
+        /// <param name="text">
+        ///     <para xml:lang="en">
+        ///         When this method returns <see langword="true" />, receives the non-whitespace clipboard text;
+        ///         otherwise, receives an empty string.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         此方法返回 <see langword="true" /> 时接收非空白剪贴板文本；否则接收空字符串。
+        ///     </para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if non-whitespace clipboard text was read; otherwise,
+        ///         <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         成功读取到非空白剪贴板文本时为 <see langword="true" />；否则为 <see langword="false" />。
+        ///     </para>
+        /// </returns>
         public static bool TryGetText(out string text)
         {
             text = string.Empty;
@@ -73,6 +93,22 @@ namespace STS2RitsuLib.Settings
     ///         <see cref="SuppressDefaultClipboardWrite" />。
     ///     </para>
     /// </summary>
+    /// <param name="binding">
+    ///     <para xml:lang="en">The binding whose value is being copied.</para>
+    ///     <para xml:lang="zh-CN">正在复制其值的绑定。</para>
+    /// </param>
+    /// <param name="valueType">
+    ///     <para xml:lang="en">The CLR type of the copied value.</para>
+    ///     <para xml:lang="zh-CN">所复制值的 CLR 类型。</para>
+    /// </param>
+    /// <param name="value">
+    ///     <para xml:lang="en">The current value snapshot supplied to copy handlers and serializers.</para>
+    ///     <para xml:lang="zh-CN">提供给复制处理器与序列化器的当前值快照。</para>
+    /// </param>
+    /// <param name="scope">
+    ///     <para xml:lang="en">Whether the request copies only the value itself or its supported subtree.</para>
+    ///     <para xml:lang="zh-CN">指示此次复制仅涵盖值自身还是其支持的子树。</para>
+    /// </param>
     public sealed class ModSettingsCopyActionEventArgs(
         IModSettingsBinding binding,
         Type valueType,
@@ -213,12 +249,12 @@ namespace STS2RitsuLib.Settings
 
     /// <summary>
     ///     <para xml:lang="en">
-    ///         Supplies the target and clipboard data to a paste validation rule. <see cref="Envelope" /> is null when
-    ///         the text is not a recognized RitsuLib settings envelope.
+    ///         Supplies the target and clipboard data to a paste validation rule. <see cref="Envelope" /> is
+    ///         <see langword="null" /> when the text is not a recognized RitsuLib settings envelope.
     ///     </para>
     ///     <para xml:lang="zh-CN">
     ///         向粘贴校验规则提供目标及剪贴板数据；文本不是可识别的 RitsuLib 设置信封时，
-    ///         <see cref="Envelope" /> 为 null。
+    ///         <see cref="Envelope" /> 为 <see langword="null" />。
     ///     </para>
     /// </summary>
     public sealed class ModSettingsPasteValidationContext
@@ -244,10 +280,11 @@ namespace STS2RitsuLib.Settings
         /// <summary>
         ///     <para xml:lang="en">
         ///         Gets the parsed metadata when <see cref="ClipboardText" /> is a recognized RitsuLib settings
-        ///         envelope.
+        ///         envelope; otherwise, <see langword="null" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         当 <see cref="ClipboardText" /> 是可识别的 RitsuLib 设置信封时，获取解析出的元数据。
+        ///         当 <see cref="ClipboardText" /> 是可识别的 RitsuLib 设置信封时获取解析出的元数据；否则为
+        ///         <see langword="null" />。
         ///     </para>
         /// </summary>
         public ModSettingsClipboardEnvelopeView? Envelope { get; init; }
@@ -256,13 +293,44 @@ namespace STS2RitsuLib.Settings
     /// <summary>
     ///     <para xml:lang="en">
     ///         Attempts to parse clipboard text into <typeparamref name="TValue" /> before the built-in envelope and
-    ///         adapter path. Returning true accepts <c>value</c> and skips default deserialization.
+    ///         adapter path. Returning <see langword="true" /> accepts <paramref name="value" /> and skips default
+    ///         deserialization.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         在内置信封及适配器路径之前尝试将剪贴板文本解析为 <typeparamref name="TValue" />；返回 true
-    ///         时接受 <c>value</c> 并跳过默认反序列化。
+    ///         在内置信封及适配器路径之前尝试将剪贴板文本解析为 <typeparamref name="TValue" />；返回
+    ///         <see langword="true" /> 时接受 <paramref name="value" /> 并跳过默认反序列化。
     ///     </para>
     /// </summary>
+    /// <typeparam name="TValue">
+    ///     <para xml:lang="en">The setting value type to parse.</para>
+    ///     <para xml:lang="zh-CN">要解析的设置值类型。</para>
+    /// </typeparam>
+    /// <param name="binding">
+    ///     <para xml:lang="en">The target value binding for the paste operation.</para>
+    ///     <para xml:lang="zh-CN">此次粘贴操作的目标值绑定。</para>
+    /// </param>
+    /// <param name="adapter">
+    ///     <para xml:lang="en">The structured value adapter associated with the target binding.</para>
+    ///     <para xml:lang="zh-CN">与目标绑定关联的结构化值适配器。</para>
+    /// </param>
+    /// <param name="clipboardText">
+    ///     <para xml:lang="en">The raw text read from the clipboard.</para>
+    ///     <para xml:lang="zh-CN">从剪贴板读取的原始文本。</para>
+    /// </param>
+    /// <param name="value">
+    ///     <para xml:lang="en">When this delegate returns <see langword="true" />, receives the parsed value.</para>
+    ///     <para xml:lang="zh-CN">此委托返回 <see langword="true" /> 时接收解析出的值。</para>
+    /// </param>
+    /// <returns>
+    ///     <para xml:lang="en">
+    ///         <see langword="true" /> to accept <paramref name="value" /> and skip default deserialization;
+    ///         <see langword="false" /> to continue to subsequent parsers or default handling.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         返回 <see langword="true" /> 表示接受 <paramref name="value" /> 并跳过默认反序列化；返回
+    ///         <see langword="false" /> 表示继续尝试后续解析器或默认处理。
+    ///     </para>
+    /// </returns>
     public delegate bool ModSettingsTryPasteApplier<TValue>(
         IModSettingsValueBinding<TValue> binding,
         IStructuredModSettingsValueAdapter<TValue> adapter,
@@ -286,10 +354,12 @@ namespace STS2RitsuLib.Settings
         /// <summary>
         ///     <para xml:lang="en">
         ///         Gets or sets whether default envelope deserialization requires the source
-        ///         <c>TargetSignature</c> to match the target binding. Disabled by default.
+        ///         <see cref="ModSettingsClipboardEnvelopeView.TargetSignature" /> to match the target binding. Disabled
+        ///         by default.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         获取或设置默认信封反序列化是否要求源 <c>TargetSignature</c> 与目标绑定匹配；默认禁用。
+        ///         获取或设置默认信封反序列化是否要求源 <see cref="ModSettingsClipboardEnvelopeView.TargetSignature" />
+        ///         与目标绑定匹配；默认禁用。
         ///     </para>
         /// </summary>
         public static bool RequireMatchingSourceBindingForPaste { get; set; }
@@ -312,6 +382,15 @@ namespace STS2RitsuLib.Settings
         ///     </para>
         ///     <para xml:lang="zh-CN">追加粘贴校验规则；规则按注册顺序执行，拒绝结果或异常都会在解析前终止粘贴。</para>
         /// </summary>
+        /// <param name="rule">
+        ///     <para xml:lang="en">
+        ///         The validation rule invoked before parsing; returning <see cref="ModSettingsPasteVerdict.Deny" /> or
+        ///         throwing vetoes the paste.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         在解析前调用的校验规则；返回 <see cref="ModSettingsPasteVerdict.Deny" /> 或抛出异常时会否决粘贴。
+        ///     </para>
+        /// </param>
         public static void RegisterPasteRule(Func<ModSettingsPasteValidationContext, ModSettingsPasteVerdict> rule)
         {
             ArgumentNullException.ThrowIfNull(rule);
@@ -331,6 +410,14 @@ namespace STS2RitsuLib.Settings
         ///         单个解析器抛出异常时会记录异常并继续尝试下一个解析器。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TValue">
+        ///     <para xml:lang="en">The setting value type handled by <paramref name="applier" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="applier" /> 处理的设置值类型。</para>
+        /// </typeparam>
+        /// <param name="applier">
+        ///     <para xml:lang="en">The custom clipboard parser delegate to append.</para>
+        ///     <para xml:lang="zh-CN">要追加的自定义剪贴板解析委托。</para>
+        /// </param>
         public static void RegisterPasteApplier<TValue>(ModSettingsTryPasteApplier<TValue> applier)
         {
             ArgumentNullException.ThrowIfNull(applier);
@@ -353,6 +440,26 @@ namespace STS2RitsuLib.Settings
         ///     </para>
         ///     <para xml:lang="zh-CN">执行绑定复制处理器，随后写入默认剪贴板信封，除非成功完成的处理器将其抑制。</para>
         /// </summary>
+        /// <typeparam name="TValue">
+        ///     <para xml:lang="en">The copied setting value type.</para>
+        ///     <para xml:lang="zh-CN">所复制设置值的类型。</para>
+        /// </typeparam>
+        /// <param name="binding">
+        ///     <para xml:lang="en">The binding whose value is being copied.</para>
+        ///     <para xml:lang="zh-CN">正在复制其值的绑定。</para>
+        /// </param>
+        /// <param name="scope">
+        ///     <para xml:lang="en">Whether the copy targets only the binding itself or its supported subtree.</para>
+        ///     <para xml:lang="zh-CN">指示复制目标仅为绑定自身还是其支持的子树。</para>
+        /// </param>
+        /// <param name="adapter">
+        ///     <para xml:lang="en">The structured value adapter used to serialize the default clipboard envelope.</para>
+        ///     <para xml:lang="zh-CN">用于序列化默认剪贴板信封的结构化值适配器。</para>
+        /// </param>
+        /// <param name="value">
+        ///     <para xml:lang="en">The value snapshot to copy.</para>
+        ///     <para xml:lang="zh-CN">要复制的值快照。</para>
+        /// </param>
         public static void InvokeCopy<TValue>(IModSettingsValueBinding<TValue> binding,
             ModSettingsClipboardScope scope,
             IStructuredModSettingsValueAdapter<TValue> adapter,
@@ -393,6 +500,28 @@ namespace STS2RitsuLib.Settings
         ///         <paramref name="binding" />。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TValue">
+        ///     <para xml:lang="en">The target setting value type.</para>
+        ///     <para xml:lang="zh-CN">目标设置值类型。</para>
+        /// </typeparam>
+        /// <param name="binding">
+        ///     <para xml:lang="en">The target value binding to test against the clipboard.</para>
+        ///     <para xml:lang="zh-CN">要针对剪贴板内容进行检查的目标值绑定。</para>
+        /// </param>
+        /// <param name="adapter">
+        ///     <para xml:lang="en">The structured value adapter used for default deserialization checks.</para>
+        ///     <para xml:lang="zh-CN">用于默认反序列化检查的结构化值适配器。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if the current clipboard content can be pasted into
+        ///         <paramref name="binding" />; otherwise, <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         当前剪贴板内容可粘贴到 <paramref name="binding" /> 时为 <see langword="true" />；否则为
+        ///         <see langword="false" />。
+        ///     </para>
+        /// </returns>
         public static bool CanPasteBindingValue<TValue>(IModSettingsValueBinding<TValue> binding,
             IStructuredModSettingsValueAdapter<TValue> adapter)
         {
@@ -419,6 +548,35 @@ namespace STS2RitsuLib.Settings
         ///         尝试从当前剪贴板解析适用于 <paramref name="binding" /> 的值；此方法不会将返回值写入绑定。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TValue">
+        ///     <para xml:lang="en">The target setting value type.</para>
+        ///     <para xml:lang="zh-CN">目标设置值类型。</para>
+        /// </typeparam>
+        /// <param name="binding">
+        ///     <para xml:lang="en">The target value binding for which the clipboard is parsed.</para>
+        ///     <para xml:lang="zh-CN">用于解析剪贴板内容的目标值绑定。</para>
+        /// </param>
+        /// <param name="adapter">
+        ///     <para xml:lang="en">The structured value adapter used by custom parsers and default deserialization.</para>
+        ///     <para xml:lang="zh-CN">供自定义解析器与默认反序列化使用的结构化值适配器。</para>
+        /// </param>
+        /// <param name="value">
+        ///     <para xml:lang="en">
+        ///         When this method returns <see langword="true" />, receives the parsed value; otherwise, receives the
+        ///         default value for <typeparamref name="TValue" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         此方法返回 <see langword="true" /> 时接收解析出的值；否则接收 <typeparamref name="TValue" /> 的默认值。
+        ///     </para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if a value was parsed and accepted; otherwise, <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         成功解析并接受值时为 <see langword="true" />；否则为 <see langword="false" />。
+        ///     </para>
+        /// </returns>
         public static bool TryPasteBindingValue<TValue>(IModSettingsValueBinding<TValue> binding,
             IStructuredModSettingsValueAdapter<TValue> adapter, out TValue value)
         {
@@ -428,13 +586,52 @@ namespace STS2RitsuLib.Settings
         /// <summary>
         ///     <para xml:lang="en">
         ///         Attempts to parse a value for <paramref name="binding" /> from the current clipboard and classifies a
-        ///         false result in <paramref name="failureReason" />. This method does not write to the binding.
+        ///         <see langword="false" /> result in <paramref name="failureReason" />. This method does not write to
+        ///         the binding.
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         尝试从当前剪贴板解析适用于 <paramref name="binding" /> 的值，并通过
         ///         <paramref name="failureReason" /> 对失败结果进行分类；此方法不会写入绑定。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TValue">
+        ///     <para xml:lang="en">The target setting value type.</para>
+        ///     <para xml:lang="zh-CN">目标设置值类型。</para>
+        /// </typeparam>
+        /// <param name="binding">
+        ///     <para xml:lang="en">The target value binding for which the clipboard is parsed.</para>
+        ///     <para xml:lang="zh-CN">用于解析剪贴板内容的目标值绑定。</para>
+        /// </param>
+        /// <param name="adapter">
+        ///     <para xml:lang="en">The structured value adapter used by custom parsers and default deserialization.</para>
+        ///     <para xml:lang="zh-CN">供自定义解析器与默认反序列化使用的结构化值适配器。</para>
+        /// </param>
+        /// <param name="value">
+        ///     <para xml:lang="en">
+        ///         When this method returns <see langword="true" />, receives the parsed value; otherwise, receives the
+        ///         default value for <typeparamref name="TValue" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         此方法返回 <see langword="true" /> 时接收解析出的值；否则接收 <typeparamref name="TValue" /> 的默认值。
+        ///     </para>
+        /// </param>
+        /// <param name="failureReason">
+        ///     <para xml:lang="en">
+        ///         Receives <see cref="ModSettingsPasteFailureReason.None" /> on success, or the classified reason when
+        ///         the paste is rejected.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         成功时接收 <see cref="ModSettingsPasteFailureReason.None" />，粘贴被拒绝时接收对应的失败原因分类。
+        ///     </para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if a value was parsed and accepted; otherwise, <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         成功解析并接受值时为 <see langword="true" />；否则为 <see langword="false" />。
+        ///     </para>
+        /// </returns>
         public static bool TryPasteBindingValue<TValue>(IModSettingsValueBinding<TValue> binding,
             IStructuredModSettingsValueAdapter<TValue> adapter, out TValue value,
             out ModSettingsPasteFailureReason failureReason)

@@ -10,8 +10,8 @@ namespace STS2RitsuLib.Lifecycle.Patches
     ///         swallowing it after vanilla handling keeps the menu usable.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         在 <see cref="NRunHistory.RefreshAndSelectRun" /> 处理跑局历史加载失败后抑制重新抛出。该异常会经由
-    ///         <c>TaskHelper.RunSafely</c> 传播并可能冻结输入；在原版处理后吞掉它可使菜单保持可用。
+    ///         在 <see cref="NRunHistory.RefreshAndSelectRun" /> 处理单局历史加载失败后抑制异常重新抛出。该异常会经由
+    ///         <c>TaskHelper.RunSafely</c> 传播并可能导致输入冻结；在原版完成处理后抑制该异常可使菜单保持可用。
     ///     </para>
     /// </summary>
     internal class NRunHistoryRefreshAndSelectRunSuppressRethrowPatch : IPatchMethod

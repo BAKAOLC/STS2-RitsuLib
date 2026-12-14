@@ -211,6 +211,24 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     <para xml:lang="en">Creates a card-cost display bound to one resource identifier.</para>
         ///     <para xml:lang="zh-CN">创建绑定到一个资源标识符的卡牌费用显示节点。</para>
         /// </summary>
+        /// <param name="resourceId">
+        ///     <para xml:lang="en">The full secondary-resource ID to bind.</para>
+        ///     <para xml:lang="zh-CN">要绑定的完整次级资源 ID。</para>
+        /// </param>
+        /// <param name="style">
+        ///     <para xml:lang="en">
+        ///         The visual style to apply, or <see langword="null" /> to use
+        ///         <see cref="SecondaryResourceCardCostUiStyle.Default" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         要应用的视觉样式；为 <see langword="null" /> 时使用
+        ///         <see cref="SecondaryResourceCardCostUiStyle.Default" />。
+        ///     </para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A newly created and bound card-cost display node.</para>
+        ///     <para xml:lang="zh-CN">新创建并完成绑定的卡牌费用显示节点。</para>
+        /// </returns>
         public static NSecondaryResourceCardCostUi Create(
             string resourceId,
             SecondaryResourceCardCostUiStyle? style = null)
@@ -225,6 +243,24 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     <para xml:lang="en">Creates a card-cost display bound to one resource definition.</para>
         ///     <para xml:lang="zh-CN">创建绑定到一个资源定义的卡牌费用显示节点。</para>
         /// </summary>
+        /// <param name="definition">
+        ///     <para xml:lang="en">The secondary-resource definition to bind.</para>
+        ///     <para xml:lang="zh-CN">要绑定的次级资源定义。</para>
+        /// </param>
+        /// <param name="style">
+        ///     <para xml:lang="en">
+        ///         The visual style to apply, or <see langword="null" /> to use
+        ///         <see cref="SecondaryResourceCardCostUiStyle.Default" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         要应用的视觉样式；为 <see langword="null" /> 时使用
+        ///         <see cref="SecondaryResourceCardCostUiStyle.Default" />。
+        ///     </para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A newly created and bound card-cost display node.</para>
+        ///     <para xml:lang="zh-CN">新创建并完成绑定的卡牌费用显示节点。</para>
+        /// </returns>
         public static NSecondaryResourceCardCostUi Create(
             SecondaryResourceDefinition definition,
             SecondaryResourceCardCostUiStyle? style = null)
@@ -241,6 +277,28 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     </para>
         ///     <para xml:lang="zh-CN">创建绑定到一项支付条款及资源标识符的卡牌费用显示节点。</para>
         /// </summary>
+        /// <param name="useId">
+        ///     <para xml:lang="en">The payment-use identifier to match in resolved payment plans.</para>
+        ///     <para xml:lang="zh-CN">用于在已解析支付计划中匹配的支付条款标识符。</para>
+        /// </param>
+        /// <param name="resourceId">
+        ///     <para xml:lang="en">The full secondary-resource ID used to load icon metadata.</para>
+        ///     <para xml:lang="zh-CN">用于加载图标元数据的完整次级资源 ID。</para>
+        /// </param>
+        /// <param name="style">
+        ///     <para xml:lang="en">
+        ///         The visual style to apply, or <see langword="null" /> to use
+        ///         <see cref="SecondaryResourceCardCostUiStyle.Default" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         要应用的视觉样式；为 <see langword="null" /> 时使用
+        ///         <see cref="SecondaryResourceCardCostUiStyle.Default" />。
+        ///     </para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A newly created card-cost display node bound to the payment use.</para>
+        ///     <para xml:lang="zh-CN">新创建并绑定到该支付条款的卡牌费用显示节点。</para>
+        /// </returns>
         public static NSecondaryResourceCardCostUi CreateForUse(
             string useId,
             string resourceId,
@@ -256,6 +314,28 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     <para xml:lang="en">Creates a card-cost display bound to one payment use and resource definition.</para>
         ///     <para xml:lang="zh-CN">创建绑定到一项支付条款及资源定义的卡牌费用显示节点。</para>
         /// </summary>
+        /// <param name="useId">
+        ///     <para xml:lang="en">The payment-use identifier to match in resolved payment plans.</para>
+        ///     <para xml:lang="zh-CN">用于在已解析支付计划中匹配的支付条款标识符。</para>
+        /// </param>
+        /// <param name="definition">
+        ///     <para xml:lang="en">The secondary-resource definition used for icon metadata.</para>
+        ///     <para xml:lang="zh-CN">用于提供图标元数据的次级资源定义。</para>
+        /// </param>
+        /// <param name="style">
+        ///     <para xml:lang="en">
+        ///         The visual style to apply, or <see langword="null" /> to use
+        ///         <see cref="SecondaryResourceCardCostUiStyle.Default" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         要应用的视觉样式；为 <see langword="null" /> 时使用
+        ///         <see cref="SecondaryResourceCardCostUiStyle.Default" />。
+        ///     </para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A newly created card-cost display node bound to the payment use.</para>
+        ///     <para xml:lang="zh-CN">新创建并绑定到该支付条款的卡牌费用显示节点。</para>
+        /// </returns>
         public static NSecondaryResourceCardCostUi CreateForUse(
             string useId,
             SecondaryResourceDefinition definition,
@@ -271,6 +351,16 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     <para xml:lang="en">Applies a visual style and refreshes any resolved entry already displayed.</para>
         ///     <para xml:lang="zh-CN">应用视觉样式，并刷新已在显示的已解析条目。</para>
         /// </summary>
+        /// <param name="style">
+        ///     <para xml:lang="en">
+        ///         The visual style to apply, or <see langword="null" /> to restore
+        ///         <see cref="SecondaryResourceCardCostUiStyle.Default" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         要应用的视觉样式；为 <see langword="null" /> 时恢复为
+        ///         <see cref="SecondaryResourceCardCostUiStyle.Default" />。
+        ///     </para>
+        /// </param>
         public void Configure(SecondaryResourceCardCostUiStyle? style = null)
         {
             ApplyStyle(style ?? SecondaryResourceCardCostUiStyle.Default);
@@ -297,6 +387,10 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     <para xml:lang="en">Binds the display to one secondary-resource identifier.</para>
         ///     <para xml:lang="zh-CN">将显示节点绑定到一个次级资源标识符。</para>
         /// </summary>
+        /// <param name="resourceId">
+        ///     <para xml:lang="en">The full secondary-resource ID to bind.</para>
+        ///     <para xml:lang="zh-CN">要绑定的完整次级资源 ID。</para>
+        /// </param>
         public void Bind(string resourceId)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(resourceId);
@@ -319,6 +413,10 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     <para xml:lang="en">Binds the display to one secondary-resource definition.</para>
         ///     <para xml:lang="zh-CN">将显示节点绑定到一个次级资源定义。</para>
         /// </summary>
+        /// <param name="definition">
+        ///     <para xml:lang="en">The secondary-resource definition to bind.</para>
+        ///     <para xml:lang="zh-CN">要绑定的次级资源定义。</para>
+        /// </param>
         public void Bind(SecondaryResourceDefinition definition)
         {
             ArgumentNullException.ThrowIfNull(definition);
@@ -338,6 +436,14 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     <para xml:lang="en">Binds the display to one payment-use and resource identifier.</para>
         ///     <para xml:lang="zh-CN">将显示节点绑定到一项支付条款及其资源标识符。</para>
         /// </summary>
+        /// <param name="useId">
+        ///     <para xml:lang="en">The payment-use identifier to match in resolved payment plans.</para>
+        ///     <para xml:lang="zh-CN">用于在已解析支付计划中匹配的支付条款标识符。</para>
+        /// </param>
+        /// <param name="resourceId">
+        ///     <para xml:lang="en">The full secondary-resource ID used to load icon metadata.</para>
+        ///     <para xml:lang="zh-CN">用于加载图标元数据的完整次级资源 ID。</para>
+        /// </param>
         public void BindUse(string useId, string resourceId)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(useId);
@@ -362,6 +468,14 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     <para xml:lang="en">Binds the display to one payment use and resource definition.</para>
         ///     <para xml:lang="zh-CN">将显示节点绑定到一项支付条款及其资源定义。</para>
         /// </summary>
+        /// <param name="useId">
+        ///     <para xml:lang="en">The payment-use identifier to match in resolved payment plans.</para>
+        ///     <para xml:lang="zh-CN">用于在已解析支付计划中匹配的支付条款标识符。</para>
+        /// </param>
+        /// <param name="definition">
+        ///     <para xml:lang="en">The secondary-resource definition used for icon metadata.</para>
+        ///     <para xml:lang="zh-CN">用于提供图标元数据的次级资源定义。</para>
+        /// </param>
         public void BindUse(string useId, SecondaryResourceDefinition definition)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(useId);
@@ -383,6 +497,17 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     <para xml:lang="en">Refreshes from a card UI update context and reserves any configured Stars slot.</para>
         ///     <para xml:lang="zh-CN">根据卡牌界面更新上下文刷新，并按配置预留辉星费用槽。</para>
         /// </summary>
+        /// <typeparam name="TParent">
+        ///     <para xml:lang="en">The parent Godot node type hosting the card UI.</para>
+        ///     <para xml:lang="zh-CN">承载卡牌界面的父级 Godot 节点类型。</para>
+        /// </typeparam>
+        /// <param name="context">
+        ///     <para xml:lang="en">
+        ///         The card UI update context providing the parent node, card, payment plan, pile type, and preview
+        ///         mode.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">提供父节点、卡牌、支付计划、牌堆类型与预览模式的卡牌界面更新上下文。</para>
+        /// </param>
         public void Refresh<TParent>(SecondaryResourceCardUiContext<TParent, NSecondaryResourceCardCostUi> context)
             where TParent : Node
         {
@@ -397,6 +522,10 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     <para xml:lang="en">Binds and refreshes the display from <paramref name="card" />.</para>
         ///     <para xml:lang="zh-CN">绑定并根据 <paramref name="card" /> 刷新显示节点。</para>
         /// </summary>
+        /// <param name="card">
+        ///     <para xml:lang="en">The card to bind and resolve a payment plan for.</para>
+        ///     <para xml:lang="zh-CN">要绑定并为其解析支付计划的卡牌。</para>
+        /// </param>
         public void Refresh(CardModel card)
         {
             ArgumentNullException.ThrowIfNull(card);
@@ -410,6 +539,14 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     <para xml:lang="en">Refreshes the bound card from a resolved payment plan.</para>
         ///     <para xml:lang="zh-CN">根据已解析支付计划刷新已绑定卡牌的显示。</para>
         /// </summary>
+        /// <param name="card">
+        ///     <para xml:lang="en">The card to bind to the display.</para>
+        ///     <para xml:lang="zh-CN">要绑定到该显示节点的卡牌。</para>
+        /// </param>
+        /// <param name="plan">
+        ///     <para xml:lang="en">The resolved payment plan for <paramref name="card" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="card" /> 对应的已解析支付计划。</para>
+        /// </param>
         public void Refresh(CardModel card, SecondaryResourcePaymentPlan plan)
         {
             Refresh(card, plan, _pileType, _previewMode);
@@ -421,6 +558,22 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     </para>
         ///     <para xml:lang="zh-CN">根据已解析支付计划、牌堆类型及卡牌预览模式刷新显示。</para>
         /// </summary>
+        /// <param name="card">
+        ///     <para xml:lang="en">The card to bind to the display.</para>
+        ///     <para xml:lang="zh-CN">要绑定到该显示节点的卡牌。</para>
+        /// </param>
+        /// <param name="plan">
+        ///     <para xml:lang="en">The resolved payment plan for <paramref name="card" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="card" /> 对应的已解析支付计划。</para>
+        /// </param>
+        /// <param name="pileType">
+        ///     <para xml:lang="en">The card pile currently containing <paramref name="card" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="card" /> 当前所在的牌堆类型。</para>
+        /// </param>
+        /// <param name="previewMode">
+        ///     <para xml:lang="en">The active card preview mode used to resolve cost colors.</para>
+        ///     <para xml:lang="zh-CN">用于确定费用显示颜色的当前卡牌预览模式。</para>
+        /// </param>
         public void Refresh(
             CardModel card,
             SecondaryResourcePaymentPlan plan,
@@ -461,6 +614,14 @@ namespace STS2RitsuLib.Combat.SecondaryResources
         ///     <para xml:lang="en">Refreshes the display from a matching resolved payment entry.</para>
         ///     <para xml:lang="zh-CN">根据匹配的已解析支付条目刷新显示。</para>
         /// </summary>
+        /// <param name="plan">
+        ///     <para xml:lang="en">The resolved payment plan containing <paramref name="line" />.</para>
+        ///     <para xml:lang="zh-CN">包含 <paramref name="line" /> 的已解析支付计划。</para>
+        /// </param>
+        /// <param name="line">
+        ///     <para xml:lang="en">The matching payment entry to render.</para>
+        ///     <para xml:lang="zh-CN">要渲染的匹配支付条目。</para>
+        /// </param>
         public void Refresh(SecondaryResourcePaymentPlan plan, SecondaryResourcePaymentLine line)
         {
             ArgumentNullException.ThrowIfNull(plan);

@@ -32,6 +32,7 @@ namespace STS2RitsuLib.Telemetry
             if (_initialized)
                 return;
 
+            TelemetryConsentStore.EnsureSnapshotLoaded();
             DiagnosticsTelemetryCollector.InitializeGlobalExceptionHandlers();
             IDisposable? runEndedSubscription = null;
             IDisposable? mainMenuSubscription = null;

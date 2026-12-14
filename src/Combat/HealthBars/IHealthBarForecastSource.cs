@@ -1,8 +1,4 @@
-#if !STS2_AT_LEAST_0_104_0
-using CombatStateLike = MegaCrit.Sts2.Core.Combat.CombatState;
-#else
 using CombatStateLike = MegaCrit.Sts2.Core.Combat.ICombatState;
-#endif
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 
@@ -19,14 +15,19 @@ namespace STS2RitsuLib.Combat.HealthBars
     public readonly record struct HealthBarForecastContext(Creature Creature)
     {
         /// <summary>
-        ///     <para xml:lang="en">Gets the current combat state when the creature is in combat.</para>
-        ///     <para xml:lang="zh-CN">获取生物处于战斗中时的当前战斗状态。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the current combat state when the creature is in combat, or <see langword="null" /> outside
+        ///         combat.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取生物处于战斗中时的当前战斗状态；不在战斗中时为 <see langword="null" />。</para>
         /// </summary>
         public CombatStateLike? CombatState => Creature.CombatState;
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the side whose turn is active, when available.</para>
-        ///     <para xml:lang="zh-CN">获取当前正在行动的阵营；无法确定时为空。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the side whose turn is active, or <see langword="null" /> when unavailable.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取当前正在行动的阵营；无法确定时为 <see langword="null" />。</para>
         /// </summary>
         public CombatSide? CurrentSide => Creature.CombatState?.CurrentSide;
     }

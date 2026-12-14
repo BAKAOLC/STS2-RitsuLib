@@ -11,6 +11,75 @@ namespace STS2RitsuLib.Settings
     ///         定义 <typeparamref name="TItem" /> 绑定列表的可重排编辑器，并可为各列表项提供结构化剪贴板支持。
     ///     </para>
     /// </summary>
+    /// <typeparam name="TItem">
+    ///     <para xml:lang="en">The list element type.</para>
+    ///     <para xml:lang="zh-CN">列表元素类型。</para>
+    /// </typeparam>
+    /// <param name="id">
+    ///     <para xml:lang="en">The stable entry ID, unique within its section.</para>
+    ///     <para xml:lang="zh-CN">在所属节内唯一的稳定条目 ID。</para>
+    /// </param>
+    /// <param name="label">
+    ///     <para xml:lang="en">The primary label displayed for the list entry.</para>
+    ///     <para xml:lang="zh-CN">列表条目显示的主要标签。</para>
+    /// </param>
+    /// <param name="binding">
+    ///     <para xml:lang="en">
+    ///         The list binding. A binding without structured data support is wrapped with a list adapter.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">列表绑定；不支持结构化数据的绑定会由列表适配器包装。</para>
+    /// </param>
+    /// <param name="createItem">
+    ///     <para xml:lang="en">The factory invoked to create a new item when the add button is pressed.</para>
+    ///     <para xml:lang="zh-CN">按下添加按钮时用于创建新列表项的工厂。</para>
+    /// </param>
+    /// <param name="itemLabel">
+    ///     <para xml:lang="en">The display-label resolver for each list item.</para>
+    ///     <para xml:lang="zh-CN">各列表项的显示标签解析器。</para>
+    /// </param>
+    /// <param name="itemDescription">
+    ///     <para xml:lang="en">The optional display-description resolver for each list item.</para>
+    ///     <para xml:lang="zh-CN">各列表项的可选显示说明解析器。</para>
+    /// </param>
+    /// <param name="itemEditorFactory">
+    ///     <para xml:lang="en">
+    ///         The optional factory for a list item's detail editor; <see langword="null" /> uses the default layout.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">列表项详情编辑器的可选工厂；为 <see langword="null" /> 时使用默认布局。</para>
+    /// </param>
+    /// <param name="itemDataAdapter">
+    ///     <para xml:lang="en">
+    ///         The optional structured-data adapter for individual items; <see langword="null" /> uses the JSON default.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">单个列表项的可选结构化数据适配器；为 <see langword="null" /> 时使用默认 JSON 实现。</para>
+    /// </param>
+    /// <param name="addButtonText">
+    ///     <para xml:lang="en">The localized text displayed on the add button.</para>
+    ///     <para xml:lang="zh-CN">添加按钮显示的本地化文本。</para>
+    /// </param>
+    /// <param name="description">
+    ///     <para xml:lang="en">The optional secondary description displayed by the settings UI.</para>
+    ///     <para xml:lang="zh-CN">设置界面显示的可选次级说明。</para>
+    /// </param>
+    /// <param name="collapsibleItems">
+    ///     <para xml:lang="en">Whether each list item can collapse its detail editor.</para>
+    ///     <para xml:lang="zh-CN">各列表项是否可以折叠其详情编辑器。</para>
+    /// </param>
+    /// <param name="startItemsCollapsed">
+    ///     <para xml:lang="en">
+    ///         Whether item detail editors initially start collapsed when <paramref name="collapsibleItems" /> is
+    ///         <see langword="true" />.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         当 <paramref name="collapsibleItems" /> 为 <see langword="true" /> 时，列表项详情编辑器是否初始折叠。
+    ///     </para>
+    /// </param>
+    /// <param name="itemHeaderAccessoryFactory">
+    ///     <para xml:lang="en">
+    ///         The optional factory for compact controls placed in the always-visible item header.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">在始终可见的列表项标题栏中放置紧凑控件的可选工厂。</para>
+    /// </param>
     public sealed class ListModSettingsEntryDefinition<TItem>(
         string id,
         ModSettingsText label,
@@ -150,6 +219,38 @@ namespace STS2RitsuLib.Settings
     ///     <para xml:lang="en">Defines an integer slider over an inclusive range with discrete steps.</para>
     ///     <para xml:lang="zh-CN">定义在闭区间内按离散步长调整数值的整数滑块。</para>
     /// </summary>
+    /// <param name="id">
+    ///     <para xml:lang="en">The stable entry ID, unique within its section.</para>
+    ///     <para xml:lang="zh-CN">在所属节内唯一的稳定条目 ID。</para>
+    /// </param>
+    /// <param name="label">
+    ///     <para xml:lang="en">The primary label displayed for the slider row.</para>
+    ///     <para xml:lang="zh-CN">滑块行显示的主要标签。</para>
+    /// </param>
+    /// <param name="binding">
+    ///     <para xml:lang="en">The binding that stores the integer value.</para>
+    ///     <para xml:lang="zh-CN">存储整数值的绑定。</para>
+    /// </param>
+    /// <param name="minValue">
+    ///     <para xml:lang="en">The inclusive minimum value.</para>
+    ///     <para xml:lang="zh-CN">闭区间的最小值。</para>
+    /// </param>
+    /// <param name="maxValue">
+    ///     <para xml:lang="en">The inclusive maximum value, greater than or equal to <paramref name="minValue" />.</para>
+    ///     <para xml:lang="zh-CN">闭区间的最大值，必须大于或等于 <paramref name="minValue" />。</para>
+    /// </param>
+    /// <param name="step">
+    ///     <para xml:lang="en">The positive step between selectable values.</para>
+    ///     <para xml:lang="zh-CN">可选数值之间的正步长。</para>
+    /// </param>
+    /// <param name="valueFormatter">
+    ///     <para xml:lang="en">The optional formatter for the displayed value.</para>
+    ///     <para xml:lang="zh-CN">显示数值使用的可选格式化器。</para>
+    /// </param>
+    /// <param name="description">
+    ///     <para xml:lang="en">The optional secondary description displayed by the settings UI.</para>
+    ///     <para xml:lang="zh-CN">设置界面显示的可选次级说明。</para>
+    /// </param>
     public sealed class IntSliderModSettingsEntryDefinition(
         string id,
         ModSettingsText label,
@@ -232,6 +333,26 @@ namespace STS2RitsuLib.Settings
     ///     <para xml:lang="en">Defines a navigation row that opens another registered settings page.</para>
     ///     <para xml:lang="zh-CN">定义用于打开另一个已注册设置页面的导航行。</para>
     /// </summary>
+    /// <param name="id">
+    ///     <para xml:lang="en">The stable entry ID, unique within its section.</para>
+    ///     <para xml:lang="zh-CN">在所属节内唯一的稳定条目 ID。</para>
+    /// </param>
+    /// <param name="label">
+    ///     <para xml:lang="en">The primary label displayed for the navigation row.</para>
+    ///     <para xml:lang="zh-CN">导航行显示的主要标签。</para>
+    /// </param>
+    /// <param name="targetPageId">
+    ///     <para xml:lang="en">The destination settings page ID to open.</para>
+    ///     <para xml:lang="zh-CN">要打开的目标设置页面 ID。</para>
+    /// </param>
+    /// <param name="buttonText">
+    ///     <para xml:lang="en">The text displayed on the navigation button.</para>
+    ///     <para xml:lang="zh-CN">导航按钮上显示的文本。</para>
+    /// </param>
+    /// <param name="description">
+    ///     <para xml:lang="en">The optional secondary description displayed by the settings UI.</para>
+    ///     <para xml:lang="zh-CN">设置界面显示的可选次级说明。</para>
+    /// </param>
     public sealed class SubpageModSettingsEntryDefinition(
         string id,
         ModSettingsText label,

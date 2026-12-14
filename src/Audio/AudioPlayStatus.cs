@@ -13,8 +13,8 @@ namespace STS2RitsuLib.Audio
         Started,
 
         /// <summary>
-        ///     <para xml:lang="en">The supplied source type is invalid for the requested operation.</para>
-        ///     <para xml:lang="zh-CN">提供的音频源类型不适用于所请求的操作。</para>
+        ///     <para xml:lang="en">The supplied source is unrecognized or invalid.</para>
+        ///     <para xml:lang="zh-CN">提供的音频源无法识别或无效。</para>
         /// </summary>
         InvalidSource,
 
@@ -49,8 +49,8 @@ namespace STS2RitsuLib.Audio
         Failed,
 
         /// <summary>
-        ///     <para xml:lang="en">The requested operation does not support the supplied source type.</para>
-        ///     <para xml:lang="zh-CN">所请求的操作不支持提供的音频源类型。</para>
+        ///     <para xml:lang="en">The requested playback operation does not support the supplied source type.</para>
+        ///     <para xml:lang="zh-CN">所请求的播放操作不支持提供的音频源类型。</para>
         /// </summary>
         NotSupported,
     }

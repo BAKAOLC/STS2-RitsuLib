@@ -179,8 +179,8 @@
         public required int ProtocolVersion { get; init; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the source whose captured generation protects the prepared proposal.</para>
-        ///     <para xml:lang="zh-CN">获取以其捕获代次保护已准备提案的来源。</para>
+        ///     <para xml:lang="en">Gets the source destination whose captured generation guards the prepared proposal.</para>
+        ///     <para xml:lang="zh-CN">获取源目标，其捕获代次用于保护已准备好的拟提交变更。</para>
         /// </summary>
         public required RawProgressDestination Source { get; init; }
 
@@ -216,7 +216,7 @@
     {
         /// <summary>
         ///     <para xml:lang="en">Every guard passed and <see cref="TargetedRawProgressCommitResult.CommitResult" /> is present.</para>
-        ///     <para xml:lang="zh-CN">所有保护检查均已通过，且 <see cref="TargetedRawProgressCommitResult.CommitResult" /> 存在。</para>
+        ///     <para xml:lang="zh-CN">所有保护检查均已通过，且 <see cref="TargetedRawProgressCommitResult.CommitResult" /> 不为 <see langword="null" />。</para>
         /// </summary>
         Passed,
 
@@ -288,20 +288,21 @@
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets the source or destination read failure when a selected document was unavailable; otherwise
+        ///         Gets the source or destination read failure when a selected document was unavailable; otherwise,
         ///         <see langword="null" />.
         ///     </para>
-        ///     <para xml:lang="zh-CN">获取所选来源或目标不可用时的读取失败结果；其他情况下为 <see langword="null" />。</para>
+        ///     <para xml:lang="zh-CN">获取所选来源或目标不可用时的读取失败结果；否则为 <see langword="null" />。</para>
         /// </summary>
         public RawProgressReadOutcome? ReadFailure { get; init; }
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets detailed mutation and verification evidence only after every guard passed. A retained recovery journal
-        ///         and all partial outcomes use the same bounded recovery contract as an active-document commit.
+        ///         Gets detailed mutation and verification evidence when every guard passed; otherwise,
+        ///         <see langword="null" />. A retained recovery journal and all partial outcomes use the same bounded
+        ///         recovery contract as an active-document commit.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         仅在所有保护检查均通过后获取详细的修改与验证证据。保留的恢复日志及所有部分成功结果与活动文档提交使用相同的有界恢复契约。
+        ///         当所有保护检查均通过时获取详细的修改与验证证据；否则为 <see langword="null" />。保留的恢复日志及所有部分成功结果与活动文档提交使用相同的有界恢复契约。
         ///     </para>
         /// </summary>
         public RawProgressCommitResult? CommitResult { get; init; }

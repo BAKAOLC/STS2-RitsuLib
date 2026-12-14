@@ -11,7 +11,7 @@ namespace STS2RitsuLib.Timeline.Scaffolding
     ///         <see cref="TimelineColumnPackEntry{TStory}" />, rather than an overridden type list.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         提供从 <see cref="StoryKey" /> 派生 ID 的 <see cref="StoryModel" /> 基类。其纪元顺序来自
+    ///         提供从 <see cref="StoryKey" /> 派生 ID 的 <see cref="StoryModel" /> 基类。其历史节点顺序来自
     ///         <see cref="ModTimelineRegistry.RegisterStoryEpoch{TStory,TEpoch}" /> 或
     ///         <see cref="TimelineColumnPackEntry{TStory}" />，而不是由子类重写类型列表。
     ///     </para>
@@ -30,8 +30,8 @@ namespace STS2RitsuLib.Timeline.Scaffolding
         ];
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the human-readable story key used to derive the model ID.</para>
-        ///     <para xml:lang="zh-CN">获取用于派生模型 ID 的可读故事键。</para>
+        ///     <para xml:lang="en">Human-readable story key used to derive the slugified model ID.</para>
+        ///     <para xml:lang="zh-CN">用于派生故事模型 ID 的可读故事键。</para>
         /// </summary>
         protected abstract string StoryKey { get; }
 

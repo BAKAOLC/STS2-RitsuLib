@@ -5,7 +5,6 @@ using STS2RitsuLib.Patching.Models;
 
 namespace STS2RitsuLib.Networking.Sidecar.Patches
 {
-#if STS2_AT_LEAST_0_106_1
     /// <summary>
     ///     <para xml:lang="en">
     ///         Releases queued sidecar synchronization packets within the vanilla <see cref="NetMessageBus" /> buffer
@@ -35,10 +34,15 @@ namespace STS2RitsuLib.Networking.Sidecar.Patches
 
         public static bool Prefix(NetMessageBus __instance, bool bufferMessages)
         {
+            if (RitsuLibFramework.IsExecutionHalted)
+            {
+                RitsuLibSidecarSync.Clear();
+                return true;
+            }
+
             return RitsuLibSidecarSync.ReleaseNetBusBuffer(__instance, bufferMessages);
         }
     }
-#endif
 
     /// <summary>
     ///     <para xml:lang="en">
@@ -66,6 +70,12 @@ namespace STS2RitsuLib.Networking.Sidecar.Patches
 
         public static bool Prefix(RunLocationTargetedMessageBuffer __instance, RunLocation location)
         {
+            if (RitsuLibFramework.IsExecutionHalted)
+            {
+                RitsuLibSidecarSync.Clear();
+                return true;
+            }
+
             return RitsuLibSidecarSync.ReleaseLocationBuffer(__instance, location);
         }
     }

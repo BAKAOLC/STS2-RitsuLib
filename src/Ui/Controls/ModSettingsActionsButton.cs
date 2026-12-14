@@ -48,8 +48,12 @@ namespace STS2RitsuLib.Settings
         ///     <para xml:lang="zh-CN">所选操作成功完成后、菜单关闭前执行的可选回调。异常会继续传播。</para>
         /// </param>
         /// <exception cref="ArgumentNullException">
-        ///     <para xml:lang="en">A required reference argument is null.</para>
-        ///     <para xml:lang="zh-CN">必需的引用参数为 null。</para>
+        ///     <para xml:lang="en">Thrown when <paramref name="actions" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">当 <paramref name="actions" /> 为 <see langword="null" /> 时抛出。</para>
+        /// </exception>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     <para xml:lang="en">Thrown when <paramref name="actions" /> contains more than 1024 entries.</para>
+        ///     <para xml:lang="zh-CN">当 <paramref name="actions" /> 包含超过 1024 个条目时抛出。</para>
         /// </exception>
         public ModSettingsActionsButton(IReadOnlyList<ModSettingsMenuAction> actions, Action? afterAction = null)
         {
@@ -90,8 +94,8 @@ namespace STS2RitsuLib.Settings
         ///     <para xml:lang="zh-CN">所选操作成功完成后、菜单关闭前执行的可选回调。异常会继续传播。</para>
         /// </param>
         /// <exception cref="ArgumentNullException">
-        ///     <para xml:lang="en">A required reference argument is null.</para>
-        ///     <para xml:lang="zh-CN">必需的引用参数为 null。</para>
+        ///     <para xml:lang="en">Thrown when <paramref name="actionsProvider" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">当 <paramref name="actionsProvider" /> 为 <see langword="null" /> 时抛出。</para>
         /// </exception>
         public ModSettingsActionsButton(Func<IReadOnlyList<ModSettingsMenuAction>> actionsProvider,
             Action? afterAction = null)
@@ -191,6 +195,14 @@ namespace STS2RitsuLib.Settings
         ///     <para xml:lang="en">Finite global popup position, within the 32-bit integer coordinate range.</para>
         ///     <para xml:lang="zh-CN">有限的全局弹出位置，须位于 32 位整数坐标范围内。</para>
         /// </param>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     <para xml:lang="en">Thrown when <paramref name="globalPosition" /> is non-finite or outside the 32-bit integer coordinate range.</para>
+        ///     <para xml:lang="zh-CN">当 <paramref name="globalPosition" /> 非有限或超出 32 位整数坐标范围时抛出。</para>
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        ///     <para xml:lang="en">Thrown when the button is not currently inside the scene tree.</para>
+        ///     <para xml:lang="zh-CN">当按钮当前不在场景树中时抛出。</para>
+        /// </exception>
         public void OpenAt(Vector2 globalPosition)
         {
             if (!float.IsFinite(globalPosition.X) || !float.IsFinite(globalPosition.Y) ||

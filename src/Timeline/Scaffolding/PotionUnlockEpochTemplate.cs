@@ -31,9 +31,12 @@ namespace STS2RitsuLib.Timeline.Scaffolding
     {
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets the <see cref="PotionModel" /> instances resolved from <see cref="PotionTypes" />.
+        ///         Resolved <see cref="PotionModel" /> instances corresponding to <see cref="PotionTypes" />, validated to
+        ///         contain at least three entries for unlock presentation.
         ///     </para>
-        ///     <para xml:lang="zh-CN">获取从 <see cref="PotionTypes" /> 解析出的 <see cref="PotionModel" /> 实例。</para>
+        ///     <para xml:lang="zh-CN">
+        ///         由 <see cref="PotionTypes" /> 解析得到的 <see cref="PotionModel" /> 实例列表，并已校验至少包含三项以供解锁展示。
+        ///     </para>
         /// </summary>
         public IReadOnlyList<PotionModel> Potions => RequireUnlockPresentationItems(
             [.. PotionTypes.Select(type => ModelDb.GetById<PotionModel>(ModelDb.GetId(type)))],
@@ -44,15 +47,15 @@ namespace STS2RitsuLib.Timeline.Scaffolding
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets the CLR types of potions to unlock; each must be registered in <see cref="ModelDb" />.
+        ///         CLR types of the potions unlocked by this epoch; each must be registered in <see cref="ModelDb" />.
         ///     </para>
-        ///     <para xml:lang="zh-CN">获取要解锁的药水 CLR 类型；每种类型都必须已注册到 <see cref="ModelDb" />。</para>
+        ///     <para xml:lang="zh-CN">此历史节点要解锁的药水 CLR 类型；每种类型均须已注册到 <see cref="ModelDb" />。</para>
         /// </summary>
         protected abstract IEnumerable<Type> PotionTypes { get; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets additional epoch types appended when this epoch unlocks.</para>
-        ///     <para xml:lang="zh-CN">获取此纪元解锁时追加的其他纪元类型。</para>
+        ///     <para xml:lang="en">Additional epoch types appended to the timeline when this epoch unlocks.</para>
+        ///     <para xml:lang="zh-CN">此历史节点解锁时追加到时间线的其他历史节点类型。</para>
         /// </summary>
         protected virtual IEnumerable<Type> ExpansionEpochTypes => [];
 

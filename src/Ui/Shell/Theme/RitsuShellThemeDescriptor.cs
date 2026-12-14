@@ -12,7 +12,7 @@
     {
         /// <summary>
         ///     <para xml:lang="en">A global theme bundled with RitsuLib.</para>
-        ///     <para xml:lang="zh-CN">RitsuLib 内置的全局主题。</para>
+        ///     <para xml:lang="zh-CN">随 RitsuLib 内置的全局主题。</para>
         /// </summary>
         Bundled,
 
@@ -54,8 +54,8 @@
     ///     <para xml:lang="zh-CN">规范化的全小写主题标识符。</para>
     /// </param>
     /// <param name="DisplayName">
-    ///     <para xml:lang="en">Optional human-readable display name.</para>
-    ///     <para xml:lang="zh-CN">可选的易读显示名称。</para>
+    ///     <para xml:lang="en">Optional human-readable display name, or <see langword="null" /> if none is specified.</para>
+    ///     <para xml:lang="zh-CN">可选的显示名称；未指定时为 <see langword="null" />。</para>
     /// </param>
     /// <param name="OwnerModId">
     ///     <para xml:lang="en">Registering mod identifier, or <see langword="null" /> for built-in or user disk themes.</para>
@@ -66,12 +66,15 @@
     ///     <para xml:lang="zh-CN">模块主题所属的模块标识符；全局主题为 <see langword="null" />。</para>
     /// </param>
     /// <param name="Source">
-    ///     <para xml:lang="en">Where this theme definition came from.</para>
-    ///     <para xml:lang="zh-CN">该主题定义的来源分类。</para>
+    ///     <para xml:lang="en">The source from which this theme definition was loaded.</para>
+    ///     <para xml:lang="zh-CN">该主题定义的加载来源。</para>
     /// </param>
     /// <param name="Inherits">
-    ///     <para xml:lang="en">Optional parent theme identifier declared by the document.</para>
-    ///     <para xml:lang="zh-CN">主题文档声明的可选父主题标识符。</para>
+    ///     <para xml:lang="en">
+    ///         Optional parent theme identifier declared by the document, or <see langword="null" /> if the theme
+    ///         does not inherit from another theme.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">主题文档声明的可选父主题标识符；不继承其他主题时为 <see langword="null" />。</para>
     /// </param>
     public sealed record RitsuShellThemeDescriptor(
         string Id,

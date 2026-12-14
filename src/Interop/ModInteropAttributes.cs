@@ -16,12 +16,18 @@ namespace STS2RitsuLib.Interop
     /// </param>
     /// <param name="type">
     ///     <para xml:lang="en">
-    ///         Default target CLR type name for members without <see cref="InteropTargetAttribute" />.
+    ///         Default target CLR type name for members without <see cref="InteropTargetAttribute" />, or
+    ///         <see langword="null" /> when each member specifies its own target type.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         未指定 <see cref="InteropTargetAttribute" /> 的成员所使用的默认目标 CLR 类型名。
+    ///         未指定 <see cref="InteropTargetAttribute" /> 的成员所使用的默认目标 CLR 类型名；由各成员自行指定时为
+    ///         <see langword="null" />。
     ///     </para>
     /// </param>
+    /// <exception cref="ArgumentException">
+    ///     <para xml:lang="en"><paramref name="modId" /> is <see langword="null" />, empty, or whitespace.</para>
+    ///     <para xml:lang="zh-CN"><paramref name="modId" /> 为 <see langword="null" />、空字符串或仅包含空白。</para>
+    /// </exception>
     [AttributeUsage(AttributeTargets.Class, Inherited = false)]
     public sealed class ModInteropAttribute(string modId, string? type = null) : Attribute
     {
@@ -35,10 +41,12 @@ namespace STS2RitsuLib.Interop
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Default remote CLR type name for members without <see cref="InteropTargetAttribute" />.
+        ///         Default remote CLR type name for members without <see cref="InteropTargetAttribute" />, or
+        ///         <see langword="null" /> when omitted.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         未指定 <see cref="InteropTargetAttribute" /> 的成员所使用的默认远端 CLR 类型名。
+        ///         未指定 <see cref="InteropTargetAttribute" /> 的成员所使用的默认远端 CLR 类型名；未指定时为
+        ///         <see langword="null" />。
         ///     </para>
         /// </summary>
         public string? Type { get; } = string.IsNullOrWhiteSpace(type) ? null : type.Trim();
@@ -57,10 +65,12 @@ namespace STS2RitsuLib.Interop
     /// </summary>
     /// <param name="type">
     ///     <para xml:lang="en">
-    ///         Default assembly-qualified CLR type name for members without <see cref="InteropTargetAttribute" />.
+    ///         Default assembly-qualified CLR type name for members without <see cref="InteropTargetAttribute" />,
+    ///         or <see langword="null" /> when each member specifies its own target type.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         未指定 <see cref="InteropTargetAttribute" /> 的成员所使用的默认程序集限定 CLR 类型名。
+    ///         未指定 <see cref="InteropTargetAttribute" /> 的成员所使用的默认程序集限定 CLR 类型名；由各成员自行指定时为
+    ///         <see langword="null" />。
     ///     </para>
     /// </param>
     [AttributeUsage(AttributeTargets.Class, Inherited = false)]
@@ -68,10 +78,12 @@ namespace STS2RitsuLib.Interop
     {
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Default assembly-qualified CLR type name for members without <see cref="InteropTargetAttribute" />.
+        ///         Default assembly-qualified CLR type name for members without <see cref="InteropTargetAttribute" />,
+        ///         or <see langword="null" /> when omitted.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         未指定 <see cref="InteropTargetAttribute" /> 的成员所使用的默认程序集限定 CLR 类型名。
+        ///         未指定 <see cref="InteropTargetAttribute" /> 的成员所使用的默认程序集限定 CLR 类型名；未指定时为
+        ///         <see langword="null" />。
         ///     </para>
         /// </summary>
         public string? Type { get; } = string.IsNullOrWhiteSpace(type) ? null : type.Trim();
@@ -110,15 +122,16 @@ namespace STS2RitsuLib.Interop
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets or sets concrete generic arguments for the target method, or for the target type on a
-        ///         wrapper class or property. Use the CLR type name including its arity, such as Namespace.Box`1.
-        ///         Arrays are copied on assignment and access. Null or empty means no specialization; at most 32
-        ///         closed, non-pointer, non-byref, non-byref-like and non-void types are accepted.
+        ///         Concrete generic arguments for the target method, or for the target type on a wrapper class or
+        ///         property. Use the CLR type name including its arity, such as <c>Namespace.Box`1</c>. Arrays are
+        ///         copied on assignment and access. <see langword="null" /> or an empty array means no
+        ///         specialization; at most 32 closed, non-pointer, non-byref, non-byref-like, non-function-pointer,
+        ///         and non-<see langword="void" /> types are accepted.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         获取或设置目标方法的具体泛型实参；标注包装类或属性时则用于目标类型。类型名须包含 CLR 元数，
-        ///         例如 Namespace.Box`1。赋值及读取时复制数组；null 或空数组表示不指定泛型实参。最多接受 32 个
-        ///         已封闭、非指针、非引用、非类引用且非 void 的类型。
+        ///         目标方法的具体泛型实参；标注包装类或属性时则用于目标类型。类型名须包含 CLR 元数，例如
+        ///         <c>Namespace.Box`1</c>。赋值及读取时均复制数组；<see langword="null" /> 或空数组表示不指定泛型实参。
+        ///         最多接受 32 个已封闭、非指针、非引用、非类引用、非函数指针且非 <see langword="void" /> 的类型。
         ///     </para>
         /// </summary>
         /// <remarks>
@@ -133,8 +146,10 @@ namespace STS2RitsuLib.Interop
         ///     </para>
         /// </remarks>
         /// <exception cref="ArgumentException">
-        ///     <para xml:lang="en">More than 32 arguments are supplied, or an argument is null or unsupported.</para>
-        ///     <para xml:lang="zh-CN">实参超过 32 个，或某项为 null 或不支持的类型。</para>
+        ///     <para xml:lang="en">
+        ///         More than 32 arguments are supplied, or an argument is <see langword="null" /> or unsupported.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">实参超过 32 个，或某项为 <see langword="null" /> 或不支持的类型。</para>
         /// </exception>
         public Type[]? GenericTypes
         {
@@ -177,6 +192,10 @@ namespace STS2RitsuLib.Interop
         ///     <para xml:lang="en">Remote member name when it differs from the stub member.</para>
         ///     <para xml:lang="zh-CN">与存根成员名称不同时使用的远端成员名。</para>
         /// </param>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en"><paramref name="type" /> is <see langword="null" />, empty, or whitespace.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="type" /> 为 <see langword="null" />、空字符串或仅包含空白。</para>
+        /// </exception>
         public InteropTargetAttribute(string type, string? name)
         {
             Type = string.IsNullOrWhiteSpace(type)

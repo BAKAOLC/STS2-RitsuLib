@@ -5,8 +5,8 @@ using STS2RitsuLib.Content;
 namespace STS2RitsuLib.Scaffolding.Ancients.Options
 {
     /// <summary>
-    ///     <para xml:lang="en">Registers rules that add choices to an Ancient's initial option list.</para>
-    ///     <para xml:lang="zh-CN">注册向先古之民初始选项列表添加选项的规则。</para>
+    ///     <para xml:lang="en">Registers rules that append choices to an Ancient's initial option list.</para>
+    ///     <para xml:lang="zh-CN">注册向先古之民初始选项列表追加选项的规则。</para>
     /// </summary>
     public static class ModAncientOptionRegistry
     {
@@ -16,12 +16,49 @@ namespace STS2RitsuLib.Scaffolding.Ancients.Options
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Registers an option rule for <typeparamref name="TAncient" /> and its derived types.
+        ///         Registers an option rule for <typeparamref name="TAncient" /> and its derived types. Must be called before
+        ///         content registration freezes.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         为 <typeparamref name="TAncient" /> 及其派生类型注册选项规则。
+        ///         为 <typeparamref name="TAncient" /> 及其派生类型注册选项规则；必须在内容注册冻结前调用。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TAncient">
+        ///     <para xml:lang="en">
+        ///         The closed, concrete <see cref="AncientEventModel" /> subtype whose initial options receive the rule.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">要接收该规则的封闭具体 <see cref="AncientEventModel" /> 子类型。</para>
+        /// </typeparam>
+        /// <param name="ownerModId">
+        ///     <para xml:lang="en">The owning mod identifier used for diagnostics and warning attribution.</para>
+        ///     <para xml:lang="zh-CN">用于诊断与警告归属的所属模组标识符。</para>
+        /// </param>
+        /// <param name="rule">
+        ///     <para xml:lang="en">
+        ///         The option rule defining the generated choices, condition, priority, and duplicate-key handling.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">定义生成选项、触发条件、优先级及重复键处理方式的选项规则。</para>
+        /// </param>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en">
+        ///         <paramref name="ownerModId" /> or <paramref name="rule" /> is <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN"><paramref name="ownerModId" /> 或 <paramref name="rule" /> 为 <see langword="null" />。</para>
+        /// </exception>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en">
+        ///         <paramref name="ownerModId" /> is empty or whitespace, or <typeparamref name="TAncient" /> is not a
+        ///         closed, concrete subtype of <see cref="AncientEventModel" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="ownerModId" /> 为空或仅包含空白字符，或 <typeparamref name="TAncient" /> 不是
+        ///         <see cref="AncientEventModel" /> 的封闭具体子类型。
+        ///     </para>
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        ///     <para xml:lang="en"><see cref="ModContentRegistry.IsFrozen" /> is <see langword="true" />.</para>
+        ///     <para xml:lang="zh-CN"><see cref="ModContentRegistry.IsFrozen" /> 为 <see langword="true" />。</para>
+        /// </exception>
         public static void Register<TAncient>(string ownerModId, ModAncientOptionRule rule)
             where TAncient : AncientEventModel
         {
@@ -30,12 +67,53 @@ namespace STS2RitsuLib.Scaffolding.Ancients.Options
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Registers an option rule for <paramref name="ancientType" /> and its derived types.
+        ///         Registers an option rule for <paramref name="ancientType" /> and its derived types. Must be called before
+        ///         content registration freezes.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         为 <paramref name="ancientType" /> 及其派生类型注册选项规则。
+        ///         为 <paramref name="ancientType" /> 及其派生类型注册选项规则；必须在内容注册冻结前调用。
         ///     </para>
         /// </summary>
+        /// <param name="ancientType">
+        ///     <para xml:lang="en">
+        ///         The closed, concrete <see cref="AncientEventModel" /> subtype whose initial options receive the rule.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">要接收该规则的封闭具体 <see cref="AncientEventModel" /> 子类型。</para>
+        /// </param>
+        /// <param name="ownerModId">
+        ///     <para xml:lang="en">The owning mod identifier used for diagnostics and warning attribution.</para>
+        ///     <para xml:lang="zh-CN">用于诊断与警告归属的所属模组标识符。</para>
+        /// </param>
+        /// <param name="rule">
+        ///     <para xml:lang="en">
+        ///         The option rule defining the generated choices, condition, priority, and duplicate-key handling.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">定义生成选项、触发条件、优先级及重复键处理方式的选项规则。</para>
+        /// </param>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en">
+        ///         <paramref name="ancientType" />, <paramref name="ownerModId" />, or <paramref name="rule" /> is
+        ///         <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="ancientType" />、<paramref name="ownerModId" /> 或 <paramref name="rule" /> 为
+        ///         <see langword="null" />。
+        ///     </para>
+        /// </exception>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en">
+        ///         <paramref name="ownerModId" /> is empty or whitespace, or <paramref name="ancientType" /> is not a
+        ///         closed, concrete subtype of <see cref="AncientEventModel" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="ownerModId" /> 为空或仅包含空白字符，或 <paramref name="ancientType" /> 不是
+        ///         <see cref="AncientEventModel" /> 的封闭具体子类型。
+        ///     </para>
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        ///     <para xml:lang="en"><see cref="ModContentRegistry.IsFrozen" /> is <see langword="true" />.</para>
+        ///     <para xml:lang="zh-CN"><see cref="ModContentRegistry.IsFrozen" /> 为 <see langword="true" />。</para>
+        /// </exception>
         public static void Register(Type ancientType, string ownerModId, ModAncientOptionRule rule)
         {
             ArgumentNullException.ThrowIfNull(ancientType);
@@ -72,8 +150,8 @@ namespace STS2RitsuLib.Scaffolding.Ancients.Options
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Clears all registered rules for tests or hot-reload tooling.</para>
-        ///     <para xml:lang="zh-CN">清除所有已注册规则，供测试或热重载工具使用。</para>
+        ///     <para xml:lang="en">Clears all registered Ancient option rules for tests or hot-reload tooling.</para>
+        ///     <para xml:lang="zh-CN">清除所有已注册的先古之民选项规则，供测试或热重载工具使用。</para>
         /// </summary>
         public static void ClearForTests()
         {

@@ -1,8 +1,4 @@
-#if !STS2_AT_LEAST_0_104_0
-using CombatStateLike = MegaCrit.Sts2.Core.Combat.CombatState;
-#else
 using CombatStateLike = MegaCrit.Sts2.Core.Combat.ICombatState;
-#endif
 using MegaCrit.Sts2.Core.Entities.Players;
 using STS2RitsuLib.Models.Capabilities;
 
@@ -25,15 +21,31 @@ namespace STS2RitsuLib.Combat.PlayerResources
         ///         注册进程级监听器。由模型持有的效果通常应直接实现 <see cref="IPlayerResourceHookListener" />。
         ///     </para>
         /// </summary>
+        /// <param name="listener">
+        ///     <para xml:lang="en">The process-wide hook listener to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的进程级钩子监听器。</para>
+        /// </param>
         public static void RegisterGlobalListener(IPlayerResourceHookListener listener)
         {
             GlobalListeners.Register(listener);
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Runs after-energy-gained hooks.</para>
-        ///     <para xml:lang="zh-CN">运行获得能量后的钩子。</para>
+        ///     <para xml:lang="en">
+        ///         Dispatches after-energy-gained hooks to active combat listeners and registered global listeners.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         向当前战斗中的活跃监听器与已注册的全局监听器分发获得能量后的钩子。
+        ///     </para>
         /// </summary>
+        /// <param name="context">
+        ///     <para xml:lang="en">The energy-gain event context.</para>
+        ///     <para xml:lang="zh-CN">获得能量事件的上下文。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A task that completes after all invoked listeners finish.</para>
+        ///     <para xml:lang="zh-CN">在所有被调用的监听器执行完成后完成的任务。</para>
+        /// </returns>
         public static async Task AfterEnergyGained(PlayerResourceGainContext context)
         {
             foreach (var entry in IterateListeners(context.CombatState))
@@ -41,9 +53,21 @@ namespace STS2RitsuLib.Combat.PlayerResources
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Runs after-stars-gained hooks.</para>
-        ///     <para xml:lang="zh-CN">运行获得辉星后的钩子。</para>
+        ///     <para xml:lang="en">
+        ///         Dispatches after-stars-gained hooks to active combat listeners and registered global listeners.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         向当前战斗中的活跃监听器与已注册的全局监听器分发获得辉星后的钩子。
+        ///     </para>
         /// </summary>
+        /// <param name="context">
+        ///     <para xml:lang="en">The stars-gain event context.</para>
+        ///     <para xml:lang="zh-CN">获得辉星事件的上下文。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A task that completes after all invoked listeners finish.</para>
+        ///     <para xml:lang="zh-CN">在所有被调用的监听器执行完成后完成的任务。</para>
+        /// </returns>
         public static async Task AfterStarsGained(PlayerResourceGainContext context)
         {
             foreach (var entry in IterateListeners(context.CombatState))

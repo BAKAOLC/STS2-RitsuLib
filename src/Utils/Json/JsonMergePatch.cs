@@ -16,6 +16,21 @@ namespace STS2RitsuLib.Utils.Json
         ///     </para>
         ///     <para xml:lang="zh-CN">将 RFC 7386 合并补丁应用于 <paramref name="target" /> 并返回合并结果。非对象的 <paramref name="patch" /> 会替换目标。</para>
         /// </summary>
+        /// <param name="target">
+        ///     <para xml:lang="en">Target JSON DOM value to patch, or <see langword="null" />; the input node is never mutated.</para>
+        ///     <para xml:lang="zh-CN">要应用补丁的目标 JSON DOM 值，或 <see langword="null" />；输入节点不会被原地修改。</para>
+        /// </param>
+        /// <param name="patch">
+        ///     <para xml:lang="en">RFC 7386 merge patch document, or <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">RFC 7386 合并补丁文档，或 <see langword="null" />。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A newly cloned merged <see cref="JsonNode" />, or <see langword="null" /> when the resulting value is
+        ///         JSON <c>null</c>.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">全新克隆的合并后 <see cref="JsonNode" />；当结果为 JSON <c>null</c> 时返回 <see langword="null" />。</para>
+        /// </returns>
         public static JsonNode? Apply(JsonNode? target, JsonNode? patch)
         {
             if (!TryGetObject(patch, out var patchObj))
@@ -32,6 +47,17 @@ namespace STS2RitsuLib.Utils.Json
         ///     <para xml:lang="en">Applies an RFC 7386 merge patch to <paramref name="target" /> in place.</para>
         ///     <para xml:lang="zh-CN">将 RFC 7386 合并补丁原地应用于 <paramref name="target" />。</para>
         /// </summary>
+        /// <param name="target">
+        ///     <para xml:lang="en">Target JSON object mutated in place by the merge patch.</para>
+        ///     <para xml:lang="zh-CN">由合并补丁原地修改的目标 JSON 对象。</para>
+        /// </param>
+        /// <param name="patch">
+        ///     <para xml:lang="en">
+        ///         RFC 7386 merge patch object; properties with JSON <c>null</c> values remove matching keys from
+        ///         <paramref name="target" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">RFC 7386 合并补丁对象；值为 JSON <c>null</c> 的属性会从 <paramref name="target" /> 中移除对应键。</para>
+        /// </param>
         public static void ApplyInPlace(JsonObject target, JsonObject patch)
         {
             ArgumentNullException.ThrowIfNull(target);

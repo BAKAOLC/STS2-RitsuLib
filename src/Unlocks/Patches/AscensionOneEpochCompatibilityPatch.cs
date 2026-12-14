@@ -20,7 +20,7 @@ namespace STS2RitsuLib.Unlocks.Patches
     ///     <para xml:lang="en">
     ///         Replaces the base game's Ascension 1 epoch check for mod characters with registered epoch grants.
     ///     </para>
-    ///     <para xml:lang="zh-CN">将模组角色的游戏本体进阶 1 纪元检查替换为注册表中声明的纪元授予规则。</para>
+    ///     <para xml:lang="zh-CN">将模组角色的游戏本体进阶 1 历史节点检查替换为注册表中声明的历史节点授予规则。</para>
     /// </summary>
     internal class AscensionOneEpochCompatibilityPatch : IPatchMethod
     {
@@ -94,7 +94,7 @@ namespace STS2RitsuLib.Unlocks.Patches
     ///         Extends the base game's post-run character-unlock check with registered and template-derived mod epochs.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         使用已注册及由模板推导出的模组纪元扩展游戏本体的一局游戏结束后角色解锁检查。
+    ///         使用已注册及由模板推导出的模组历史节点扩展游戏本体的一局游戏结束后角色解锁检查。
     ///     </para>
     /// </summary>
     internal class PostRunCharacterUnlockEpochCompatibilityPatch : IPatchMethod
@@ -172,7 +172,7 @@ namespace STS2RitsuLib.Unlocks.Patches
     ///     <para xml:lang="en">
     ///         Overrides Ascension reveal queries for characters with a registered prerequisite epoch.
     ///     </para>
-    ///     <para xml:lang="zh-CN">覆盖已注册前置纪元的角色进阶显示查询。</para>
+    ///     <para xml:lang="zh-CN">覆盖已注册前置历史节点的角色进阶显示查询。</para>
     /// </summary>
     internal class AscensionEpochRevealCompatibilityPatch : IPatchMethod
     {
@@ -192,8 +192,20 @@ namespace STS2RitsuLib.Unlocks.Patches
         ///     <para xml:lang="en">
         ///         Uses progression data when a custom Ascension reveal epoch is registered.
         ///     </para>
-        ///     <para xml:lang="zh-CN">注册自定义进阶显示纪元后，根据进度数据设置查询结果。</para>
+        ///     <para xml:lang="zh-CN">注册自定义进阶显示历史节点后，根据进度数据设置查询结果。</para>
         /// </summary>
+        /// <param name="characterId">
+        ///     <para xml:lang="en">Model identifier of the character being queried.</para>
+        ///     <para xml:lang="zh-CN">正在查询的角色模型标识符。</para>
+        /// </param>
+        /// <param name="__result">
+        ///     <para xml:lang="en">Receives whether the Ascension UI should be revealed for the character.</para>
+        ///     <para xml:lang="zh-CN">接收该角色是否应显示进阶界面的结果。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en"><see langword="false" /> when this patch resolves the query; <see langword="true" /> to fall back to base-game logic.</para>
+        ///     <para xml:lang="zh-CN">当此补丁处理该查询时返回 <see langword="false" />；否则返回 <see langword="true" /> 以回退到游戏本体逻辑。</para>
+        /// </returns>
         [HarmonyPriority(Priority.First)]
         public static bool Prefix(ModelId characterId, ref bool __result)
         {

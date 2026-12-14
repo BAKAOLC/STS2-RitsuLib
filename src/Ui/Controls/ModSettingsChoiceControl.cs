@@ -7,11 +7,11 @@ namespace STS2RitsuLib.Settings
 {
     /// <summary>
     ///     <para xml:lang="en">A stepper choice editor that cycles through labeled values with previous and next buttons.</para>
-    ///     <para xml:lang="zh-CN">通过上一个和下一个按钮循环选择带标签值的步进式选项编辑器。</para>
+    ///     <para xml:lang="zh-CN">通过上一项和下一项按钮循环切换带标签值的步进式选项编辑器。</para>
     /// </summary>
     /// <typeparam name="TValue">
-    ///     <para xml:lang="en">The stored option-value type.</para>
-    ///     <para xml:lang="zh-CN">所存储选项值的类型。</para>
+    ///     <para xml:lang="en">The option value type stored by the editor.</para>
+    ///     <para xml:lang="zh-CN">编辑器所存储选项值的类型。</para>
     /// </typeparam>
     public sealed partial class ModSettingsChoiceControl<TValue> : Control
     {
@@ -32,12 +32,12 @@ namespace STS2RitsuLib.Settings
         ///     <para xml:lang="zh-CN">根据带标签值和初始选中值创建步进式选项编辑器。</para>
         /// </summary>
         /// <param name="options">
-        ///     <para xml:lang="en">The labeled values available to the editor.</para>
-        ///     <para xml:lang="zh-CN">编辑器可用的带标签值。</para>
+        ///     <para xml:lang="en">The labeled values available to the editor. Fewer than two options disable the step buttons.</para>
+        ///     <para xml:lang="zh-CN">编辑器可用的带标签选项列表；少于两项时会禁用步进按钮。</para>
         /// </param>
         /// <param name="currentValue">
         ///     <para xml:lang="en">The initial value; the first option is used when no value matches.</para>
-        ///     <para xml:lang="zh-CN">初始值；没有匹配项时使用第一个选项。</para>
+        ///     <para xml:lang="zh-CN">初始选中值；没有匹配项时默认选择第一项。</para>
         /// </param>
         /// <param name="onChanged">
         ///     <para xml:lang="en">The callback invoked after the user steps to another value.</para>
@@ -173,7 +173,7 @@ namespace STS2RitsuLib.Settings
         ///         Selects a matching option without invoking the change callback; unmatched values leave the
         ///         selection unchanged.
         ///     </para>
-        ///     <para xml:lang="zh-CN">选择匹配项而不调用变更回调；值不匹配时保持当前选项不变。</para>
+        ///     <para xml:lang="zh-CN">选择匹配的选项而不调用变更回调；若没有匹配项，则保持当前选择不变。</para>
         /// </summary>
         /// <param name="value">
         ///     <para xml:lang="en">The value to select.</para>
@@ -204,15 +204,15 @@ namespace STS2RitsuLib.Settings
         ///         Replaces every option and selects the matching value, or the first option, without invoking the
         ///         callback.
         ///     </para>
-        ///     <para xml:lang="zh-CN">替换全部选项，并在不调用回调的情况下选择匹配值；没有匹配项时选择第一个选项。</para>
+        ///     <para xml:lang="zh-CN">替换全部选项，并在不调用变更回调的情况下选择匹配值；若没有匹配项，则选择第一项。</para>
         /// </summary>
         /// <param name="options">
-        ///     <para xml:lang="en">The replacement labeled values; an empty list disables the stepper.</para>
-        ///     <para xml:lang="zh-CN">用于替换的带标签值；空列表会禁用步进控件。</para>
+        ///     <para xml:lang="en">The replacement labeled values; fewer than two options disable the step buttons.</para>
+        ///     <para xml:lang="zh-CN">用于替换的带标签选项列表；少于两项时会禁用步进按钮。</para>
         /// </param>
         /// <param name="selectedValue">
         ///     <para xml:lang="en">The value to select after replacement.</para>
-        ///     <para xml:lang="zh-CN">替换后要选择的值。</para>
+        ///     <para xml:lang="zh-CN">替换后要选中的值。</para>
         /// </param>
         public void SetOptions(IReadOnlyList<(TValue Value, string Label)> options, TValue selectedValue)
         {

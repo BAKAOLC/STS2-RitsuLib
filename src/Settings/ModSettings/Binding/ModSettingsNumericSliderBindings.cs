@@ -5,17 +5,16 @@ namespace STS2RitsuLib.Settings
 {
     /// <summary>
     ///     <para xml:lang="en">
-    ///         Adapts an <see cref="int" /> binding to the <see cref="double" /> slider API on
-    ///         <see cref="ModSettingsSectionBuilder" />, rounding each written value to an integer.
+    ///         Adapts an <see cref="int" /> binding to <see cref="ModSettingsSectionBuilder.AddSlider" />, rounding
+    ///         each written value to an integer.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         将 <see cref="int" /> 绑定适配到 <see cref="ModSettingsSectionBuilder" /> 的
-    ///         <see cref="double" /> 滑块 API，并将每个写入值舍入为整数。
+    ///         将 <see cref="int" /> 绑定适配到 <see cref="ModSettingsSectionBuilder.AddSlider" />，并将每个写入值舍入为整数。
     ///     </para>
     /// </summary>
     /// <param name="inner">
-    ///     <para xml:lang="en">The integer binding to adapt.</para>
-    ///     <para xml:lang="zh-CN">要适配的整数绑定。</para>
+    ///     <para xml:lang="en">The <see cref="int" /> binding to adapt.</para>
+    ///     <para xml:lang="zh-CN">要适配的 <see cref="int" /> 绑定。</para>
     /// </param>
     public sealed class ModSettingsDoubleFromIntBinding(IModSettingsValueBinding<int> inner)
         : IModSettingsValueBinding<double>, IModSettingsBindingSaveDispatch
@@ -58,16 +57,16 @@ namespace STS2RitsuLib.Settings
     ///     <para xml:lang="en">
     ///         Adapts a <see cref="double" /> binding to
     ///         <see cref="ModSettingsSectionBuilder.AddIntSlider" />, rounding reads to an integer and writing integer
-    ///         values back as doubles.
+    ///         values back as <see cref="double" />.
     ///     </para>
     ///     <para xml:lang="zh-CN">
     ///         将 <see cref="double" /> 绑定适配到 <see cref="ModSettingsSectionBuilder.AddIntSlider" />；
-    ///         读取时舍入为整数，写入时将整数值作为双精度值传回。
+    ///         读取时舍入为整数，写入时将整数值作为 <see cref="double" /> 写回。
     ///     </para>
     /// </summary>
     /// <param name="inner">
-    ///     <para xml:lang="en">The double binding to adapt.</para>
-    ///     <para xml:lang="zh-CN">要适配的双精度浮点绑定。</para>
+    ///     <para xml:lang="en">The <see cref="double" /> binding to adapt.</para>
+    ///     <para xml:lang="zh-CN">要适配的 <see cref="double" /> 绑定。</para>
     /// </param>
     public sealed class ModSettingsIntFromDoubleBinding(IModSettingsValueBinding<double> inner)
         : IModSettingsValueBinding<int>, IModSettingsBindingSaveDispatch

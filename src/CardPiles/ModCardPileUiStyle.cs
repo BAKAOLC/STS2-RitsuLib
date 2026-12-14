@@ -6,7 +6,7 @@ namespace STS2RitsuLib.CardPiles
     ///         <see cref="ModCardPileAnchor" /> is interpreted.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         指定为模组卡牌牌堆创建的界面控件类型，以及如何解释其 <see cref="ModCardPileAnchor" />。
+    ///         指定为模组牌堆创建的界面控件类型，以及如何解释其 <see cref="ModCardPileAnchor" />。
     ///     </para>
     /// </summary>
     public enum ModCardPileUiStyle

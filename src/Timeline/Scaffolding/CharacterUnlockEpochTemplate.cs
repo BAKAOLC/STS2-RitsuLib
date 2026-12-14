@@ -21,14 +21,9 @@ namespace STS2RitsuLib.Timeline.Scaffolding
     public abstract class CharacterUnlockEpochTemplate<TCharacter> : ModEpochTemplate
         where TCharacter : CharacterModel
     {
-#if !STS2_AT_LEAST_0_106_0
-        /// <inheritdoc />
-        public override bool IsArtPlaceholder => false;
-#endif
-
         /// <summary>
-        ///     <para xml:lang="en">Gets additional epoch types appended when this epoch unlocks.</para>
-        ///     <para xml:lang="zh-CN">获取此纪元解锁时追加的其他纪元类型。</para>
+        ///     <para xml:lang="en">Additional epoch types appended to the timeline when this epoch unlocks.</para>
+        ///     <para xml:lang="zh-CN">此历史节点解锁时追加到时间线的其他历史节点类型。</para>
         /// </summary>
         protected virtual IEnumerable<Type> ExpansionEpochTypes => [];
 

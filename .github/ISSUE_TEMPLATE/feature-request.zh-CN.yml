@@ -1,5 +1,5 @@
-name: "[CN] 功能请求 / 提议"
-description: 提议改进或新增能力。
+name: "[CN] 功能建议"
+description: 提议功能改进或新增能力。
 title: "[Feature] "
 labels:
   - "type/feature"
@@ -7,38 +7,38 @@ body:
   - type: markdown
     attributes:
       value: |
-        请描述你要解决的实际问题，以及你认为“好用”的解决方案是什么样的（API / 行为 / 约束）。
+        请说明希望解决的实际问题，以及预期的 API 或行为设计。
   - type: dropdown
     id: area
     attributes:
       label: 模块范围
       options:
-        - Public API（公开 API）
-        - Mod settings（模组设置）
-        - UI
-        - Assets（资源）
-        - Audio（音频）
-        - Localization（本地化）
-        - Mod loading（模组加载）
-        - Compatibility（兼容性）
-        - Build/CI（构建/CI）
-        - Docs（文档）
-        - Tests / samples（测试 / 示例）
-        - Other（其他）
+        - 公开 API
+        - 模组设置
+        - UI / 界面
+        - 资源
+        - 音频
+        - 本地化
+        - 模组加载
+        - 兼容性
+        - 构建 / CI
+        - 文档
+        - 测试 / 示例
+        - 其他
     validations:
       required: true
   - type: textarea
     id: motivation
     attributes:
       label: 动机 / 使用场景
-      description: 你想达成什么目标？
+      description: 这项需求对应怎样的模组开发场景或实际痛点？
     validations:
       required: true
   - type: textarea
     id: proposal
     attributes:
       label: 方案设想
-      description: 描述你希望的 API/行为。
+      description: 描述你期望的 API、行为或约束条件。
     validations:
       required: true
   - type: textarea
@@ -50,6 +50,6 @@ body:
   - type: textarea
     id: additional
     attributes:
-      label: 其他补充
+      label: 补充说明
     validations:
       required: false

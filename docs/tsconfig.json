@@ -1,20 +1,14 @@
 {
   "compilerOptions": {
-    "target": "ESNext",
-    "jsx": "preserve",
-    "lib": ["DOM", "ESNext"],
+    "target": "ES2022",
     "module": "ESNext",
-    "moduleResolution": "bundler",
-    "paths": {
-      "~/*": ["./*"]
-    },
-    "resolveJsonModule": true,
+    "moduleResolution": "Bundler",
     "strict": true,
-    "strictNullChecks": true,
-    "noUnusedLocals": true,
-    "esModuleInterop": true,
-    "forceConsistentCasingInFileNames": true,
+    "jsx": "preserve",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
     "skipLibCheck": true
   },
-  "exclude": ["dist", "node_modules"]
+  "include": [".vitepress/**/*.ts", ".vitepress/**/*.mts", ".vitepress/**/*.vue"]
 }

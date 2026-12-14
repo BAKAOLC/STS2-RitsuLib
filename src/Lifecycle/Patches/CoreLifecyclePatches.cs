@@ -29,12 +29,12 @@ namespace STS2RitsuLib.Lifecycle.Patches
 {
     /// <summary>
     ///     <para xml:lang="en">
-    ///         Publishes <see cref="EssentialInitializationStartingEvent" /> /
+    ///         Publishes <see cref="EssentialInitializationStartingEvent" /> and
     ///         <see cref="DeferredInitializationStartingEvent" /> and their completed events around base-game one-time
     ///         initialization.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         在原版游戏的一次性初始化前后发布 <see cref="EssentialInitializationStartingEvent" /> /
+    ///         在原版游戏的一次性初始化前后发布 <see cref="EssentialInitializationStartingEvent" /> 与
     ///         <see cref="DeferredInitializationStartingEvent" /> 及其完成事件。
     ///     </para>
     /// </summary>
@@ -493,7 +493,7 @@ namespace STS2RitsuLib.Lifecycle.Patches
     ///         active run.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         当 <see cref="RunManager.CleanUp" /> 开始清理活动对局时发布 <see cref="RunCleaningUpEvent" />。
+    ///         当 <see cref="RunManager.CleanUp" /> 开始清理当前单局时发布 <see cref="RunCleaningUpEvent" />。
     ///     </para>
     /// </summary>
     internal sealed class RunCleaningUpLifecyclePatch : IPatchMethod

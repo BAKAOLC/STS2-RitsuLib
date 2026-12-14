@@ -107,28 +107,42 @@ namespace STS2RitsuLib.Telemetry.Integration
                     foreach (var applicant in applicants)
                     {
                         var applicantId = applicant.ApplicantId;
+                        var isRitsuLib = string.Equals(
+                            applicantId,
+                            Const.ModId,
+                            StringComparison.OrdinalIgnoreCase);
                         page.AddSection(
                             $"applicant_{BuildSafeId(applicantId)}",
-                            section => section
-                                .WithTitle(ModSettingsText.DynamicFullRefreshOnly(() =>
-                                    BuildApplicantSectionTitle(applicantId)))
-                                .WithDescription(ModSettingsText.DynamicFullRefreshOnly(() =>
-                                    BuildApplicantSectionDescription(applicantId)))
-                                .Collapsible(!string.Equals(
-                                    applicantId,
-                                    Const.ModId,
-                                    StringComparison.OrdinalIgnoreCase))
-                                .AddCustom(
-                                    "actions",
-                                    T("ritsulib.telemetry.actions.label", "Permission"),
-                                    host => BuildApplicantActionButtons(applicantId, host, true))
-                                .AddParagraph(
-                                    "status",
-                                    ModSettingsText.DynamicFullRefreshOnly(() =>
-                                        BuildApplicantCompactStatus(applicantId)))
-                                .AddParagraph(
-                                    "requests",
-                                    ModSettingsText.DynamicFullRefreshOnly(() => BuildApplicantRequests(applicantId))));
+                            section =>
+                            {
+                                section
+                                    .WithTitle(ModSettingsText.DynamicFullRefreshOnly(() =>
+                                        BuildApplicantSectionTitle(applicantId)))
+                                    .WithDescription(ModSettingsText.DynamicFullRefreshOnly(() =>
+                                        BuildApplicantSectionDescription(applicantId)))
+                                    .Collapsible(!isRitsuLib)
+                                    .AddCustom(
+                                        "actions",
+                                        T("ritsulib.telemetry.actions.label", "Permission"),
+                                        host => BuildApplicantActionButtons(applicantId, host, true))
+                                    .AddParagraph(
+                                        "requests",
+                                        ModSettingsText.DynamicFullRefreshOnly(() =>
+                                            BuildApplicantRequests(applicantId)));
+
+                                if (isRitsuLib)
+                                    section.AddButton(
+                                        "open_public_telemetry_dashboard",
+                                        T("ritsulib.telemetry.publicStats.label", "Public telemetry dashboard"),
+                                        T("ritsulib.about.openInBrowser.button", "Open in browser"),
+                                        static () => RitsuLibModSettingsBootstrap.TryOpenExternalUrl(
+                                            RitsuLibModSettingsBootstrap.PublicTelemetryStatsUrl,
+                                            L("ritsulib.telemetry.publicStats.label", "Public telemetry dashboard"),
+                                            "[Telemetry][PublicStats]"),
+                                        ModSettingsButtonTone.Normal,
+                                        T("ritsulib.telemetry.publicStats.description",
+                                            "Open ritsulib-stats.ritsukage.com to view aggregated public statistics."));
+                            });
                     }
                 },
                 RootPageId);
@@ -183,6 +197,19 @@ namespace STS2RitsuLib.Telemetry.Integration
                                     binding,
                                     ModSettingsText.Dynamic(request.ResolveDescription));
                             }
+
+                            if (string.Equals(applicantId, Const.ModId, StringComparison.OrdinalIgnoreCase))
+                                section.AddButton(
+                                    "open_public_telemetry_dashboard",
+                                    T("ritsulib.telemetry.publicStats.label", "Public telemetry dashboard"),
+                                    T("ritsulib.about.openInBrowser.button", "Open in browser"),
+                                    static () => RitsuLibModSettingsBootstrap.TryOpenExternalUrl(
+                                        RitsuLibModSettingsBootstrap.PublicTelemetryStatsUrl,
+                                        L("ritsulib.telemetry.publicStats.label", "Public telemetry dashboard"),
+                                        "[Telemetry][PublicStats]"),
+                                    ModSettingsButtonTone.Normal,
+                                    T("ritsulib.telemetry.publicStats.description",
+                                        "Open ritsulib-stats.ritsukage.com to view aggregated public statistics."));
                         });
 
                     if (sharedProviders.Count == 0)
@@ -240,10 +267,12 @@ namespace STS2RitsuLib.Telemetry.Integration
             var row = new HBoxContainer
             {
                 SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-                Alignment = BoxContainer.AlignmentMode.End,
+                Alignment = includeConfigureButton
+                    ? BoxContainer.AlignmentMode.Begin
+                    : BoxContainer.AlignmentMode.End,
                 MouseFilter = Control.MouseFilterEnum.Ignore,
             };
-            row.AddThemeConstantOverride("separation", 8);
+            row.AddThemeConstantOverride("separation", 12);
 
             RefreshActionRow();
             return row;
@@ -251,6 +280,33 @@ namespace STS2RitsuLib.Telemetry.Integration
             void RefreshActionRow()
             {
                 ClearChildren(row);
+
+                if (includeConfigureButton)
+                {
+                    var statusLabel = new Label
+                    {
+                        Text = BuildApplicantCompactStatus(applicantId),
+                        SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+                        SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+                        AutowrapMode = TextServer.AutowrapMode.WordSmart,
+                        MouseFilter = Control.MouseFilterEnum.Ignore,
+                    };
+                    RitsuShellThemeBinding.Attach(statusLabel, theme =>
+                    {
+                        statusLabel.AddThemeFontOverride("font", theme.Font.Body);
+                        statusLabel.AddThemeFontSizeOverride("font_size", 14);
+                        statusLabel.AddThemeColorOverride("font_color", theme.Text.LabelSecondary);
+                    }, applyImmediately: true);
+                    row.AddChild(statusLabel);
+                }
+
+                var buttons = new HBoxContainer
+                {
+                    SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+                    Alignment = BoxContainer.AlignmentMode.End,
+                    MouseFilter = Control.MouseFilterEnum.Ignore,
+                };
+                buttons.AddThemeConstantOverride("separation", 8);
 
                 var (state, grantedCount, totalCount) = EvaluateApplicantCounts(applicantId);
                 var isGranted = state == TelemetryConsentState.Granted;
@@ -272,7 +328,7 @@ namespace STS2RitsuLib.Telemetry.Integration
                     {
                         CustomMinimumSize = new(88f, 36f),
                     };
-                    row.AddChild(allowButton);
+                    buttons.AddChild(allowButton);
                 }
 
                 if (isGranted)
@@ -289,7 +345,7 @@ namespace STS2RitsuLib.Telemetry.Integration
                     {
                         CustomMinimumSize = new(88f, 36f),
                     };
-                    row.AddChild(revokeButton);
+                    buttons.AddChild(revokeButton);
                 }
 
                 if (includeConfigureButton)
@@ -302,29 +358,33 @@ namespace STS2RitsuLib.Telemetry.Integration
                             if (host is ModSettingsUiContext context)
                                 context.NavigateToPage(BuildApplicantPageId(applicantId));
                         });
-                    row.AddChild(configureButton);
+                    buttons.AddChild(configureButton);
                 }
 
                 var queued = TelemetryQueue.GetQueuedEventCount(applicantId);
-                if (queued <= 0) return;
-                var retryButton = new ModSettingsTextButton(
-                    "↻",
-                    ModSettingsButtonTone.Normal,
-                    () =>
-                    {
-                        TelemetryTaskRunner.Forget(
-                            TelemetryQueue.FlushApplicantAsync(applicantId),
-                            "flush_applicant_from_settings");
-                        RefreshActionRow();
-                        host.RequestRefresh();
-                    })
+                if (queued > 0)
                 {
-                    CustomMinimumSize = new(36f, 36f),
-                    TooltipText = string.Format(
-                        L("ritsulib.telemetry.retry.tooltip", "Retry sending queued telemetry ({0})"),
-                        queued),
-                };
-                row.AddChild(retryButton);
+                    var retryButton = new ModSettingsTextButton(
+                        "↻",
+                        ModSettingsButtonTone.Normal,
+                        () =>
+                        {
+                            TelemetryTaskRunner.Forget(
+                                TelemetryQueue.FlushApplicantAsync(applicantId),
+                                "flush_applicant_from_settings");
+                            RefreshActionRow();
+                            host.RequestRefresh();
+                        })
+                    {
+                        CustomMinimumSize = new(36f, 36f),
+                        TooltipText = string.Format(
+                            L("ritsulib.telemetry.retry.tooltip", "Retry sending queued telemetry ({0})"),
+                            queued),
+                    };
+                    buttons.AddChild(retryButton);
+                }
+
+                row.AddChild(buttons);
             }
         }
 

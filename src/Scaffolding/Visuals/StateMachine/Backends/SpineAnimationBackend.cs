@@ -11,7 +11,7 @@ namespace STS2RitsuLib.Scaffolding.Visuals.StateMachine.Backends
     /// <remarks>
     ///     <para xml:lang="en">
     ///         Connects to <c>animation_started</c>, <c>animation_completed</c>, and <c>animation_interrupted</c>
-    ///         signals; behaviour mirrors <see cref="MegaCrit.Sts2.Core.Animation.CreatureAnimator" /> (including
+    ///         signals; behavior mirrors <see cref="MegaCrit.Sts2.Core.Animation.CreatureAnimator" /> (including
     ///         looping-state random time-scale and start offset for natural idle variation).
     ///     </para>
     ///     <para xml:lang="zh-CN">
@@ -33,6 +33,14 @@ namespace STS2RitsuLib.Scaffolding.Visuals.StateMachine.Backends
         ///     <para xml:lang="en">Wraps <paramref name="controller" /> and subscribes to its lifecycle signals.</para>
         ///     <para xml:lang="zh-CN">包装 <paramref name="controller" /> 并订阅其生命周期信号。</para>
         /// </summary>
+        /// <param name="controller">
+        ///     <para xml:lang="en">The Spine <see cref="MegaSprite" /> controller driven by this backend.</para>
+        ///     <para xml:lang="zh-CN">由此后端驱动的 Spine <see cref="MegaSprite" /> 控制器。</para>
+        /// </param>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en"><paramref name="controller" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="controller" /> 为 <see langword="null" />。</para>
+        /// </exception>
         public SpineAnimationBackend(MegaSprite controller)
         {
             ArgumentNullException.ThrowIfNull(controller);

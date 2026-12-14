@@ -779,12 +779,12 @@ namespace STS2RitsuLib.Ui.Shell.Theme
                     ReadIntOr(tokens, "components.overlayPanel.layout.paddingV", 18)),
                 new(
                     ReadFloatOr(tokens, "components.sidebar.layout.width", 300f),
-                    ReadFloatOr(tokens, "components.sidebar.layout.pageRowMinHeight", 42f),
-                    ReadFloatOr(tokens, "components.sidebar.layout.sectionRowMinHeight", 34f),
-                    ReadIntOr(tokens, "components.sidebar.layout.modListSeparation", 8),
+                    ReadFloatOr(tokens, "components.sidebar.layout.pageRowMinHeight", 36f),
+                    ReadFloatOr(tokens, "components.sidebar.layout.sectionRowMinHeight", 30f),
+                    ReadIntOr(tokens, "components.sidebar.layout.modListSeparation", 7),
                     ReadIntOr(tokens, "components.sidebar.layout.modCardInnerSeparation", 4),
                     ReadIntOr(tokens, "components.sidebar.layout.pageTreeSeparation", 4),
-                    ReadIntOr(tokens, "components.sidebar.layout.sectionRailSeparation", 2),
+                    ReadIntOr(tokens, "components.sidebar.layout.sectionRailSeparation", 3),
                     ReadIntOr(tokens, "components.sidebar.layout.cardInnerMargin", 6),
                     ReadBoolOr(tokens, "components.sidebar.layout.showInlinePageCount", false)),
                 BuildFontSizeMetrics(tokens));
@@ -916,10 +916,10 @@ namespace STS2RitsuLib.Ui.Shell.Theme
                 tooltipShadowSize,
                 controlRadius,
                 pillRadius,
-                ReadFloatOr(tokens, "components.sidebar.layout.modGroupRowMinHeight", 56f),
-                ReadFloatOr(tokens, "components.sidebar.layout.pageRowMinHeight", 42f),
-                ReadFloatOr(tokens, "components.sidebar.layout.sectionRowMinHeight", 34f),
-                ReadFloatOr(tokens, "components.sidebar.layout.utilityRowMinHeight", 40f));
+                ReadFloatOr(tokens, "components.sidebar.layout.modGroupRowMinHeight", 44f),
+                ReadFloatOr(tokens, "components.sidebar.layout.pageRowMinHeight", 36f),
+                ReadFloatOr(tokens, "components.sidebar.layout.sectionRowMinHeight", 30f),
+                ReadFloatOr(tokens, "components.sidebar.layout.utilityRowMinHeight", 36f));
         }
 
         private static Color FirstColor(Dictionary<string, object?> tokens, ReadOnlySpan<string> paths, Color fallback)

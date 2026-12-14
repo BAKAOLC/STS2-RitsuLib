@@ -22,16 +22,37 @@ namespace STS2RitsuLib.Patching.Core
 
         internal static bool Apply(Harmony harmony, MethodBase original, IReadOnlyList<Methods> patches)
         {
-            if (PatchEntrypoints.Any(method => Harmony.GetPatchInfo(method)?.Owners.Count > 0))
+            return Apply(harmony, original, patches, out _);
+        }
+
+        internal static bool Apply(
+            Harmony harmony,
+            MethodBase original,
+            IReadOnlyList<Methods> patches,
+            out bool enteredMutation)
+        {
+            enteredMutation = false;
+            if (PatchEntrypoints.Any(static method => Harmony.GetPatchInfo(method)?.Owners.Count > 0))
                 return false;
 
             if (!original.IsDeclaredMember())
                 throw new ArgumentException("The patch target must be a declared implementation.", nameof(original));
 
-            var access = Access.Value;
+            NativeAccess access;
+            try
+            {
+                access = Access.Value;
+            }
+            catch (Exception ex) when (ex is MissingMethodException or MissingFieldException or TypeLoadException or
+                                           InvalidOperationException or ArgumentException)
+            {
+                return false;
+            }
+
             lock (access.Gate)
             {
                 var info = access.GetPatchInfo(original) ?? new PatchInfo();
+                enteredMutation = true;
                 access.AddPrefixes(info, harmony.Id, [.. patches.Select(p => p.Prefix).OfType<HarmonyMethod>()]);
                 access.AddPostfixes(info, harmony.Id, [.. patches.Select(p => p.Postfix).OfType<HarmonyMethod>()]);
                 access.AddTranspilers(info, harmony.Id, [.. patches.Select(p => p.Transpiler).OfType<HarmonyMethod>()]);

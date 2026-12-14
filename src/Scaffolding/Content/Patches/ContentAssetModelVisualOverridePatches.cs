@@ -48,11 +48,7 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
         {
             return
             [
-#if STS2_AT_LEAST_0_106_0
                 new(typeof(EpochModel), "ResolvedPortraitPath", MethodType.Getter),
-#else
-                new(typeof(EpochModel), "BigPortraitPath", MethodType.Getter),
-#endif
             ];
         }
 
@@ -66,10 +62,10 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
         }
     }
 
-#if STS2_AT_LEAST_0_106_0 && !STS2_AT_LEAST_0_108_0
+#if !STS2_AT_LEAST_0_108_0
     /// <summary>
     ///     <para xml:lang="en">Allows mod epoch artwork to suppress the timeline placeholder label.</para>
-    ///     <para xml:lang="zh-CN">允许模组时代美术资源隐藏时间线占位标签。</para>
+    ///     <para xml:lang="zh-CN">允许模组历史节点美术资源隐藏时间线占位标签。</para>
     /// </summary>
     internal class EpochArtPlaceholderPatch : IPatchMethod
     {
@@ -327,7 +323,6 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
                 instance, ref result, o => o.CustomEnergyIconPath, nameof(IModCardAssetOverrides.CustomEnergyIconPath));
         }
 
-#if STS2_AT_LEAST_0_105_0
         internal static bool TryCardAncientBorderTexture(CardModel instance, ref Texture2D result)
         {
             if (!ModCharacterOwnedVisualOverrideHelper.TryCardAncientBorderTexture(instance, ref result))
@@ -337,7 +332,6 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
                 instance, ref result, o => o.CustomAncientBorderPath,
                 nameof(IModCardAssetOverrides.CustomAncientBorderPath));
         }
-#endif
 
         internal static bool TryCardAncientTextBgTexture(CardModel instance, ref Texture2D result)
         {
@@ -384,7 +378,6 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
         }
     }
 
-#if STS2_AT_LEAST_0_105_0
     internal class CardAncientBorderTexturePatch : IPatchMethod
     {
         public static string PatchId => "content_asset_override_card_ancient_border_texture";
@@ -401,7 +394,6 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
             return CardTextureOverridePatch.TryCardAncientBorderTexture(__instance, ref __result);
         }
     }
-#endif
 
     internal class CardAncientTextBgTexturePatch : IPatchMethod
     {
@@ -711,6 +703,23 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
         ///     <para xml:lang="en">Applies the first available relic icon-path override.</para>
         ///     <para xml:lang="zh-CN">应用首个可用的遗物图标路径覆盖。</para>
         /// </summary>
+        /// <param name="__instance">
+        ///     <para xml:lang="en">The relic model whose icon path is being queried.</para>
+        ///     <para xml:lang="zh-CN">正在查询图标路径的遗物模型。</para>
+        /// </param>
+        /// <param name="__result">
+        ///     <para xml:lang="en">Receives the overriding icon path when one is resolved.</para>
+        ///     <para xml:lang="zh-CN">解析到覆盖项时接收替换后的图标路径。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="false" /> if an override was applied and the original getter should be skipped;
+        ///         otherwise, <see langword="true" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         若已应用覆盖并应跳过原版属性获取器则返回 <see langword="false" />；否则返回 <see langword="true" />。
+        ///     </para>
+        /// </returns>
         [HarmonyPriority(410)]
         public static bool Prefix(RelicModel __instance, ref string __result)
         {
@@ -923,6 +932,23 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
         ///     <para xml:lang="en">Applies the first available power icon-path override.</para>
         ///     <para xml:lang="zh-CN">应用首个可用的能力图标路径覆盖。</para>
         /// </summary>
+        /// <param name="__instance">
+        ///     <para xml:lang="en">The power model whose icon path is being queried.</para>
+        ///     <para xml:lang="zh-CN">正在查询图标路径的能力模型。</para>
+        /// </param>
+        /// <param name="__result">
+        ///     <para xml:lang="en">Receives the overriding icon path when one is resolved.</para>
+        ///     <para xml:lang="zh-CN">解析到覆盖项时接收替换后的图标路径。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="false" /> if an override was applied and the original getter should be skipped;
+        ///         otherwise, <see langword="true" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         若已应用覆盖并应跳过原版属性获取器则返回 <see langword="false" />；否则返回 <see langword="true" />。
+        ///     </para>
+        /// </returns>
         [HarmonyPriority(410)]
         public static bool Prefix(PowerModel __instance, ref string __result)
         {

@@ -8,30 +8,28 @@ namespace STS2RitsuLib.Scaffolding.Visuals.StateMachine.Backends
     /// </summary>
     /// <remarks>
     ///     <para xml:lang="en">
-    ///         Priority follows insertion order. Typical wiring (cue frame sequences and static textures first,
-    ///         then Spine, then Godot animation player, then animated sprite) is produced by
-    ///         <see cref="STS2RitsuLib.Scaffolding.Visuals.StateMachine.ModAnimStateMachineBuilder" />.
+    ///         Priority follows insertion order. Typical wiring (visual cue frame sequences and static textures first,
+    ///         then Spine, Godot animation-tree state machine, Godot animation player, and animated sprite) is produced
+    ///         by <see cref="CompositeBackendFactory" /> and <see cref="ModAnimStateMachineBuilder" />.
     ///     </para>
     ///     <para xml:lang="en">
-    ///         Only one child is <c>active</c> at a time. Switching to a different backend during
-    ///         <see cref="Play" /> raises <see cref="Interrupted" /> for the previously active id and
-    ///         <see cref="IAnimationBackend.Stop" />s the outgoing backend so it does not continue playing
-    ///         alongside the newly activated one. <see cref="Queue" /> across backends is deferred until the
-    ///         current backend reports <see cref="Completed" />, at which point the stashed
-    ///         <c>(backend, id, loop)</c> triple is activated.
+    ///         Only one child backend is active at a time. Switching to a different backend during <see cref="Play" />
+    ///         raises <see cref="Interrupted" /> for the previously active animation ID and calls
+    ///         <see cref="IAnimationBackend.Stop" /> on the outgoing backend so it does not continue playing alongside
+    ///         the newly activated one. Calling <see cref="Queue" /> across different backends defers playback until
+    ///         the active backend raises <see cref="Completed" />, at which point the queued request is started on the
+    ///         target backend.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         优先级遵循插入顺序。典型接线（先是 cue 帧序列和静态纹理，
-    ///         然后是 Spine、Godot animation player、animated sprite）由
-    ///         <see cref="STS2RitsuLib.Scaffolding.Visuals.StateMachine.ModAnimStateMachineBuilder" /> 生成。
+    ///         优先级遵循插入顺序。典型装配顺序（依次为视觉提示帧序列与静态纹理、Spine、Godot 动画树状态机、
+    ///         Godot 动画播放器与动画精灵）由 <see cref="CompositeBackendFactory" /> 和
+    ///         <see cref="ModAnimStateMachineBuilder" /> 构建。
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         同一时间只有一个子项为 <c>active</c>。在 <see cref="Play" /> 期间切换到不同后端时，
-    ///         会为先前活动的 id 触发 <see cref="Interrupted" />，并对即将离开的后端调用
-    ///         <see cref="IAnimationBackend.Stop" />，使其不会继续与新激活的后端
-    ///         同时播放。跨后端的 <see cref="Queue" /> 会延迟到当前后端报告
-    ///         <see cref="Completed" /> 后再执行，此时会激活暂存的
-    ///         <c>(backend, id, loop)</c> 三元组。
+    ///         同一时间仅有一个子后端处于活动状态。在 <see cref="Play" /> 期间切换到其他后端时，会为先前活动的动画
+    ///         ID 触发 <see cref="Interrupted" />，并对即将退出的后端调用 <see cref="IAnimationBackend.Stop" />，避免
+    ///         其与新激活的后端同时播放。跨不同后端调用 <see cref="Queue" /> 时，播放会延迟到当前后端触发
+    ///         <see cref="Completed" /> 后再在目标后端上启动。
     ///     </para>
     /// </remarks>
     public sealed class CompositeAnimationBackend : IAnimationBackend, IAnimationTimingProvider
@@ -47,6 +45,28 @@ namespace STS2RitsuLib.Scaffolding.Visuals.StateMachine.Backends
         ///     <para xml:lang="en">Creates a composite from <paramref name="backends" /> in priority order.</para>
         ///     <para xml:lang="zh-CN">按优先级顺序从 <paramref name="backends" /> 创建组合后端。</para>
         /// </summary>
+        /// <param name="backends">
+        ///     <para xml:lang="en">The non-empty list of child backends ordered from highest to lowest priority.</para>
+        ///     <para xml:lang="zh-CN">按优先级从高到低排列的非空子后端列表。</para>
+        /// </param>
+        /// <param name="ownerNode">
+        ///     <para xml:lang="en">
+        ///         Optional owner node override; defaults to the first child backend's
+        ///         <see cref="IAnimationBackend.OwnerNode" /> when <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         可选的所有者节点覆盖；为 <see langword="null" /> 时默认使用首个子后端的
+        ///         <see cref="IAnimationBackend.OwnerNode" />。
+        ///     </para>
+        /// </param>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en"><paramref name="backends" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="backends" /> 为 <see langword="null" />。</para>
+        /// </exception>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en"><paramref name="backends" /> is empty.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="backends" /> 为空。</para>
+        /// </exception>
         public CompositeAnimationBackend(IReadOnlyList<IAnimationBackend> backends, Node? ownerNode = null)
         {
             ArgumentNullException.ThrowIfNull(backends);

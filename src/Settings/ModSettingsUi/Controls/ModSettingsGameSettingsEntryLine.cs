@@ -13,11 +13,11 @@ namespace STS2RitsuLib.Settings
     /// <summary>
     ///     <para xml:lang="en">
     ///         Builds rows injected into the General tab of the native
-    ///         <see cref="MegaCrit.Sts2.Core.Nodes.Screens.Settings.NSettingsScreen" />. This is separate from
-    ///         <see cref="ModSettingsUiFactory" />, which builds the RitsuLib mod settings submenu.
+    ///         <see cref="NSettingsScreen" />. This is separate from <see cref="ModSettingsUiFactory" />, which builds
+    ///         the RitsuLib mod settings submenu.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         构建注入原版 <see cref="MegaCrit.Sts2.Core.Nodes.Screens.Settings.NSettingsScreen" />“游戏设置”标签页的行。
+    ///         构建注入原版 <see cref="NSettingsScreen" />“游戏设置”标签页的行。
     ///         此处与 <see cref="ModSettingsUiFactory" /> 分离；后者用于构建 RitsuLib 模组设置子菜单。
     ///     </para>
     /// </summary>
@@ -31,6 +31,14 @@ namespace STS2RitsuLib.Settings
         ///         构建用于打开 RitsuLib 模组设置子菜单的“游戏设置”标签页行。
         ///     </para>
         /// </summary>
+        /// <param name="openAction">
+        ///     <para xml:lang="en">The callback invoked when the row's action button is released.</para>
+        ///     <para xml:lang="zh-CN">释放该行操作按钮时调用的回调。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A <see cref="MarginContainer" /> row ready to insert into the General settings tab.</para>
+        ///     <para xml:lang="zh-CN">可直接插入“游戏设置”标签页的 <see cref="MarginContainer" /> 行。</para>
+        /// </returns>
         public static MarginContainer Create(Action openAction)
         {
             return Create(openAction, null);
@@ -45,6 +53,20 @@ namespace STS2RitsuLib.Settings
         ///         构建用于打开 RitsuLib 模组设置子菜单的“游戏设置”标签页行，并可附加原版设置样式的悬停提示。
         ///     </para>
         /// </summary>
+        /// <param name="openAction">
+        ///     <para xml:lang="en">The callback invoked when the row's action button is released.</para>
+        ///     <para xml:lang="zh-CN">释放该行操作按钮时调用的回调。</para>
+        /// </param>
+        /// <param name="hoverTip">
+        ///     <para xml:lang="en">
+        ///         The optional hover tip displayed when the row is hovered, or <see langword="null" /> for none.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">鼠标悬停在该行时显示的可选悬停提示；为 <see langword="null" /> 时不显示。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A <see cref="MarginContainer" /> row ready to insert into the General settings tab.</para>
+        ///     <para xml:lang="zh-CN">可直接插入“游戏设置”标签页的 <see cref="MarginContainer" /> 行。</para>
+        /// </returns>
         public static MarginContainer Create(Action openAction, IHoverTip? hoverTip)
         {
             ArgumentNullException.ThrowIfNull(openAction);
@@ -66,6 +88,14 @@ namespace STS2RitsuLib.Settings
         ///         构建用于打开游戏日志文件夹的“游戏设置”标签页行。
         ///     </para>
         /// </summary>
+        /// <param name="openAction">
+        ///     <para xml:lang="en">The callback invoked when the row's action button is released.</para>
+        ///     <para xml:lang="zh-CN">释放该行操作按钮时调用的回调。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A <see cref="MarginContainer" /> row ready to insert into the General settings tab.</para>
+        ///     <para xml:lang="zh-CN">可直接插入“游戏设置”标签页的 <see cref="MarginContainer" /> 行。</para>
+        /// </returns>
         public static MarginContainer CreateOpenLogs(Action openAction)
         {
             return CreateOpenLogs(openAction, null);
@@ -80,6 +110,20 @@ namespace STS2RitsuLib.Settings
         ///         构建用于打开游戏日志文件夹的“游戏设置”标签页行，并可附加原版设置样式的悬停提示。
         ///     </para>
         /// </summary>
+        /// <param name="openAction">
+        ///     <para xml:lang="en">The callback invoked when the row's action button is released.</para>
+        ///     <para xml:lang="zh-CN">释放该行操作按钮时调用的回调。</para>
+        /// </param>
+        /// <param name="hoverTip">
+        ///     <para xml:lang="en">
+        ///         The optional hover tip displayed when the row is hovered, or <see langword="null" /> for none.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">鼠标悬停在该行时显示的可选悬停提示；为 <see langword="null" /> 时不显示。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A <see cref="MarginContainer" /> row ready to insert into the General settings tab.</para>
+        ///     <para xml:lang="zh-CN">可直接插入“游戏设置”标签页的 <see cref="MarginContainer" /> 行。</para>
+        /// </returns>
         public static MarginContainer CreateOpenLogs(Action openAction, IHoverTip? hoverTip)
         {
             ArgumentNullException.ThrowIfNull(openAction);

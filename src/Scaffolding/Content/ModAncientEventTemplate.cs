@@ -86,6 +86,22 @@ namespace STS2RitsuLib.Scaffolding.Content
         ///         创建选项本地化键。
         ///     </para>
         /// </summary>
+        /// <param name="pageName">
+        ///     <para xml:lang="en">The event page name segment, such as <c>INITIAL</c>.</para>
+        ///     <para xml:lang="zh-CN">事件页面名称片段，例如 <c>INITIAL</c>。</para>
+        /// </param>
+        /// <param name="optionName">
+        ///     <para xml:lang="en">The option identifier segment within <paramref name="pageName" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="pageName" /> 下的选项标识符片段。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The namespaced localization key in the form <c>&lt;id&gt;.pages.&lt;pageName&gt;.options.&lt;optionName&gt;</c>.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         形如 <c>&lt;id&gt;.pages.&lt;pageName&gt;.options.&lt;optionName&gt;</c> 的带命名空间本地化键。
+        ///     </para>
+        /// </returns>
         protected string ModOptionKey(string pageName, string optionName)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(pageName);
@@ -101,6 +117,18 @@ namespace STS2RitsuLib.Scaffolding.Content
         ///         创建 <c>INITIAL</c> 页面的选项本地化键。
         ///     </para>
         /// </summary>
+        /// <param name="optionName">
+        ///     <para xml:lang="en">The option identifier segment under the <c>INITIAL</c> page.</para>
+        ///     <para xml:lang="zh-CN"><c>INITIAL</c> 页面下的选项标识符片段。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The namespaced localization key in the form <c>&lt;id&gt;.pages.INITIAL.options.&lt;optionName&gt;</c>.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         形如 <c>&lt;id&gt;.pages.INITIAL.options.&lt;optionName&gt;</c> 的带命名空间本地化键。
+        ///     </para>
+        /// </returns>
         protected new string InitialOptionKey(string optionName)
         {
             return ModOptionKey("INITIAL", optionName);
@@ -116,6 +144,18 @@ namespace STS2RitsuLib.Scaffolding.Content
         ///         <see cref="AncientEventModel.Done" />。
         ///     </para>
         /// </summary>
+        /// <typeparam name="T">
+        ///     <para xml:lang="en">The <see cref="RelicModel" /> type to instantiate and grant.</para>
+        ///     <para xml:lang="zh-CN">要实例化并授予的 <see cref="RelicModel" /> 类型。</para>
+        /// </typeparam>
+        /// <param name="pageName">
+        ///     <para xml:lang="en">The page name used to build the option localization key. Defaults to <c>INITIAL</c>.</para>
+        ///     <para xml:lang="zh-CN">用于生成选项本地化键的页面名称，默认为 <c>INITIAL</c>。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">An <see cref="EventOption" /> that grants the relic and finishes the event.</para>
+        ///     <para xml:lang="zh-CN">授予该遗物并完成事件的 <see cref="EventOption" />。</para>
+        /// </returns>
         protected EventOption CreateModRelicOption<T>(string pageName = "INITIAL") where T : RelicModel
         {
             return CreateModRelicOption(ModelDb.Relic<T>().ToMutable(), pageName);
@@ -130,6 +170,18 @@ namespace STS2RitsuLib.Scaffolding.Content
         ///         创建一个遗物选项，将 <paramref name="relic" /> 授予事件拥有者并完成先古之民事件。
         ///     </para>
         /// </summary>
+        /// <param name="relic">
+        ///     <para xml:lang="en">The mutable relic instance to grant when the option is selected.</para>
+        ///     <para xml:lang="zh-CN">选中此选项时要授予的可变遗物实例。</para>
+        /// </param>
+        /// <param name="pageName">
+        ///     <para xml:lang="en">The page name used to build the option localization key. Defaults to <c>INITIAL</c>.</para>
+        ///     <para xml:lang="zh-CN">用于生成选项本地化键的页面名称，默认为 <c>INITIAL</c>。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">An <see cref="EventOption" /> that grants <paramref name="relic" /> and finishes the event.</para>
+        ///     <para xml:lang="zh-CN">授予 <paramref name="relic" /> 并完成事件的 <see cref="EventOption" />。</para>
+        /// </returns>
         protected EventOption CreateModRelicOption(RelicModel relic, string pageName = "INITIAL")
         {
             return CreateModRelicOption(
@@ -156,6 +208,26 @@ namespace STS2RitsuLib.Scaffolding.Content
         ///         <see cref="EventModel.Owner" /> 尚未设置，则遗物拥有者保持未设置。
         ///     </para>
         /// </summary>
+        /// <param name="relic">
+        ///     <para xml:lang="en">The mutable relic instance displayed on the option.</para>
+        ///     <para xml:lang="zh-CN">在选项上展示的可变遗物实例。</para>
+        /// </param>
+        /// <param name="onChosen">
+        ///     <para xml:lang="en">
+        ///         The asynchronous callback invoked when the player selects this option, or <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         玩家选择此选项时执行的异步回调，或为 <see langword="null" />。
+        ///     </para>
+        /// </param>
+        /// <param name="pageName">
+        ///     <para xml:lang="en">The page name used to build the option localization key. Defaults to <c>INITIAL</c>.</para>
+        ///     <para xml:lang="zh-CN">用于生成选项本地化键的页面名称，默认为 <c>INITIAL</c>。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The configured relic <see cref="EventOption" />.</para>
+        ///     <para xml:lang="zh-CN">配置完成的遗物 <see cref="EventOption" />。</para>
+        /// </returns>
         protected EventOption CreateModRelicOption(
             RelicModel relic,
             Func<Task>? onChosen,

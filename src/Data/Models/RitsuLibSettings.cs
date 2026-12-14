@@ -70,7 +70,7 @@ namespace STS2RitsuLib.Data.Models
         ///         Gets or sets whether framework bridges skip invalid epoch grants and emit one-time compatibility
         ///         warnings.
         ///     </para>
-        ///     <para xml:lang="zh-CN">获取或设置框架桥接是否跳过无效的纪元授予，并输出一次性的兼容性警告。</para>
+        ///     <para xml:lang="zh-CN">获取或设置框架桥接是否跳过无效的历史节点授予，并输出一次性的兼容性警告。</para>
         /// </summary>
         [JsonPropertyName("debug_compat_unlock_epoch")]
         public bool DebugCompatUnlockEpoch { get; set; } = true;
@@ -184,7 +184,7 @@ namespace STS2RitsuLib.Data.Models
         ///     <para xml:lang="zh-CN">
         ///         获取或设置是否启用 RitsuLib 开发者工具。启用后，可视化工作台和开发者控制台指令可以检查或修改
         ///         受支持的游戏状态。在多人模式下，此设置只控制本机入口；主机批准的修改仍会生效，使所有玩家保持
-        ///         相同的对局状态。这些工具默认关闭。
+        ///         相同的单局状态。这些工具默认关闭。
         ///     </para>
         /// </summary>
         [JsonPropertyName("developer_tools_enabled")]
@@ -265,11 +265,11 @@ namespace STS2RitsuLib.Data.Models
         /// <summary>
         ///     <para xml:lang="en">
         ///         Gets or sets where a folded content-source line appears relative to the hover-tip body. Valid values
-        ///         are <c>top</c> and <c>bottom</c>.
+        ///         are <c>top</c> and <c>bottom</c>; other values fall back to <c>top</c> at runtime.
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         获取或设置折叠到悬停提示正文中的内容来源行相对于正文的位置。有效值为 <c>top</c> 和
-        ///         <c>bottom</c>；其他值在使用时回退为 <c>top</c>。
+        ///         <c>bottom</c>；其他值在运行时会回退为 <c>top</c>。
         ///     </para>
         /// </summary>
         [JsonPropertyName("mod_source_hover_tips_placement")]

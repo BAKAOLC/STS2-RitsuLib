@@ -15,6 +15,10 @@ namespace STS2RitsuLib.Utils
     ///         <see cref="ReservedFloor" /> 的保留高值区间，低值范围留给原版枚举成员。
     ///     </para>
     /// </summary>
+    /// <typeparam name="TEnum">
+    ///     <para xml:lang="en">The 32-bit-backed enum type whose dynamic values are minted.</para>
+    ///     <para xml:lang="zh-CN">要生成动态值的 32 位底层枚举类型。</para>
+    /// </typeparam>
     /// <remarks>
     ///     <para xml:lang="en">
     ///         Values use <c>ReservedFloor + (XxHash32(utf8(id)) mod (int.MaxValue - ReservedFloor + 1))</c>,
@@ -53,18 +57,26 @@ namespace STS2RitsuLib.Utils
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Creates a minter whose integer values are always <c>&gt;= <paramref name="reservedFloor" /></c>
-        ///         .
+        ///         Creates a minter whose minted integer values are always greater than or equal to
+        ///         <paramref name="reservedFloor" />.
         ///     </para>
-        ///     <para xml:lang="zh-CN">创建一个生成器，其整数值始终 <c>&gt;= <paramref name="reservedFloor" /></c>。</para>
+        ///     <para xml:lang="zh-CN">创建一个生成器，其生成的整数值始终不小于 <paramref name="reservedFloor" />。</para>
         /// </summary>
         /// <param name="reservedFloor">
         ///     <para xml:lang="en">
-        ///         Inclusive lower bound for minted values. It must be <c>&gt;= 0</c>; <c>[0, reservedFloor)</c>
-        ///         remains available to vanilla enum members.
+        ///         Inclusive lower bound for minted values. Must be non-negative; the range
+        ///         <c>[0, reservedFloor)</c> remains available to vanilla enum members.
         ///     </para>
-        ///     <para xml:lang="zh-CN">生成值的包含下界。它必须为 <c>&gt;= 0</c>；<c>[0, reservedFloor)</c> 留给原版枚举成员。</para>
+        ///     <para xml:lang="zh-CN">生成值的包含下界，必须为非负整数；<c>[0, reservedFloor)</c> 区间留给原版枚举成员。</para>
         /// </param>
+        /// <exception cref="NotSupportedException">
+        ///     <para xml:lang="en"><typeparamref name="TEnum" /> is not backed by a 32-bit integer type.</para>
+        ///     <para xml:lang="zh-CN"><typeparamref name="TEnum" /> 的底层类型不是 32 位整数。</para>
+        /// </exception>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     <para xml:lang="en"><paramref name="reservedFloor" /> is negative.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="reservedFloor" /> 为负数。</para>
+        /// </exception>
         public DynamicEnumValueMinter(int reservedFloor)
         {
             if (Unsafe.SizeOf<TEnum>() != sizeof(int))
@@ -95,9 +107,17 @@ namespace STS2RitsuLib.Utils
         ///         调用会返回同一值。
         ///     </para>
         /// </summary>
+        /// <param name="id">
+        ///     <para xml:lang="en">String identifier to mint and record.</para>
+        ///     <para xml:lang="zh-CN">要生成并登记的字符串标识符。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The deterministic <typeparamref name="TEnum" /> value assigned to <paramref name="id" />.</para>
+        ///     <para xml:lang="zh-CN">分配给 <paramref name="id" /> 的确定性 <typeparamref name="TEnum" /> 值。</para>
+        /// </returns>
         /// <exception cref="ArgumentException">
-        ///     <para xml:lang="en"><paramref name="id" /> is null or whitespace.</para>
-        ///     <para xml:lang="zh-CN"><paramref name="id" /> 为 null 或空白。</para>
+        ///     <para xml:lang="en"><paramref name="id" /> is <see langword="null" /> or whitespace.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="id" /> 为 <see langword="null" /> 或空白。</para>
         /// </exception>
         /// <exception cref="InvalidOperationException">
         ///     <para xml:lang="en">
@@ -137,6 +157,14 @@ namespace STS2RitsuLib.Utils
         ///     </para>
         ///     <para xml:lang="zh-CN">计算 <paramref name="id" /> 的确定性 <typeparamref name="TEnum" /> 值，但不注册，也不检查其他 ID 是否已占用该数值。</para>
         /// </summary>
+        /// <param name="id">
+        ///     <para xml:lang="en">String identifier whose raw deterministic enum value is computed.</para>
+        ///     <para xml:lang="zh-CN">要计算原始确定性枚举值的字符串标识符。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The computed <typeparamref name="TEnum" /> value for <paramref name="id" />.</para>
+        ///     <para xml:lang="zh-CN">为 <paramref name="id" /> 计算得到的 <typeparamref name="TEnum" /> 值。</para>
+        /// </returns>
         /// <remarks>
         ///     <para xml:lang="en">
         ///         Use this only when the raw pre-validation value is required. Its result is not visible to
@@ -157,9 +185,22 @@ namespace STS2RitsuLib.Utils
         ///     <para xml:lang="en">Attempts to resolve the string ID that minted <paramref name="value" />.</para>
         ///     <para xml:lang="zh-CN">尝试解析生成 <paramref name="value" /> 的字符串 ID。</para>
         /// </summary>
+        /// <param name="value">
+        ///     <para xml:lang="en">Enum value to look up in the reverse-lookup table.</para>
+        ///     <para xml:lang="zh-CN">要在反向查找表中查询的枚举值。</para>
+        /// </param>
+        /// <param name="id">
+        ///     <para xml:lang="en">
+        ///         When this method returns, contains the normalized string ID if found; otherwise, an empty string.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">此方法返回时，若找到则包含规范化字符串 ID；否则为空字符串。</para>
+        /// </param>
         /// <returns>
-        ///     <para xml:lang="en"><c>true</c> when <paramref name="value" /> was produced by an earlier <see cref="Mint" /> call.</para>
-        ///     <para xml:lang="zh-CN"><paramref name="value" /> 由先前的 <see cref="Mint" /> 调用生成时为 <c>true</c>。</para>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> when <paramref name="value" /> was produced by an earlier
+        ///         <see cref="Mint" /> call; otherwise, <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN"><paramref name="value" /> 由先前的 <see cref="Mint" /> 调用生成时为 <see langword="true" />；否则为 <see langword="false" />。</para>
         /// </returns>
         public bool TryGetId(TEnum value, out string id)
         {
@@ -178,11 +219,29 @@ namespace STS2RitsuLib.Utils
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Returns the <typeparamref name="TEnum" /> value currently bound to <paramref name="id" />
-        ///         without registering a new one.
+        ///         Attempts to retrieve the <typeparamref name="TEnum" /> value currently bound to
+        ///         <paramref name="id" /> without registering a new one.
         ///     </para>
-        ///     <para xml:lang="zh-CN">返回当前绑定到 <paramref name="id" /> 的 <typeparamref name="TEnum" /> 值，不注册新值。</para>
+        ///     <para xml:lang="zh-CN">尝试获取当前绑定到 <paramref name="id" /> 的 <typeparamref name="TEnum" /> 值，且不会注册新值。</para>
         /// </summary>
+        /// <param name="id">
+        ///     <para xml:lang="en">String identifier to look up.</para>
+        ///     <para xml:lang="zh-CN">要查找的字符串标识符。</para>
+        /// </param>
+        /// <param name="value">
+        ///     <para xml:lang="en">
+        ///         When this method returns, contains the bound enum value if found; otherwise,
+        ///         <c>default(TEnum)</c>.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">此方法返回时，若找到则包含已绑定的枚举值；否则为 <c>default(TEnum)</c>。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if <paramref name="id" /> was previously minted; otherwise,
+        ///         <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">若 <paramref name="id" /> 此前已生成则为 <see langword="true" />；否则为 <see langword="false" />。</para>
+        /// </returns>
         public bool TryGetValue(string id, out TEnum value)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(id);
@@ -195,9 +254,22 @@ namespace STS2RitsuLib.Utils
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Whether <paramref name="value" /> is present in this minter's reverse-lookup table.</para>
-        ///     <para xml:lang="zh-CN"><paramref name="value" /> 是否存在于此生成器的反向查找表中。</para>
+        ///     <para xml:lang="en">
+        ///         Determines whether <paramref name="value" /> is present in this minter's reverse-lookup table.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">判断 <paramref name="value" /> 是否存在于此生成器的反向查找表中。</para>
         /// </summary>
+        /// <param name="value">
+        ///     <para xml:lang="en">Enum value to check.</para>
+        ///     <para xml:lang="zh-CN">要检查的枚举值。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if <paramref name="value" /> was recorded by <see cref="Mint" />;
+        ///         otherwise, <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">若 <paramref name="value" /> 已由 <see cref="Mint" /> 登记则为 <see langword="true" />；否则为 <see langword="false" />。</para>
+        /// </returns>
         public bool IsDynamic(TEnum value)
         {
             lock (_sync)

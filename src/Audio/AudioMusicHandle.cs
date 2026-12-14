@@ -15,7 +15,7 @@ namespace STS2RitsuLib.Audio
     ///     <para xml:lang="zh-CN">与句柄关联的生命周期作用域。</para>
     /// </param>
     /// <param name="rawInstance">
-    ///     <para xml:lang="en">The underlying FMOD Godot object, or null to create an invalid handle.</para>
+    ///     <para xml:lang="en">The underlying FMOD Godot object, or <see langword="null" /> to create an invalid handle.</para>
     ///     <para xml:lang="zh-CN">底层 FMOD Godot 对象；为 <see langword="null" /> 时创建无效句柄。</para>
     /// </param>
     public sealed class AudioMusicHandle(AudioSource source, AudioLifecycleScope scope, GodotObject? rawInstance)
@@ -33,8 +33,11 @@ namespace STS2RitsuLib.Audio
         ///     <para xml:lang="zh-CN">要作为替代项启动的音乐源。</para>
         /// </param>
         /// <param name="options">
-        ///     <para xml:lang="en">The replacement playback options, or null to use defaults with this handle's lifecycle scope.</para>
-        ///     <para xml:lang="zh-CN">替代播放选项；为 <see langword="null" /> 时使用带当前句柄生命周期作用域的默认值。</para>
+        ///     <para xml:lang="en">
+        ///         The replacement playback options, or <see langword="null" /> to use defaults with this handle's
+        ///         lifecycle scope.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">替代播放选项；为 <see langword="null" /> 时沿用当前句柄的生命周期作用域并使用其余默认选项。</para>
         /// </param>
         /// <returns>
         ///     <para xml:lang="en">
@@ -60,12 +63,15 @@ namespace STS2RitsuLib.Audio
         ///     <para xml:lang="zh-CN">要作为替代项启动的音乐源。</para>
         /// </param>
         /// <param name="replacement">
-        ///     <para xml:lang="en">Receives the replacement handle on success; otherwise null.</para>
+        ///     <para xml:lang="en">Receives the replacement handle on success; otherwise <see langword="null" />.</para>
         ///     <para xml:lang="zh-CN">成功时接收替代句柄；否则为 <see langword="null" />。</para>
         /// </param>
         /// <param name="options">
-        ///     <para xml:lang="en">The replacement playback options, or null to use defaults with this handle's lifecycle scope.</para>
-        ///     <para xml:lang="zh-CN">替代播放选项；为 <see langword="null" /> 时使用带当前句柄生命周期作用域的默认值。</para>
+        ///     <para xml:lang="en">
+        ///         The replacement playback options, or <see langword="null" /> to use defaults with this handle's
+        ///         lifecycle scope.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">替代播放选项；为 <see langword="null" /> 时沿用当前句柄的生命周期作用域并使用其余默认选项。</para>
         /// </param>
         /// <returns>
         ///     <para xml:lang="en">

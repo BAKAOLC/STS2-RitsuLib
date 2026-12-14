@@ -9,7 +9,7 @@ namespace STS2RitsuLib.CardPiles
     ///         Provides viewport containment for manually positioned mod card-pile hover tips.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         为手动定位的模组卡牌牌堆悬停提示提供视口边界约束。
+    ///         为手动定位的模组牌堆悬停提示提供视口边界约束。
     ///     </para>
     /// </summary>
     public static class ModCardPileHoverTipViewport
@@ -23,7 +23,7 @@ namespace STS2RitsuLib.CardPiles
         ///         missing game instance, or unresolved tip size leaves the requested position unchanged.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         将悬停提示的全局左上角位置限制在游戏视口内，并保留八像素边距。提示在某一轴上大于视口时，
+        ///         将悬停提示的全局左上角位置限制在游戏视口内，并保留 8 像素边距。提示在某一轴上大于视口时，
         ///         会在该轴上居中。提示无效、游戏实例不存在或无法确定提示尺寸时，保持请求位置不变。
         ///     </para>
         /// </summary>
@@ -36,8 +36,10 @@ namespace STS2RitsuLib.CardPiles
         ///     <para xml:lang="zh-CN">请求的全局左上角位置。</para>
         /// </param>
         /// <returns>
-        ///     <para xml:lang="en">The constrained position, or the original position when it cannot be resolved.</para>
-        ///     <para xml:lang="zh-CN">约束后的位置；无法解析时为原始位置。</para>
+        ///     <para xml:lang="en">
+        ///         The constrained position, or <paramref name="globalTopLeft" /> unchanged when it cannot be resolved.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">约束后的位置；无法解析时原样返回 <paramref name="globalTopLeft" />。</para>
         /// </returns>
         public static Vector2 ClampTipTopLeft(NHoverTipSet tipSet, Vector2 globalTopLeft)
         {

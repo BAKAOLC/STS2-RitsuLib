@@ -32,11 +32,11 @@ namespace STS2RitsuLib.Combat.HealthBars
         /// </param>
         /// <returns>
         ///     <para xml:lang="en">
-        ///         The handle for this lock, or null if there is no visible right-edge forecast to lock.
+        ///         The handle for this lock, or <see langword="null" /> if there is no visible right-edge forecast to lock.
         ///         Dispose the handle on action completion or cancellation to refresh the creature's bars.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         返回本次锁定的句柄；没有可见右侧色段时返回 null。行动完成或取消时释放句柄以刷新该生物的血条。
+        ///         返回本次锁定的句柄；没有可见右侧色段时返回 <see langword="null" />。行动完成或取消时释放句柄以刷新该生物的血条。
         ///     </para>
         /// </returns>
         /// <remarks>
@@ -51,8 +51,8 @@ namespace STS2RitsuLib.Combat.HealthBars
         ///     </para>
         /// </remarks>
         /// <exception cref="ArgumentNullException">
-        ///     <para xml:lang="en"><paramref name="creature" /> is null.</para>
-        ///     <para xml:lang="zh-CN"><paramref name="creature" /> 为空。</para>
+        ///     <para xml:lang="en"><paramref name="creature" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="creature" /> 为 <see langword="null" />。</para>
         /// </exception>
         public static IDisposable? TryLock(Creature creature)
         {
@@ -146,6 +146,7 @@ namespace STS2RitsuLib.Combat.HealthBars
                 var reference = new WeakReference<NHealthBar>(healthBar);
                 _bars.Add(reference);
                 healthBar.TreeExiting += ForgetBar;
+                return;
 
                 void ForgetBar()
                 {

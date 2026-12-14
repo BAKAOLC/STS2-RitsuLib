@@ -24,7 +24,7 @@ namespace STS2RitsuLib.Content
 
         /// <summary>
         ///     <para xml:lang="en">Merges a source sequence with the resolved models in an act-scoped catalog.</para>
-        ///     <para xml:lang="zh-CN">将来源序列与章节作用域目录中已解析的模型合并。</para>
+        ///     <para xml:lang="zh-CN">将来源序列与阶段作用域目录中已解析的模型合并。</para>
         /// </summary>
         internal static IEnumerable<TModel> MergeScopedCatalog<TModel>(
             ContentCatalogId catalogId,

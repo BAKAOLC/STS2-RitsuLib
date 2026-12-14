@@ -7,7 +7,7 @@ namespace STS2RitsuLib.Networking.Sidecar
     ///         Parses and builds Sidecar envelopes containing magic, wire version, flags, opcode, an optional
     ///         header extension, and payload.
     ///     </para>
-    ///     <para xml:lang="zh-CN">解析和构建包含魔数、线格式版本、标志、操作码、可选头扩展和载荷的 Sidecar 信封。</para>
+    ///     <para xml:lang="zh-CN">解析和构建包含魔数、线路格式版本、标志、操作码、可选标头扩展和载荷的 Sidecar 信封。</para>
     /// </summary>
     public static class RitsuLibSidecarEnvelope
     {
@@ -25,7 +25,7 @@ namespace STS2RitsuLib.Networking.Sidecar
 
             /// <summary>
             ///     <para xml:lang="en">The packet is shorter than the minimum header.</para>
-            ///     <para xml:lang="zh-CN">数据包短于最小头部。</para>
+            ///     <para xml:lang="zh-CN">数据包短于最小固定标头。</para>
             /// </summary>
             TooSmall,
 
@@ -40,7 +40,7 @@ namespace STS2RitsuLib.Networking.Sidecar
             ///         The wire format version is zero or exceeds
             ///         <see cref="RitsuLibSidecarWire.SupportedWireFormatVersionMax" />.
             ///     </para>
-            ///     <para xml:lang="zh-CN">线格式版本为零或超过 <see cref="RitsuLibSidecarWire.SupportedWireFormatVersionMax" />。</para>
+            ///     <para xml:lang="zh-CN">线路格式版本为零或超过 <see cref="RitsuLibSidecarWire.SupportedWireFormatVersionMax" />。</para>
             /// </summary>
             WireVersionUnsupported,
 
@@ -55,13 +55,13 @@ namespace STS2RitsuLib.Networking.Sidecar
 
             /// <summary>
             ///     <para xml:lang="en">The header-extension length exceeds the cap.</para>
-            ///     <para xml:lang="zh-CN">头扩展长度超过上限。</para>
+            ///     <para xml:lang="zh-CN">标头扩展长度超过上限。</para>
             /// </summary>
             ExtensionLengthInvalid,
 
             /// <summary>
             ///     <para xml:lang="en">The total packet length does not match the header fields.</para>
-            ///     <para xml:lang="zh-CN">数据包总长度与头部字段不匹配。</para>
+            ///     <para xml:lang="zh-CN">数据包总长度与标头字段不匹配。</para>
             /// </summary>
             TotalLengthMismatch,
 
@@ -69,7 +69,7 @@ namespace STS2RitsuLib.Networking.Sidecar
             ///     <para xml:lang="en">
             ///         The supplied span does not contain exactly the bytes in the array used for returned memory views.
             ///     </para>
-            ///     <para xml:lang="zh-CN">提供的跨度与用于返回内存视图的数组内容不完全一致。</para>
+            ///     <para xml:lang="zh-CN">提供的字节跨度与用于构造返回内存视图的底层数组内容不完全一致。</para>
             /// </summary>
             BackingMismatch,
         }
@@ -89,9 +89,23 @@ namespace STS2RitsuLib.Networking.Sidecar
         ///     <para xml:lang="zh-CN">完整线上字节；返回的内存视图引用此数组。</para>
         /// </param>
         /// <param name="parsed">
-        ///     <para xml:lang="en">Populated when the return value is <see cref="ParseOutcome.Ok" />.</para>
-        ///     <para xml:lang="zh-CN">返回值为 <see cref="ParseOutcome.Ok" /> 时填充。</para>
+        ///     <para xml:lang="en">
+        ///         When this method returns <see cref="ParseOutcome.Ok" />, contains the decoded envelope; otherwise,
+        ///         the default value.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         此方法返回 <see cref="ParseOutcome.Ok" /> 时包含已解码的信封；否则为默认值。
+        ///     </para>
         /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see cref="ParseOutcome.Ok" /> when <paramref name="packet" /> is a valid envelope; otherwise, a
+        ///         failure outcome describing why parsing failed.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="packet" /> 为有效信封时返回 <see cref="ParseOutcome.Ok" />；否则返回描述解析失败原因的结果。
+        ///     </para>
+        /// </returns>
         public static ParseOutcome TryParse(byte[] packet, out ParsedEnvelope parsed)
         {
             return TryParse(packet.AsSpan(), packet, out parsed);
@@ -113,9 +127,23 @@ namespace STS2RitsuLib.Networking.Sidecar
         ///     <para xml:lang="zh-CN">用于构造扩展和载荷 <see cref="ReadOnlyMemory{T}" /> 视图的数组。</para>
         /// </param>
         /// <param name="parsed">
-        ///     <para xml:lang="en">Populated when the return value is <see cref="ParseOutcome.Ok" />.</para>
-        ///     <para xml:lang="zh-CN">返回值为 <see cref="ParseOutcome.Ok" /> 时填充。</para>
+        ///     <para xml:lang="en">
+        ///         When this method returns <see cref="ParseOutcome.Ok" />, contains the decoded envelope; otherwise,
+        ///         the default value.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         此方法返回 <see cref="ParseOutcome.Ok" /> 时包含已解码的信封；否则为默认值。
+        ///     </para>
         /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see cref="ParseOutcome.Ok" /> when parsing succeeds; otherwise, a failure outcome describing why
+        ///         parsing failed.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         解析成功时返回 <see cref="ParseOutcome.Ok" />；否则返回描述解析失败原因的结果。
+        ///     </para>
+        /// </returns>
         public static ParseOutcome TryParse(ReadOnlySpan<byte> packet, byte[] backing, out ParsedEnvelope parsed)
         {
             parsed = default;
@@ -200,11 +228,11 @@ namespace STS2RitsuLib.Networking.Sidecar
         /// </summary>
         /// <param name="wireFormatVersion">
         ///     <para xml:lang="en">Wire format version, which must be within the supported range.</para>
-        ///     <para xml:lang="zh-CN">必须位于支持范围内的线格式版本。</para>
+        ///     <para xml:lang="zh-CN">必须位于支持范围内的线路格式版本。</para>
         /// </param>
         /// <param name="flags">
-        ///     <para xml:lang="en">Wire flags; the gzip flag is controlled by <paramref name="gzipLogicalPayload" />.</para>
-        ///     <para xml:lang="zh-CN">线格式标志；gzip 标志由 <paramref name="gzipLogicalPayload" /> 控制。</para>
+        ///     <para xml:lang="en">Wire flags; compression bits are controlled by <paramref name="gzipLogicalPayload" />.</para>
+        ///     <para xml:lang="zh-CN">线路格式标志；压缩标志位由 <paramref name="gzipLogicalPayload" /> 控制。</para>
         /// </param>
         /// <param name="opcode">
         ///     <para xml:lang="en">64-bit Sidecar opcode.</para>
@@ -212,7 +240,7 @@ namespace STS2RitsuLib.Networking.Sidecar
         /// </param>
         /// <param name="headerExtension">
         ///     <para xml:lang="en">Optional bytes after the fixed header and before the payload.</para>
-        ///     <para xml:lang="zh-CN">固定头部之后、载荷之前的可选字节。</para>
+        ///     <para xml:lang="zh-CN">固定标头之后、载荷之前的可选字节。</para>
         /// </param>
         /// <param name="payloadLogical">
         ///     <para xml:lang="en">Uncompressed logical payload.</para>
@@ -225,6 +253,19 @@ namespace STS2RitsuLib.Networking.Sidecar
         ///     </para>
         ///     <para xml:lang="zh-CN">是否 gzip 压缩载荷并设置 <see cref="RitsuLibSidecarWireFlags.PayloadGzip" />。</para>
         /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The encoded on-wire envelope bytes.</para>
+        ///     <para xml:lang="zh-CN">编码后的线上信封字节数组。</para>
+        /// </returns>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     <para xml:lang="en">
+        ///         <paramref name="wireFormatVersion" /> is outside the supported range, or
+        ///         <paramref name="headerExtension" /> or the payload exceeds the wire size limit.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="wireFormatVersion" /> 超出支持范围，或 <paramref name="headerExtension" /> 及载荷超过线路大小上限。
+        ///     </para>
+        /// </exception>
         public static byte[] Build(
             ushort wireFormatVersion,
             RitsuLibSidecarWireFlags flags,
@@ -250,11 +291,11 @@ namespace STS2RitsuLib.Networking.Sidecar
         /// </summary>
         /// <param name="wireFormatVersion">
         ///     <para xml:lang="en">Wire format version, which must be within the supported range.</para>
-        ///     <para xml:lang="zh-CN">必须位于支持范围内的线格式版本。</para>
+        ///     <para xml:lang="zh-CN">必须位于支持范围内的线路格式版本。</para>
         /// </param>
         /// <param name="flags">
         ///     <para xml:lang="en">Wire flags with compression bits replaced by <paramref name="compression" />.</para>
-        ///     <para xml:lang="zh-CN">其压缩位会由 <paramref name="compression" /> 替换的线格式标志。</para>
+        ///     <para xml:lang="zh-CN">线路格式标志，其中的压缩标志位会由 <paramref name="compression" /> 替换。</para>
         /// </param>
         /// <param name="opcode">
         ///     <para xml:lang="en">64-bit Sidecar opcode.</para>
@@ -262,7 +303,7 @@ namespace STS2RitsuLib.Networking.Sidecar
         /// </param>
         /// <param name="headerExtension">
         ///     <para xml:lang="en">Optional bytes after the fixed header and before the payload.</para>
-        ///     <para xml:lang="zh-CN">固定头部之后、载荷之前的可选字节。</para>
+        ///     <para xml:lang="zh-CN">固定标头之后、载荷之前的可选字节。</para>
         /// </param>
         /// <param name="payloadLogical">
         ///     <para xml:lang="en">Uncompressed logical payload.</para>
@@ -272,6 +313,21 @@ namespace STS2RitsuLib.Networking.Sidecar
         ///     <para xml:lang="en">Payload compression mode.</para>
         ///     <para xml:lang="zh-CN">载荷压缩模式。</para>
         /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The encoded on-wire envelope bytes.</para>
+        ///     <para xml:lang="zh-CN">编码后的线上信封字节数组。</para>
+        /// </returns>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     <para xml:lang="en">
+        ///         <paramref name="wireFormatVersion" /> is outside the supported range,
+        ///         <paramref name="compression" /> is not a recognized mode, or <paramref name="headerExtension" /> or
+        ///         the payload exceeds the wire size limit.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="wireFormatVersion" /> 超出支持范围、<paramref name="compression" /> 不是受支持的压缩模式，
+        ///         或 <paramref name="headerExtension" /> 及载荷超过线路大小上限。
+        ///     </para>
+        /// </exception>
         public static byte[] Build(
             ushort wireFormatVersion,
             RitsuLibSidecarWireFlags flags,
@@ -350,7 +406,7 @@ namespace STS2RitsuLib.Networking.Sidecar
 
         /// <summary>
         ///     <para xml:lang="en">Contains decoded header fields and the logical payload.</para>
-        ///     <para xml:lang="zh-CN">包含已解码的头部字段和逻辑载荷。</para>
+        ///     <para xml:lang="zh-CN">包含已解码的标头字段和逻辑载荷。</para>
         /// </summary>
         public readonly struct ParsedEnvelope
         {
@@ -360,11 +416,11 @@ namespace STS2RitsuLib.Networking.Sidecar
             /// </summary>
             /// <param name="wireFormatVersion">
             ///     <para xml:lang="en">Wire format version from the packet.</para>
-            ///     <para xml:lang="zh-CN">数据包中的线格式版本。</para>
+            ///     <para xml:lang="zh-CN">数据包中的线路格式版本。</para>
             /// </param>
             /// <param name="flags">
             ///     <para xml:lang="en">Decoded wire flags.</para>
-            ///     <para xml:lang="zh-CN">已解码的线格式标志。</para>
+            ///     <para xml:lang="zh-CN">已解码的线路格式标志。</para>
             /// </param>
             /// <param name="opcode">
             ///     <para xml:lang="en">64-bit opcode from the packet.</para>
@@ -372,7 +428,7 @@ namespace STS2RitsuLib.Networking.Sidecar
             /// </param>
             /// <param name="headerExtension">
             ///     <para xml:lang="en">Optional header-extension segment.</para>
-            ///     <para xml:lang="zh-CN">可选头扩展段。</para>
+            ///     <para xml:lang="zh-CN">可选标头扩展段。</para>
             /// </param>
             /// <param name="payload">
             ///     <para xml:lang="en">Logical payload, decompressed when required by the flags.</para>
@@ -394,7 +450,7 @@ namespace STS2RitsuLib.Networking.Sidecar
 
             /// <summary>
             ///     <para xml:lang="en">Wire format version from the packet.</para>
-            ///     <para xml:lang="zh-CN">数据包中的线格式版本。</para>
+            ///     <para xml:lang="zh-CN">数据包中的线路格式版本。</para>
             /// </summary>
             public ushort WireFormatVersion { get; }
 
@@ -412,13 +468,13 @@ namespace STS2RitsuLib.Networking.Sidecar
 
             /// <summary>
             ///     <para xml:lang="en">Opaque header extension; version-1 senders typically use an empty extension.</para>
-            ///     <para xml:lang="zh-CN">不透明头扩展；版本 1 发送方通常使用空扩展。</para>
+            ///     <para xml:lang="zh-CN">不透明标头扩展；版本 1 发送方通常使用空扩展。</para>
             /// </summary>
             public ReadOnlyMemory<byte> HeaderExtension { get; }
 
             /// <summary>
-            ///     <para xml:lang="en">Logical payload after any compression indicated by the flags is removed.</para>
-            ///     <para xml:lang="zh-CN">移除标志指示的任何压缩后的逻辑载荷。</para>
+            ///     <para xml:lang="en">Logical payload after removing any compression indicated by <see cref="Flags" />.</para>
+            ///     <para xml:lang="zh-CN">移除 <see cref="Flags" /> 所指示压缩后的逻辑载荷。</para>
             /// </summary>
             public ReadOnlyMemory<byte> Payload { get; }
         }

@@ -257,21 +257,26 @@ namespace STS2RitsuLib.Saves.RawProgress
             }
         }
 
-        internal static LoadCapture? BeginProgressLoad(ProgressSaveManager manager)
+        internal static void BeginProgressLoad(
+            ProgressSaveManager manager,
+            out bool lockAcquired,
+            out LoadCapture? capture)
         {
-            Monitor.Enter(SaveWindow);
+            lockAcquired = false;
+            capture = null;
+            Monitor.Enter(SaveWindow, ref lockAcquired);
             try
             {
                 var profileId = ProfileIdProvider(manager).CurrentProfileId;
                 var path = ProgressSaveManager.GetProgressPathForProfile(profileId);
                 var rawJson = SaveStore(manager).ReadFile(path);
-                return string.IsNullOrWhiteSpace(rawJson) ? null : new(rawJson);
+                capture = string.IsNullOrWhiteSpace(rawJson) ? null : new(rawJson);
             }
             catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
             {
                 RitsuLibFramework.Logger.Warn(
                     $"[RawProgress] Could not capture the raw document before load: {ex.Message}");
-                return null;
+                capture = null;
             }
         }
 
@@ -312,9 +317,10 @@ namespace STS2RitsuLib.Saves.RawProgress
             Monitor.Exit(SaveWindow);
         }
 
-        internal static void EnterProfileMutation()
+        internal static void EnterProfileMutation(out bool lockAcquired)
         {
-            Monitor.Enter(SaveWindow);
+            lockAcquired = false;
+            Monitor.Enter(SaveWindow, ref lockAcquired);
         }
 
         internal static void ExitProfileMutation()

@@ -17,9 +17,35 @@ namespace STS2RitsuLib.Telemetry
         private readonly Uri _batchEndpoint;
 
         /// <summary>
-        ///     <para xml:lang="en">Creates a PostHog adapter for a fixed host and project API key.</para>
-        ///     <para xml:lang="zh-CN">使用固定主机地址和项目 API 密钥创建 PostHog 适配器。</para>
+        ///     <para xml:lang="en">Initializes a PostHog adapter for a fixed host and project API key.</para>
+        ///     <para xml:lang="zh-CN">使用固定主机地址和项目 API 密钥初始化 PostHog 适配器。</para>
         /// </summary>
+        /// <param name="host">
+        ///     <para xml:lang="en">
+        ///         Absolute HTTP or HTTPS PostHog host root URL, such as <c>https://us.i.posthog.com</c>.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         绝对 HTTP 或 HTTPS 格式的 PostHog 主机根地址，例如 <c>https://us.i.posthog.com</c>。
+        ///     </para>
+        /// </param>
+        /// <param name="projectApiKey">
+        ///     <para xml:lang="en">Non-empty PostHog project API key included in each batch request.</para>
+        ///     <para xml:lang="zh-CN">随每次批量请求发送的非空 PostHog 项目 API 密钥。</para>
+        /// </param>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en">
+        ///         <paramref name="host" /> or <paramref name="projectApiKey" /> is <see langword="null" />, empty, or
+        ///         whitespace, or <paramref name="host" /> does not use the <c>http</c> or <c>https</c> scheme.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="host" /> 或 <paramref name="projectApiKey" /> 为 <see langword="null" />、空字符串或
+        ///         仅含空白字符，或 <paramref name="host" /> 未使用 <c>http</c> 或 <c>https</c> 协议。
+        ///     </para>
+        /// </exception>
+        /// <exception cref="UriFormatException">
+        ///     <para xml:lang="en"><paramref name="host" /> is not a valid absolute URI.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="host" /> 不是有效的绝对 URI。</para>
+        /// </exception>
         public PostHogTelemetryAdapter(string host, string projectApiKey)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(host);

@@ -45,6 +45,26 @@ namespace STS2RitsuLib.Networking.Sidecar
         ///         将握手载荷写入 <paramref name="d" />；其长度不得小于 <see cref="HandshakePayloadSize" /> 字节。
         ///     </para>
         /// </summary>
+        /// <param name="d">
+        ///     <para xml:lang="en">Destination buffer with at least <see cref="HandshakePayloadSize" /> bytes available.</para>
+        ///     <para xml:lang="zh-CN">可用长度至少为 <see cref="HandshakePayloadSize" /> 字节的目标缓冲区。</para>
+        /// </param>
+        /// <param name="wireFormatVersion">
+        ///     <para xml:lang="en">Requested wire-format version proposed by the handshake initiator.</para>
+        ///     <para xml:lang="zh-CN">握手发起方提议的线路格式版本。</para>
+        /// </param>
+        /// <param name="supportedWireFormatVersionMax">
+        ///     <para xml:lang="en">Highest wire-format version supported by the handshake initiator.</para>
+        ///     <para xml:lang="zh-CN">握手发起方支持的最高线路格式版本。</para>
+        /// </param>
+        /// <param name="features">
+        ///     <para xml:lang="en">Feature flags advertised by the handshake initiator.</para>
+        ///     <para xml:lang="zh-CN">握手发起方声明的功能标志。</para>
+        /// </param>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en"><paramref name="d" /> is shorter than <see cref="HandshakePayloadSize" /> bytes.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="d" /> 短于 <see cref="HandshakePayloadSize" /> 字节。</para>
+        /// </exception>
         public static void WriteHandshake(Span<byte> d, ushort wireFormatVersion, ushort supportedWireFormatVersionMax,
             RitsuLibSidecarPeerFeatures features)
         {
@@ -71,6 +91,26 @@ namespace STS2RitsuLib.Networking.Sidecar
         ///         从完整的 <see cref="RitsuLibSidecarControlOpcodes.Handshake" /> 载荷中读取握手信息。
         ///     </para>
         /// </summary>
+        /// <param name="d">
+        ///     <para xml:lang="en">Encoded handshake payload bytes to decode.</para>
+        ///     <para xml:lang="zh-CN">要解码的握手载荷字节数据。</para>
+        /// </param>
+        /// <param name="wireFormatVersion">
+        ///     <para xml:lang="en">When this method returns, receives the requested wire-format version.</para>
+        ///     <para xml:lang="zh-CN">此方法返回时，输出请求的线路格式版本。</para>
+        /// </param>
+        /// <param name="supportedWireFormatVersionMax">
+        ///     <para xml:lang="en">When this method returns, receives the sender's maximum supported wire-format version.</para>
+        ///     <para xml:lang="zh-CN">此方法返回时，输出发送方支持的最高线路格式版本。</para>
+        /// </param>
+        /// <param name="features">
+        ///     <para xml:lang="en">When this method returns, receives the feature flags advertised by the sender.</para>
+        ///     <para xml:lang="zh-CN">此方法返回时，输出发送方声明的功能标志。</para>
+        /// </param>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en"><paramref name="d" /> is shorter than <see cref="HandshakePayloadSize" /> bytes.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="d" /> 短于 <see cref="HandshakePayloadSize" /> 字节。</para>
+        /// </exception>
         public static void ReadHandshake(ReadOnlySpan<byte> d, out ushort wireFormatVersion,
             out ushort supportedWireFormatVersionMax, out RitsuLibSidecarPeerFeatures features)
         {
@@ -95,6 +135,28 @@ namespace STS2RitsuLib.Networking.Sidecar
         ///         将握手确认写入 <paramref name="d" />；其长度不得小于 <see cref="AckPayloadSize" /> 字节。
         ///     </para>
         /// </summary>
+        /// <param name="d">
+        ///     <para xml:lang="en">Destination buffer with at least <see cref="AckPayloadSize" /> bytes available.</para>
+        ///     <para xml:lang="zh-CN">可用长度至少为 <see cref="AckPayloadSize" /> 字节的目标缓冲区。</para>
+        /// </param>
+        /// <param name="selectedWireFormatVersion">
+        ///     <para xml:lang="en">Negotiated wire-format version selected by the responder.</para>
+        ///     <para xml:lang="zh-CN">响应方选定的协商线路格式版本。</para>
+        /// </param>
+        /// <param name="ok">
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if the handshake was accepted; <see langword="false" /> if it was rejected.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">若接受握手则为 <see langword="true" />；若拒绝则为 <see langword="false" />。</para>
+        /// </param>
+        /// <param name="ackSenderFeatures">
+        ///     <para xml:lang="en">Feature flags advertised by the responder sending the acknowledgement.</para>
+        ///     <para xml:lang="zh-CN">发送确认的响应方所声明的功能标志。</para>
+        /// </param>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en"><paramref name="d" /> is shorter than <see cref="AckPayloadSize" /> bytes.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="d" /> 短于 <see cref="AckPayloadSize" /> 字节。</para>
+        /// </exception>
         public static void WriteAck(
             Span<byte> d,
             ushort selectedWireFormatVersion,
@@ -123,6 +185,31 @@ namespace STS2RitsuLib.Networking.Sidecar
         ///         从完整的 <see cref="RitsuLibSidecarControlOpcodes.HandshakeAck" /> 载荷中读取握手确认。
         ///     </para>
         /// </summary>
+        /// <param name="d">
+        ///     <para xml:lang="en">Encoded handshake acknowledgement payload bytes to decode.</para>
+        ///     <para xml:lang="zh-CN">要解码的握手确认载荷字节数据。</para>
+        /// </param>
+        /// <param name="selectedWireFormatVersion">
+        ///     <para xml:lang="en">When this method returns, receives the negotiated wire-format version.</para>
+        ///     <para xml:lang="zh-CN">此方法返回时，输出协商选定的线路格式版本。</para>
+        /// </param>
+        /// <param name="ok">
+        ///     <para xml:lang="en">
+        ///         When this method returns, receives <see langword="true" /> if the handshake was accepted; otherwise,
+        ///         <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         此方法返回时，若握手被接受则输出 <see langword="true" />；否则输出 <see langword="false" />。
+        ///     </para>
+        /// </param>
+        /// <param name="ackSenderFeatures">
+        ///     <para xml:lang="en">When this method returns, receives the feature flags advertised by the responder.</para>
+        ///     <para xml:lang="zh-CN">此方法返回时，输出响应方声明的功能标志。</para>
+        /// </param>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en"><paramref name="d" /> is shorter than <see cref="AckPayloadSize" /> bytes.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="d" /> 短于 <see cref="AckPayloadSize" /> 字节。</para>
+        /// </exception>
         public static void ReadAck(
             ReadOnlySpan<byte> d,
             out ushort selectedWireFormatVersion,

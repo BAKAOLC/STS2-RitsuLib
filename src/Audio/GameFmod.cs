@@ -7,8 +7,11 @@ namespace STS2RitsuLib.Audio
     public static class GameFmod
     {
         /// <summary>
-        ///     <para xml:lang="en">Gets the <see cref="MegaCrit.Sts2.Core.Nodes.Audio.NAudioManager" />-routed API.</para>
-        ///     <para xml:lang="zh-CN">获取经由 <see cref="MegaCrit.Sts2.Core.Nodes.Audio.NAudioManager" /> 路由的 API。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the native-routed FMOD audio API backed by
+        ///         <see cref="MegaCrit.Sts2.Core.Nodes.Audio.NAudioManager" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取由 <see cref="MegaCrit.Sts2.Core.Nodes.Audio.NAudioManager" /> 支撑、遵循游戏原生路由的 FMOD 音频 API。</para>
         /// </summary>
         public static IGameFmodAudio Studio => GameFmodAudioService.Shared;
 

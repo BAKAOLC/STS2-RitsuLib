@@ -33,6 +33,7 @@ namespace STS2RitsuLib.Settings
                 RegisterDebugLogViewerPage(ui);
                 RegisterHarmonySelfCheckAndCompendiumPages(ui);
                 RegisterImagePngExportPage(ui);
+                RegisterAboutSettingsPage();
                 RefreshDynamicPages();
                 RegisterDebugShowcasePage(ui);
                 _initialized = true;
@@ -60,6 +61,7 @@ namespace STS2RitsuLib.Settings
                 RegisterDebugLogViewerPage(ui);
                 RegisterHarmonySelfCheckAndCompendiumPages(ui);
                 RegisterImagePngExportPage(ui);
+                RegisterAboutSettingsPage();
                 RefreshDynamicPages();
                 RegisterDebugShowcasePage(ui);
                 _initialized = true;

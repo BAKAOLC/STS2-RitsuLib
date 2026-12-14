@@ -7,11 +7,11 @@ namespace STS2RitsuLib.Unlocks.Patches
 {
     /// <summary>
     ///     <para xml:lang="en">
-    ///         Routes elite-epoch handling for mod characters through <c>EliteEpochModHandling</c> when the game exposes
-    ///         a dedicated check method.
+    ///         Routes elite-epoch handling for mod characters through <see cref="EliteEpochModHandling" /> when the game
+    ///         exposes a dedicated check method.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         游戏提供专用检查方法时，通过 <c>EliteEpochModHandling</c> 处理模组角色的精英纪元。
+    ///         游戏提供专用检查方法时，通过 <see cref="EliteEpochModHandling" /> 处理模组角色的精英历史节点。
     ///     </para>
     /// </summary>
     internal class EliteEpochCompatibilityPatch : IPatchMethod

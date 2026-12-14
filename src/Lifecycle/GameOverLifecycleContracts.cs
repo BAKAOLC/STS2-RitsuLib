@@ -10,19 +10,19 @@ namespace STS2RitsuLib
     /// </summary>
     /// <param name="RunState">
     ///     <para xml:lang="en">Run state presented on the screen.</para>
-    ///     <para xml:lang="zh-CN">屏幕上呈现的局内状态。</para>
+    ///     <para xml:lang="zh-CN">界面上呈现的单局状态。</para>
     /// </param>
     /// <param name="SerializableRun">
     ///     <para xml:lang="en">Serialized data for the finished run.</para>
-    ///     <para xml:lang="zh-CN">已结束游戏的序列化数据。</para>
+    ///     <para xml:lang="zh-CN">已结束单局的序列化数据。</para>
     /// </param>
     /// <param name="Screen">
-    ///     <para xml:lang="en">Game over screen node.</para>
+    ///     <para xml:lang="en">Game Over screen node.</para>
     ///     <para xml:lang="zh-CN">游戏结束界面节点。</para>
     /// </param>
     /// <param name="OccurredAtUtc">
-    ///     <para xml:lang="en">When the event was raised.</para>
-    ///     <para xml:lang="zh-CN">事件触发的时间。</para>
+    ///     <para xml:lang="en">UTC timestamp when the event was raised.</para>
+    ///     <para xml:lang="zh-CN">事件触发时的 UTC 时间。</para>
     /// </param>
     public readonly record struct GameOverScreenCreatedEvent(
         RunState RunState,

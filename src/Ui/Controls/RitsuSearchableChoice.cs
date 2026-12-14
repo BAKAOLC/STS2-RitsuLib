@@ -9,6 +9,18 @@ namespace STS2RitsuLib.Ui.Controls
     ///     <para xml:lang="en">Represents one selectable entry in a <see cref="RitsuSearchableChoice" /> control.</para>
     ///     <para xml:lang="zh-CN">表示 <see cref="RitsuSearchableChoice" /> 控件中的一个可选项。</para>
     /// </summary>
+    /// <param name="Id">
+    ///     <para xml:lang="en">The unique non-whitespace identifier for this option.</para>
+    ///     <para xml:lang="zh-CN">该选项的唯一非空白标识符。</para>
+    /// </param>
+    /// <param name="Label">
+    ///     <para xml:lang="en">The non-whitespace display label shown to the user.</para>
+    ///     <para xml:lang="zh-CN">向用户显示的非空白选项标签。</para>
+    /// </param>
+    /// <param name="SearchText">
+    ///     <para xml:lang="en">Optional extra search keywords indexed alongside <paramref name="Label" /> and <paramref name="Id" />, or <see langword="null" />.</para>
+    ///     <para xml:lang="zh-CN">与 <paramref name="Label" /> 和 <paramref name="Id" /> 一同参与搜索匹配的可选附加关键词，可为 <see langword="null" />。</para>
+    /// </param>
     public sealed record RitsuSearchableChoiceOption(
         string Id,
         string Label,
@@ -20,12 +32,12 @@ namespace STS2RitsuLib.Ui.Controls
 
     /// <summary>
     ///     <para xml:lang="en">
-    ///         A themed collapsible searchable choice selector supporting live theme binding (global or module scope),
-    ///         <see cref="RitsuSearchMatcher" /> fuzzy/pinyin matching, and dynamic option updates.
+    ///         A themed collapsible searchable choice selector supporting global or scoped live theme binding,
+    ///         <see cref="RitsuSearchMatcher" /> fuzzy and pinyin matching, and dynamic option replacement.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         带主题的可折叠搜索选择器，支持全局或模块作用域实时主题绑定、<see cref="RitsuSearchMatcher" />
-    ///         模糊与拼音搜索，以及动态替换选项列表。
+    ///         采用主题样式的可折叠搜索选择器，支持全局或限定作用域的实时主题绑定、<see cref="RitsuSearchMatcher" />
+    ///         模糊与拼音匹配，以及动态替换选项列表。
     ///     </para>
     /// </summary>
     public sealed partial class RitsuSearchableChoice : VBoxContainer
@@ -46,17 +58,62 @@ namespace STS2RitsuLib.Ui.Controls
         private string _emptyText = "";
 
         /// <summary>
-        ///     <para xml:lang="en">Initializes an empty instance for Godot scene deserialization.</para>
-        ///     <para xml:lang="zh-CN">为 Godot 场景反序列化初始化空实例。</para>
+        ///     <para xml:lang="en">Initializes an unconfigured instance for Godot scene deserialization.</para>
+        ///     <para xml:lang="zh-CN">为 Godot 场景反序列化初始化未配置的空实例。</para>
         /// </summary>
         public RitsuSearchableChoice()
         {
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Creates a configured searchable choice selector.</para>
-        ///     <para xml:lang="zh-CN">创建已配置的可搜索选择控件。</para>
+        ///     <para xml:lang="en">Creates a configured collapsible searchable choice selector.</para>
+        ///     <para xml:lang="zh-CN">创建已配置的可折叠搜索选择控件。</para>
         /// </summary>
+        /// <param name="title">
+        ///     <para xml:lang="en">The non-whitespace header title displayed on the collapsible toggle button.</para>
+        ///     <para xml:lang="zh-CN">显示在可折叠标题按钮上的非空白标题文本。</para>
+        /// </param>
+        /// <param name="searchPlaceholder">
+        ///     <para xml:lang="en">The non-whitespace placeholder shown when the search box is empty.</para>
+        ///     <para xml:lang="zh-CN">搜索输入框为空时显示的非空白占位文本。</para>
+        /// </param>
+        /// <param name="emptyText">
+        ///     <para xml:lang="en">The non-whitespace message shown when no options match the current query.</para>
+        ///     <para xml:lang="zh-CN">当前搜索词未匹配任何选项时显示的非空白提示文本。</para>
+        /// </param>
+        /// <param name="options">
+        ///     <para xml:lang="en">The initial list of selectable options. Each entry must have a unique non-whitespace identifier and non-whitespace label.</para>
+        ///     <para xml:lang="zh-CN">初始可选项列表；每项都必须具有唯一的非空白标识符与非空白标签。</para>
+        /// </param>
+        /// <param name="selectedId">
+        ///     <para xml:lang="en">Optional initially selected option identifier, or <see langword="null" />. Unknown identifiers leave the selection empty.</para>
+        ///     <para xml:lang="zh-CN">可选的初始选中项标识符，可为 <see langword="null" />；未匹配任何选项时保持未选中状态。</para>
+        /// </param>
+        /// <param name="themeScope">
+        ///     <para xml:lang="en">Optional theme scope for live styling, or <see langword="null" /> to bind to the global shell theme.</para>
+        ///     <para xml:lang="zh-CN">用于实时主题绑定的可选主题作用域；为 <see langword="null" /> 时绑定到全局界面主题。</para>
+        /// </param>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en">
+        ///         <paramref name="title" />, <paramref name="searchPlaceholder" />, <paramref name="emptyText" />, or
+        ///         <paramref name="options" /> is <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="title" />、<paramref name="searchPlaceholder" />、<paramref name="emptyText" /> 或
+        ///         <paramref name="options" /> 为 <see langword="null" />。
+        ///     </para>
+        /// </exception>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en">
+        ///         <paramref name="title" />, <paramref name="searchPlaceholder" />, or <paramref name="emptyText" /> is
+        ///         empty or whitespace, or <paramref name="options" /> contains a <see langword="null" /> entry, a blank
+        ///         identifier or label, or duplicate identifiers.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="title" />、<paramref name="searchPlaceholder" /> 或 <paramref name="emptyText" />
+        ///         为空白字符串，或 <paramref name="options" /> 包含 <see langword="null" /> 项、空白标识符或标签、或重复标识符。
+        ///     </para>
+        /// </exception>
         public RitsuSearchableChoice(
             string title,
             string searchPlaceholder,
@@ -124,14 +181,14 @@ namespace STS2RitsuLib.Ui.Controls
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the currently selected option identifier, or <see langword="null" />.</para>
-        ///     <para xml:lang="zh-CN">获取当前选中项的标识符；未选中时为 <see langword="null" />。</para>
+        ///     <para xml:lang="en">Gets the currently selected option identifier, or <see langword="null" /> if no option is selected.</para>
+        ///     <para xml:lang="zh-CN">获取当前选中项的标识符；未选中任何选项时为 <see langword="null" />。</para>
         /// </summary>
         public string? SelectedId { get; private set; }
 
         /// <summary>
-        ///     <para xml:lang="en">Raised when the user selects a different option.</para>
-        ///     <para xml:lang="zh-CN">当用户选择不同选项时触发。</para>
+        ///     <para xml:lang="en">Raised when the user selects a different option, passing the newly selected option identifier.</para>
+        ///     <para xml:lang="zh-CN">当用户选择不同选项时触发，并传入新选中项的标识符。</para>
         /// </summary>
         public event Action<string?>? SelectionChanged;
 
@@ -147,9 +204,31 @@ namespace STS2RitsuLib.Ui.Controls
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Replaces all options and updates the selected identifier without firing <see cref="SelectionChanged" />.</para>
-        ///     <para xml:lang="zh-CN">替换所有选项并更新选中标识符，不触发 <see cref="SelectionChanged" />。</para>
+        ///     <para xml:lang="en">Replaces all available options and updates the active selection without raising <see cref="SelectionChanged" />.</para>
+        ///     <para xml:lang="zh-CN">替换所有可选项并更新当前选中状态，不触发 <see cref="SelectionChanged" />。</para>
         /// </summary>
+        /// <param name="options">
+        ///     <para xml:lang="en">The replacement list of selectable options. Each entry must have a unique non-whitespace identifier and non-whitespace label.</para>
+        ///     <para xml:lang="zh-CN">用于替换的可选项列表；每项都必须具有唯一的非空白标识符与非空白标签。</para>
+        /// </param>
+        /// <param name="selectedId">
+        ///     <para xml:lang="en">
+        ///         The option identifier to select after replacement, or <see langword="null" /> to retain the current
+        ///         <see cref="SelectedId" /> if it still exists in <paramref name="options" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         替换后要选中的选项标识符；为 <see langword="null" /> 时，若当前 <see cref="SelectedId" /> 仍存在于
+        ///         <paramref name="options" /> 中则予以保留。
+        ///     </para>
+        /// </param>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en"><paramref name="options" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="options" /> 为 <see langword="null" />。</para>
+        /// </exception>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en"><paramref name="options" /> contains a <see langword="null" /> entry, a blank identifier or label, or duplicate identifiers.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="options" /> 包含 <see langword="null" /> 项、空白标识符或标签，或存在重复标识符。</para>
+        /// </exception>
         public void SetOptions(IReadOnlyList<RitsuSearchableChoiceOption> options, string? selectedId = null)
         {
             ArgumentNullException.ThrowIfNull(options);
@@ -199,9 +278,16 @@ namespace STS2RitsuLib.Ui.Controls
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Updates the selected identifier without firing <see cref="SelectionChanged" />.</para>
-        ///     <para xml:lang="zh-CN">更新选中标识符，不触发 <see cref="SelectionChanged" />。</para>
+        ///     <para xml:lang="en">
+        ///         Updates <see cref="SelectedId" /> without raising <see cref="SelectionChanged" />. Identifiers not
+        ///         present in the current options clear the selection.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">更新 <see cref="SelectedId" /> 而不触发 <see cref="SelectionChanged" />。若标识符不在当前选项列表中，则清空选中状态。</para>
         /// </summary>
+        /// <param name="selectedId">
+        ///     <para xml:lang="en">The option identifier to select, or <see langword="null" /> to clear the selection.</para>
+        ///     <para xml:lang="zh-CN">要选中的选项标识符；传入 <see langword="null" /> 可清空当前选中状态。</para>
+        /// </param>
         public void SetSelectedId(string? selectedId)
         {
             if (selectedId != null && !_options.ContainsKey(selectedId))

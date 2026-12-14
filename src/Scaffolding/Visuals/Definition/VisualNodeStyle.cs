@@ -111,6 +111,62 @@ namespace STS2RitsuLib.Scaffolding.Visuals.Definition
         ///     <para xml:lang="en">Creates a style using degrees as the mod-facing rotation unit.</para>
         ///     <para xml:lang="zh-CN">使用更便于模组作者配置的角度制旋转值创建样式。</para>
         /// </summary>
+        /// <param name="position">
+        ///     <para xml:lang="en">Optional absolute local position override.</para>
+        ///     <para xml:lang="zh-CN">可选的绝对局部位置覆盖。</para>
+        /// </param>
+        /// <param name="offset">
+        ///     <para xml:lang="en">Optional local position delta applied after position resolution.</para>
+        ///     <para xml:lang="zh-CN">在确定位置后叠加的可选局部位置偏移。</para>
+        /// </param>
+        /// <param name="scale">
+        ///     <para xml:lang="en">Optional local scale for <see cref="Node2D" /> and <see cref="Control" /> targets.</para>
+        ///     <para xml:lang="zh-CN"><see cref="Node2D" /> 和 <see cref="Control" /> 目标的可选局部缩放。</para>
+        /// </param>
+        /// <param name="rotationDegrees">
+        ///     <para xml:lang="en">Optional local rotation in degrees, converted to radians on <see cref="RotationRadians" />.</para>
+        ///     <para xml:lang="zh-CN">可选的角度制局部旋转值，会转换为弧度存入 <see cref="RotationRadians" />。</para>
+        /// </param>
+        /// <param name="skew">
+        ///     <para xml:lang="en">Optional local skew for <see cref="Node2D" /> targets.</para>
+        ///     <para xml:lang="zh-CN"><see cref="Node2D" /> 目标的可选局部倾斜。</para>
+        /// </param>
+        /// <param name="pivotOffset">
+        ///     <para xml:lang="en">Optional pivot offset for <see cref="Control" /> targets.</para>
+        ///     <para xml:lang="zh-CN"><see cref="Control" /> 目标的可选枢轴偏移。</para>
+        /// </param>
+        /// <param name="modulate">
+        ///     <para xml:lang="en">Optional <see cref="CanvasItem.Modulate" /> color override.</para>
+        ///     <para xml:lang="zh-CN">可选的 <see cref="CanvasItem.Modulate" /> 颜色覆盖。</para>
+        /// </param>
+        /// <param name="selfModulate">
+        ///     <para xml:lang="en">Optional <see cref="CanvasItem.SelfModulate" /> color override.</para>
+        ///     <para xml:lang="zh-CN">可选的 <see cref="CanvasItem.SelfModulate" /> 颜色覆盖。</para>
+        /// </param>
+        /// <param name="zIndex">
+        ///     <para xml:lang="en">Optional <see cref="CanvasItem.ZIndex" /> override.</para>
+        ///     <para xml:lang="zh-CN">可选的 <see cref="CanvasItem.ZIndex" /> 覆盖。</para>
+        /// </param>
+        /// <param name="visible">
+        ///     <para xml:lang="en">Optional <see cref="CanvasItem.Visible" /> override.</para>
+        ///     <para xml:lang="zh-CN">可选的 <see cref="CanvasItem.Visible" /> 覆盖。</para>
+        /// </param>
+        /// <param name="centered">
+        ///     <para xml:lang="en">Optional centering flag for <see cref="Sprite2D" /> targets.</para>
+        ///     <para xml:lang="zh-CN"><see cref="Sprite2D" /> 目标的可选居中标记。</para>
+        /// </param>
+        /// <param name="flipH">
+        ///     <para xml:lang="en">Optional horizontal flip flag for <see cref="Sprite2D" /> targets.</para>
+        ///     <para xml:lang="zh-CN"><see cref="Sprite2D" /> 目标的可选水平翻转标记。</para>
+        /// </param>
+        /// <param name="flipV">
+        ///     <para xml:lang="en">Optional vertical flip flag for <see cref="Sprite2D" /> targets.</para>
+        ///     <para xml:lang="zh-CN"><see cref="Sprite2D" /> 目标的可选垂直翻转标记。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A new <see cref="VisualNodeStyle" /> populated with the specified overrides.</para>
+        ///     <para xml:lang="zh-CN">包含指定覆盖项的新 <see cref="VisualNodeStyle" /> 实例。</para>
+        /// </returns>
         public static VisualNodeStyle Create(
             Vector2? position = null,
             Vector2? offset = null,
@@ -148,6 +204,62 @@ namespace STS2RitsuLib.Scaffolding.Visuals.Definition
         ///     <para xml:lang="en">Creates a style using radians for rotation, matching Godot's native API.</para>
         ///     <para xml:lang="zh-CN">使用与 Godot 原生 API 一致的弧度制旋转值创建样式。</para>
         /// </summary>
+        /// <param name="position">
+        ///     <para xml:lang="en">Optional absolute local position override.</para>
+        ///     <para xml:lang="zh-CN">可选的绝对局部位置覆盖。</para>
+        /// </param>
+        /// <param name="offset">
+        ///     <para xml:lang="en">Optional local position delta applied after position resolution.</para>
+        ///     <para xml:lang="zh-CN">在确定位置后叠加的可选局部位置偏移。</para>
+        /// </param>
+        /// <param name="scale">
+        ///     <para xml:lang="en">Optional local scale for <see cref="Node2D" /> and <see cref="Control" /> targets.</para>
+        ///     <para xml:lang="zh-CN"><see cref="Node2D" /> 和 <see cref="Control" /> 目标的可选局部缩放。</para>
+        /// </param>
+        /// <param name="rotationRadians">
+        ///     <para xml:lang="en">Optional local rotation in radians.</para>
+        ///     <para xml:lang="zh-CN">可选的弧度制局部旋转值。</para>
+        /// </param>
+        /// <param name="skew">
+        ///     <para xml:lang="en">Optional local skew for <see cref="Node2D" /> targets.</para>
+        ///     <para xml:lang="zh-CN"><see cref="Node2D" /> 目标的可选局部倾斜。</para>
+        /// </param>
+        /// <param name="pivotOffset">
+        ///     <para xml:lang="en">Optional pivot offset for <see cref="Control" /> targets.</para>
+        ///     <para xml:lang="zh-CN"><see cref="Control" /> 目标的可选枢轴偏移。</para>
+        /// </param>
+        /// <param name="modulate">
+        ///     <para xml:lang="en">Optional <see cref="CanvasItem.Modulate" /> color override.</para>
+        ///     <para xml:lang="zh-CN">可选的 <see cref="CanvasItem.Modulate" /> 颜色覆盖。</para>
+        /// </param>
+        /// <param name="selfModulate">
+        ///     <para xml:lang="en">Optional <see cref="CanvasItem.SelfModulate" /> color override.</para>
+        ///     <para xml:lang="zh-CN">可选的 <see cref="CanvasItem.SelfModulate" /> 颜色覆盖。</para>
+        /// </param>
+        /// <param name="zIndex">
+        ///     <para xml:lang="en">Optional <see cref="CanvasItem.ZIndex" /> override.</para>
+        ///     <para xml:lang="zh-CN">可选的 <see cref="CanvasItem.ZIndex" /> 覆盖。</para>
+        /// </param>
+        /// <param name="visible">
+        ///     <para xml:lang="en">Optional <see cref="CanvasItem.Visible" /> override.</para>
+        ///     <para xml:lang="zh-CN">可选的 <see cref="CanvasItem.Visible" /> 覆盖。</para>
+        /// </param>
+        /// <param name="centered">
+        ///     <para xml:lang="en">Optional centering flag for <see cref="Sprite2D" /> targets.</para>
+        ///     <para xml:lang="zh-CN"><see cref="Sprite2D" /> 目标的可选居中标记。</para>
+        /// </param>
+        /// <param name="flipH">
+        ///     <para xml:lang="en">Optional horizontal flip flag for <see cref="Sprite2D" /> targets.</para>
+        ///     <para xml:lang="zh-CN"><see cref="Sprite2D" /> 目标的可选水平翻转标记。</para>
+        /// </param>
+        /// <param name="flipV">
+        ///     <para xml:lang="en">Optional vertical flip flag for <see cref="Sprite2D" /> targets.</para>
+        ///     <para xml:lang="zh-CN"><see cref="Sprite2D" /> 目标的可选垂直翻转标记。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A new <see cref="VisualNodeStyle" /> populated with the specified overrides.</para>
+        ///     <para xml:lang="zh-CN">包含指定覆盖项的新 <see cref="VisualNodeStyle" /> 实例。</para>
+        /// </returns>
         public static VisualNodeStyle CreateRadians(
             Vector2? position = null,
             Vector2? offset = null,
@@ -185,6 +297,14 @@ namespace STS2RitsuLib.Scaffolding.Visuals.Definition
         ///     <para xml:lang="en">Returns a copy with <see cref="Position" /> set.</para>
         ///     <para xml:lang="zh-CN">返回已设置 <see cref="Position" /> 的副本。</para>
         /// </summary>
+        /// <param name="position">
+        ///     <para xml:lang="en">The absolute local position to set.</para>
+        ///     <para xml:lang="zh-CN">要设置的绝对局部位置。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A new <see cref="VisualNodeStyle" /> copy with <see cref="Position" /> updated.</para>
+        ///     <para xml:lang="zh-CN">更新了 <see cref="Position" /> 的新 <see cref="VisualNodeStyle" /> 副本。</para>
+        /// </returns>
         public VisualNodeStyle WithPosition(Vector2 position)
         {
             return this with { Position = position };
@@ -194,6 +314,14 @@ namespace STS2RitsuLib.Scaffolding.Visuals.Definition
         ///     <para xml:lang="en">Returns a copy with <see cref="Offset" /> set.</para>
         ///     <para xml:lang="zh-CN">返回已设置 <see cref="Offset" /> 的副本。</para>
         /// </summary>
+        /// <param name="offset">
+        ///     <para xml:lang="en">The local position delta to set.</para>
+        ///     <para xml:lang="zh-CN">要设置的局部位置偏移。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A new <see cref="VisualNodeStyle" /> copy with <see cref="Offset" /> updated.</para>
+        ///     <para xml:lang="zh-CN">更新了 <see cref="Offset" /> 的新 <see cref="VisualNodeStyle" /> 副本。</para>
+        /// </returns>
         public VisualNodeStyle WithOffset(Vector2 offset)
         {
             return this with { Offset = offset };
@@ -203,6 +331,14 @@ namespace STS2RitsuLib.Scaffolding.Visuals.Definition
         ///     <para xml:lang="en">Returns a copy with <see cref="Scale" /> set.</para>
         ///     <para xml:lang="zh-CN">返回已设置 <see cref="Scale" /> 的副本。</para>
         /// </summary>
+        /// <param name="scale">
+        ///     <para xml:lang="en">The per-axis local scale vector to set.</para>
+        ///     <para xml:lang="zh-CN">要设置的各轴局部缩放向量。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A new <see cref="VisualNodeStyle" /> copy with <see cref="Scale" /> updated.</para>
+        ///     <para xml:lang="zh-CN">更新了 <see cref="Scale" /> 的新 <see cref="VisualNodeStyle" /> 副本。</para>
+        /// </returns>
         public VisualNodeStyle WithScale(Vector2 scale)
         {
             return this with { Scale = scale };
@@ -212,6 +348,14 @@ namespace STS2RitsuLib.Scaffolding.Visuals.Definition
         ///     <para xml:lang="en">Returns a copy with a uniform <see cref="Scale" /> set on both axes.</para>
         ///     <para xml:lang="zh-CN">返回在两个轴上设置了相同 <see cref="Scale" /> 的副本。</para>
         /// </summary>
+        /// <param name="uniformScale">
+        ///     <para xml:lang="en">The scalar applied equally to both X and Y axes of <see cref="Scale" />.</para>
+        ///     <para xml:lang="zh-CN">同时应用于 <see cref="Scale" /> 的 X 轴与 Y 轴的统一缩放系数。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A new <see cref="VisualNodeStyle" /> copy with uniform <see cref="Scale" /> updated.</para>
+        ///     <para xml:lang="zh-CN">更新了统一 <see cref="Scale" /> 的新 <see cref="VisualNodeStyle" /> 副本。</para>
+        /// </returns>
         public VisualNodeStyle WithScale(float uniformScale)
         {
             return this with { Scale = new(uniformScale, uniformScale) };
@@ -221,6 +365,14 @@ namespace STS2RitsuLib.Scaffolding.Visuals.Definition
         ///     <para xml:lang="en">Returns a copy with <see cref="RotationRadians" /> converted from degrees.</para>
         ///     <para xml:lang="zh-CN">返回将角度制值转换并设置到 <see cref="RotationRadians" /> 的副本。</para>
         /// </summary>
+        /// <param name="degrees">
+        ///     <para xml:lang="en">The local rotation angle in degrees.</para>
+        ///     <para xml:lang="zh-CN">角度制的局部旋转角度。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A new <see cref="VisualNodeStyle" /> copy with <see cref="RotationRadians" /> updated.</para>
+        ///     <para xml:lang="zh-CN">更新了 <see cref="RotationRadians" /> 的新 <see cref="VisualNodeStyle" /> 副本。</para>
+        /// </returns>
         public VisualNodeStyle WithRotationDegrees(float degrees)
         {
             return this with { RotationRadians = Mathf.DegToRad(degrees) };
@@ -230,6 +382,14 @@ namespace STS2RitsuLib.Scaffolding.Visuals.Definition
         ///     <para xml:lang="en">Returns a copy with <see cref="RotationRadians" /> set.</para>
         ///     <para xml:lang="zh-CN">返回已设置 <see cref="RotationRadians" /> 的副本。</para>
         /// </summary>
+        /// <param name="radians">
+        ///     <para xml:lang="en">The local rotation angle in radians.</para>
+        ///     <para xml:lang="zh-CN">弧度制的局部旋转角度。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A new <see cref="VisualNodeStyle" /> copy with <see cref="RotationRadians" /> updated.</para>
+        ///     <para xml:lang="zh-CN">更新了 <see cref="RotationRadians" /> 的新 <see cref="VisualNodeStyle" /> 副本。</para>
+        /// </returns>
         public VisualNodeStyle WithRotationRadians(float radians)
         {
             return this with { RotationRadians = radians };
@@ -239,6 +399,14 @@ namespace STS2RitsuLib.Scaffolding.Visuals.Definition
         ///     <para xml:lang="en">Returns a copy with <see cref="Skew" /> set.</para>
         ///     <para xml:lang="zh-CN">返回已设置 <see cref="Skew" /> 的副本。</para>
         /// </summary>
+        /// <param name="skew">
+        ///     <para xml:lang="en">The local skew value in radians.</para>
+        ///     <para xml:lang="zh-CN">以弧度表示的局部倾斜值。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A new <see cref="VisualNodeStyle" /> copy with <see cref="Skew" /> updated.</para>
+        ///     <para xml:lang="zh-CN">更新了 <see cref="Skew" /> 的新 <see cref="VisualNodeStyle" /> 副本。</para>
+        /// </returns>
         public VisualNodeStyle WithSkew(float skew)
         {
             return this with { Skew = skew };
@@ -248,6 +416,14 @@ namespace STS2RitsuLib.Scaffolding.Visuals.Definition
         ///     <para xml:lang="en">Returns a copy with <see cref="PivotOffset" /> set.</para>
         ///     <para xml:lang="zh-CN">返回已设置 <see cref="PivotOffset" /> 的副本。</para>
         /// </summary>
+        /// <param name="pivotOffset">
+        ///     <para xml:lang="en">The pivot offset vector for <see cref="Control" /> targets.</para>
+        ///     <para xml:lang="zh-CN">用于 <see cref="Control" /> 目标的枢轴偏移向量。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A new <see cref="VisualNodeStyle" /> copy with <see cref="PivotOffset" /> updated.</para>
+        ///     <para xml:lang="zh-CN">更新了 <see cref="PivotOffset" /> 的新 <see cref="VisualNodeStyle" /> 副本。</para>
+        /// </returns>
         public VisualNodeStyle WithPivotOffset(Vector2 pivotOffset)
         {
             return this with { PivotOffset = pivotOffset };
@@ -257,6 +433,14 @@ namespace STS2RitsuLib.Scaffolding.Visuals.Definition
         ///     <para xml:lang="en">Returns a copy with <see cref="Modulate" /> set.</para>
         ///     <para xml:lang="zh-CN">返回已设置 <see cref="Modulate" /> 的副本。</para>
         /// </summary>
+        /// <param name="modulate">
+        ///     <para xml:lang="en">The <see cref="CanvasItem.Modulate" /> color to set.</para>
+        ///     <para xml:lang="zh-CN">要设置的 <see cref="CanvasItem.Modulate" /> 颜色。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A new <see cref="VisualNodeStyle" /> copy with <see cref="Modulate" /> updated.</para>
+        ///     <para xml:lang="zh-CN">更新了 <see cref="Modulate" /> 的新 <see cref="VisualNodeStyle" /> 副本。</para>
+        /// </returns>
         public VisualNodeStyle WithModulate(Color modulate)
         {
             return this with { Modulate = modulate };
@@ -266,6 +450,14 @@ namespace STS2RitsuLib.Scaffolding.Visuals.Definition
         ///     <para xml:lang="en">Returns a copy with <see cref="SelfModulate" /> set.</para>
         ///     <para xml:lang="zh-CN">返回已设置 <see cref="SelfModulate" /> 的副本。</para>
         /// </summary>
+        /// <param name="selfModulate">
+        ///     <para xml:lang="en">The <see cref="CanvasItem.SelfModulate" /> color to set.</para>
+        ///     <para xml:lang="zh-CN">要设置的 <see cref="CanvasItem.SelfModulate" /> 颜色。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A new <see cref="VisualNodeStyle" /> copy with <see cref="SelfModulate" /> updated.</para>
+        ///     <para xml:lang="zh-CN">更新了 <see cref="SelfModulate" /> 的新 <see cref="VisualNodeStyle" /> 副本。</para>
+        /// </returns>
         public VisualNodeStyle WithSelfModulate(Color selfModulate)
         {
             return this with { SelfModulate = selfModulate };
@@ -275,6 +467,14 @@ namespace STS2RitsuLib.Scaffolding.Visuals.Definition
         ///     <para xml:lang="en">Returns a copy with <see cref="ZIndex" /> set.</para>
         ///     <para xml:lang="zh-CN">返回已设置 <see cref="ZIndex" /> 的副本。</para>
         /// </summary>
+        /// <param name="zIndex">
+        ///     <para xml:lang="en">The <see cref="CanvasItem.ZIndex" /> value to set.</para>
+        ///     <para xml:lang="zh-CN">要设置的 <see cref="CanvasItem.ZIndex" /> 值。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A new <see cref="VisualNodeStyle" /> copy with <see cref="ZIndex" /> updated.</para>
+        ///     <para xml:lang="zh-CN">更新了 <see cref="ZIndex" /> 的新 <see cref="VisualNodeStyle" /> 副本。</para>
+        /// </returns>
         public VisualNodeStyle WithZIndex(int zIndex)
         {
             return this with { ZIndex = zIndex };
@@ -284,6 +484,14 @@ namespace STS2RitsuLib.Scaffolding.Visuals.Definition
         ///     <para xml:lang="en">Returns a copy with <see cref="Visible" /> set.</para>
         ///     <para xml:lang="zh-CN">返回已设置 <see cref="Visible" /> 的副本。</para>
         /// </summary>
+        /// <param name="visible">
+        ///     <para xml:lang="en"><see langword="true" /> to show the target node; <see langword="false" /> to hide it.</para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时显示目标节点，为 <see langword="false" /> 时隐藏目标节点。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A new <see cref="VisualNodeStyle" /> copy with <see cref="Visible" /> updated.</para>
+        ///     <para xml:lang="zh-CN">更新了 <see cref="Visible" /> 的新 <see cref="VisualNodeStyle" /> 副本。</para>
+        /// </returns>
         public VisualNodeStyle WithVisible(bool visible = true)
         {
             return this with { Visible = visible };
@@ -295,6 +503,10 @@ namespace STS2RitsuLib.Scaffolding.Visuals.Definition
         ///         返回将 <see cref="Visible" /> 设为 <see langword="false" /> 的副本。
         ///     </para>
         /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en">A new <see cref="VisualNodeStyle" /> copy with <see cref="Visible" /> set to <see langword="false" />.</para>
+        ///     <para xml:lang="zh-CN">将 <see cref="Visible" /> 设为 <see langword="false" /> 的新 <see cref="VisualNodeStyle" /> 副本。</para>
+        /// </returns>
         public VisualNodeStyle Hidden()
         {
             return this with { Visible = false };
@@ -304,6 +516,14 @@ namespace STS2RitsuLib.Scaffolding.Visuals.Definition
         ///     <para xml:lang="en">Returns a copy with <see cref="Centered" /> set.</para>
         ///     <para xml:lang="zh-CN">返回已设置 <see cref="Centered" /> 的副本。</para>
         /// </summary>
+        /// <param name="centered">
+        ///     <para xml:lang="en"><see langword="true" /> to center the <see cref="Sprite2D" /> texture on its origin; otherwise, <see langword="false" />.</para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时使 <see cref="Sprite2D" /> 纹理以原点居中，否则为 <see langword="false" />。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A new <see cref="VisualNodeStyle" /> copy with <see cref="Centered" /> updated.</para>
+        ///     <para xml:lang="zh-CN">更新了 <see cref="Centered" /> 的新 <see cref="VisualNodeStyle" /> 副本。</para>
+        /// </returns>
         public VisualNodeStyle WithCentered(bool centered = true)
         {
             return this with { Centered = centered };
@@ -318,6 +538,18 @@ namespace STS2RitsuLib.Scaffolding.Visuals.Definition
         ///         返回已设置指定精灵翻转标记的副本；参数为 <see langword="null" /> 时保留对应的当前值。
         ///     </para>
         /// </summary>
+        /// <param name="horizontal">
+        ///     <para xml:lang="en">Optional horizontal flip flag for <see cref="FlipH" />; <see langword="null" /> keeps the current value.</para>
+        ///     <para xml:lang="zh-CN">用于 <see cref="FlipH" /> 的可选水平翻转标记；为 <see langword="null" /> 时保留当前值。</para>
+        /// </param>
+        /// <param name="vertical">
+        ///     <para xml:lang="en">Optional vertical flip flag for <see cref="FlipV" />; <see langword="null" /> keeps the current value.</para>
+        ///     <para xml:lang="zh-CN">用于 <see cref="FlipV" /> 的可选垂直翻转标记；为 <see langword="null" /> 时保留当前值。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A new <see cref="VisualNodeStyle" /> copy with the specified flip flags updated.</para>
+        ///     <para xml:lang="zh-CN">更新了指定翻转标记的新 <see cref="VisualNodeStyle" /> 副本。</para>
+        /// </returns>
         public VisualNodeStyle WithFlip(bool? horizontal = null, bool? vertical = null)
         {
             return this with

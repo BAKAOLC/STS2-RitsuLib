@@ -19,7 +19,7 @@ namespace STS2RitsuLib.Scaffolding.Characters
     /// </param>
     /// <param name="MerchantAnimPath">
     ///     <para xml:lang="en">Merchant-room character scene path.</para>
-    ///     <para xml:lang="zh-CN">商店房间角色场景的路径。</para>
+    ///     <para xml:lang="zh-CN">商人房间角色场景的路径。</para>
     /// </param>
     /// <param name="RestSiteAnimPath">
     ///     <para xml:lang="en">Rest-site character scene path.</para>
@@ -65,7 +65,7 @@ namespace STS2RitsuLib.Scaffolding.Characters
     /// </param>
     /// <param name="MapMarkerPath">
     ///     <para xml:lang="en">Run-map marker texture path.</para>
-    ///     <para xml:lang="zh-CN">游戏地图标记贴图的路径。</para>
+    ///     <para xml:lang="zh-CN">单局地图标记贴图的路径。</para>
     /// </param>
     public sealed record CharacterUiAssetSet(
         string? IconTexturePath = null,
@@ -312,7 +312,7 @@ namespace STS2RitsuLib.Scaffolding.Characters
     /// </param>
     /// <param name="WorldProceduralVisuals">
     ///     <para xml:lang="en">Procedural merchant and rest-site visuals.</para>
-    ///     <para xml:lang="zh-CN">程序化生成的商店与休息处视觉资源。</para>
+    ///     <para xml:lang="zh-CN">程序化生成的商人与休息处视觉资源。</para>
     /// </param>
     /// <param name="VanillaRelicVisualOverrides">
     ///     <para xml:lang="en">Character-specific visual overrides for base-game relics.</para>
@@ -345,6 +345,38 @@ namespace STS2RitsuLib.Scaffolding.Characters
         ///     </para>
         ///     <para xml:lang="zh-CN">保留旧版八参数构造函数以维持二进制兼容性。</para>
         /// </summary>
+        /// <param name="scenes">
+        ///     <para xml:lang="en">Combat and world-room scenes.</para>
+        ///     <para xml:lang="zh-CN">战斗与世界房间场景。</para>
+        /// </param>
+        /// <param name="ui">
+        ///     <para xml:lang="en">HUD, character-select, and map UI assets.</para>
+        ///     <para xml:lang="zh-CN">HUD、角色选择与地图界面资源。</para>
+        /// </param>
+        /// <param name="vfx">
+        ///     <para xml:lang="en">Card-trail assets and style.</para>
+        ///     <para xml:lang="zh-CN">卡牌轨迹资源与样式。</para>
+        /// </param>
+        /// <param name="spine">
+        ///     <para xml:lang="en">Combat Spine resources.</para>
+        ///     <para xml:lang="zh-CN">战斗 Spine 资源。</para>
+        /// </param>
+        /// <param name="audio">
+        ///     <para xml:lang="en">Character FMOD Studio event paths.</para>
+        ///     <para xml:lang="zh-CN">角色 FMOD Studio 事件路径。</para>
+        /// </param>
+        /// <param name="multiplayer">
+        ///     <para xml:lang="en">Multiplayer hand textures.</para>
+        ///     <para xml:lang="zh-CN">多人游戏手势贴图。</para>
+        /// </param>
+        /// <param name="visualCues">
+        ///     <para xml:lang="en">Named visual cues used by combat, game-over, and other character displays.</para>
+        ///     <para xml:lang="zh-CN">战斗、游戏结束等角色显示场景使用的具名视觉提示。</para>
+        /// </param>
+        /// <param name="worldProceduralVisuals">
+        ///     <para xml:lang="en">Procedural merchant and rest-site visuals.</para>
+        ///     <para xml:lang="zh-CN">程序化生成的商人与休息处视觉资源。</para>
+        /// </param>
         public CharacterAssetProfile(
             CharacterSceneAssetSet? scenes,
             CharacterUiAssetSet? ui,

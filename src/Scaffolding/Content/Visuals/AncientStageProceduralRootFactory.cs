@@ -62,6 +62,22 @@ namespace STS2RitsuLib.Scaffolding.Content.Visuals
         ///         创建程序化图层的根节点，将其附加到 <paramref name="host" />，并按配置开始播放。
         ///     </para>
         /// </summary>
+        /// <param name="host">
+        ///     <para xml:lang="en">The live <see cref="NAncientBgContainer" /> that receives the procedural root control.</para>
+        ///     <para xml:lang="zh-CN">用于挂载程序化根节点的有效 <see cref="NAncientBgContainer" />。</para>
+        /// </param>
+        /// <param name="stage">
+        ///     <para xml:lang="en">The procedural visual definition describing background and foreground layers to mount.</para>
+        ///     <para xml:lang="zh-CN">描述要挂载的背景与前景图层的程序化视觉定义。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The newly mounted outer <see cref="Control" /> containing the procedural layers.</para>
+        ///     <para xml:lang="zh-CN">已挂载且包含程序化图层的外层 <see cref="Control" />。</para>
+        /// </returns>
+        /// <exception cref="ObjectDisposedException">
+        ///     <para xml:lang="en">Thrown when <paramref name="host" /> is no longer a valid Godot instance.</para>
+        ///     <para xml:lang="zh-CN">当 <paramref name="host" /> 已不是有效的 Godot 实例时抛出。</para>
+        /// </exception>
         public static Control BuildAndMount(NAncientBgContainer host, AncientEventStageProceduralVisualSet stage)
         {
             ArgumentNullException.ThrowIfNull(host);

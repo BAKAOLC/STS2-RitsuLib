@@ -5,12 +5,14 @@ namespace STS2RitsuLib.Scaffolding.Visuals.StateMachine
     /// <summary>
     ///     <para xml:lang="en">
     ///         Defines the uniform playback contract required by <see cref="ModAnimStateMachine" />, allowing the same state
-    ///         graph to drive Spine (<c>MegaSprite</c>), Godot <c>AnimationPlayer</c>, <c>AnimatedSprite2D</c>, or cue-frame
+    ///         graph to drive Spine (<see cref="MegaCrit.Sts2.Core.Bindings.MegaSpine.MegaSprite" />), Godot
+    ///         <see cref="AnimationTree" />, <see cref="AnimationPlayer" />, <see cref="AnimatedSprite2D" />, or cue-frame
     ///         playback through <see cref="STS2RitsuLib.Scaffolding.Visuals.Definition.VisualCueSet" />.
     ///     </para>
     ///     <para xml:lang="zh-CN">
     ///         定义 <see cref="ModAnimStateMachine" /> 所需的统一播放契约，使同一状态图可以驱动 Spine
-    ///         （<c>MegaSprite</c>）、Godot <c>AnimationPlayer</c>、<c>AnimatedSprite2D</c>，或通过
+    ///         （<see cref="MegaCrit.Sts2.Core.Bindings.MegaSpine.MegaSprite" />）、Godot <see cref="AnimationTree" />、
+    ///         <see cref="AnimationPlayer" />、<see cref="AnimatedSprite2D" />，或通过
     ///         <see cref="STS2RitsuLib.Scaffolding.Visuals.Definition.VisualCueSet" /> 定义的视觉提示帧播放。
     ///     </para>
     /// </summary>
@@ -70,6 +72,20 @@ namespace STS2RitsuLib.Scaffolding.Visuals.StateMachine
         ///     <para xml:lang="en">Returns whether the backend can play <paramref name="id" />.</para>
         ///     <para xml:lang="zh-CN">返回后端是否能够播放 <paramref name="id" />。</para>
         /// </summary>
+        /// <param name="id">
+        ///     <para xml:lang="en">The animation ID to query.</para>
+        ///     <para xml:lang="zh-CN">要查询的动画 ID。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> when the backend recognizes and can play <paramref name="id" />; otherwise,
+        ///         <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         后端识别并能够播放 <paramref name="id" /> 时返回 <see langword="true" />；否则返回
+        ///         <see langword="false" />。
+        ///     </para>
+        /// </returns>
         bool HasAnimation(string id);
 
         /// <summary>
@@ -98,6 +114,17 @@ namespace STS2RitsuLib.Scaffolding.Visuals.StateMachine
         ///         <see cref="Play" /> 延迟到下一次 <see cref="Completed" /> 事件发生时执行。
         ///     </para>
         /// </summary>
+        /// <param name="id">
+        ///     <para xml:lang="en">The animation ID to queue, which must be accepted by <see cref="HasAnimation" />.</para>
+        ///     <para xml:lang="zh-CN">要排队的动画 ID，必须能通过 <see cref="HasAnimation" /> 检查。</para>
+        /// </param>
+        /// <param name="loop">
+        ///     <para xml:lang="en">
+        ///         Whether looping is requested once the queued animation starts. Backends without loop control treat this
+        ///         as a best-effort hint.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">排队动画开始后是否请求循环；无法控制循环的后端会尽可能遵循此提示。</para>
+        /// </param>
         void Queue(string id, bool loop);
 
         /// <summary>

@@ -2,7 +2,7 @@ namespace STS2RitsuLib.CardPiles
 {
     /// <summary>
     ///     <para xml:lang="en">Specifies the lifetime and storage owner of a mod card pile.</para>
-    ///     <para xml:lang="zh-CN">指定模组卡牌牌堆的生命周期与存储主体。</para>
+    ///     <para xml:lang="zh-CN">指定模组牌堆的生命周期与存储主体。</para>
     /// </summary>
     /// <remarks>
     ///     <para xml:lang="en">
@@ -21,7 +21,7 @@ namespace STS2RitsuLib.CardPiles
     ///     <para xml:lang="zh-CN">
     ///         <see cref="RunPersistent" /> 牌堆附加到 <c>Player</c>，并像 <c>Player.Deck</c> 一样
     ///         跨战斗保留。解析后它们会参与 <c>Player.Piles</c>，并通过 RitsuLib
-    ///         跑局保存数据序列化。
+    ///         单局存档数据序列化。
     ///     </para>
     /// </remarks>
     public enum ModCardPileScope
@@ -38,7 +38,7 @@ namespace STS2RitsuLib.CardPiles
 
         /// <summary>
         ///     <para xml:lang="en">Attaches the pile to a <c>Player</c> and saves it with the run.</para>
-        ///     <para xml:lang="zh-CN">将牌堆附加到 <c>Player</c>，并随跑局保存。</para>
+        ///     <para xml:lang="zh-CN">将牌堆附加到 <c>Player</c>，并随本局存档保存。</para>
         /// </summary>
         RunPersistent = 1,
     }

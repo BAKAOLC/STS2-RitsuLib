@@ -82,7 +82,7 @@ namespace STS2RitsuLib.Ui.Shell.Theme
     /// </param>
     /// <param name="HoverHighlight">
     ///     <para xml:lang="en">The foreground color for highlighted, hovered, pressed, or focused controls.</para>
-    ///     <para xml:lang="zh-CN">突出、悬停、按下或聚焦控件的前景色。</para>
+    ///     <para xml:lang="zh-CN">高亮、悬停、按下或聚焦控件的前景色。</para>
     /// </param>
     /// <param name="Number">
     ///     <para xml:lang="en">The color of numeric value labels.</para>
@@ -90,7 +90,7 @@ namespace STS2RitsuLib.Ui.Shell.Theme
     /// </param>
     /// <param name="Grip">
     ///     <para xml:lang="en">The color of drag-handle grip glyphs.</para>
-    ///     <para xml:lang="zh-CN">拖动手柄握持字形的颜色。</para>
+    ///     <para xml:lang="zh-CN">拖动握柄字形的颜色。</para>
     /// </param>
     /// <param name="Hint">
     ///     <para xml:lang="en">The inline hint and tooltip text color.</para>

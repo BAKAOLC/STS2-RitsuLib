@@ -4,7 +4,7 @@ namespace STS2RitsuLib.Audio
 {
     /// <summary>
     ///     <para xml:lang="en">Represents caller-controllable playback backed by an FMOD object available through Godot.</para>
-    ///     <para xml:lang="zh-CN">表示由 Godot 提供的 FMOD 对象支撑、可由调用方控制的播放。</para>
+    ///     <para xml:lang="zh-CN">表示由 Godot 提供的 FMOD 对象支撑、可由调用方控制的播放句柄。</para>
     /// </summary>
     public interface IAudioHandle : IDisposable
     {
@@ -33,7 +33,7 @@ namespace STS2RitsuLib.Audio
         bool IsReleased { get; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the backend Godot object for advanced interop, or null after release.</para>
+        ///     <para xml:lang="en">Gets the backend Godot object for advanced interop, or <see langword="null" /> after release.</para>
         ///     <para xml:lang="zh-CN">获取用于高级互操作的后端 Godot 对象；释放后为 <see langword="null" />。</para>
         /// </summary>
         GodotObject? RawInstance { get; }
@@ -99,8 +99,8 @@ namespace STS2RitsuLib.Audio
         ///     <para xml:lang="zh-CN">尝试设置后端实例的线性音量值。</para>
         /// </summary>
         /// <param name="volume">
-        ///     <para xml:lang="en">The volume value passed to the backend.</para>
-        ///     <para xml:lang="zh-CN">传递给后端的音量值。</para>
+        ///     <para xml:lang="en">The linear volume value passed to the backend.</para>
+        ///     <para xml:lang="zh-CN">传递给后端的线性音量值。</para>
         /// </param>
         /// <returns>
         ///     <para xml:lang="en">
@@ -116,8 +116,8 @@ namespace STS2RitsuLib.Audio
         ///     <para xml:lang="zh-CN">尝试设置后端实例的音高倍率。</para>
         /// </summary>
         /// <param name="pitch">
-        ///     <para xml:lang="en">The pitch value passed to the backend.</para>
-        ///     <para xml:lang="zh-CN">传递给后端的音高值。</para>
+        ///     <para xml:lang="en">The pitch multiplier passed to the backend.</para>
+        ///     <para xml:lang="zh-CN">传递给后端的音高倍率。</para>
         /// </param>
         /// <returns>
         ///     <para xml:lang="en">

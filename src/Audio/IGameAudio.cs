@@ -67,7 +67,7 @@ namespace STS2RitsuLib.Audio
         ///     <para xml:lang="zh-CN">可选的初始值、生命周期归属、冷却和路由规则。</para>
         /// </param>
         /// <returns>
-        ///     <para xml:lang="en">The initialized loop handle, or null when the source is unsupported or playback fails.</para>
+        ///     <para xml:lang="en">The initialized loop handle, or <see langword="null" /> when the source is unsupported or playback fails.</para>
         ///     <para xml:lang="zh-CN">已初始化的循环句柄；音频源不受支持或播放失败时为 <see langword="null" />。</para>
         /// </returns>
         AudioLoopHandle? PlayLoop(AudioSource source, AudioPlaybackOptions? options = null);
@@ -85,7 +85,7 @@ namespace STS2RitsuLib.Audio
         ///     <para xml:lang="zh-CN">可选的初始值、生命周期归属、冷却和路由规则。</para>
         /// </param>
         /// <returns>
-        ///     <para xml:lang="en">The initialized music handle, or null when the source is unsupported or playback fails.</para>
+        ///     <para xml:lang="en">The initialized music handle, or <see langword="null" /> when the source is unsupported or playback fails.</para>
         ///     <para xml:lang="zh-CN">已初始化的音乐句柄；音频源不受支持或播放失败时为 <see langword="null" />。</para>
         /// </returns>
         AudioMusicHandle? PlayMusic(AudioSource source, AudioPlaybackOptions? options = null);

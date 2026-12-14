@@ -59,6 +59,18 @@ namespace STS2RitsuLib.Ui.RichTextEffects
         ///         <c>Glitch</c> 会生成 <c>mymod_richtext_glitch</c>。
         ///     </para>
         /// </remarks>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Identifier of the mod that owns the tag.</para>
+        ///     <para xml:lang="zh-CN">拥有该标签的模组 ID。</para>
+        /// </param>
+        /// <param name="localTagStem">
+        ///     <para xml:lang="en">Mod-local tag stem used to construct the qualified BBCode name.</para>
+        ///     <para xml:lang="zh-CN">用于构造限定 BBCode 名称的模组本地标签名。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Lowercase, mod-qualified BBCode tag name.</para>
+        ///     <para xml:lang="zh-CN">小写且包含模组限定信息的 BBCode 标签名。</para>
+        /// </returns>
         public static string GetQualifiedBbcode(string modId, string localTagStem)
         {
             return ModContentRegistry.GetCompoundId(modId, QualifiedBbcodeTypeSegment, localTagStem)
@@ -75,6 +87,22 @@ namespace STS2RitsuLib.Ui.RichTextEffects
         ///         模组限定标签进行注册。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TEffect">
+        ///     <para xml:lang="en">Concrete <see cref="RichTextEffect" /> type with a parameterless constructor.</para>
+        ///     <para xml:lang="zh-CN">具有无参构造函数的具体 <see cref="RichTextEffect" /> 类型。</para>
+        /// </typeparam>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Identifier of the mod that owns the registration.</para>
+        ///     <para xml:lang="zh-CN">拥有该注册项的模组 ID。</para>
+        /// </param>
+        /// <param name="localTagStem">
+        ///     <para xml:lang="en">Mod-local tag stem used to derive the qualified BBCode tag name.</para>
+        ///     <para xml:lang="zh-CN">用于派生模组限定 BBCode 标签名的本地名称。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The created <see cref="ModRichTextEffectRegistration" />.</para>
+        ///     <para xml:lang="zh-CN">创建的 <see cref="ModRichTextEffectRegistration" /> 注册项。</para>
+        /// </returns>
         public static ModRichTextEffectRegistration RegisterOwned<TEffect>(string modId, string localTagStem)
             where TEffect : RichTextEffect, new()
         {
@@ -91,6 +119,27 @@ namespace STS2RitsuLib.Ui.RichTextEffects
         ///         <paramref name="effect" />。
         ///     </para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Identifier of the mod that owns the registration.</para>
+        ///     <para xml:lang="zh-CN">拥有该注册项的模组 ID。</para>
+        /// </param>
+        /// <param name="localTagStem">
+        ///     <para xml:lang="en">Mod-local tag stem used to derive the qualified BBCode tag name.</para>
+        ///     <para xml:lang="zh-CN">用于派生模组限定 BBCode 标签名的本地名称。</para>
+        /// </param>
+        /// <param name="effect">
+        ///     <para xml:lang="en">Effect instance to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的富文本特效实例。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The new <see cref="ModRichTextEffectRegistration" />, or the existing one when the same mod
+        ///         re-registers the same instance.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         新的 <see cref="ModRichTextEffectRegistration" />；若同一模组重复注册同一实例，则返回已有注册项。
+        ///     </para>
+        /// </returns>
         public static ModRichTextEffectRegistration RegisterOwned(
             string modId,
             string localTagStem,
@@ -110,6 +159,18 @@ namespace STS2RitsuLib.Ui.RichTextEffects
         ///         进行注册。模组自有特效建议使用 <see cref="RegisterOwned{TEffect}" />。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TEffect">
+        ///     <para xml:lang="en">Concrete <see cref="RichTextEffect" /> type with a parameterless constructor.</para>
+        ///     <para xml:lang="zh-CN">具有无参构造函数的具体 <see cref="RichTextEffect" /> 类型。</para>
+        /// </typeparam>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Identifier of the mod that owns the registration.</para>
+        ///     <para xml:lang="zh-CN">拥有该注册项的模组 ID。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The created <see cref="ModRichTextEffectRegistration" />.</para>
+        ///     <para xml:lang="zh-CN">创建的 <see cref="ModRichTextEffectRegistration" /> 注册项。</para>
+        /// </returns>
         public static ModRichTextEffectRegistration Register<TEffect>(string modId)
             where TEffect : RichTextEffect, new()
         {
@@ -127,6 +188,22 @@ namespace STS2RitsuLib.Ui.RichTextEffects
         ///         进行注册。模组自有特效建议使用 <see cref="RegisterOwned{TEffect}" />。
         ///     </para>
         /// </summary>
+        /// <typeparam name="TEffect">
+        ///     <para xml:lang="en">Concrete <see cref="RichTextEffect" /> type with a parameterless constructor.</para>
+        ///     <para xml:lang="zh-CN">具有无参构造函数的具体 <see cref="RichTextEffect" /> 类型。</para>
+        /// </typeparam>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Identifier of the mod that owns the registration.</para>
+        ///     <para xml:lang="zh-CN">拥有该注册项的模组 ID。</para>
+        /// </param>
+        /// <param name="bbcode">
+        ///     <para xml:lang="en">Explicit global BBCode tag name to bind to the effect.</para>
+        ///     <para xml:lang="zh-CN">要绑定到该特效的显式全局 BBCode 标签名。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The created <see cref="ModRichTextEffectRegistration" />.</para>
+        ///     <para xml:lang="zh-CN">创建的 <see cref="ModRichTextEffectRegistration" /> 注册项。</para>
+        /// </returns>
         public static ModRichTextEffectRegistration Register<TEffect>(string modId, string bbcode)
             where TEffect : RichTextEffect, new()
         {
@@ -144,6 +221,23 @@ namespace STS2RitsuLib.Ui.RichTextEffects
         ///         模组自有特效建议使用 <see cref="RegisterOwned(string,string,RichTextEffect)" />。
         ///     </para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Identifier of the mod that owns the registration.</para>
+        ///     <para xml:lang="zh-CN">拥有该注册项的模组 ID。</para>
+        /// </param>
+        /// <param name="effect">
+        ///     <para xml:lang="en">Effect instance exposing a non-empty <c>bbcode</c> field or property.</para>
+        ///     <para xml:lang="zh-CN">公开了非空 <c>bbcode</c> 字段或属性的富文本特效实例。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The new <see cref="ModRichTextEffectRegistration" />, or the existing one when the same mod
+        ///         re-registers the same instance.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         新的 <see cref="ModRichTextEffectRegistration" />；若同一模组重复注册同一实例，则返回已有注册项。
+        ///     </para>
+        /// </returns>
         public static ModRichTextEffectRegistration Register(string modId, RichTextEffect effect)
         {
             ArgumentNullException.ThrowIfNull(effect);
@@ -166,6 +260,27 @@ namespace STS2RitsuLib.Ui.RichTextEffects
         ///         该特效必须公开可写的字符串 <c>bbcode</c> 成员，或已经使用所请求的名称。
         ///     </para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Identifier of the mod that owns the registration.</para>
+        ///     <para xml:lang="zh-CN">拥有该注册项的模组 ID。</para>
+        /// </param>
+        /// <param name="bbcode">
+        ///     <para xml:lang="en">Explicit global BBCode tag name to bind to <paramref name="effect" />.</para>
+        ///     <para xml:lang="zh-CN">要绑定到 <paramref name="effect" /> 的显式全局 BBCode 标签名。</para>
+        /// </param>
+        /// <param name="effect">
+        ///     <para xml:lang="en">Effect instance to register.</para>
+        ///     <para xml:lang="zh-CN">要注册的富文本特效实例。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The new <see cref="ModRichTextEffectRegistration" />, or the existing one when the same mod
+        ///         re-registers the same instance.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         新的 <see cref="ModRichTextEffectRegistration" />；若同一模组重复注册同一实例，则返回已有注册项。
+        ///     </para>
+        /// </returns>
         public static ModRichTextEffectRegistration Register(string modId, string bbcode, RichTextEffect effect)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(modId);
@@ -200,6 +315,29 @@ namespace STS2RitsuLib.Ui.RichTextEffects
         ///     <para xml:lang="en">Attempts to find a registered effect by global BBCode tag name.</para>
         ///     <para xml:lang="zh-CN">尝试按全局 BBCode 标签名查找已注册特效。</para>
         /// </summary>
+        /// <param name="bbcode">
+        ///     <para xml:lang="en">Global BBCode tag name to look up.</para>
+        ///     <para xml:lang="zh-CN">要查找的全局 BBCode 标签名。</para>
+        /// </param>
+        /// <param name="registration">
+        ///     <para xml:lang="en">
+        ///         Receives the matching <see cref="ModRichTextEffectRegistration" /> when found; otherwise,
+        ///         <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         找到时接收匹配的 <see cref="ModRichTextEffectRegistration" />；否则为 <see langword="null" />。
+        ///     </para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if an effect is registered for <paramref name="bbcode" />; otherwise,
+        ///         <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         若 <paramref name="bbcode" /> 存在已注册特效则返回 <see langword="true" />；否则返回
+        ///         <see langword="false" />。
+        ///     </para>
+        /// </returns>
         public static bool TryGet(string bbcode, out ModRichTextEffectRegistration registration)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(bbcode);
@@ -214,6 +352,16 @@ namespace STS2RitsuLib.Ui.RichTextEffects
         ///     <para xml:lang="en">Returns all registered effects in ordinal BBCode-name order.</para>
         ///     <para xml:lang="zh-CN">按 BBCode 标签名的序数排序返回所有已注册特效。</para>
         /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         Snapshot array of all registered <see cref="ModRichTextEffectRegistration" /> entries sorted
+        ///         ordinally by <see cref="ModRichTextEffectRegistration.Bbcode" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         按 <see cref="ModRichTextEffectRegistration.Bbcode" /> 序数排序的全部已注册
+        ///         <see cref="ModRichTextEffectRegistration" /> 快照数组。
+        ///     </para>
+        /// </returns>
         public static ModRichTextEffectRegistration[] GetRegistrationsSnapshot()
         {
             lock (SyncRoot)
@@ -236,6 +384,22 @@ namespace STS2RitsuLib.Ui.RichTextEffects
         ///         此方法不要求该标签已经注册。
         ///     </para>
         /// </summary>
+        /// <param name="bbcode">
+        ///     <para xml:lang="en">Global BBCode tag name.</para>
+        ///     <para xml:lang="zh-CN">全局 BBCode 标签名。</para>
+        /// </param>
+        /// <param name="text">
+        ///     <para xml:lang="en">Inner text to wrap inside the tag.</para>
+        ///     <para xml:lang="zh-CN">要包裹在标签内部的文本。</para>
+        /// </param>
+        /// <param name="parameters">
+        ///     <para xml:lang="en">Optional BBCode tag parameters; entries with <see langword="null" /> values are omitted.</para>
+        ///     <para xml:lang="zh-CN">可选的 BBCode 标签参数；值为 <see langword="null" /> 的参数会被省略。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Formatted BBCode string wrapping <paramref name="text" />.</para>
+        ///     <para xml:lang="zh-CN">包裹了 <paramref name="text" /> 的格式化 BBCode 字符串。</para>
+        /// </returns>
         public static string Wrap(string bbcode, string text, params ModRichTextTagParameter[] parameters)
         {
             return ModRichTextTag.Wrap(bbcode, text, parameters);
@@ -251,6 +415,26 @@ namespace STS2RitsuLib.Ui.RichTextEffects
         ///         <paramref name="text" />。此方法不要求该标签已经注册。
         ///     </para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Identifier of the mod that owns the tag.</para>
+        ///     <para xml:lang="zh-CN">拥有该标签的模组 ID。</para>
+        /// </param>
+        /// <param name="localTagStem">
+        ///     <para xml:lang="en">Mod-local tag stem used to derive the qualified BBCode tag name.</para>
+        ///     <para xml:lang="zh-CN">用于派生模组限定 BBCode 标签名的本地名称。</para>
+        /// </param>
+        /// <param name="text">
+        ///     <para xml:lang="en">Inner text to wrap inside the tag.</para>
+        ///     <para xml:lang="zh-CN">要包裹在标签内部的文本。</para>
+        /// </param>
+        /// <param name="parameters">
+        ///     <para xml:lang="en">Optional BBCode tag parameters; entries with <see langword="null" /> values are omitted.</para>
+        ///     <para xml:lang="zh-CN">可选的 BBCode 标签参数；值为 <see langword="null" /> 的参数会被省略。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Formatted BBCode string wrapping <paramref name="text" />.</para>
+        ///     <para xml:lang="zh-CN">包裹了 <paramref name="text" /> 的格式化 BBCode 字符串。</para>
+        /// </returns>
         public static string WrapOwned(
             string modId,
             string localTagStem,
@@ -268,6 +452,22 @@ namespace STS2RitsuLib.Ui.RichTextEffects
         ///         使用 <paramref name="registration" /> 描述的标签包裹 <paramref name="text" />。
         ///     </para>
         /// </summary>
+        /// <param name="registration">
+        ///     <para xml:lang="en">Registered effect metadata supplying the BBCode tag name.</para>
+        ///     <para xml:lang="zh-CN">提供 BBCode 标签名的已注册特效元数据。</para>
+        /// </param>
+        /// <param name="text">
+        ///     <para xml:lang="en">Inner text to wrap inside the tag.</para>
+        ///     <para xml:lang="zh-CN">要包裹在标签内部的文本。</para>
+        /// </param>
+        /// <param name="parameters">
+        ///     <para xml:lang="en">Optional BBCode tag parameters; entries with <see langword="null" /> values are omitted.</para>
+        ///     <para xml:lang="zh-CN">可选的 BBCode 标签参数；值为 <see langword="null" /> 的参数会被省略。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Formatted BBCode string wrapping <paramref name="text" />.</para>
+        ///     <para xml:lang="zh-CN">包裹了 <paramref name="text" /> 的格式化 BBCode 字符串。</para>
+        /// </returns>
         public static string Wrap(
             ModRichTextEffectRegistration registration,
             string text,

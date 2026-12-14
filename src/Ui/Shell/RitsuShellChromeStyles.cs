@@ -29,6 +29,10 @@ namespace STS2RitsuLib.Ui.Shell
         ///         为通用内容创建带背景、边框和柔和阴影的圆角平面面板。
         ///     </para>
         /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en">Shared cached <see cref="StyleBoxFlat" /> for general content surfaces.</para>
+        ///     <para xml:lang="zh-CN">供通用内容表面使用的共享缓存 <see cref="StyleBoxFlat" />。</para>
+        /// </returns>
         public static StyleBoxFlat CreateSurfaceStyle()
         {
             return RitsuShellStyleCache.GetOrBuild("chrome.surface", BuildSurfaceStyle);
@@ -78,6 +82,10 @@ namespace STS2RitsuLib.Ui.Shell
         ///         若要使用更粗的边框和更强的阴影，则为 <see langword="true" />。
         ///     </para>
         /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Shared cached <see cref="StyleBoxFlat" /> for entry or form field frames.</para>
+        ///     <para xml:lang="zh-CN">供条目或表单字段边框使用的共享缓存 <see cref="StyleBoxFlat" />。</para>
+        /// </returns>
         public static StyleBoxFlat CreateEntryFieldFrameStyle(bool emphasized)
         {
             return emphasized
@@ -138,6 +146,10 @@ namespace STS2RitsuLib.Ui.Shell
         ///         为颜色样本预览创建紧凑的内嵌边框。
         ///     </para>
         /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en">Shared cached <see cref="StyleBoxFlat" /> for color-swatch preview frames.</para>
+        ///     <para xml:lang="zh-CN">供颜色样本预览边框使用的共享缓存 <see cref="StyleBoxFlat" />。</para>
+        /// </returns>
         public static StyleBoxFlat CreateColorPickerSwatchFrameStyle()
         {
             return RitsuShellStyleCache.GetOrBuild("chrome.colorSwatch", BuildColorPickerSwatchFrameStyle);
@@ -178,6 +190,10 @@ namespace STS2RitsuLib.Ui.Shell
         ///         为次级内容创建凹陷面板。
         ///     </para>
         /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en">Shared cached <see cref="StyleBoxFlat" /> for recessed inset surfaces.</para>
+        ///     <para xml:lang="zh-CN">供凹陷次级内容区域使用的共享缓存 <see cref="StyleBoxFlat" />。</para>
+        /// </returns>
         public static StyleBoxFlat CreateInsetSurfaceStyle()
         {
             return RitsuShellStyleCache.GetOrBuild("chrome.inset", BuildInsetSurfaceStyle);
@@ -226,6 +242,10 @@ namespace STS2RitsuLib.Ui.Shell
         ///         若要使用悬停状态的颜色，则为 <see langword="true" />。
         ///     </para>
         /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Shared cached <see cref="StyleBoxFlat" /> for compact menu rows or action items.</para>
+        ///     <para xml:lang="zh-CN">供紧凑菜单行或弹出操作项使用的共享缓存 <see cref="StyleBoxFlat" />。</para>
+        /// </returns>
         public static StyleBoxFlat CreateChromeActionsMenuStyle(bool highlighted)
         {
             return highlighted
@@ -278,6 +298,10 @@ namespace STS2RitsuLib.Ui.Shell
         ///         创建页面级工具栏控件（如搜索及操作控件）后方的托盘。
         ///     </para>
         /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en">Shared cached <see cref="StyleBoxFlat" /> for page-level toolbar trays.</para>
+        ///     <para xml:lang="zh-CN">供页面级工具栏托盘使用的共享缓存 <see cref="StyleBoxFlat" />。</para>
+        /// </returns>
         public static StyleBoxFlat CreatePageToolbarTrayStyle()
         {
             return RitsuShellStyleCache.GetOrBuild("chrome.toolbarTray", BuildPageToolbarTrayStyle);
@@ -319,6 +343,10 @@ namespace STS2RitsuLib.Ui.Shell
         ///         为可滚动的列表内容创建外层容器。
         ///     </para>
         /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en">Shared cached <see cref="StyleBoxFlat" /> for outer scrollable list containers.</para>
+        ///     <para xml:lang="zh-CN">供可滚动列表外层容器使用的共享缓存 <see cref="StyleBoxFlat" />。</para>
+        /// </returns>
         public static StyleBoxFlat CreateListShellStyle()
         {
             return RitsuShellStyleCache.GetOrBuild("chrome.listShell", BuildListShellStyle);
@@ -369,6 +397,10 @@ namespace STS2RitsuLib.Ui.Shell
         ///         若要使用强调背景及边框令牌，则为 <see langword="true" />。
         ///     </para>
         /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Shared cached <see cref="StyleBoxFlat" /> for list card rows.</para>
+        ///     <para xml:lang="zh-CN">供列表卡片行使用的共享缓存 <see cref="StyleBoxFlat" />。</para>
+        /// </returns>
         public static StyleBoxFlat CreateListItemCardStyle(bool accent = false)
         {
             return accent
@@ -442,6 +474,10 @@ namespace STS2RitsuLib.Ui.Shell
         ///         创建用于内联编辑列表项的内部编辑器面板，例如路径或文本条目。
         ///     </para>
         /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en">Shared cached <see cref="StyleBoxFlat" /> for inline list editor panels.</para>
+        ///     <para xml:lang="zh-CN">供内联列表编辑器面板使用的共享缓存 <see cref="StyleBoxFlat" />。</para>
+        /// </returns>
         public static StyleBoxFlat CreateListEditorSurfaceStyle()
         {
             return RitsuShellStyleCache.GetOrBuild("chrome.listEditor", BuildListEditorSurfaceStyle);
@@ -491,6 +527,10 @@ namespace STS2RitsuLib.Ui.Shell
         ///         若要使用悬停状态的背景及边框颜色，则为 <see langword="true" />。
         ///     </para>
         /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Shared cached <see cref="StyleBoxFlat" /> for pill-shaped controls.</para>
+        ///     <para xml:lang="zh-CN">供胶囊形控件使用的共享缓存 <see cref="StyleBoxFlat" />。</para>
+        /// </returns>
         public static StyleBoxFlat CreatePillStyle(bool highlighted = false)
         {
             return highlighted
@@ -545,6 +585,10 @@ namespace STS2RitsuLib.Ui.Shell
         ///         并使其样式与条目控件保持一致。
         ///     </para>
         /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en">Shared cached <see cref="StyleBoxFlat" /> for Godot <c>TooltipPanel</c> pop-ups.</para>
+        ///     <para xml:lang="zh-CN">供 Godot <c>TooltipPanel</c> 弹出框使用的共享缓存 <see cref="StyleBoxFlat" />。</para>
+        /// </returns>
         public static StyleBoxFlat CreateTooltipPanelStyle()
         {
             return RitsuShellStyleCache.GetOrBuild("chrome.tooltip", BuildTooltipPanelStyle);

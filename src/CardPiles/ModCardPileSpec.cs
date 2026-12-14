@@ -6,16 +6,16 @@ namespace STS2RitsuLib.CardPiles
     ///     <para xml:lang="en">
     ///         Configures the lifetime, presentation, and interaction behavior of a mod card pile.
     ///     </para>
-    ///     <para xml:lang="zh-CN">配置模组卡牌牌堆的生命周期、展示与交互行为。</para>
+    ///     <para xml:lang="zh-CN">配置模组牌堆的生命周期、展示与交互行为。</para>
     /// </summary>
     /// <remarks>
     ///     <para xml:lang="en">
-    ///         Pile text is read from <c>static_hover_tips</c> with the registered pile ID followed by
-    ///         <c>.title</c>, <c>.description</c>, or <c>.empty</c>.
+    ///         Pile text is read from <see cref="HoverTipLocTable" /> (<c>static_hover_tips</c>) with the registered
+    ///         pile ID followed by <c>.title</c>, <c>.description</c>, or <c>.empty</c>.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         牌堆文本从 <c>static_hover_tips</c> 中读取，键名为已注册牌堆 ID 后接
-    ///         <c>.title</c>、<c>.description</c> 或 <c>.empty</c>。
+    ///         牌堆文本从 <see cref="HoverTipLocTable" />（<c>static_hover_tips</c>）中读取，键名为已注册牌堆 ID
+    ///         后接 <c>.title</c>、<c>.description</c> 或 <c>.empty</c>。
     ///     </para>
     /// </remarks>
     public sealed record ModCardPileSpec
@@ -24,7 +24,7 @@ namespace STS2RitsuLib.CardPiles
 
         /// <summary>
         ///     <para xml:lang="en">The localization table used for mod card-pile text.</para>
-        ///     <para xml:lang="zh-CN">用于模组卡牌牌堆文本的本地化表。</para>
+        ///     <para xml:lang="zh-CN">用于模组牌堆文本的本地化表名。</para>
         /// </summary>
         public const string HoverTipLocTable = "static_hover_tips";
 
@@ -32,7 +32,7 @@ namespace STS2RitsuLib.CardPiles
         ///     <para xml:lang="en">
         ///         Initializes a combat-only, headless card-pile specification.
         ///     </para>
-        ///     <para xml:lang="zh-CN">初始化一个仅在战斗中存在且不带界面的卡牌牌堆规范。</para>
+        ///     <para xml:lang="zh-CN">初始化一个仅在战斗中存在且不带界面的牌堆规范。</para>
         /// </summary>
         public ModCardPileSpec()
         {
@@ -88,14 +88,15 @@ namespace STS2RitsuLib.CardPiles
         ///         and close its default screen. Actions must be registered in the game's input map before use.
         ///         These are action names, not key chords or runtime-hotkey registration IDs. Hidden controls,
         ///         headless piles, and controls covered by a blocking screen do not open through these actions.
-        ///         Custom screens opened by OnOpen manage their own close actions. Arrays are copied on assignment
-        ///         and access; null or an empty array disables these bindings.
+        ///         Custom screens opened by <see cref="OnOpen" /> manage their own close actions. Arrays are copied on
+        ///         assignment and access; <see langword="null" /> or an empty array disables these bindings.
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         获取松开按键时打开已初始化且可见的牌堆控件、并关闭其默认界面的可选 Godot 输入动作 ID。
         ///         使用前须在游戏输入映射中注册动作；这里填写动作名，而非组合键文本或运行时快捷键注册 ID。
         ///         隐藏控件、无界面牌堆及被阻挡界面覆盖的控件不会通过这些动作打开。
-        ///         OnOpen 打开的自定义界面自行管理关闭动作。赋值及读取时均复制数组；null 或空数组禁用绑定。
+        ///         通过 <see cref="OnOpen" /> 打开的自定义界面需自行管理关闭动作。赋值与读取时均会复制数组；设为
+        ///         <see langword="null" /> 或空数组将禁用快捷键绑定。
         ///     </para>
         /// </summary>
         /// <exception cref="ArgumentException">
@@ -112,11 +113,12 @@ namespace STS2RitsuLib.CardPiles
         ///     <para xml:lang="en">
         ///         Gets whether cards in an <see cref="ModCardPileUiStyle.ExtraHand" /> pile are represented by
         ///         card nodes. <see cref="ModCardPileExtraHandSpec.AllowCardPlay" /> forces this behavior for a
-        ///         play-enabled extra hand.
+        ///         play-enabled extra hand. Defaults to <see langword="false" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         获取 <see cref="ModCardPileUiStyle.ExtraHand" /> 牌堆中的卡牌是否显示为卡牌节点。
         ///         对允许打出的额外手牌，<see cref="ModCardPileExtraHandSpec.AllowCardPlay" /> 会强制启用此行为。
+        ///         默认值为 <see langword="false" />。
         ///     </para>
         /// </summary>
         public bool CardShouldBeVisible { get; init; }
@@ -133,9 +135,12 @@ namespace STS2RitsuLib.CardPiles
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets the screen-space offset added to the resolved hover-tip position.
+        ///         Gets the screen-space offset added to the resolved hover-tip position. Defaults to
+        ///         <see cref="Vector2.Zero" />.
         ///     </para>
-        ///     <para xml:lang="zh-CN">获取添加到悬停提示最终位置的屏幕空间偏移量。</para>
+        ///     <para xml:lang="zh-CN">
+        ///         获取添加到悬停提示最终位置的屏幕空间偏移量。默认值为 <see cref="Vector2.Zero" />。
+        ///     </para>
         /// </summary>
         public Vector2 HoverTipScreenOffset { get; init; }
 
@@ -154,11 +159,12 @@ namespace STS2RitsuLib.CardPiles
         /// <summary>
         ///     <para xml:lang="en">
         ///         Gets an optional predicate evaluated by the pile control to determine its visibility.
-        ///         Returning <see langword="false" /> hides the control and removes its active hover tip.
+        ///         Returning <see langword="false" /> hides the control and removes its active hover tip;
+        ///         <see langword="null" /> adds no per-pile visibility restriction.
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         获取由牌堆控件求值、用于决定其可见性的可选谓词。返回 <see langword="false" /> 会隐藏控件，
-        ///         并移除其当前悬停提示。
+        ///         并移除其当前悬停提示；<see langword="null" /> 表示不额外限制该牌堆控件的可见性。
         ///     </para>
         /// </summary>
         public Func<ModCardPileVisibilityContext, bool>? VisibleWhen { get; init; }
@@ -196,22 +202,24 @@ namespace STS2RitsuLib.CardPiles
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets an optional resolver for card-flight target positions. Returning <see langword="null" />
-        ///         uses the default position.
+        ///         Gets an optional resolver for card-flight target positions. Leaving this property
+        ///         <see langword="null" /> or returning <see langword="null" /> uses the default position.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         获取卡牌飞行动画目标位置的可选解析器。返回 <see langword="null" /> 时使用默认位置。
+        ///         获取卡牌飞行动画目标位置的可选解析器。该属性为 <see langword="null" /> 或回调返回
+        ///         <see langword="null" /> 时使用默认位置。
         ///     </para>
         /// </summary>
         public Func<ModCardPileFlightTargetContext, Vector2?>? FlightTargetPositionResolver { get; init; }
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets an optional resolver for shuffle-flight start positions. Returning
-        ///         <see langword="null" /> uses the default position.
+        ///         Gets an optional resolver for shuffle-flight start positions. Leaving this property
+        ///         <see langword="null" /> or returning <see langword="null" /> uses the default position.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         获取洗牌飞行动画起始位置的可选解析器。返回 <see langword="null" /> 时使用默认位置。
+        ///         获取洗牌飞行动画起始位置的可选解析器。该属性为 <see langword="null" /> 或回调返回
+        ///         <see langword="null" /> 时使用默认位置。
         ///     </para>
         /// </summary>
         public Func<ModCardPileFlightStartContext, Vector2?>? FlightStartPositionResolver { get; init; }

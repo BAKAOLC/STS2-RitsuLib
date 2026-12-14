@@ -36,6 +36,21 @@ namespace STS2RitsuLib.Utils
         ///     <para xml:lang="en">Removes ANSI escape sequences from <paramref name="text" />, including CSI and OSC sequences.</para>
         ///     <para xml:lang="zh-CN">移除 <paramref name="text" /> 中的 ANSI 转义序列，包括 CSI 和 OSC 序列。</para>
         /// </summary>
+        /// <param name="text">
+        ///     <para xml:lang="en">Input text that may contain ANSI control sequences.</para>
+        ///     <para xml:lang="zh-CN">可能包含 ANSI 控制序列的输入文本。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         Plain text with ANSI escape sequences removed, or <paramref name="text" /> unchanged if no escape
+        ///         character is present.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">移除 ANSI 转义序列后的纯文本；若不包含转义字符则返回原 <paramref name="text" />。</para>
+        /// </returns>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en">Thrown when <paramref name="text" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">当 <paramref name="text" /> 为 <see langword="null" /> 时引发。</para>
+        /// </exception>
         public static string StripControlSequences(string text)
         {
             ArgumentNullException.ThrowIfNull(text);
@@ -68,6 +83,21 @@ namespace STS2RitsuLib.Utils
         ///     </para>
         ///     <para xml:lang="zh-CN">将受支持的 ANSI SGR 前景色以及粗体和暗淡属性解析为带样式文本片段。</para>
         /// </summary>
+        /// <param name="text">
+        ///     <para xml:lang="en">Input text containing optional ANSI SGR escape sequences.</para>
+        ///     <para xml:lang="zh-CN">包含可选 ANSI SGR 转义序列的输入文本。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         Ordered list of merged <see cref="RitsuTextSegment" /> spans reflecting the parsed styles, or an
+        ///         empty list when <paramref name="text" /> contains no visible text.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">反映已解析样式的有序合并 <see cref="RitsuTextSegment" /> 片段列表；当 <paramref name="text" /> 不包含可见文本时返回空列表。</para>
+        /// </returns>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en">Thrown when <paramref name="text" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">当 <paramref name="text" /> 为 <see langword="null" /> 时引发。</para>
+        /// </exception>
         public static IReadOnlyList<RitsuTextSegment> ParseSegments(string text)
         {
             ArgumentNullException.ThrowIfNull(text);

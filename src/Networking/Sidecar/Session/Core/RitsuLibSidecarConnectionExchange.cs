@@ -34,7 +34,7 @@ namespace STS2RitsuLib.Networking.Sidecar
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         <see cref="RitsuLibSidecarSessionManager.Epoch" /> 变化时会清除状态。协商成功后，该对等端在断开连接
-        ///         或进入下一纪元前保持完成状态。
+        ///         或进入下一会话代次前保持完成状态。
         ///     </para>
         /// </remarks>
         private static readonly Dictionary<ulong, HelloOutboundNegotiationState> NegotiationByPeer = [];
@@ -49,6 +49,10 @@ namespace STS2RitsuLib.Networking.Sidecar
         ///         移除指定对等端的出站握手节流和确认状态。
         ///     </para>
         /// </summary>
+        /// <param name="peerNetId">
+        ///     <para xml:lang="en">Network ID of the peer whose outbound handshake state should be cleared.</para>
+        ///     <para xml:lang="zh-CN">要清除出站握手状态的对等端网络 ID。</para>
+        /// </param>
         public static void RemoveNegotiationStateForPeer(ulong peerNetId)
         {
             lock (ExchangeGate)
@@ -65,6 +69,19 @@ namespace STS2RitsuLib.Networking.Sidecar
         ///         将收到的握手确认应用到对应的出站协商。
         ///     </para>
         /// </summary>
+        /// <param name="responderNetId">
+        ///     <para xml:lang="en">Network ID of the peer that sent the handshake acknowledgement.</para>
+        ///     <para xml:lang="zh-CN">发送握手确认的对等端网络 ID。</para>
+        /// </param>
+        /// <param name="negotiationOk">
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if the peer accepted negotiation; <see langword="false" /> to discard the
+        ///         pending outbound state.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         对等端接受协商时为 <see langword="true" />；为 <see langword="false" /> 时丢弃待定的出站状态。
+        ///     </para>
+        /// </param>
         public static void NotifyOutboundHandshakeAck(ulong responderNetId, bool negotiationOk)
         {
             lock (ExchangeGate)
@@ -169,6 +186,15 @@ namespace STS2RitsuLib.Networking.Sidecar
         ///         仅对已标记为 <see cref="RitsuLibSidecarPeerReachability.Supported" /> 的对等端尝试 sidecar 握手。
         ///     </para>
         /// </summary>
+        /// <param name="netService">
+        ///     <para xml:lang="en">
+        ///         Active multiplayer client or host network service; <see langword="null" /> and single-player services
+        ///         are ignored.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         当前活动的多人客户端或主机网络服务；<see langword="null" /> 及单人服务会被忽略。
+        ///     </para>
+        /// </param>
         public static void TrySendClientHelloIfReachable(INetGameService? netService)
         {
             if (netService == null || netService.Type == NetGameType.Singleplayer)

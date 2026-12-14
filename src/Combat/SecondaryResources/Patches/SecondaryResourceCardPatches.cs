@@ -1,8 +1,4 @@
-#if !STS2_AT_LEAST_0_104_0
-using CombatStateLike = MegaCrit.Sts2.Core.Combat.CombatState;
-#else
 using CombatStateLike = MegaCrit.Sts2.Core.Combat.ICombatState;
-#endif
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
@@ -265,16 +261,11 @@ namespace STS2RitsuLib.Combat.SecondaryResources.Patches
         {
             return
             [
-#if STS2_AT_LEAST_0_106_0
                 new(typeof(Hook), nameof(Hook.AfterSideTurnStart),
                     [typeof(CombatStateLike), typeof(CombatSide), typeof(IReadOnlyList<Creature>)]),
-#else
-                new(typeof(Hook), nameof(Hook.AfterSideTurnStart), [typeof(CombatStateLike), typeof(CombatSide)]),
-#endif
             ];
         }
 
-#if STS2_AT_LEAST_0_106_0
         public static void Postfix(
             CombatSide side,
             IReadOnlyList<Creature> participants,
@@ -291,19 +282,6 @@ namespace STS2RitsuLib.Combat.SecondaryResources.Patches
                 .ToArray();
             __result = After(__result, players);
         }
-#else
-        public static void Postfix(
-            CombatStateLike combatState,
-            CombatSide side,
-            ref Task __result)
-        {
-            if (!ModSecondaryResourceRegistry.HasAny ||
-                side != CombatSide.Player)
-                return;
-
-            __result = After(__result, combatState.Players.Distinct().ToArray());
-        }
-#endif
 
         private static async Task After(Task original, IReadOnlyList<Player> players)
         {

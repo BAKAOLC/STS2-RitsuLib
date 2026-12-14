@@ -10,6 +10,10 @@ namespace STS2RitsuLib.Models.Identity
     ///         可变模型进入游戏原版的同步所有关系时，为其分配的仅限运行时身份。
     ///     </para>
     /// </summary>
+    /// <param name="Value">
+    ///     <para xml:lang="en">Non-zero runtime identity value, or <c>0</c> for <see cref="None" />.</para>
+    ///     <para xml:lang="zh-CN">非零的运行时身份值；<see cref="None" /> 时为 <c>0</c>。</para>
+    /// </param>
     public readonly record struct ModModelIdentity(uint Value)
     {
         /// <summary>
@@ -33,6 +37,14 @@ namespace STS2RitsuLib.Models.Identity
     ///         用于解析模型身份并验证预期模型 ID 的传输令牌。
     ///     </para>
     /// </summary>
+    /// <param name="Identity">
+    ///     <para xml:lang="en">Runtime model identity assigned to the target mutable model.</para>
+    ///     <para xml:lang="zh-CN">分配给目标可变模型的运行时模型身份。</para>
+    /// </param>
+    /// <param name="ModelId">
+    ///     <para xml:lang="en">Expected canonical <see cref="ModelId" /> validated during resolution.</para>
+    ///     <para xml:lang="zh-CN">解析时用于校验的预期规范 <see cref="ModelId" />。</para>
+    /// </param>
     public readonly record struct ModModelIdentityToken(ModModelIdentity Identity, ModelId ModelId)
     {
         /// <summary>

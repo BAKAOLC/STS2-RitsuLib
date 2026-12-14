@@ -14,15 +14,19 @@ namespace STS2RitsuLib.Combat.Ui.ExtraCornerAmountLabels
     {
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Returns a non-null badge list. Whitespace-only text, invalid corners, and invalid custom bounds are
-        ///         ignored. Each built-in corner uses only its first entry; custom entries may overlap and later
-        ///         entries draw on top.
+        ///         Gets the plain-text extra badges to render on the intent icon. Whitespace-only text, invalid corners,
+        ///         and invalid custom bounds are ignored; each built-in corner uses only its first entry, while custom
+        ///         entries may overlap with later entries drawn on top.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         返回非空角标列表。仅含空白的文本、无效角落和无效自定义边界会被忽略。每个内置角落只使用
-        ///         第一个条目；自定义条目可以重叠，后面的条目绘制在上层。
+        ///         获取要渲染在意图图标上的纯文本额外角标。仅含空白的文本、无效角落和无效自定义边界会被忽略；
+        ///         每个内置角落只使用第一个条目，自定义条目可以重叠且后面的条目绘制在上层。
         ///     </para>
         /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en">A non-null list of plain-text badge slots for the intent.</para>
+        ///     <para xml:lang="zh-CN">该意图的非空纯文本角标条目列表。</para>
+        /// </returns>
         IReadOnlyList<ExtraIconAmountLabelSlot> GetIntentExtraCornerAmountLabelSlots();
     }
 
@@ -40,14 +44,19 @@ namespace STS2RitsuLib.Combat.Ui.ExtraCornerAmountLabels
     {
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Returns a non-null badge list under the same filtering and ordering rules as
+        ///         Gets the plain-text and rich-text extra badges to render on the intent icon under the same filtering
+        ///         and ordering rules as
         ///         <see cref="IIntentExtraCornerAmountLabelsProvider.GetIntentExtraCornerAmountLabelSlots" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         返回非空角标列表；筛选和顺序规则与
+        ///         获取要渲染在意图图标上的纯文本及富文本额外角标；筛选和顺序规则与
         ///         <see cref="IIntentExtraCornerAmountLabelsProvider.GetIntentExtraCornerAmountLabelSlots" /> 相同。
         ///     </para>
         /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en">A non-null list of badge descriptions for the intent.</para>
+        ///     <para xml:lang="zh-CN">该意图的非空角标描述列表。</para>
+        /// </returns>
         IReadOnlyList<ExtraIconAmountLabelSpec> GetIntentExtraCornerAmountLabelSpecs();
     }
 

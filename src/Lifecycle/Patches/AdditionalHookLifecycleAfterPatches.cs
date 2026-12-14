@@ -1,8 +1,4 @@
-#if !STS2_AT_LEAST_0_104_0
-using CombatStateCompat = MegaCrit.Sts2.Core.Combat.CombatState;
-#else
 using CombatStateCompat = MegaCrit.Sts2.Core.Combat.ICombatState;
-#endif
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Creatures;
@@ -559,9 +555,7 @@ namespace STS2RitsuLib.Lifecycle.Patches
         {
             return
             [
-#if !STS2_AT_LEAST_0_106_0
-                new(typeof(Hook), nameof(Hook.BeforeTurnEnd), [typeof(CombatStateCompat), typeof(CombatSide)]),
-#elif STS2_AT_LEAST_0_108_0
+#if STS2_AT_LEAST_0_108_0
                 PatchTarget.OptionalMethod(typeof(Hook), nameof(Hook.BeforeSideTurnEnd),
                     typeof(CombatStateCompat), typeof(CombatSide), typeof(IEnumerable<Creature>)),
                 PatchTarget.OptionalMethod(typeof(Hook), nameof(Hook.BeforeSideTurnEnd),
@@ -574,17 +568,6 @@ namespace STS2RitsuLib.Lifecycle.Patches
         }
 
         [HarmonyPriority(Priority.First)]
-#if !STS2_AT_LEAST_0_106_0
-        public static void Prefix(CombatStateCompat __0, CombatSide __1)
-        {
-            if (!RitsuLibFramework.HasLifecycleListeners<SideTurnEndingEvent>())
-                return;
-
-            RitsuLibFramework.PublishLifecycleEvent(
-                new SideTurnEndingEvent(__0, __1, null, DateTimeOffset.UtcNow),
-                nameof(SideTurnEndingEvent));
-        }
-#else
         public static void Prefix(CombatStateCompat __0, CombatSide __1, IEnumerable<Creature> __2)
         {
             if (!RitsuLibFramework.HasLifecycleListeners<SideTurnEndingEvent>())
@@ -598,7 +581,6 @@ namespace STS2RitsuLib.Lifecycle.Patches
                     DateTimeOffset.UtcNow),
                 nameof(SideTurnEndingEvent));
         }
-#endif
     }
 
     internal sealed class AfterTurnEndLifecyclePatch : IPatchMethod
@@ -611,9 +593,7 @@ namespace STS2RitsuLib.Lifecycle.Patches
         {
             return
             [
-#if !STS2_AT_LEAST_0_106_0
-                new(typeof(Hook), nameof(Hook.AfterTurnEnd), [typeof(CombatStateCompat), typeof(CombatSide)]),
-#elif STS2_AT_LEAST_0_108_0
+#if STS2_AT_LEAST_0_108_0
                 new(typeof(Hook), nameof(Hook.AfterSideTurnEnd),
                     [typeof(CombatStateCompat), typeof(CombatSide), typeof(IEnumerable<Creature>)]),
 #else
@@ -624,18 +604,6 @@ namespace STS2RitsuLib.Lifecycle.Patches
         }
 
         [HarmonyPriority(Priority.Last)]
-#if !STS2_AT_LEAST_0_106_0
-        public static void Postfix(CombatStateCompat __0, CombatSide __1, ref Task __result)
-        {
-            if (!RitsuLibFramework.HasLifecycleListeners<SideTurnEndedEvent>())
-                return;
-
-            __result = LifecyclePatchTaskBridge.After(__result, () =>
-                RitsuLibFramework.PublishLifecycleEvent(
-                    new SideTurnEndedEvent(__0, __1, null, DateTimeOffset.UtcNow),
-                    nameof(SideTurnEndedEvent)));
-        }
-#else
         public static void Postfix(CombatStateCompat __0, CombatSide __1, IEnumerable<Creature> __2, ref Task __result)
         {
             if (!RitsuLibFramework.HasLifecycleListeners<SideTurnEndedEvent>())
@@ -647,6 +615,5 @@ namespace STS2RitsuLib.Lifecycle.Patches
                     new SideTurnEndedEvent(__0, __1, participants, DateTimeOffset.UtcNow),
                     nameof(SideTurnEndedEvent)));
         }
-#endif
     }
 }

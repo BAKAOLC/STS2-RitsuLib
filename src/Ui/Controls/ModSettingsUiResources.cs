@@ -5,12 +5,8 @@ using STS2RitsuLib.Utils;
 namespace STS2RitsuLib.Settings
 {
     /// <summary>
-    ///     <para xml:lang="en">
-    ///         Provides shared assets and material factories used by the mod settings screen.
-    ///     </para>
-    ///     <para xml:lang="zh-CN">
-    ///         提供模组设置界面使用的共享资源和材质工厂。
-    ///     </para>
+    ///     <para xml:lang="en">Provides shared base-game assets and material factories used by the mod settings UI.</para>
+    ///     <para xml:lang="zh-CN">提供模组设置界面使用的共享原版游戏资源与材质工厂。</para>
     /// </summary>
     public static class ModSettingsUiResources
     {
@@ -18,56 +14,41 @@ namespace STS2RitsuLib.Settings
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets a shared copy of the native line theme without text shadows or outlines, for readable
-        ///         settings rows on both light and dark surfaces. Callers must not modify this shared resource.
+        ///         Gets a shared copy of the base game's settings-line theme with text shadows and outlines removed so
+        ///         settings rows remain readable on both light and dark surfaces. Callers must not modify the returned
+        ///         resource.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         获取移除文字阴影和描边的原版行主题共享副本，确保设置行在浅色与深色背景上均清晰可读。
-        ///         调用方不得修改此共享资源。
+        ///         获取移除文字阴影与描边的原版设置行主题共享副本，确保设置行在浅色与深色背景上均清晰可读。
+        ///         调用方不得修改返回的共享资源。
         ///     </para>
         /// </summary>
         public static Theme SettingsLineTheme => SettingsLineThemeCache.Value;
 
         /// <summary>
-        ///     <para xml:lang="en">
-        ///         Gets the regular Kreon font used by settings text.
-        ///     </para>
-        ///     <para xml:lang="zh-CN">
-        ///         获取设置文本使用的常规 Kreon 字体。
-        ///     </para>
+        ///     <para xml:lang="en">Gets the regular Kreon font used for standard settings text.</para>
+        ///     <para xml:lang="zh-CN">获取标准设置文本使用的常规 Kreon 字体。</para>
         /// </summary>
         public static Font KreonRegular =>
             PreloadManager.Cache.GetAsset<Font>("res://themes/kreon_regular_shared.tres");
 
         /// <summary>
-        ///     <para xml:lang="en">
-        ///         Gets the bold Kreon font used by emphasized settings labels and buttons.
-        ///     </para>
-        ///     <para xml:lang="zh-CN">
-        ///         获取强调设置标签和按钮使用的粗体 Kreon 字体。
-        ///     </para>
+        ///     <para xml:lang="en">Gets the bold Kreon font used for emphasized settings labels and buttons.</para>
+        ///     <para xml:lang="zh-CN">获取用于强调标签与按钮的粗体 Kreon 字体。</para>
         /// </summary>
         public static Font KreonBold =>
             PreloadManager.Cache.GetAsset<Font>("res://themes/kreon_bold_shared.tres");
 
         /// <summary>
-        ///     <para xml:lang="en">
-        ///         Gets the Kreon font variant used by standard settings buttons.
-        ///     </para>
-        ///     <para xml:lang="zh-CN">
-        ///         获取标准设置按钮使用的 Kreon 字体变体。
-        ///     </para>
+        ///     <para xml:lang="en">Gets the bold Kreon font variant used by standard settings buttons.</para>
+        ///     <para xml:lang="zh-CN">获取标准设置按钮使用的粗体 Kreon 字体变体。</para>
         /// </summary>
         public static Font KreonButton =>
             PreloadManager.Cache.GetAsset<Font>("res://themes/kreon_bold_glyph_space_two.tres");
 
         /// <summary>
-        ///     <para xml:lang="en">
-        ///         Gets the native textured background used by settings action buttons.
-        ///     </para>
-        ///     <para xml:lang="zh-CN">
-        ///         获取设置操作按钮使用的原版纹理背景。
-        ///     </para>
+        ///     <para xml:lang="en">Gets the base game's textured background used by settings action buttons.</para>
+        ///     <para xml:lang="zh-CN">获取设置操作按钮使用的原版纹理背景。</para>
         /// </summary>
         public static Texture2D SettingsButtonTexture =>
             PreloadManager.Cache.GetAsset<Texture2D>("res://images/ui/reward_screen/reward_skip_button.png");
@@ -86,28 +67,16 @@ namespace STS2RitsuLib.Settings
         }
 
         /// <summary>
-        ///     <para xml:lang="en">
-        ///         Creates a shader material tinted for the requested button tone.
-        ///     </para>
-        ///     <para xml:lang="zh-CN">
-        ///         创建按指定按钮色调着色的着色器材质。
-        ///     </para>
+        ///     <para xml:lang="en">Creates an HSV-tinted <see cref="ShaderMaterial" /> for the requested button tone.</para>
+        ///     <para xml:lang="zh-CN">为指定的按钮色调创建经过 HSV 着色的 <see cref="ShaderMaterial" />。</para>
         /// </summary>
         /// <param name="tone">
-        ///     <para xml:lang="en">
-        ///         Semantic tone to apply.
-        ///     </para>
-        ///     <para xml:lang="zh-CN">
-        ///         要应用的语义色调。
-        ///     </para>
+        ///     <para xml:lang="en">The semantic button tone to apply.</para>
+        ///     <para xml:lang="zh-CN">要应用的按钮语义色调。</para>
         /// </param>
         /// <returns>
-        ///     <para xml:lang="en">
-        ///         A shader material configured for the requested tone.
-        ///     </para>
-        ///     <para xml:lang="zh-CN">
-        ///         按指定色调配置的着色器材质。
-        ///     </para>
+        ///     <para xml:lang="en">A new <see cref="ShaderMaterial" /> tinted for <paramref name="tone" />.</para>
+        ///     <para xml:lang="zh-CN">按 <paramref name="tone" /> 着色的新 <see cref="ShaderMaterial" />。</para>
         /// </returns>
         public static ShaderMaterial CreateToneMaterial(ModSettingsButtonTone tone)
         {
@@ -120,28 +89,16 @@ namespace STS2RitsuLib.Settings
         }
 
         /// <summary>
-        ///     <para xml:lang="en">
-        ///         Gets the outline color associated with the requested button tone.
-        ///     </para>
-        ///     <para xml:lang="zh-CN">
-        ///         获取与指定按钮色调关联的轮廓颜色。
-        ///     </para>
+        ///     <para xml:lang="en">Gets the outline color associated with the requested button tone.</para>
+        ///     <para xml:lang="zh-CN">获取与指定按钮色调关联的描边颜色。</para>
         /// </summary>
         /// <param name="tone">
-        ///     <para xml:lang="en">
-        ///         Semantic tone to resolve.
-        ///     </para>
-        ///     <para xml:lang="zh-CN">
-        ///         要解析的语义色调。
-        ///     </para>
+        ///     <para xml:lang="en">The semantic button tone to resolve.</para>
+        ///     <para xml:lang="zh-CN">要解析的按钮语义色调。</para>
         /// </param>
         /// <returns>
-        ///     <para xml:lang="en">
-        ///         The outline color for the requested tone.
-        ///     </para>
-        ///     <para xml:lang="zh-CN">
-        ///         指定色调对应的轮廓颜色。
-        ///     </para>
+        ///     <para xml:lang="en">The outline <see cref="Color" /> for <paramref name="tone" />.</para>
+        ///     <para xml:lang="zh-CN">对应 <paramref name="tone" /> 的描边 <see cref="Color" />。</para>
         /// </returns>
         public static Color GetToneOutlineColor(ModSettingsButtonTone tone)
         {

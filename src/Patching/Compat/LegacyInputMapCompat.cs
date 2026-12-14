@@ -1,4 +1,4 @@
-#if STS2_AT_LEAST_0_107_0 && !STS2_AT_LEAST_0_108_0
+#if !STS2_AT_LEAST_0_108_0
 using Godot;
 
 namespace STS2RitsuLib.Patching.Compat

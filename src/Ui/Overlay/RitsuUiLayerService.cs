@@ -26,26 +26,26 @@ namespace STS2RitsuLib.Ui.Overlay
         GameRoot,
 
         /// <summary>
-        ///     <para xml:lang="en">The active run's <c>NRun.GlobalUi</c> container.</para>
-        ///     <para xml:lang="zh-CN">当前对局的 <c>NRun.GlobalUi</c> 容器。</para>
+        ///     <para xml:lang="en">The active run's <see cref="NRun.GlobalUi" /> container.</para>
+        ///     <para xml:lang="zh-CN">当前单局的 <see cref="NRun.GlobalUi" /> 容器。</para>
         /// </summary>
         RunGlobalUi,
 
         /// <summary>
-        ///     <para xml:lang="en">The active combat room's <c>NCombatRoom.Ui</c> container.</para>
-        ///     <para xml:lang="zh-CN">当前战斗房间的 <c>NCombatRoom.Ui</c> 容器。</para>
+        ///     <para xml:lang="en">The active combat room's <see cref="NCombatRoom.Ui" /> container.</para>
+        ///     <para xml:lang="zh-CN">当前战斗房间的 <see cref="NCombatRoom.Ui" /> 容器。</para>
         /// </summary>
         CombatRoomUi,
 
         /// <summary>
-        ///     <para xml:lang="en">The run's <c>NCapstoneContainer</c> overlay container.</para>
-        ///     <para xml:lang="zh-CN">当前对局的 <c>NCapstoneContainer</c> 顶层界面容器。</para>
+        ///     <para xml:lang="en">The run's <see cref="NCapstoneContainer" /> overlay container.</para>
+        ///     <para xml:lang="zh-CN">当前单局的 <see cref="NCapstoneContainer" /> 顶层界面容器。</para>
         /// </summary>
         CapstoneContainer,
 
         /// <summary>
         ///     <para xml:lang="en">The run's <c>NTopBar</c> node.</para>
-        ///     <para xml:lang="zh-CN">当前对局的 <c>NTopBar</c> 顶部栏节点。</para>
+        ///     <para xml:lang="zh-CN">当前单局的 <c>NTopBar</c> 顶部栏节点。</para>
         /// </summary>
         TopBar,
     }
@@ -110,7 +110,7 @@ namespace STS2RitsuLib.Ui.Overlay
     ///     </para>
     ///     <para xml:lang="zh-CN">
     ///         表示由 <see cref="RitsuUiLayerService" /> 创建的托管 Godot <see cref="CanvasLayer" /> 宿主，
-    ///         提供全屏根容器、专用悬浮提示容器及可选的自动显隐策略。
+    ///         提供全屏根容器、专用悬停提示容器及可选的自动显隐策略。
     ///     </para>
     /// </summary>
     public sealed class RitsuOverlayLayerHost : IDisposable
@@ -165,26 +165,26 @@ namespace STS2RitsuLib.Ui.Overlay
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the underlying <see cref="CanvasLayer" />.</para>
-        ///     <para xml:lang="zh-CN">获取底层的 <see cref="CanvasLayer" /> 节点。</para>
+        ///     <para xml:lang="en">Underlying <see cref="CanvasLayer" /> managed by this host.</para>
+        ///     <para xml:lang="zh-CN">此宿主管理的底层 <see cref="CanvasLayer" /> 节点。</para>
         /// </summary>
         public CanvasLayer CanvasLayer { get; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the full-rect <see cref="Control" /> container where mod controls should be added.</para>
-        ///     <para xml:lang="zh-CN">获取供模组挂载控件的全屏 <see cref="Control" /> 根容器。</para>
+        ///     <para xml:lang="en">Full-rect <see cref="Control" /> container where mod controls should be added.</para>
+        ///     <para xml:lang="zh-CN">供模组挂载控件的全屏 <see cref="Control" /> 根容器。</para>
         /// </summary>
         public Control Root { get; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the dedicated hover-tip container layered above <see cref="Root" />.</para>
-        ///     <para xml:lang="zh-CN">获取位于 <see cref="Root" /> 之上的专用悬浮提示容器。</para>
+        ///     <para xml:lang="en">Dedicated hover-tip container layered above <see cref="Root" />.</para>
+        ///     <para xml:lang="zh-CN">位于 <see cref="Root" /> 之上的专用悬停提示容器。</para>
         /// </summary>
         public Control HoverTipLayer { get; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets or sets the <see cref="CanvasLayer.Layer" /> z-order value.</para>
-        ///     <para xml:lang="zh-CN">获取或设置 <see cref="CanvasLayer.Layer" /> 层级值。</para>
+        ///     <para xml:lang="en">Z-order value of the underlying <see cref="CanvasLayer.Layer" />.</para>
+        ///     <para xml:lang="zh-CN">底层 <see cref="CanvasLayer.Layer" /> 的渲染层级值。</para>
         /// </summary>
         public int Layer
         {
@@ -197,8 +197,8 @@ namespace STS2RitsuLib.Ui.Overlay
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets or sets whether the caller wants this layer visible before visibility policy checks.</para>
-        ///     <para xml:lang="zh-CN">获取或设置调用方期望的显隐状态（仍受自动显隐策略约束）。</para>
+        ///     <para xml:lang="en">Caller-requested visibility state before automatic visibility policy evaluation.</para>
+        ///     <para xml:lang="zh-CN">调用方期望的显隐状态（最终可见性仍受自动显隐策略约束）。</para>
         /// </summary>
         public bool Visible
         {
@@ -211,8 +211,14 @@ namespace STS2RitsuLib.Ui.Overlay
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets or sets the automatic visibility policy for this layer.</para>
-        ///     <para xml:lang="zh-CN">获取或设置此叠层的自动显隐策略。</para>
+        ///     <para xml:lang="en">
+        ///         Automatic visibility policy evaluated for this layer; assigning <see langword="null" /> falls back to
+        ///         <see cref="RitsuOverlayVisibilityPolicy.AlwaysVisible" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         此叠层的自动显隐策略；赋值为 <see langword="null" /> 时回退到
+        ///         <see cref="RitsuOverlayVisibilityPolicy.AlwaysVisible" />。
+        ///     </para>
         /// </summary>
         public RitsuOverlayVisibilityPolicy VisibilityPolicy
         {
@@ -313,7 +319,7 @@ namespace STS2RitsuLib.Ui.Overlay
     ///         hover-tip layer routing for mods.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         为模组提供多层级 UI 托管、原生容器定位、活动屏幕提供器注册及悬浮提示层路由能力。
+    ///         为模组提供多层级 UI 托管、原生容器定位、活动屏幕提供器注册及悬停提示层路由能力。
     ///     </para>
     /// </summary>
     public static class RitsuUiLayerService
@@ -338,17 +344,32 @@ namespace STS2RitsuLib.Ui.Overlay
         ///     <para xml:lang="zh-CN">赋予所创建 <see cref="CanvasLayer" /> 的节点名称。</para>
         /// </param>
         /// <param name="layer">
-        ///     <para xml:lang="en">Godot <c>CanvasLayer.Layer</c> z-order value (see <see cref="RitsuUiLayer" />).</para>
-        ///     <para xml:lang="zh-CN">Godot <c>CanvasLayer.Layer</c> 层级值（参见 <see cref="RitsuUiLayer" />）。</para>
+        ///     <para xml:lang="en">Godot <see cref="CanvasLayer.Layer" /> z-order value (see <see cref="RitsuUiLayer" />).</para>
+        ///     <para xml:lang="zh-CN">Godot <see cref="CanvasLayer.Layer" /> 层级值（参见 <see cref="RitsuUiLayer" />）。</para>
         /// </param>
         /// <param name="policy">
-        ///     <para xml:lang="en">Optional automatic visibility policy.</para>
-        ///     <para xml:lang="zh-CN">可选的自动显隐策略。</para>
+        ///     <para xml:lang="en">
+        ///         Optional automatic visibility policy; <see langword="null" /> defaults to
+        ///         <see cref="RitsuOverlayVisibilityPolicy.AlwaysVisible" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         可选的自动显隐策略；为 <see langword="null" /> 时默认使用
+        ///         <see cref="RitsuOverlayVisibilityPolicy.AlwaysVisible" />。
+        ///     </para>
         /// </param>
         /// <param name="registerHoverTips">
         ///     <para xml:lang="en">When <see langword="true" />, automatically routes STS2 hover tips created by controls inside this layer to its hover-tip container.</para>
-        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时，自动将此层内控件创建的 STS2 悬浮提示路由到该层的提示容器。</para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时，自动将此层内控件创建的 STS2 悬停提示路由到该层的悬停提示容器。</para>
         /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A managed <see cref="RitsuOverlayLayerHost" /> that attaches to <see cref="NGame" /> immediately or
+        ///         when the game becomes ready.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         托管的 <see cref="RitsuOverlayLayerHost" />，会立即或在游戏就绪后自动挂载到 <see cref="NGame" />。
+        ///     </para>
+        /// </returns>
         public static RitsuOverlayLayerHost CreateLayer(
             string name,
             int layer = RitsuUiLayer.PersistentHud,
@@ -399,6 +420,27 @@ namespace STS2RitsuLib.Ui.Overlay
         ///         尝试解析 <paramref name="slot" /> 对应的 STS2 原生界面宿主节点。
         ///     </para>
         /// </summary>
+        /// <param name="slot">
+        ///     <para xml:lang="en">Well-known native STS2 UI slot to look up.</para>
+        ///     <para xml:lang="zh-CN">要查找的 STS2 原生界面槽位。</para>
+        /// </param>
+        /// <param name="host">
+        ///     <para xml:lang="en">
+        ///         Receives the resolved live <see cref="Node" /> when found; otherwise, <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         查找成功时接收对应的有效 <see cref="Node" />；否则为 <see langword="null" />。
+        ///     </para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if the requested native host currently exists and is valid; otherwise,
+        ///         <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         若请求的原生宿主当前存在且有效，则返回 <see langword="true" />；否则返回 <see langword="false" />。
+        ///     </para>
+        /// </returns>
         public static bool TryGetNativeHost(RitsuNativeUiSlot slot, out Node host)
         {
             Node? candidate = slot switch
@@ -431,6 +473,23 @@ namespace STS2RitsuLib.Ui.Overlay
         ///         <paramref name="priority" /> 数值越大越优先。
         ///     </para>
         /// </summary>
+        /// <param name="provider">
+        ///     <para xml:lang="en">
+        ///         Callback returning the currently active <see cref="IScreenContext" />, or <see langword="null" />
+        ///         when the provider does not claim focus.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         返回当前活动 <see cref="IScreenContext" /> 的回调；不接管焦点时返回 <see langword="null" />。
+        ///     </para>
+        /// </param>
+        /// <param name="priority">
+        ///     <para xml:lang="en">Evaluation priority; higher values are queried first, with newer registrations breaking ties.</para>
+        ///     <para xml:lang="zh-CN">评估优先级；数值越大越优先，优先级相同时后注册者优先。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">An idempotent <see cref="IDisposable" /> lease that unregisters <paramref name="provider" /> when disposed.</para>
+        ///     <para xml:lang="zh-CN">释放时注销 <paramref name="provider" /> 的幂等 <see cref="IDisposable" /> 租约。</para>
+        /// </returns>
         public static IDisposable RegisterActiveScreenProvider(Func<IScreenContext?> provider, int priority = 0)
         {
             ArgumentNullException.ThrowIfNull(provider);
@@ -460,9 +519,21 @@ namespace STS2RitsuLib.Ui.Overlay
         ///         Registers a hover-tip target container for controls residing under <paramref name="scopeRoot" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         为位于 <paramref name="scopeRoot" /> 子树内的控件注册悬浮提示目标容器。
+        ///         为位于 <paramref name="scopeRoot" /> 子树内的控件注册悬停提示目标容器。
         ///     </para>
         /// </summary>
+        /// <param name="scopeRoot">
+        ///     <para xml:lang="en">Root control whose descendants route their hover tips to <paramref name="hoverTipContainer" />.</para>
+        ///     <para xml:lang="zh-CN">作用域根控件，其自身及后代控件的悬停提示将路由到 <paramref name="hoverTipContainer" />。</para>
+        /// </param>
+        /// <param name="hoverTipContainer">
+        ///     <para xml:lang="en">Destination container that receives reparented hover-tip sets.</para>
+        ///     <para xml:lang="zh-CN">用于接收重挂载悬停提示集合的目标容器。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">An idempotent <see cref="IDisposable" /> lease that removes the registration when disposed.</para>
+        ///     <para xml:lang="zh-CN">释放时移除该注册项的幂等 <see cref="IDisposable" /> 租约。</para>
+        /// </returns>
         public static IDisposable RegisterHoverTipContainer(Control scopeRoot, Control hoverTipContainer)
         {
             ArgumentNullException.ThrowIfNull(scopeRoot);

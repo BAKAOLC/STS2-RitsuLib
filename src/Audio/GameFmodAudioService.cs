@@ -4,10 +4,10 @@ namespace STS2RitsuLib.Audio
 {
     /// <summary>
     ///     <para xml:lang="en">
-    ///         Forwards the native-style audio surface to <see cref="NAudioManager" />, preserving the game's
-    ///         routing and runtime-mode checks.
+    ///         Implements <see cref="IGameFmodAudio" /> by forwarding the native-style audio surface to
+    ///         <see cref="NAudioManager" />, preserving the game's routing and runtime-mode checks.
     ///     </para>
-    ///     <para xml:lang="zh-CN">将原生风格的音频接口转发到 <see cref="NAudioManager" />，保留游戏的路由与运行模式检查。</para>
+    ///     <para xml:lang="zh-CN">通过将原生风格的音频接口转发到 <see cref="NAudioManager" /> 实现 <see cref="IGameFmodAudio" />，并保留游戏的路由与运行模式检查。</para>
     /// </summary>
     public sealed class GameFmodAudioService : IGameFmodAudio
     {
@@ -16,8 +16,8 @@ namespace STS2RitsuLib.Audio
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the shared service provided by <see cref="GameFmod.Studio" />.</para>
-        ///     <para xml:lang="zh-CN">获取 <see cref="GameFmod.Studio" /> 提供的共享服务。</para>
+        ///     <para xml:lang="en">Gets the shared service instance exposed by <see cref="GameFmod.Studio" />.</para>
+        ///     <para xml:lang="zh-CN">获取由 <see cref="GameFmod.Studio" /> 公开的共享服务实例。</para>
         /// </summary>
         public static GameFmodAudioService Shared { get; } = new();
 

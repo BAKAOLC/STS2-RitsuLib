@@ -8,6 +8,14 @@ namespace STS2RitsuLib.Utils.HarmonyIl
     ///     <para xml:lang="en">One structural IL validation issue.</para>
     ///     <para xml:lang="zh-CN">一个结构性 IL 验证问题。</para>
     /// </summary>
+    /// <param name="Index">
+    ///     <para xml:lang="en">Zero-based instruction index where the issue was detected.</para>
+    ///     <para xml:lang="zh-CN">检测到该问题的零基指令索引。</para>
+    /// </param>
+    /// <param name="Message">
+    ///     <para xml:lang="en">Human-readable description of the validation issue.</para>
+    ///     <para xml:lang="zh-CN">验证问题的可读描述信息。</para>
+    /// </param>
     public readonly record struct HarmonyIlValidationIssue(int Index, string Message);
 
     /// <summary>
@@ -35,8 +43,8 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         public IReadOnlyList<HarmonyIlValidationIssue> Issues { get; }
 
         /// <summary>
-        ///     <para xml:lang="en">True when no structural issues were found.</para>
-        ///     <para xml:lang="zh-CN">未发现结构性问题时为 true。</para>
+        ///     <para xml:lang="en"><see langword="true" /> when no structural issues were found; otherwise, <see langword="false" />.</para>
+        ///     <para xml:lang="zh-CN">未发现结构性问题时为 <see langword="true" />，否则为 <see langword="false" />。</para>
         /// </summary>
         public bool IsValid => Issues.Count == 0;
 
@@ -61,9 +69,21 @@ namespace STS2RitsuLib.Utils.HarmonyIl
     public static class HarmonyIlValidation
     {
         /// <summary>
-        ///     <para xml:lang="en">Validates branch labels and common reflection operands.</para>
-        ///     <para xml:lang="zh-CN">验证分支标签与常见反射操作数。</para>
+        ///     <para xml:lang="en">Validates branch labels, exception blocks, and common reflection operands.</para>
+        ///     <para xml:lang="zh-CN">验证分支标签、异常块以及常见反射操作数。</para>
         /// </summary>
+        /// <param name="code">
+        ///     <para xml:lang="en">Instruction list to validate.</para>
+        ///     <para xml:lang="zh-CN">要验证的指令列表。</para>
+        /// </param>
+        /// <param name="operation">
+        ///     <para xml:lang="en">Operation label recorded in the returned report.</para>
+        ///     <para xml:lang="zh-CN">记录在返回报告中的操作名称。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A <see cref="HarmonyIlValidationReport" /> containing all detected structural issues.</para>
+        ///     <para xml:lang="zh-CN">包含所有已检测结构性问题的 <see cref="HarmonyIlValidationReport" /> 实例。</para>
+        /// </returns>
         public static HarmonyIlValidationReport Validate(
             IReadOnlyList<CodeInstruction> code,
             string operation = "Harmony IL rewrite")
@@ -140,11 +160,30 @@ namespace STS2RitsuLib.Utils.HarmonyIl
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Returns true when a matched span can be replaced without moving labels or exception blocks from
+        ///         Determines whether a matched span can be replaced without moving labels or exception blocks from
         ///         the interior of the span.
         ///     </para>
-        ///     <para xml:lang="zh-CN">当匹配区间可在不移动其内部标签或异常块的情况下安全替换时返回 true。</para>
+        ///     <para xml:lang="zh-CN">判断匹配区间是否可在不移动其内部标签或异常块的情况下安全替换。</para>
         /// </summary>
+        /// <param name="code">
+        ///     <para xml:lang="en">Instruction list containing <paramref name="match" />.</para>
+        ///     <para xml:lang="zh-CN">包含 <paramref name="match" /> 的指令列表。</para>
+        /// </param>
+        /// <param name="match">
+        ///     <para xml:lang="en">Candidate replacement span to check.</para>
+        ///     <para xml:lang="zh-CN">要检查的候选替换区间。</para>
+        /// </param>
+        /// <param name="reason">
+        ///     <para xml:lang="en">
+        ///         When this method returns <see langword="false" />, receives a diagnostic explanation; otherwise,
+        ///         <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">此方法返回 <see langword="false" /> 时接收诊断说明；否则为 <see langword="null" />。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en"><see langword="true" /> when the span can be safely replaced; otherwise, <see langword="false" />.</para>
+        ///     <para xml:lang="zh-CN">该区间可以安全替换时返回 <see langword="true" />，否则返回 <see langword="false" />。</para>
+        /// </returns>
         public static bool CanReplaceSpan(
             IReadOnlyList<CodeInstruction> code,
             HarmonyIlMatch match,
@@ -175,15 +214,37 @@ namespace STS2RitsuLib.Utils.HarmonyIl
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Returns true when a control-flow region (which may contain internal loops or balanced exception
+        ///         Determines whether a control-flow region (which may contain internal loops or balanced exception
         ///         blocks) has no branches from outside targeting its interior and no exception-block boundaries
         ///         crossing out of the region.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         当控制流区间（可包含内部循环或配对异常块）不存在来自区间外部指向其内部的跳转，且不存在跨越区间
-        ///         边界的异常块时返回 true。
+        ///         判断控制流区间（可包含内部循环或配对异常块）是否不存在来自区间外部指向其内部的跳转，且不存在跨越区间
+        ///         边界的异常块。
         ///     </para>
         /// </summary>
+        /// <param name="code">
+        ///     <para xml:lang="en">Instruction list containing <paramref name="match" />.</para>
+        ///     <para xml:lang="zh-CN">包含 <paramref name="match" /> 的指令列表。</para>
+        /// </param>
+        /// <param name="match">
+        ///     <para xml:lang="en">Candidate control-flow region to check.</para>
+        ///     <para xml:lang="zh-CN">要检查的候选控制流区间。</para>
+        /// </param>
+        /// <param name="reason">
+        ///     <para xml:lang="en">
+        ///         When this method returns <see langword="false" />, receives a diagnostic explanation; otherwise,
+        ///         <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">此方法返回 <see langword="false" /> 时接收诊断说明；否则为 <see langword="null" />。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> when the control-flow region is self-contained and replaceable; otherwise,
+        ///         <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">该控制流区间自包含且可替换时返回 <see langword="true" />，否则返回 <see langword="false" />。</para>
+        /// </returns>
         public static bool CanReplaceControlFlowRegion(
             IReadOnlyList<CodeInstruction> code,
             HarmonyIlMatch match,
@@ -272,15 +333,37 @@ namespace STS2RitsuLib.Utils.HarmonyIl
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Returns true when <paramref name="span" /> is a self-contained control-flow region whose reachable
+        ///         Determines whether <paramref name="span" /> is a self-contained control-flow region whose reachable
         ///         exits all arrive at <see cref="HarmonyIlMatch.EndExclusive" /> with a net zero evaluation-stack delta
         ///         and without underflowing the stack.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         当 <paramref name="span" /> 为自包含控制流区间、所有可达出口均以净 0 求值栈增量到达
-        ///         <see cref="HarmonyIlMatch.EndExclusive" /> 且不发生栈下溢时返回 true。
+        ///         判断 <paramref name="span" /> 是否为自包含控制流区间、所有可达出口均以净 0 求值栈增量到达
+        ///         <see cref="HarmonyIlMatch.EndExclusive" /> 且不发生栈下溢。
         ///     </para>
         /// </summary>
+        /// <param name="code">
+        ///     <para xml:lang="en">Instruction list containing <paramref name="span" />.</para>
+        ///     <para xml:lang="zh-CN">包含 <paramref name="span" /> 的指令列表。</para>
+        /// </param>
+        /// <param name="span">
+        ///     <para xml:lang="en">Candidate span to guard with a conditional skip branch.</para>
+        ///     <para xml:lang="zh-CN">要使用条件跳过分支包裹的候选区间。</para>
+        /// </param>
+        /// <param name="reason">
+        ///     <para xml:lang="en">
+        ///         When this method returns <see langword="false" />, receives a diagnostic explanation; otherwise,
+        ///         <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">此方法返回 <see langword="false" /> 时接收诊断说明；否则为 <see langword="null" />。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> when <paramref name="span" /> can be safely skipped by a guard branch;
+        ///         otherwise, <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN"><paramref name="span" /> 可安全通过守卫分支跳过时返回 <see langword="true" />，否则返回 <see langword="false" />。</para>
+        /// </returns>
         public static bool CanGuardSpan(
             IReadOnlyList<CodeInstruction> code,
             HarmonyIlMatch span,

@@ -2,7 +2,7 @@ namespace STS2RitsuLib.Audio
 {
     /// <summary>
     ///     <para xml:lang="en">
-    ///         Specifies the FMOD Studio bank-loading mode passed to the Godot FMOD addon's <c>load_bank</c>
+    ///         Specifies the FMOD Studio bank-loading mode passed to the Godot FMOD add-on's <c>load_bank</c>
     ///         method.
     ///     </para>
     ///     <para xml:lang="zh-CN">指定传递给 Godot FMOD 插件 <c>load_bank</c> 方法的 FMOD Studio 音频库加载模式。</para>
@@ -17,7 +17,7 @@ namespace STS2RitsuLib.Audio
 
         /// <summary>
         ///     <para xml:lang="en">Starts loading without blocking the caller.</para>
-        ///     <para xml:lang="zh-CN">开始加载，但不阻塞调用方。</para>
+        ///     <para xml:lang="zh-CN">以非阻塞方式开始加载音频库，不阻塞调用方。</para>
         /// </summary>
         NonBlocking = 1,
 

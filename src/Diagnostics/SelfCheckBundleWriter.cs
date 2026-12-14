@@ -184,7 +184,7 @@ namespace STS2RitsuLib.Diagnostics
             sb.AppendLine($"Framework Initialized: {runtime.IsInitialized}");
             sb.AppendLine(
                 $"Host Version: {Sts2HostVersion.ReleaseLabel ?? Sts2HostVersion.Numeric?.ToString() ?? "unknown"}");
-            sb.AppendLine($"Compat Branch: {RitsuLibFramework.GetCompatBranchLabel()}");
+            sb.AppendLine($"API Compat Baseline: {RitsuLibFramework.GetCompatBaselineExplanation()}");
             sb.AppendLine($"Profile Services Initialized: {runtime.ProfileServicesInitialized}");
             sb.AppendLine($"Registered Mod Settings: {runtime.HasRegisteredModSettings}");
             sb.AppendLine($"Lifecycle Observers: {runtime.LifecycleObserverCount}");

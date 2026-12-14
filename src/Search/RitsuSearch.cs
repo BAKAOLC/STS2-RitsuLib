@@ -31,12 +31,12 @@ namespace STS2RitsuLib.Search
         /// </param>
         /// <param name="options">
         ///     <para xml:lang="en">
-        ///         Immutable matching policy for this operation; null follows user defaults. Explicit choices affect only
-        ///         this operation and never load or download provider data. Prepared text retains this policy.
+        ///         Immutable matching policy for this operation; <see langword="null" /> follows user defaults. Explicit
+        ///         choices affect only this operation and never load or download provider data.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         当前操作的不可变匹配策略；null 遵循用户默认值。显式选项仅影响当前操作，不会加载或下载提供器数据。
-        ///         预处理文本会保留此策略。
+        ///         当前操作的不可变匹配策略；<see langword="null" /> 遵循用户默认值。显式选项仅影响当前操作，不会加载或
+        ///         下载提供器数据。
         ///     </para>
         /// </param>
         /// <returns>
@@ -50,8 +50,8 @@ namespace STS2RitsuLib.Search
         ///     </para>
         /// </returns>
         /// <exception cref="ArgumentNullException">
-        ///     <para xml:lang="en"><paramref name="text" /> or <paramref name="term" /> is null.</para>
-        ///     <para xml:lang="zh-CN"><paramref name="text" /> 或 <paramref name="term" /> 为 null。</para>
+        ///     <para xml:lang="en"><paramref name="text" /> or <paramref name="term" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="text" /> 或 <paramref name="term" /> 为 <see langword="null" />。</para>
         /// </exception>
         public static bool Contains(string text, string term, RitsuSearchOptions? options = null)
         {
@@ -78,12 +78,12 @@ namespace STS2RitsuLib.Search
         /// </param>
         /// <param name="options">
         ///     <para xml:lang="en">
-        ///         Immutable matching policy for this operation; null follows user defaults. Explicit choices affect only
-        ///         this operation and never load or download provider data. Prepared text retains this policy.
+        ///         Immutable matching policy for this operation; <see langword="null" /> follows user defaults. Explicit
+        ///         choices affect only this operation and never load or download provider data.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         当前操作的不可变匹配策略；null 遵循用户默认值。显式选项仅影响当前操作，不会加载或下载提供器数据。
-        ///         预处理文本会保留此策略。
+        ///         当前操作的不可变匹配策略；<see langword="null" /> 遵循用户默认值。显式选项仅影响当前操作，不会加载或
+        ///         下载提供器数据。
         ///     </para>
         /// </param>
         /// <param name="cancellationToken">
@@ -91,12 +91,18 @@ namespace STS2RitsuLib.Search
         ///     <para xml:lang="zh-CN">用于停止等待结果的取消令牌。</para>
         /// </param>
         /// <returns>
-        ///     <para xml:lang="en">A task whose result indicates whether the text matches.</para>
-        ///     <para xml:lang="zh-CN">结果指示文本是否匹配的任务。</para>
+        ///     <para xml:lang="en">
+        ///         A task whose result is <see langword="true" /> when a case-insensitive direct or expanded match exists;
+        ///         otherwise, <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         存在不区分大小写的直接匹配或扩展匹配时结果为 <see langword="true" />、否则为
+        ///         <see langword="false" /> 的任务。
+        ///     </para>
         /// </returns>
         /// <exception cref="ArgumentNullException">
-        ///     <para xml:lang="en"><paramref name="text" /> or <paramref name="term" /> is null.</para>
-        ///     <para xml:lang="zh-CN"><paramref name="text" /> 或 <paramref name="term" /> 为 null。</para>
+        ///     <para xml:lang="en"><paramref name="text" /> or <paramref name="term" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="text" /> 或 <paramref name="term" /> 为 <see langword="null" />。</para>
         /// </exception>
         /// <exception cref="OperationCanceledException">
         ///     <para xml:lang="en"><paramref name="cancellationToken" /> is canceled.</para>
@@ -124,15 +130,17 @@ namespace STS2RitsuLib.Search
         /// </summary>
         /// <typeparam name="T">
         ///     <para xml:lang="en">The source item type.</para>
-        ///     <para xml:lang="zh-CN">源项目类型。</para>
+        ///     <para xml:lang="zh-CN">源元素类型。</para>
         /// </typeparam>
         /// <param name="source">
         ///     <para xml:lang="en">The finite sequence to search once in enumeration order.</para>
         ///     <para xml:lang="zh-CN">按枚举顺序搜索一次的有限序列。</para>
         /// </param>
         /// <param name="textSelector">
-        ///     <para xml:lang="en">A thread-safe callback that returns non-null searchable text for each item.</para>
-        ///     <para xml:lang="zh-CN">为每个项目返回非 null 可搜索文本的线程安全回调。</para>
+        ///     <para xml:lang="en">
+        ///         A thread-safe callback that returns non-<see langword="null" /> searchable text for each item.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">为每个元素返回非 <see langword="null" /> 可搜索文本的线程安全回调。</para>
         /// </param>
         /// <param name="term">
         ///     <para xml:lang="en">The substring or alternate representation to find.</para>
@@ -144,12 +152,12 @@ namespace STS2RitsuLib.Search
         /// </param>
         /// <param name="options">
         ///     <para xml:lang="en">
-        ///         Immutable matching policy for this operation; null follows user defaults. Explicit choices affect only
-        ///         this operation and never load or download provider data. Prepared text retains this policy.
+        ///         Immutable matching policy for this operation; <see langword="null" /> follows user defaults. Explicit
+        ///         choices affect only this operation and never load or download provider data.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         当前操作的不可变匹配策略；null 遵循用户默认值。显式选项仅影响当前操作，不会加载或下载提供器数据。
-        ///         预处理文本会保留此策略。
+        ///         当前操作的不可变匹配策略；<see langword="null" /> 遵循用户默认值。显式选项仅影响当前操作，不会加载或
+        ///         下载提供器数据。
         ///     </para>
         /// </param>
         /// <param name="cancellationToken">
@@ -158,16 +166,16 @@ namespace STS2RitsuLib.Search
         /// </param>
         /// <returns>
         ///     <para xml:lang="en">A task containing up to the requested number of matching source items.</para>
-        ///     <para xml:lang="zh-CN">包含不超过请求数量的匹配源项目的任务。</para>
+        ///     <para xml:lang="zh-CN">包含不超过请求数量的匹配源元素的任务。</para>
         /// </returns>
         /// <exception cref="ArgumentNullException">
         ///     <para xml:lang="en">
         ///         <paramref name="source" />, <paramref name="textSelector" />, or <paramref name="term" /> is
-        ///         null.
+        ///         <see langword="null" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         <paramref name="source" />、<paramref name="textSelector" /> 或 <paramref name="term" /> 为
-        ///         null。
+        ///         <see langword="null" />。
         ///     </para>
         /// </exception>
         /// <exception cref="ArgumentOutOfRangeException">
@@ -175,8 +183,8 @@ namespace STS2RitsuLib.Search
         ///     <para xml:lang="zh-CN"><paramref name="maximumResults" /> 不是正数。</para>
         /// </exception>
         /// <exception cref="InvalidOperationException">
-        ///     <para xml:lang="en"><paramref name="textSelector" /> returns null.</para>
-        ///     <para xml:lang="zh-CN"><paramref name="textSelector" /> 返回 null。</para>
+        ///     <para xml:lang="en"><paramref name="textSelector" /> returns <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="textSelector" /> 返回 <see langword="null" />。</para>
         /// </exception>
         /// <exception cref="OperationCanceledException">
         ///     <para xml:lang="en"><paramref name="cancellationToken" /> is canceled.</para>
@@ -214,15 +222,17 @@ namespace STS2RitsuLib.Search
         /// </summary>
         /// <typeparam name="T">
         ///     <para xml:lang="en">The source item type.</para>
-        ///     <para xml:lang="zh-CN">源项目类型。</para>
+        ///     <para xml:lang="zh-CN">源元素类型。</para>
         /// </typeparam>
         /// <param name="source">
         ///     <para xml:lang="en">The finite sequence to search once in enumeration order.</para>
         ///     <para xml:lang="zh-CN">按枚举顺序搜索一次的有限序列。</para>
         /// </param>
         /// <param name="textSelector">
-        ///     <para xml:lang="en">A thread-safe callback that returns non-null searchable text for each item.</para>
-        ///     <para xml:lang="zh-CN">为每个项目返回非 null 可搜索文本的线程安全回调。</para>
+        ///     <para xml:lang="en">
+        ///         A thread-safe callback that returns non-<see langword="null" /> searchable text for each item.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">为每个元素返回非 <see langword="null" /> 可搜索文本的线程安全回调。</para>
         /// </param>
         /// <param name="term">
         ///     <para xml:lang="en">The substring or alternate representation to find.</para>
@@ -234,12 +244,12 @@ namespace STS2RitsuLib.Search
         /// </param>
         /// <param name="options">
         ///     <para xml:lang="en">
-        ///         Immutable matching policy for this operation; null follows user defaults. Explicit choices affect only
-        ///         this operation and never load or download provider data. Prepared text retains this policy.
+        ///         Immutable matching policy for this operation; <see langword="null" /> follows user defaults. Explicit
+        ///         choices affect only this operation and never load or download provider data.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         当前操作的不可变匹配策略；null 遵循用户默认值。显式选项仅影响当前操作，不会加载或下载提供器数据。
-        ///         预处理文本会保留此策略。
+        ///         当前操作的不可变匹配策略；<see langword="null" /> 遵循用户默认值。显式选项仅影响当前操作，不会加载或
+        ///         下载提供器数据。
         ///     </para>
         /// </param>
         /// <param name="cancellationToken">
@@ -248,16 +258,16 @@ namespace STS2RitsuLib.Search
         /// </param>
         /// <returns>
         ///     <para xml:lang="en">An asynchronous stream of matching source items.</para>
-        ///     <para xml:lang="zh-CN">匹配源项目的异步流。</para>
+        ///     <para xml:lang="zh-CN">匹配源元素的异步流。</para>
         /// </returns>
         /// <exception cref="ArgumentNullException">
         ///     <para xml:lang="en">
         ///         <paramref name="source" />, <paramref name="textSelector" />, or <paramref name="term" /> is
-        ///         null.
+        ///         <see langword="null" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         <paramref name="source" />、<paramref name="textSelector" /> 或 <paramref name="term" /> 为
-        ///         null。
+        ///         <see langword="null" />。
         ///     </para>
         /// </exception>
         /// <exception cref="ArgumentOutOfRangeException">
@@ -265,8 +275,8 @@ namespace STS2RitsuLib.Search
         ///     <para xml:lang="zh-CN"><paramref name="maximumResults" /> 不是正数。</para>
         /// </exception>
         /// <exception cref="InvalidOperationException">
-        ///     <para xml:lang="en"><paramref name="textSelector" /> returns null.</para>
-        ///     <para xml:lang="zh-CN"><paramref name="textSelector" /> 返回 null。</para>
+        ///     <para xml:lang="en"><paramref name="textSelector" /> returns <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="textSelector" /> 返回 <see langword="null" />。</para>
         /// </exception>
         /// <exception cref="OperationCanceledException">
         ///     <para xml:lang="en"><paramref name="cancellationToken" /> is canceled.</para>
@@ -329,12 +339,13 @@ namespace STS2RitsuLib.Search
         /// </param>
         /// <param name="options">
         ///     <para xml:lang="en">
-        ///         Immutable matching policy for this operation; null follows user defaults. Explicit choices affect only
-        ///         this operation and never load or download provider data. Prepared text retains this policy.
+        ///         Immutable matching policy for this operation; <see langword="null" /> follows user defaults. Explicit
+        ///         choices affect only this operation and never load or download provider data. The returned
+        ///         <see cref="RitsuSearchText" /> retains this policy.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         当前操作的不可变匹配策略；null 遵循用户默认值。显式选项仅影响当前操作，不会加载或下载提供器数据。
-        ///         预处理文本会保留此策略。
+        ///         当前操作的不可变匹配策略；<see langword="null" /> 遵循用户默认值。显式选项仅影响当前操作，不会加载或
+        ///         下载提供器数据。返回的 <see cref="RitsuSearchText" /> 会保留此策略。
         ///     </para>
         /// </param>
         /// <returns>
@@ -342,8 +353,8 @@ namespace STS2RitsuLib.Search
         ///     <para xml:lang="zh-CN">由调用方持有的可复用搜索文本对象。</para>
         /// </returns>
         /// <exception cref="ArgumentNullException">
-        ///     <para xml:lang="en"><paramref name="text" /> is null.</para>
-        ///     <para xml:lang="zh-CN"><paramref name="text" /> 为 null。</para>
+        ///     <para xml:lang="en"><paramref name="text" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="text" /> 为 <see langword="null" />。</para>
         /// </exception>
         public static RitsuSearchText Prepare(string text, RitsuSearchOptions? options = null)
         {
@@ -398,8 +409,8 @@ namespace STS2RitsuLib.Search
         ///     </para>
         /// </returns>
         /// <exception cref="ArgumentNullException">
-        ///     <para xml:lang="en"><paramref name="term" /> is null.</para>
-        ///     <para xml:lang="zh-CN"><paramref name="term" /> 为 null。</para>
+        ///     <para xml:lang="en"><paramref name="term" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="term" /> 为 <see langword="null" />。</para>
         /// </exception>
         public bool Contains(string term)
         {
@@ -426,12 +437,18 @@ namespace STS2RitsuLib.Search
         ///     <para xml:lang="zh-CN">用于停止等待结果的取消令牌。</para>
         /// </param>
         /// <returns>
-        ///     <para xml:lang="en">A task whose result indicates whether the text matches.</para>
-        ///     <para xml:lang="zh-CN">结果指示文本是否匹配的任务。</para>
+        ///     <para xml:lang="en">
+        ///         A task whose result is <see langword="true" /> when a case-insensitive direct or expanded match exists;
+        ///         otherwise, <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         存在不区分大小写的直接匹配或扩展匹配时结果为 <see langword="true" />、否则为
+        ///         <see langword="false" /> 的任务。
+        ///     </para>
         /// </returns>
         /// <exception cref="ArgumentNullException">
-        ///     <para xml:lang="en"><paramref name="term" /> is null.</para>
-        ///     <para xml:lang="zh-CN"><paramref name="term" /> 为 null。</para>
+        ///     <para xml:lang="en"><paramref name="term" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="term" /> 为 <see langword="null" />。</para>
         /// </exception>
         /// <exception cref="OperationCanceledException">
         ///     <para xml:lang="en"><paramref name="cancellationToken" /> is canceled.</para>

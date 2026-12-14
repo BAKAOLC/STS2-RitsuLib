@@ -1,5 +1,5 @@
 name: "[EN] Bug report"
-description: Report a problem in RitsuLib.
+description: Report a bug or compatibility issue in RitsuLib.
 title: "[Bug] "
 labels:
   - "type/bug"
@@ -7,14 +7,12 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for taking the time to report a bug.
-
-        Please include logs and minimal reproduction steps. If this is about STS2 API changes, include the game build/version.
+        Please provide minimal reproduction steps and attach the **original `godot.log`** (or a RitsuLib self-check `.zip` archive). Do not replace raw logs with AI-summarized recaps.
   - type: dropdown
     id: area
     attributes:
       label: Area
-      description: Where does the issue happen?
+      description: Which part of RitsuLib is affected?
       options:
         - Public API
         - Mod settings
@@ -24,7 +22,7 @@ body:
         - Localization
         - Mod loading
         - Compatibility
-        - Build/CI
+        - Build / CI
         - Docs
         - Tests / samples
         - Other
@@ -45,14 +43,14 @@ body:
     id: what-happened
     attributes:
       label: What happened?
-      description: A clear and concise description.
+      description: Briefly describe the problem and what you expected instead.
     validations:
       required: true
   - type: textarea
     id: repro
     attributes:
       label: Steps to reproduce
-      description: Minimal steps that reproduce the issue.
+      description: Minimal steps that trigger the issue.
       placeholder: |
         1. ...
         2. ...
@@ -68,27 +66,28 @@ body:
   - type: textarea
     id: logs
     attributes:
-      label: Logs / stack trace
+      label: Original logs / self-check archive
       description: |-
-        Paste relevant logs. Runtime logs live at logs/godot.log under the game's user data directory:
-        Windows: %AppData%\SlayTheSpire2\logs\godot.log
-        macOS: ~/Library/Application Support/SlayTheSpire2/logs/godot.log
-        Linux: ~/.local/share/SlayTheSpire2/logs/godot.log
-      render: shell
+        Drag and drop the unmodified `godot.log` or `ritsulib_self_check_*.zip` here (GitHub supports `.log`, `.txt`, and `.zip`). Remove personal or sensitive info before uploading.
+        Log paths:
+        - Windows: `%AppData%\SlayTheSpire2\logs\godot.log`
+        - macOS: `~/Library/Application Support/SlayTheSpire2/logs/godot.log`
+        - Linux: `~/.local/share/SlayTheSpire2/logs/godot.log`
+      placeholder: Drop godot.log or ritsulib_self_check_*.zip here, or paste the raw stack trace...
     validations:
       required: false
   - type: input
     id: version
     attributes:
       label: RitsuLib version
-      placeholder: e.g. 0.3.0 / dev-build 9999.0.0-dev...
+      placeholder: e.g. v0.x.y or dev-build
     validations:
       required: false
   - type: input
     id: env
     attributes:
       label: Environment
-      description: OS / game version / mod loader.
-      placeholder: Windows 11, STS2 build xxxx, etc.
+      description: OS, Slay the Spire 2 version/branch, and other relevant mods.
+      placeholder: e.g. Windows 11, STS2 public/beta, BaseLib...
     validations:
       required: false

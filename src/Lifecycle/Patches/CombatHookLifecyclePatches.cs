@@ -1,8 +1,4 @@
-#if !STS2_AT_LEAST_0_104_0
-using CombatStateCompat = MegaCrit.Sts2.Core.Combat.CombatState;
-#else
 using CombatStateCompat = MegaCrit.Sts2.Core.Combat.ICombatState;
-#endif
 using System.Runtime.CompilerServices;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
@@ -18,7 +14,6 @@ using STS2RitsuLib.Patching.Models;
 
 namespace STS2RitsuLib.Lifecycle.Patches
 {
-#if STS2_AT_LEAST_0_105_0
     internal static class CombatHookLifecycleEvents
     {
         internal static void PublishCardsFlushed(
@@ -33,7 +28,6 @@ namespace STS2RitsuLib.Lifecycle.Patches
                 nameof(CardsFlushedEvent));
         }
     }
-#endif
 
     internal sealed class BeforeCombatStartLifecyclePatch : IPatchMethod
     {
@@ -188,12 +182,8 @@ namespace STS2RitsuLib.Lifecycle.Patches
         {
             return
             [
-#if STS2_AT_LEAST_0_106_0
                 new(typeof(Hook), nameof(Hook.BeforeSideTurnStart),
                     [typeof(CombatStateCompat), typeof(CombatSide), typeof(IReadOnlyList<Creature>)]),
-#else
-                new(typeof(Hook), nameof(Hook.BeforeSideTurnStart), [typeof(CombatStateCompat), typeof(CombatSide)]),
-#endif
             ];
         }
 
@@ -219,12 +209,8 @@ namespace STS2RitsuLib.Lifecycle.Patches
         {
             return
             [
-#if STS2_AT_LEAST_0_106_0
                 new(typeof(Hook), nameof(Hook.AfterSideTurnStart),
                     [typeof(CombatStateCompat), typeof(CombatSide), typeof(IReadOnlyList<Creature>)]),
-#else
-                new(typeof(Hook), nameof(Hook.AfterSideTurnStart), [typeof(CombatStateCompat), typeof(CombatSide)]),
-#endif
             ];
         }
 
@@ -436,7 +422,6 @@ namespace STS2RitsuLib.Lifecycle.Patches
         }
     }
 
-#if STS2_AT_LEAST_0_105_0
     internal sealed class AfterFlushLifecyclePatch : IPatchMethod
     {
         public static string PatchId => "combat_hook_lifecycle_after_flush";
@@ -470,7 +455,6 @@ namespace STS2RitsuLib.Lifecycle.Patches
                 CombatHookLifecycleEvents.PublishCardsFlushed(__0, __1, __3, __4));
         }
     }
-#endif
 
     internal sealed class BeforeDeathLifecyclePatch : IPatchMethod
     {

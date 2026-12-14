@@ -443,10 +443,8 @@ namespace STS2RitsuLib.Networking.StateDivergence
             var rows = new List<StateDivergenceDiagnosticRow>();
             AddIfDifferent(rows, "choices.nextChoiceIds", Join(local.nextChoiceIds), Join(remote.nextChoiceIds),
                 includeMatching);
-#if STS2_AT_LEAST_0_106_0
             AddIfDifferent(rows, "rewards.nextRewardIds", Join(local.nextRewardIds), Join(remote.nextRewardIds),
                 includeMatching);
-#endif
             AddIfDifferent(rows, "actions.lastExecutedActionId", Format(local.lastExecutedActionId),
                 Format(remote.lastExecutedActionId), includeMatching);
             AddIfDifferent(rows, "actions.lastExecutedHookId", Format(local.lastExecutedHookId),
@@ -516,12 +514,8 @@ namespace STS2RitsuLib.Networking.StateDivergence
                 AddIfDifferent(rows, path + ".playerId", l.playerId, r.playerId, includeMatching);
                 AddIfDifferent(rows, path + ".character", Format(l.characterId), Format(r.characterId),
                     includeMatching);
-#if STS2_AT_LEAST_0_106_0
                 AddIfDifferent(rows, path + ".turnNumber", l.turnNumber, r.turnNumber, includeMatching);
                 AddIfDifferent(rows, path + ".phase", l.phase, r.phase, includeMatching);
-#else
-                AddIfDifferent(rows, path + ".maxStars", l.maxStars, r.maxStars, includeMatching);
-#endif
                 AddIfDifferent(rows, path + ".energy", l.energy, r.energy, includeMatching);
                 AddIfDifferent(rows, path + ".stars", l.stars, r.stars, includeMatching);
                 AddIfDifferent(rows, path + ".maxPotionCount", l.maxPotionCount, r.maxPotionCount,

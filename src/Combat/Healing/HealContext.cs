@@ -1,8 +1,4 @@
-#if !STS2_AT_LEAST_0_104_0
-using CombatStateLike = MegaCrit.Sts2.Core.Combat.CombatState;
-#else
 using CombatStateLike = MegaCrit.Sts2.Core.Combat.ICombatState;
-#endif
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Runs;
 
@@ -31,7 +27,7 @@ namespace STS2RitsuLib.Combat.Healing
 
         /// <summary>
         ///     <para xml:lang="en">Gets the amount passed to <c>CreatureCmd.Heal</c> before RitsuLib listeners modify it.</para>
-        ///     <para xml:lang="zh-CN">获取 RitsuLib 监听器修正前传给 <c>CreatureCmd.Heal</c> 的数值。</para>
+        ///     <para xml:lang="zh-CN">获取 RitsuLib 监听器修正前传给 <c>CreatureCmd.Heal</c> 的治疗数值。</para>
         /// </summary>
         public decimal OriginalAmount { get; }
 
@@ -48,8 +44,10 @@ namespace STS2RitsuLib.Combat.Healing
         public CombatStateLike? CombatState { get; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the run associated with this healing, if available.</para>
-        ///     <para xml:lang="zh-CN">获取与此次治疗关联的局内状态（如果有）。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the run associated with this healing, or <see langword="null" /> if unavailable.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取与此次治疗关联的本局状态；若不可用则为 <see langword="null" />。</para>
         /// </summary>
         public IRunState? RunState { get; }
 

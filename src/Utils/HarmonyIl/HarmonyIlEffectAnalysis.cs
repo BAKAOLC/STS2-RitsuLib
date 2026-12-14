@@ -6,6 +6,14 @@ namespace STS2RitsuLib.Utils.HarmonyIl
     ///     <para xml:lang="en">Named terminal method predicate used by <see cref="HarmonyIlEffectAnalyzer" />.</para>
     ///     <para xml:lang="zh-CN"><see cref="HarmonyIlEffectAnalyzer" /> 使用的具名终点方法谓词。</para>
     /// </summary>
+    /// <param name="Id">
+    ///     <para xml:lang="en">Unique identifier for this effect sink.</para>
+    ///     <para xml:lang="zh-CN">此效果终点的唯一标识符。</para>
+    /// </param>
+    /// <param name="IsMatch">
+    ///     <para xml:lang="en">Predicate returning <see langword="true" /> when a called method matches this sink.</para>
+    ///     <para xml:lang="zh-CN">用于判断被调用方法是否匹配此效果终点的谓词，匹配时返回 <see langword="true" />。</para>
+    /// </param>
     public sealed record HarmonyIlEffectSink(
         string Id,
         Func<MethodInfo, bool> IsMatch)
@@ -14,6 +22,18 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     <para xml:lang="en">Creates a sink that matches one exact method.</para>
         ///     <para xml:lang="zh-CN">创建匹配一个确切方法的效果终点。</para>
         /// </summary>
+        /// <param name="id">
+        ///     <para xml:lang="en">Unique identifier for the sink.</para>
+        ///     <para xml:lang="zh-CN">效果终点的唯一标识符。</para>
+        /// </param>
+        /// <param name="method">
+        ///     <para xml:lang="en">Exact method matched by the sink.</para>
+        ///     <para xml:lang="zh-CN">此效果终点精确匹配的方法。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A <see cref="HarmonyIlEffectSink" /> that matches only <paramref name="method" />.</para>
+        ///     <para xml:lang="zh-CN">仅匹配 <paramref name="method" /> 的 <see cref="HarmonyIlEffectSink" /> 实例。</para>
+        /// </returns>
         public static HarmonyIlEffectSink ForMethod(string id, MethodInfo method)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(id);
@@ -29,26 +49,32 @@ namespace STS2RitsuLib.Utils.HarmonyIl
     public sealed record HarmonyIlEffectAnalysisOptions
     {
         /// <summary>
-        ///     <para xml:lang="en">Maximum number of traversed calls from a root.</para>
-        ///     <para xml:lang="zh-CN">从根方法开始允许下钻的最大调用层数。</para>
+        ///     <para xml:lang="en">Maximum number of traversed calls from a root. Defaults to 16.</para>
+        ///     <para xml:lang="zh-CN">从根方法开始允许下钻的最大调用层数，默认为 16。</para>
         /// </summary>
         public int MaxDepth { get; init; } = 16;
 
         /// <summary>
-        ///     <para xml:lang="en">Maximum number of distinct logical methods inspected.</para>
-        ///     <para xml:lang="zh-CN">允许检查的最大不同逻辑方法数量。</para>
+        ///     <para xml:lang="en">Maximum number of distinct logical methods inspected. Defaults to 4096.</para>
+        ///     <para xml:lang="zh-CN">允许检查的不同逻辑方法数量上限，默认为 4096。</para>
         /// </summary>
         public int MaxMethods { get; init; } = 4096;
 
         /// <summary>
-        ///     <para xml:lang="en">Resolve async logical methods to compiler-generated <c>MoveNext</c> bodies.</para>
-        ///     <para xml:lang="zh-CN">将异步逻辑方法解析到编译器生成的 <c>MoveNext</c> 方法体。</para>
+        ///     <para xml:lang="en">
+        ///         Whether to resolve async logical methods to compiler-generated <c>MoveNext</c> bodies. Defaults to
+        ///         <see langword="true" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">是否将异步逻辑方法解析到编译器生成的 <c>MoveNext</c> 方法体，默认为 <see langword="true" />。</para>
         /// </summary>
         public bool ResolveAsync { get; init; } = true;
 
         /// <summary>
-        ///     <para xml:lang="en">Selects non-sink calls whose bodies may be inspected. Null keeps analysis direct-call-only.</para>
-        ///     <para xml:lang="zh-CN">选择允许继续检查方法体的非终点调用；为 null 时仅分析直接调用。</para>
+        ///     <para xml:lang="en">
+        ///         Selects non-sink calls whose bodies may be inspected. When <see langword="null" />, analysis inspects
+        ///         direct calls only.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">选择允许继续检查方法体的非终点调用；为 <see langword="null" /> 时仅分析直接调用。</para>
         /// </summary>
         public Func<MethodInfo, bool>? ShouldTraverse { get; init; }
     }
@@ -82,6 +108,21 @@ namespace STS2RitsuLib.Utils.HarmonyIl
     ///     <para xml:lang="en">One diagnostic emitted by <see cref="HarmonyIlEffectAnalyzer" />.</para>
     ///     <para xml:lang="zh-CN"><see cref="HarmonyIlEffectAnalyzer" /> 产生的一条诊断。</para>
     /// </summary>
+    /// <param name="Severity">
+    ///     <para xml:lang="en">Severity level of the diagnostic.</para>
+    ///     <para xml:lang="zh-CN">该诊断的严重程度。</para>
+    /// </param>
+    /// <param name="Method">
+    ///     <para xml:lang="en">
+    ///         Logical method associated with the diagnostic, or <see langword="null" /> when not tied to a single
+    ///         method.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">与该诊断关联的逻辑方法；不归属于单个方法时为 <see langword="null" />。</para>
+    /// </param>
+    /// <param name="Message">
+    ///     <para xml:lang="en">Human-readable diagnostic description.</para>
+    ///     <para xml:lang="zh-CN">可读的诊断描述信息。</para>
+    /// </param>
     public sealed record HarmonyIlEffectDiagnostic(
         HarmonyIlEffectDiagnosticSeverity Severity,
         MethodBase? Method,
@@ -91,6 +132,28 @@ namespace STS2RitsuLib.Utils.HarmonyIl
     ///     <para xml:lang="en">A call site that directly reaches a sink or another effect-relevant method.</para>
     ///     <para xml:lang="zh-CN">直接到达效果终点或另一个效果相关方法的调用点。</para>
     /// </summary>
+    /// <param name="InstructionIndex">
+    ///     <para xml:lang="en">Zero-based instruction index of the call site in the method body.</para>
+    ///     <para xml:lang="zh-CN">该调用点在方法体中的零基指令索引。</para>
+    /// </param>
+    /// <param name="CalledMethod">
+    ///     <para xml:lang="en">Method invoked at this call site.</para>
+    ///     <para xml:lang="zh-CN">此调用点所调用的方法。</para>
+    /// </param>
+    /// <param name="SinkId">
+    ///     <para xml:lang="en">
+    ///         Identifier of the directly matched effect sink, or <see langword="null" /> when this call is not a
+    ///         direct sink.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">直接匹配到的效果终点标识符；若此调用不是直接终点，则为 <see langword="null" />。</para>
+    /// </param>
+    /// <param name="ReachesRelevantMethod">
+    ///     <para xml:lang="en">
+    ///         <see langword="true" /> when <paramref name="CalledMethod" /> is itself an effect-relevant method
+    ///         discovered by the analysis.
+    ///     </para>
+    ///     <para xml:lang="zh-CN"><paramref name="CalledMethod" /> 本身也是分析发现的效果相关方法时为 <see langword="true" />。</para>
+    /// </param>
     public sealed record HarmonyIlEffectCallSite(
         int InstructionIndex,
         MethodInfo CalledMethod,
@@ -98,8 +161,11 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         bool ReachesRelevantMethod)
     {
         /// <summary>
-        ///     <para xml:lang="en">True when this call directly matches a configured sink.</para>
-        ///     <para xml:lang="zh-CN">此调用直接匹配已配置效果终点时为 true。</para>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> when this call directly matches a configured sink; otherwise,
+        ///         <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">此调用直接匹配已配置效果终点时为 <see langword="true" />，否则为 <see langword="false" />。</para>
         /// </summary>
         public bool IsDirectSink => SinkId != null;
     }
@@ -155,9 +221,23 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         public IReadOnlySet<int> RetainedBlockIndexes { get; }
 
         /// <summary>
-        ///     <para xml:lang="en">Returns true when an instruction belongs to a retained block.</para>
-        ///     <para xml:lang="zh-CN">指令属于保留基本块时返回 true。</para>
+        ///     <para xml:lang="en">
+        ///         Determines whether the instruction at <paramref name="instructionIndex" /> belongs to a retained basic
+        ///         block.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">判断位于 <paramref name="instructionIndex" /> 的指令是否属于保留基本块。</para>
         /// </summary>
+        /// <param name="instructionIndex">
+        ///     <para xml:lang="en">Zero-based index of the instruction in <see cref="Body" />.</para>
+        ///     <para xml:lang="zh-CN">指令在 <see cref="Body" /> 中的零基索引。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> when the instruction belongs to a retained block; otherwise,
+        ///         <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">该指令属于保留基本块时返回 <see langword="true" />，否则返回 <see langword="false" />。</para>
+        /// </returns>
         public bool RetainsInstruction(int instructionIndex)
         {
             ArgumentOutOfRangeException.ThrowIfNegative(instructionIndex);
@@ -207,8 +287,11 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         public IReadOnlyList<HarmonyIlEffectDiagnostic> Diagnostics { get; }
 
         /// <summary>
-        ///     <para xml:lang="en">True when analysis completed without error diagnostics or incomplete control-flow graphs.</para>
-        ///     <para xml:lang="zh-CN">分析未产生错误诊断且所有控制流图完整时为 true。</para>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> when analysis completed without error diagnostics and all control-flow graphs
+        ///         are complete; otherwise, <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">分析未产生错误诊断且所有控制流图均完整时为 <see langword="true" />，否则为 <see langword="false" />。</para>
         /// </summary>
         public bool IsComplete =>
             Diagnostics.All(static diagnostic =>
@@ -229,6 +312,22 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     <para xml:lang="en">Analyzes logical root methods against named effect sinks.</para>
         ///     <para xml:lang="zh-CN">按具名效果终点分析逻辑根方法。</para>
         /// </summary>
+        /// <param name="roots">
+        ///     <para xml:lang="en">Logical root methods from which interprocedural analysis begins.</para>
+        ///     <para xml:lang="zh-CN">跨方法分析的起始逻辑根方法集合。</para>
+        /// </param>
+        /// <param name="sinks">
+        ///     <para xml:lang="en">Named terminal effect sinks with unique identifiers.</para>
+        ///     <para xml:lang="zh-CN">具有唯一标识符的具名效果终点集合。</para>
+        /// </param>
+        /// <param name="options">
+        ///     <para xml:lang="en">Optional traversal limits and filtering policy, or <see langword="null" /> to use defaults.</para>
+        ///     <para xml:lang="zh-CN">可选的遍历限制与过滤策略；为 <see langword="null" /> 时使用默认配置。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Analysis result containing effect-relevant method slices and any diagnostics.</para>
+        ///     <para xml:lang="zh-CN">包含效果相关方法切片及所有诊断的分析结果。</para>
+        /// </returns>
         public static HarmonyIlEffectAnalysisResult Analyze(
             IEnumerable<MethodBase> roots,
             IEnumerable<HarmonyIlEffectSink> sinks,

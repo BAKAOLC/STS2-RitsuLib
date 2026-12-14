@@ -21,16 +21,16 @@ namespace STS2RitsuLib.Ui.Shell.Theme
     /// </param>
     /// <param name="Defaults">
     ///     <para xml:lang="en">
-    ///         The optional Design Tokens Format Module object merged before the selected theme's inheritance
-    ///         chain.
+    ///         The optional token object merged before the selected theme's inheritance chain, supporting both
+    ///         streamlined v2 and legacy Design Tokens Format Module structures.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         可选的设计令牌格式模块对象，会在所选主题的继承链之前合并。
+    ///         可选的令牌对象，会在所选主题的继承链之前合并，同时兼容精简 v2 与旧版设计令牌格式模块结构。
     ///     </para>
     /// </param>
     /// <param name="OnApply">
-    ///     <para xml:lang="en">The optional callback invoked after a rebuilt snapshot is published.</para>
-    ///     <para xml:lang="zh-CN">重建后的快照发布后调用的可选回调。</para>
+    ///     <para xml:lang="en">The optional callback invoked after a rebuilt global theme snapshot is published.</para>
+    ///     <para xml:lang="zh-CN">在重建后的全局主题快照发布后调用的可选回调。</para>
     /// </param>
     public sealed record RitsuShellThemeModRegistration(
         string ModId,

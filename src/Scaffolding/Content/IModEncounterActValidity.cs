@@ -25,6 +25,20 @@ namespace STS2RitsuLib.Scaffolding.Content
         ///         <see cref="ActModel.GenerateAllEncounters" /> 的普通、精英和首领遭遇池中排除。
         ///     </para>
         /// </summary>
+        /// <param name="act">
+        ///     <para xml:lang="en">The act whose encounter pools are being generated.</para>
+        ///     <para xml:lang="zh-CN">正在生成遭遇池的阶段。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if this encounter may appear in <paramref name="act" />; otherwise,
+        ///         <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         若此遭遇可出现在 <paramref name="act" /> 中则为 <see langword="true" />；否则为
+        ///         <see langword="false" />。
+        ///     </para>
+        /// </returns>
         bool IsValidForAct(ActModel act);
     }
 }

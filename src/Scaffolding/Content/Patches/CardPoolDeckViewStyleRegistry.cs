@@ -9,7 +9,7 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
     ///         interfaces directly, including base-game pools.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         为无法直接实现 RitsuLib 接口的卡池（包括原版卡池）提供外部牌组查看界面样式覆盖。
+    ///         为无法直接实现 RitsuLib 接口的卡池（包括游戏本体卡池）提供外部牌组查看界面样式覆盖。
     ///     </para>
     /// </summary>
     public static class CardPoolDeckViewStyleRegistry
@@ -20,9 +20,26 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
             new(StringComparer.Ordinal);
 
         /// <summary>
-        ///     <para xml:lang="en">Registers or replaces a deck-view style provider.</para>
-        ///     <para xml:lang="zh-CN">注册或替换牌组查看界面样式提供器。</para>
+        ///     <para xml:lang="en">Registers or replaces a deck-view style provider under the specified key.</para>
+        ///     <para xml:lang="zh-CN">以指定键注册或替换牌组查看界面样式提供器。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">
+        ///         The non-empty registration key identifying the provider (compared using ordinal matching).
+        ///     </para>
+        ///     <para xml:lang="zh-CN">标识该提供器的非空注册键（区分大小写）。</para>
+        /// </param>
+        /// <param name="provider">
+        ///     <para xml:lang="en">
+        ///         A delegate that receives a <see cref="CardPoolModel" /> and returns a
+        ///         <see cref="CardPoolDeckViewStyle" />, or <see langword="null" /> to fall through to subsequent
+        ///         providers.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         接收 <see cref="CardPoolModel" /> 并返回 <see cref="CardPoolDeckViewStyle" /> 的委托；返回
+        ///         <see langword="null" /> 时回退到后续提供器。
+        ///     </para>
+        /// </param>
         public static void RegisterProvider(string key, Func<CardPoolModel, CardPoolDeckViewStyle?> provider)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(key);
@@ -34,9 +51,20 @@ namespace STS2RitsuLib.Scaffolding.Content.Patches
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Removes a deck-view style provider by key.</para>
-        ///     <para xml:lang="zh-CN">按键移除牌组查看界面样式提供器。</para>
+        ///     <para xml:lang="en">Removes the deck-view style provider registered under the specified key.</para>
+        ///     <para xml:lang="zh-CN">移除以指定键注册的牌组查看界面样式提供器。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">The non-empty registration key to remove (compared using ordinal matching).</para>
+        ///     <para xml:lang="zh-CN">要移除的非空注册键（区分大小写）。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if a matching provider was found and removed; otherwise,
+        ///         <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">找到并移除了匹配的提供器时返回 <see langword="true" />；否则返回 <see langword="false" />。</para>
+        /// </returns>
         public static bool UnregisterProvider(string key)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(key);

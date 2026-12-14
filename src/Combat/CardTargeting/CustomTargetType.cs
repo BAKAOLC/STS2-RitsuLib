@@ -106,8 +106,12 @@ namespace STS2RitsuLib.Combat.CardTargeting
         ///     <para xml:lang="zh-CN">待检查的目标类型。</para>
         /// </param>
         /// <returns>
-        ///     <para xml:lang="en"><see langword="true" /> if RitsuLib registered the type.</para>
-        ///     <para xml:lang="zh-CN">该类型由 RitsuLib 注册时为 <see langword="true" />。</para>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if RitsuLib registered the type; otherwise, <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         该类型由 RitsuLib 注册时为 <see langword="true" />；否则为 <see langword="false" />。
+        ///     </para>
         /// </returns>
         public static bool IsRitsuCustom(TargetType type)
         {
@@ -123,8 +127,12 @@ namespace STS2RitsuLib.Combat.CardTargeting
         ///     <para xml:lang="zh-CN">待检查的目标类型。</para>
         /// </param>
         /// <returns>
-        ///     <para xml:lang="en"><see langword="true" /> if the type selects one creature.</para>
-        ///     <para xml:lang="zh-CN">该类型选择单个生物时为 <see langword="true" />。</para>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if the type selects one creature; otherwise, <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         该类型选择单个生物时为 <see langword="true" />；否则为 <see langword="false" />。
+        ///     </para>
         /// </returns>
         public static bool IsCustomSingleTargetType(TargetType type)
         {
@@ -140,8 +148,12 @@ namespace STS2RitsuLib.Combat.CardTargeting
         ///     <para xml:lang="zh-CN">待检查的目标类型。</para>
         /// </param>
         /// <returns>
-        ///     <para xml:lang="en"><see langword="true" /> if the type resolves multiple creatures.</para>
-        ///     <para xml:lang="zh-CN">该类型解析多个生物时为 <see langword="true" />。</para>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if the type resolves multiple creatures; otherwise, <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         该类型解析多个生物时为 <see langword="true" />；否则为 <see langword="false" />。
+        ///     </para>
         /// </returns>
         public static bool IsCustomMultiTargetType(TargetType type)
         {
@@ -158,7 +170,7 @@ namespace STS2RitsuLib.Combat.CardTargeting
         /// </param>
         /// <param name="localStem">
         ///     <para xml:lang="en">The stable mod-local ID stem.</para>
-        ///     <para xml:lang="zh-CN">稳定的模组内 ID 词干。</para>
+        ///     <para xml:lang="zh-CN">稳定的模组本地 ID 名称。</para>
         /// </param>
         /// <param name="canTarget">
         ///     <para xml:lang="en">The predicate that accepts or rejects a candidate creature.</para>
@@ -166,10 +178,12 @@ namespace STS2RitsuLib.Combat.CardTargeting
         /// </param>
         /// <returns>
         ///     <para xml:lang="en">
-        ///         The value derived from <paramref name="modId" /> and <paramref name="localStem" />.
+        ///         The deterministic <see cref="TargetType" /> derived from <paramref name="modId" /> and
+        ///         <paramref name="localStem" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         由 <paramref name="modId" /> 和 <paramref name="localStem" /> 派生的值。
+        ///         由 <paramref name="modId" /> 和 <paramref name="localStem" /> 派生的确定性
+        ///         <see cref="TargetType" /> 值。
         ///     </para>
         /// </returns>
         public static TargetType RegisterSingleTargetType(
@@ -191,7 +205,7 @@ namespace STS2RitsuLib.Combat.CardTargeting
         /// </param>
         /// <param name="localStem">
         ///     <para xml:lang="en">The stable mod-local ID stem.</para>
-        ///     <para xml:lang="zh-CN">稳定的模组内 ID 词干。</para>
+        ///     <para xml:lang="zh-CN">稳定的模组本地 ID 名称。</para>
         /// </param>
         /// <param name="canTarget">
         ///     <para xml:lang="en">The predicate that receives a candidate creature and the card or potion user.</para>
@@ -199,10 +213,12 @@ namespace STS2RitsuLib.Combat.CardTargeting
         /// </param>
         /// <returns>
         ///     <para xml:lang="en">
-        ///         The value derived from <paramref name="modId" /> and <paramref name="localStem" />.
+        ///         The deterministic <see cref="TargetType" /> derived from <paramref name="modId" /> and
+        ///         <paramref name="localStem" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         由 <paramref name="modId" /> 和 <paramref name="localStem" /> 派生的值。
+        ///         由 <paramref name="modId" /> 和 <paramref name="localStem" /> 派生的确定性
+        ///         <see cref="TargetType" /> 值。
         ///     </para>
         /// </returns>
         public static TargetType RegisterSingleTargetType(
@@ -231,7 +247,7 @@ namespace STS2RitsuLib.Combat.CardTargeting
         /// </param>
         /// <param name="localStem">
         ///     <para xml:lang="en">The stable mod-local ID stem.</para>
-        ///     <para xml:lang="zh-CN">稳定的模组内 ID 词干。</para>
+        ///     <para xml:lang="zh-CN">稳定的模组本地 ID 名称。</para>
         /// </param>
         /// <param name="canTarget">
         ///     <para xml:lang="en">The predicate that receives a <see cref="CustomTargetContext" />.</para>
@@ -239,10 +255,12 @@ namespace STS2RitsuLib.Combat.CardTargeting
         /// </param>
         /// <returns>
         ///     <para xml:lang="en">
-        ///         The value derived from <paramref name="modId" /> and <paramref name="localStem" />.
+        ///         The deterministic <see cref="TargetType" /> derived from <paramref name="modId" /> and
+        ///         <paramref name="localStem" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         由 <paramref name="modId" /> 和 <paramref name="localStem" /> 派生的值。
+        ///         由 <paramref name="modId" /> 和 <paramref name="localStem" /> 派生的确定性
+        ///         <see cref="TargetType" /> 值。
         ///     </para>
         /// </returns>
         public static TargetType RegisterSingleTargetTypeWithContext(
@@ -281,7 +299,7 @@ namespace STS2RitsuLib.Combat.CardTargeting
         /// </param>
         /// <param name="localStem">
         ///     <para xml:lang="en">The stable mod-local ID stem.</para>
-        ///     <para xml:lang="zh-CN">稳定的模组内 ID 词干。</para>
+        ///     <para xml:lang="zh-CN">稳定的模组本地 ID 名称。</para>
         /// </param>
         /// <param name="includeTarget">
         ///     <para xml:lang="en">The predicate that accepts or rejects each creature.</para>
@@ -289,10 +307,12 @@ namespace STS2RitsuLib.Combat.CardTargeting
         /// </param>
         /// <returns>
         ///     <para xml:lang="en">
-        ///         The value derived from <paramref name="modId" /> and <paramref name="localStem" />.
+        ///         The deterministic <see cref="TargetType" /> derived from <paramref name="modId" /> and
+        ///         <paramref name="localStem" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         由 <paramref name="modId" /> 和 <paramref name="localStem" /> 派生的值。
+        ///         由 <paramref name="modId" /> 和 <paramref name="localStem" /> 派生的确定性
+        ///         <see cref="TargetType" /> 值。
         ///     </para>
         /// </returns>
         public static TargetType RegisterMultiTargetType(
@@ -326,7 +346,7 @@ namespace STS2RitsuLib.Combat.CardTargeting
         /// </param>
         /// <param name="localStem">
         ///     <para xml:lang="en">The stable mod-local ID stem.</para>
-        ///     <para xml:lang="zh-CN">稳定的模组内 ID 词干。</para>
+        ///     <para xml:lang="zh-CN">稳定的模组本地 ID 名称。</para>
         /// </param>
         /// <param name="includeTarget">
         ///     <para xml:lang="en">The predicate that receives a creature and the card or potion user.</para>
@@ -334,10 +354,12 @@ namespace STS2RitsuLib.Combat.CardTargeting
         /// </param>
         /// <returns>
         ///     <para xml:lang="en">
-        ///         The value derived from <paramref name="modId" /> and <paramref name="localStem" />.
+        ///         The deterministic <see cref="TargetType" /> derived from <paramref name="modId" /> and
+        ///         <paramref name="localStem" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         由 <paramref name="modId" /> 和 <paramref name="localStem" /> 派生的值。
+        ///         由 <paramref name="modId" /> 和 <paramref name="localStem" /> 派生的确定性
+        ///         <see cref="TargetType" /> 值。
         ///     </para>
         /// </returns>
         public static TargetType RegisterMultiTargetType(

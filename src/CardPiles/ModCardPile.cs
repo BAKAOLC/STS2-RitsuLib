@@ -7,7 +7,7 @@ namespace STS2RitsuLib.CardPiles
     ///         Represents a runtime <see cref="CardPile" /> created from a registered mod card-pile definition.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         表示根据已注册模组卡牌牌堆定义创建的运行时 <see cref="CardPile" />。
+    ///         表示根据已注册模组牌堆定义创建的运行时 <see cref="CardPile" />。
     ///     </para>
     /// </summary>
     public sealed class ModCardPile : CardPile
@@ -18,7 +18,7 @@ namespace STS2RitsuLib.CardPiles
         ///         <paramref name="definition" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         创建 <see cref="CardPile.Type" /> 为 <paramref name="definition" /> 所存动态值的牌堆。
+        ///         创建运行时牌堆，其 <see cref="CardPile.Type" /> 取自 <paramref name="definition" /> 分配的动态值。
         ///     </para>
         /// </summary>
         /// <param name="definition">
@@ -31,8 +31,8 @@ namespace STS2RitsuLib.CardPiles
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the definition used to create this pile.</para>
-        ///     <para xml:lang="zh-CN">获取用于创建此牌堆的定义。</para>
+        ///     <para xml:lang="en">Gets the registered definition used to create this pile.</para>
+        ///     <para xml:lang="zh-CN">获取用于创建此牌堆的已注册定义。</para>
         /// </summary>
         public ModCardPileDefinition Definition { get; }
     }

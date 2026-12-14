@@ -23,7 +23,7 @@ namespace STS2RitsuLib.Audio
         ///     <para xml:lang="zh-CN">与句柄关联的生命周期作用域。</para>
         /// </param>
         /// <param name="rawInstance">
-        ///     <para xml:lang="en">The underlying FMOD Godot object, or null for an invalid handle.</para>
+        ///     <para xml:lang="en">The underlying FMOD Godot object, or <see langword="null" /> for an invalid handle.</para>
         ///     <para xml:lang="zh-CN">底层 FMOD Godot 对象；为 <see langword="null" /> 时句柄无效。</para>
         /// </param>
         protected AudioHandleBase(AudioSource source, AudioLifecycleScope scope, GodotObject? rawInstance)
@@ -79,7 +79,7 @@ namespace STS2RitsuLib.Audio
         public bool IsReleased { get; private set; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the backend Godot object for advanced interop, or null after release.</para>
+        ///     <para xml:lang="en">Gets the backend Godot object for advanced interop, or <see langword="null" /> after release.</para>
         ///     <para xml:lang="zh-CN">获取用于高级互操作的后端 Godot 对象；释放后为 <see langword="null" />。</para>
         /// </summary>
         public GodotObject? RawInstance { get; protected set; }

@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Runtime.ExceptionServices;
 using System.Runtime.Loader;
 using HarmonyLib;
+using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Modding;
@@ -56,8 +57,13 @@ namespace STS2RitsuLib.Loader
                                 ?? throw new InvalidOperationException(
                                     "Could not resolve the RitsuLib loader directory.");
                 var layout = BundleLayout.Read(loaderDir, Sts2HostVersion.Numeric);
-                Log.Info(
-                    $"[RitsuLib.Loader] Host={Sts2HostVersion.ReleaseLabel ?? Sts2HostVersion.Numeric?.ToString() ?? "unknown"}; runtime={layout.CompatTarget}.");
+                var hostLabel = Sts2HostVersion.ReleaseLabel ?? Sts2HostVersion.Numeric?.ToString() ?? "unknown";
+                var isExactCompatMatch = Sts2HostVersion.Numeric != null &&
+                                         Version.TryParse(layout.CompatTarget, out var compatVersion) &&
+                                         compatVersion == Sts2HostVersion.Numeric;
+                Log.Info(isExactCompatMatch
+                    ? $"[RitsuLib.Loader] Host={hostLabel}; selected API compat baseline={layout.CompatTarget} (exact match)."
+                    : $"[RitsuLib.Loader] Host={hostLabel}; selected API compat baseline={layout.CompatTarget}+ (highest compatible ABI <= host; expected when newer game versions remain ABI-compatible).");
                 var context = AssemblyLoadContext.GetLoadContext(loaderAssembly) ?? AssemblyLoadContext.Default;
                 var resolver = new ModuleAssemblyResolver(context, layout);
                 resolver.Install();
@@ -271,7 +277,7 @@ namespace STS2RitsuLib.Loader
             {
                 try
                 {
-                    new Harmony(ReflectionBridgeHarmonyId).UnpatchAll(ReflectionBridgeHarmonyId);
+                    TryRollbackReflectionBridgePatchOwnershipSafe();
                 }
                 catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
                 {
@@ -286,6 +292,121 @@ namespace STS2RitsuLib.Loader
                 VariantAssemblies.Clear();
                 _variantModTypes = null;
             }
+        }
+
+        private static void TryRollbackReflectionBridgePatchOwnershipSafe()
+        {
+            var target = typeof(ReflectionHelper).GetProperty(
+                nameof(ReflectionHelper.ModTypes),
+                BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)?.GetGetMethod(true);
+            var knownPostfix = typeof(ReflectionHelperModTypesPatch).GetMethod(
+                "Postfix",
+                BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
+
+            if (target == null || knownPostfix == null)
+            {
+                Log.Warn(
+                    "[RitsuLib.Loader] Skipping reflection bridge rollback: could not resolve expected target or postfix method.");
+                return;
+            }
+
+            Patches? patchInfo;
+            try
+            {
+                patchInfo = Harmony.GetPatchInfo(target);
+            }
+            catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+            {
+                Log.Warn(
+                    $"[RitsuLib.Loader] Skipping reflection bridge rollback because Harmony.GetPatchInfo failed: {ex.Message}");
+                return;
+            }
+
+            if (patchInfo == null)
+                return;
+
+            var ownedCount = 0;
+            var ownedMatchesKnownPostfix = false;
+            if (!InspectLoaderPatchCollection(patchInfo.Prefixes, false, knownPostfix, ref ownedCount,
+                    ref ownedMatchesKnownPostfix) ||
+                !InspectLoaderPatchCollection(patchInfo.Postfixes, true, knownPostfix, ref ownedCount,
+                    ref ownedMatchesKnownPostfix) ||
+                !InspectLoaderPatchCollection(patchInfo.Transpilers, false, knownPostfix, ref ownedCount,
+                    ref ownedMatchesKnownPostfix) ||
+                !InspectLoaderPatchCollection(patchInfo.Finalizers, false, knownPostfix, ref ownedCount,
+                    ref ownedMatchesKnownPostfix) ||
+                !InspectLoaderPatchCollection(patchInfo.InnerPrefixes, false, knownPostfix, ref ownedCount,
+                    ref ownedMatchesKnownPostfix) ||
+                !InspectLoaderPatchCollection(patchInfo.InnerPostfixes, false, knownPostfix, ref ownedCount,
+                    ref ownedMatchesKnownPostfix))
+            {
+                Log.Warn(
+                    "[RitsuLib.Loader] Skipping reflection bridge rollback because target patch metadata was incomplete or contained an external open-generic patch.");
+                return;
+            }
+
+            if (ownedCount == 0)
+                return;
+
+            if (ownedCount != 1 || !ownedMatchesKnownPostfix)
+            {
+                Log.Warn(
+                    $"[RitsuLib.Loader] Skipping reflection bridge rollback: expected exactly 1 owned Postfix matching ReflectionHelperModTypesPatch.Postfix, found {ownedCount}.");
+                return;
+            }
+
+            new Harmony(ReflectionBridgeHarmonyId).Unpatch(target, HarmonyPatchType.All, ReflectionBridgeHarmonyId);
+        }
+
+        private static bool InspectLoaderPatchCollection(
+            IReadOnlyCollection<Patch>? patches,
+            bool isPostfixCollection,
+            MethodInfo knownPostfix,
+            ref int ownedCount,
+            ref bool ownedMatchesKnownPostfix)
+        {
+            if (patches == null)
+                return true;
+
+            foreach (var patch in patches)
+            {
+                MethodInfo? patchMethod;
+                try
+                {
+                    patchMethod = patch.PatchMethod;
+                }
+                catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+                {
+                    _ = ex;
+                    return false;
+                }
+
+                if (patchMethod == null)
+                    return false;
+
+                var isOwned = string.Equals(patch.owner, ReflectionBridgeHarmonyId, StringComparison.Ordinal);
+                if (isOwned)
+                {
+                    ownedCount++;
+                    if (isPostfixCollection && patchMethod == knownPostfix)
+                        ownedMatchesKnownPostfix = true;
+                    continue;
+                }
+
+                try
+                {
+                    if (patchMethod.ContainsGenericParameters ||
+                        patchMethod.DeclaringType?.ContainsGenericParameters == true)
+                        return false;
+                }
+                catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+                {
+                    _ = ex;
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         private static void ReportModLoadFailureToGame()

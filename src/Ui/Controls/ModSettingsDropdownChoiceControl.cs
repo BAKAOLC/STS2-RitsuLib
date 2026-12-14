@@ -12,8 +12,8 @@ namespace STS2RitsuLib.Settings
     ///     <para xml:lang="zh-CN">用于从带标签值中选择一项的虚拟化下拉编辑器。</para>
     /// </summary>
     /// <typeparam name="TValue">
-    ///     <para xml:lang="en">The stored option-value type.</para>
-    ///     <para xml:lang="zh-CN">所存储选项值的类型。</para>
+    ///     <para xml:lang="en">The option value type stored by the editor.</para>
+    ///     <para xml:lang="zh-CN">编辑器所存储选项值的类型。</para>
     /// </typeparam>
     public sealed partial class ModSettingsDropdownChoiceControl<TValue> : HBoxContainer,
         IModSettingsTransientPopupOwner, IModSettingsDirectionalInputClaimant
@@ -67,19 +67,19 @@ namespace STS2RitsuLib.Settings
 
         /// <summary>
         ///     <para xml:lang="en">Creates a dropdown from labeled values and an initial selection.</para>
-        ///     <para xml:lang="zh-CN">根据带标签值和初始选中值创建下拉选项编辑器。</para>
+        ///     <para xml:lang="zh-CN">根据带标签选项和初始选中值创建下拉选项编辑器。</para>
         /// </summary>
         /// <param name="options">
         ///     <para xml:lang="en">The labeled values available to the editor.</para>
-        ///     <para xml:lang="zh-CN">编辑器可用的带标签值。</para>
+        ///     <para xml:lang="zh-CN">编辑器可用的带标签选项列表。</para>
         /// </param>
         /// <param name="currentValue">
         ///     <para xml:lang="en">The initial value; the first option is used when no value matches.</para>
-        ///     <para xml:lang="zh-CN">初始值；没有匹配项时使用第一个选项。</para>
+        ///     <para xml:lang="zh-CN">初始选中值；没有匹配项时默认选择第一项。</para>
         /// </param>
         /// <param name="onChanged">
         ///     <para xml:lang="en">The callback invoked after the user chooses a value.</para>
-        ///     <para xml:lang="zh-CN">用户选择值后调用的回调。</para>
+        ///     <para xml:lang="zh-CN">用户选择某项后调用的回调。</para>
         /// </param>
         public ModSettingsDropdownChoiceControl(
             IReadOnlyList<(TValue Value, string Label)> options,
@@ -138,8 +138,11 @@ namespace STS2RitsuLib.Settings
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Occurs immediately before opening so callers can replace options on demand.</para>
-        ///     <para xml:lang="zh-CN">在下拉列表展开前立即发生，调用方可按需替换选项。</para>
+        ///     <para xml:lang="en">
+        ///         Occurs immediately before the dropdown opens so subscribers can populate or replace options on demand
+        ///         via <see cref="SetOptions" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">在下拉列表展开前立即触发，订阅方可通过 <see cref="SetOptions" /> 按需填充或替换选项。</para>
         /// </summary>
         public event Action? Opening
         {
@@ -225,7 +228,7 @@ namespace STS2RitsuLib.Settings
         ///         Selects a matching option without opening the dropdown or invoking the change callback;
         ///         unmatched values leave the selection unchanged.
         ///     </para>
-        ///     <para xml:lang="zh-CN">选择匹配项而不展开下拉列表或调用变更回调；值不匹配时保持当前选项不变。</para>
+        ///     <para xml:lang="zh-CN">选择匹配的选项，不展开下拉列表也不调用变更回调；若没有匹配项，则保持当前选择不变。</para>
         /// </summary>
         /// <param name="value">
         ///     <para xml:lang="en">The value to select.</para>
@@ -262,18 +265,18 @@ namespace STS2RitsuLib.Settings
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Replaces every option and selects the matching value, or the first option, without invoking the
-        ///         callback.
+        ///         Replaces all available options and selects the matching value, or the first option when no value
+        ///         matches, without invoking the change callback.
         ///     </para>
-        ///     <para xml:lang="zh-CN">替换全部选项，并在不调用回调的情况下选择匹配值；没有匹配项时选择第一个选项。</para>
+        ///     <para xml:lang="zh-CN">替换全部可用选项，并在不调用变更回调的情况下选择匹配值；若没有匹配项，则选择第一项。</para>
         /// </summary>
         /// <param name="options">
         ///     <para xml:lang="en">The replacement labeled values.</para>
-        ///     <para xml:lang="zh-CN">用于替换的带标签值。</para>
+        ///     <para xml:lang="zh-CN">用于替换的带标签选项列表。</para>
         /// </param>
         /// <param name="selectedValue">
         ///     <para xml:lang="en">The value to select after replacement.</para>
-        ///     <para xml:lang="zh-CN">替换后要选择的值。</para>
+        ///     <para xml:lang="zh-CN">替换后要选中的值。</para>
         /// </param>
         public void SetOptions(IReadOnlyList<(TValue Value, string Label)> options, TValue selectedValue)
         {

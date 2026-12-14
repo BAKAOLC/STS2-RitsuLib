@@ -23,8 +23,13 @@ using Sts2Logger = MegaCrit.Sts2.Core.Logging.Logger;
 namespace STS2RitsuLib.Performance.Patches
 {
     /// <summary>
-    ///     Hot-path debug-log guard and card-grid sorting optimizations implemented via surgical
-    ///     <see cref="HarmonyIlRewriter" /> transpilers and non-replacing observers.
+    ///     <para xml:lang="en">
+    ///         Hot-path debug-log guard and card-grid sorting optimizations implemented via surgical
+    ///         <see cref="HarmonyIlRewriter" /> transpilers and non-replacing observers.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         通过精准的 <see cref="HarmonyIlRewriter" /> 转译补丁与非替换式观察补丁实现的热路径调试日志守卫与卡牌网格排序优化。
+    ///     </para>
     /// </summary>
     internal static class CombatDiagnosticsAndSortPatches
     {

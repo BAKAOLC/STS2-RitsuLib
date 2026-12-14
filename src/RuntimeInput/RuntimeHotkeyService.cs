@@ -19,8 +19,11 @@ namespace STS2RitsuLib.RuntimeInput
         private static IDisposable? _lifecycleSubscription;
 
         /// <summary>
-        ///     <para xml:lang="en">Schedules the shared router to be attached when the game root becomes ready.</para>
-        ///     <para xml:lang="zh-CN">安排在游戏根节点就绪时附加共享路由器。</para>
+        ///     <para xml:lang="en">
+        ///         Ensures the shared runtime hotkey router is scheduled to attach when the game root becomes ready.
+        ///         Calling this method more than once has no additional effect.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">确保共享运行时热键路由器在游戏根节点就绪时附加；重复调用不会产生额外效果。</para>
         /// </summary>
         public static void Initialize()
         {
@@ -37,6 +40,12 @@ namespace STS2RitsuLib.RuntimeInput
         ///     <para xml:lang="en">Gets compatibility snapshots for all registered runtime hotkeys.</para>
         ///     <para xml:lang="zh-CN">获取所有已注册运行时热键的兼容快照。</para>
         /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A read-only list of active hotkey snapshots, or an empty list if the router is not yet attached.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">当前所有活动热键的只读快照列表；若路由器尚未附加则为空列表。</para>
+        /// </returns>
         public static IReadOnlyList<RuntimeHotkeyRegistrationInfo> GetRegisteredHotkeys()
         {
             lock (SyncRoot)
@@ -49,6 +58,12 @@ namespace STS2RitsuLib.RuntimeInput
         ///     <para xml:lang="en">Gets detailed snapshots for all registered runtime hotkeys and their bindings.</para>
         ///     <para xml:lang="zh-CN">获取所有已注册运行时热键及其绑定的详细快照。</para>
         /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A read-only list of detailed hotkey snapshots, or an empty list if the router is not yet attached.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">当前所有活动热键的详细只读快照列表；若路由器尚未附加则为空列表。</para>
+        /// </returns>
         public static IReadOnlyList<RuntimeHotkeyRegistrationDetails> GetRegisteredHotkeyDetails()
         {
             lock (SyncRoot)
@@ -58,7 +73,7 @@ namespace STS2RitsuLib.RuntimeInput
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Tries to find a registered hotkey by its stable identifier.</para>
+        ///     <para xml:lang="en">Attempts to find a registered hotkey by its stable identifier.</para>
         ///     <para xml:lang="zh-CN">尝试按稳定标识符查找已注册热键。</para>
         /// </summary>
         /// <param name="id">
@@ -66,8 +81,13 @@ namespace STS2RitsuLib.RuntimeInput
         ///     <para xml:lang="zh-CN">要查找的稳定注册标识符。</para>
         /// </param>
         /// <param name="registrationInfo">
-        ///     <para xml:lang="en">Receives the matching registration snapshot.</para>
-        ///     <para xml:lang="zh-CN">接收匹配的注册快照。</para>
+        ///     <para xml:lang="en">
+        ///         When this method returns <see langword="true" />, receives the matching registration snapshot;
+        ///         otherwise, <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         当此方法返回 <see langword="true" /> 时接收匹配的注册快照；否则为 <see langword="null" />。
+        ///     </para>
         /// </param>
         /// <returns>
         ///     <para xml:lang="en">
@@ -96,7 +116,7 @@ namespace STS2RitsuLib.RuntimeInput
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Tries to parse a persisted binding into its canonical form.</para>
+        ///     <para xml:lang="en">Attempts to parse a persisted binding string into its canonical form.</para>
         ///     <para xml:lang="zh-CN">尝试将持久化绑定解析为规范形式。</para>
         /// </summary>
         /// <param name="bindingText">
@@ -104,8 +124,13 @@ namespace STS2RitsuLib.RuntimeInput
         ///     <para xml:lang="zh-CN">要规范化的绑定文本。</para>
         /// </param>
         /// <param name="normalizedBinding">
-        ///     <para xml:lang="en">Receives the canonical binding when parsing succeeds.</para>
-        ///     <para xml:lang="zh-CN">解析成功时接收规范化绑定。</para>
+        ///     <para xml:lang="en">
+        ///         When this method returns <see langword="true" />, receives the canonical binding string; otherwise, an
+        ///         empty string.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         当此方法返回 <see langword="true" /> 时接收规范化绑定字符串；否则为空字符串。
+        ///     </para>
         /// </param>
         /// <returns>
         ///     <para xml:lang="en">
@@ -130,6 +155,16 @@ namespace STS2RitsuLib.RuntimeInput
         ///     <para xml:lang="en">The input action name, such as <c>accept</c> or <c>view_map</c>.</para>
         ///     <para xml:lang="zh-CN">输入动作名称，例如 <c>accept</c> 或 <c>view_map</c>。</para>
         /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The canonical <c>action:&lt;name&gt;</c> binding string, or an empty string if
+        ///         <paramref name="actionName" /> is <see langword="null" /> or whitespace.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         规范化的 <c>action:&lt;name&gt;</c> 绑定字符串；当 <paramref name="actionName" /> 为
+        ///         <see langword="null" /> 或空白字符串时返回空字符串。
+        ///     </para>
+        /// </returns>
         public static string ActionBinding(string actionName)
         {
             return RuntimeHotkeyParser.ActionBinding(actionName);
@@ -147,6 +182,15 @@ namespace STS2RitsuLib.RuntimeInput
         ///     <para xml:lang="en">The value returned when parsing fails.</para>
         ///     <para xml:lang="zh-CN">解析失败时返回的值。</para>
         /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The canonical binding string if <paramref name="bindingText" /> is valid; otherwise,
+        ///         <paramref name="fallback" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         若 <paramref name="bindingText" /> 有效则返回规范化绑定字符串；否则返回 <paramref name="fallback" />。
+        ///     </para>
+        /// </returns>
         public static string NormalizeOrDefault(string? bindingText, string fallback)
         {
             return RuntimeHotkeyParser.NormalizeOrDefault(bindingText, fallback);
@@ -172,9 +216,17 @@ namespace STS2RitsuLib.RuntimeInput
         ///     <para xml:lang="en">A handle for rebinding or unregistering the hotkey.</para>
         ///     <para xml:lang="zh-CN">用于重新绑定或注销热键的句柄。</para>
         /// </returns>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en">Thrown when <paramref name="callback" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">当 <paramref name="callback" /> 为 <see langword="null" /> 时抛出。</para>
+        /// </exception>
         /// <exception cref="FormatException">
         ///     <para xml:lang="en">Thrown when <paramref name="bindingText" /> is invalid.</para>
-        ///     <para xml:lang="zh-CN">当 <paramref name="bindingText" /> 无效时引发。</para>
+        ///     <para xml:lang="zh-CN">当 <paramref name="bindingText" /> 无效时抛出。</para>
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        ///     <para xml:lang="en">Thrown when the runtime hotkey router cannot be attached because the game root is unavailable.</para>
+        ///     <para xml:lang="zh-CN">当游戏根节点尚不可用导致无法附加运行时热键路由器时抛出。</para>
         /// </exception>
         public static IRuntimeHotkeyHandle Register(string bindingText, Action callback,
             RuntimeHotkeyOptions? options = null)
@@ -187,8 +239,8 @@ namespace STS2RitsuLib.RuntimeInput
         ///     <para xml:lang="zh-CN">使用多个持久化绑定注册一个运行时热键。</para>
         /// </summary>
         /// <param name="bindingTexts">
-        ///     <para xml:lang="en">The persisted bindings to parse.</para>
-        ///     <para xml:lang="zh-CN">要解析的持久化绑定。</para>
+        ///     <para xml:lang="en">Non-empty sequence of persisted bindings to parse; duplicate canonical bindings are deduplicated.</para>
+        ///     <para xml:lang="zh-CN">要解析的非空持久化绑定序列；规范化后重复的绑定会自动去重。</para>
         /// </param>
         /// <param name="callback">
         ///     <para xml:lang="en">The callback invoked when any binding matches.</para>
@@ -202,9 +254,22 @@ namespace STS2RitsuLib.RuntimeInput
         ///     <para xml:lang="en">A handle for rebinding or unregistering the hotkey.</para>
         ///     <para xml:lang="zh-CN">用于重新绑定或注销热键的句柄。</para>
         /// </returns>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en">
+        ///         Thrown when <paramref name="bindingTexts" /> or <paramref name="callback" /> is
+        ///         <see langword="null" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         当 <paramref name="bindingTexts" /> 或 <paramref name="callback" /> 为 <see langword="null" /> 时抛出。
+        ///     </para>
+        /// </exception>
         /// <exception cref="FormatException">
         ///     <para xml:lang="en">Thrown when any binding is invalid or no binding is provided.</para>
-        ///     <para xml:lang="zh-CN">当任一绑定无效或未提供任何绑定时引发。</para>
+        ///     <para xml:lang="zh-CN">当任一绑定无效或未提供任何绑定时抛出。</para>
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        ///     <para xml:lang="en">Thrown when the runtime hotkey router cannot be attached because the game root is unavailable.</para>
+        ///     <para xml:lang="zh-CN">当游戏根节点尚不可用导致无法附加运行时热键路由器时抛出。</para>
         /// </exception>
         public static IRuntimeHotkeyHandle Register(IEnumerable<string> bindingTexts, Action callback,
             RuntimeHotkeyOptions? options = null)

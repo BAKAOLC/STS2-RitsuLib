@@ -18,6 +18,25 @@ namespace STS2RitsuLib.Utils
     ///     </para>
     ///     <para xml:lang="zh-CN">在任意引用对象上存储模组附加状态，并通过 <see cref="SavedProperties" /> 接入参与原版存档序列化的模型。</para>
     /// </summary>
+    /// <typeparam name="TKey">
+    ///     <para xml:lang="en">
+    ///         Reference type of objects that own the attached state; models participating in vanilla save
+    ///         serialization export and import their entries automatically.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">持有附加状态的引用类型；参与原版存档序列化的模型会自动导出和导入其条目。</para>
+    /// </typeparam>
+    /// <typeparam name="TValue">
+    ///     <para xml:lang="en">
+    ///         <see cref="SavedProperties" />-compatible value type (<c>int</c>, <c>bool</c>, <c>string</c>,
+    ///         <see cref="ModelId" />, <c>int[]</c>, <see cref="SerializableCard" />, <c>SerializableCard[]</c>,
+    ///         <c>List&lt;SerializableCard&gt;</c>, enum, or enum array).
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         与 <see cref="SavedProperties" /> 兼容的值类型（<c>int</c>、<c>bool</c>、<c>string</c>、<see cref="ModelId" />、
+    ///         <c>int[]</c>、<see cref="SerializableCard" />、<c>SerializableCard[]</c>、<c>List&lt;SerializableCard&gt;</c>、
+    ///         枚举或枚举数组）。
+    ///     </para>
+    /// </typeparam>
     public sealed class SavedAttachedState<TKey, TValue> where TKey : class
     {
         private readonly AttachedState<TKey, TValue> _table;
@@ -26,6 +45,39 @@ namespace STS2RitsuLib.Utils
         ///     <para xml:lang="en">Creates persisted attached state using an optional parameterless factory for default values.</para>
         ///     <para xml:lang="zh-CN">使用可选的无参工厂创建具有默认值的持久化附加状态。</para>
         /// </summary>
+        /// <param name="name">
+        ///     <para xml:lang="en">
+        ///         Non-empty property suffix combined with the <typeparamref name="TKey" /> type name to form a unique
+        ///         persisted property key.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">非空属性后缀，与 <typeparamref name="TKey" /> 类型名组合以构成唯一的持久化属性键。</para>
+        /// </param>
+        /// <param name="defaultValueFactory">
+        ///     <para xml:lang="en">
+        ///         Optional parameterless factory producing initial values for missing keys, or <see langword="null" />
+        ///         to use the default value of <typeparamref name="TValue" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">为缺失键生成初始值的可选无参工厂；为 <see langword="null" /> 时使用 <typeparamref name="TValue" /> 的默认值。</para>
+        /// </param>
+        /// <param name="order">
+        ///     <para xml:lang="en">Deterministic serialization ordering key relative to other saved attached states; smaller values run first.</para>
+        ///     <para xml:lang="zh-CN">相对于其他持久化附加状态的确定性序列化排序键；较小值优先。</para>
+        /// </param>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en">Thrown when <paramref name="name" /> is <see langword="null" />, empty, or whitespace.</para>
+        ///     <para xml:lang="zh-CN">当 <paramref name="name" /> 为 <see langword="null" />、空字符串或仅包含空白字符时引发。</para>
+        /// </exception>
+        /// <exception cref="NotSupportedException">
+        ///     <para xml:lang="en">Thrown when <typeparamref name="TValue" /> is not supported by <see cref="SavedProperties" />.</para>
+        ///     <para xml:lang="zh-CN">当 <typeparamref name="TValue" /> 不受 <see cref="SavedProperties" /> 支持时引发。</para>
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        ///     <para xml:lang="en">
+        ///         Thrown when the resulting persisted property key is already registered or registration occurs after
+        ///         saved-property cache finalization.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">当生成的持久化属性键已注册，或在存档属性缓存定型之后才注册时引发。</para>
+        /// </exception>
         public SavedAttachedState(string name, Func<TValue>? defaultValueFactory = null, int order = 0)
             : this(name, _ => defaultValueFactory != null ? defaultValueFactory() : default!, order)
         {
@@ -35,6 +87,39 @@ namespace STS2RitsuLib.Utils
         ///     <para xml:lang="en">Creates persisted attached state using an optional per-key factory for default values.</para>
         ///     <para xml:lang="zh-CN">使用可选的按键工厂创建具有默认值的持久化附加状态。</para>
         /// </summary>
+        /// <param name="name">
+        ///     <para xml:lang="en">
+        ///         Non-empty property suffix combined with the <typeparamref name="TKey" /> type name to form a unique
+        ///         persisted property key.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">非空属性后缀，与 <typeparamref name="TKey" /> 类型名组合以构成唯一的持久化属性键。</para>
+        /// </param>
+        /// <param name="valueFactory">
+        ///     <para xml:lang="en">
+        ///         Optional per-key factory producing initial values for missing keys, or <see langword="null" /> to
+        ///         use the default value of <typeparamref name="TValue" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">为缺失键生成初始值的可选按键工厂；为 <see langword="null" /> 时使用 <typeparamref name="TValue" /> 的默认值。</para>
+        /// </param>
+        /// <param name="order">
+        ///     <para xml:lang="en">Deterministic serialization ordering key relative to other saved attached states; smaller values run first.</para>
+        ///     <para xml:lang="zh-CN">相对于其他持久化附加状态的确定性序列化排序键；较小值优先。</para>
+        /// </param>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en">Thrown when <paramref name="name" /> is <see langword="null" />, empty, or whitespace.</para>
+        ///     <para xml:lang="zh-CN">当 <paramref name="name" /> 为 <see langword="null" />、空字符串或仅包含空白字符时引发。</para>
+        /// </exception>
+        /// <exception cref="NotSupportedException">
+        ///     <para xml:lang="en">Thrown when <typeparamref name="TValue" /> is not supported by <see cref="SavedProperties" />.</para>
+        ///     <para xml:lang="zh-CN">当 <typeparamref name="TValue" /> 不受 <see cref="SavedProperties" /> 支持时引发。</para>
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        ///     <para xml:lang="en">
+        ///         Thrown when the resulting persisted property key is already registered or registration occurs after
+        ///         saved-property cache finalization.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">当生成的持久化属性键已注册，或在存档属性缓存定型之后才注册时引发。</para>
+        /// </exception>
         public SavedAttachedState(string name, Func<TKey, TValue>? valueFactory, int order = 0)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(name);
@@ -47,9 +132,20 @@ namespace STS2RitsuLib.Utils
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets or sets the attached value for <paramref name="key" />.</para>
-        ///     <para xml:lang="zh-CN">获取或设置 <paramref name="key" /> 的附加值。</para>
+        ///     <para xml:lang="en">
+        ///         Accesses the attached value for <paramref name="key" />; reading delegates to
+        ///         <see cref="GetOrCreate" /> and writing delegates to <see cref="Set" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">访问 <paramref name="key" /> 的附加值；读取时调用 <see cref="GetOrCreate" />，写入时调用 <see cref="Set" />。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Target object owning the attached value.</para>
+        ///     <para xml:lang="zh-CN">持有附加值的目标对象。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Existing or newly created value attached to <paramref name="key" />.</para>
+        ///     <para xml:lang="zh-CN">附加到 <paramref name="key" /> 的现有值或新创建的值。</para>
+        /// </returns>
         public TValue this[TKey key]
         {
             get => GetOrCreate(key);
@@ -60,6 +156,14 @@ namespace STS2RitsuLib.Utils
         ///     <para xml:lang="en">Determines whether an entry exists for <paramref name="key" /> without creating one.</para>
         ///     <para xml:lang="zh-CN">确定 <paramref name="key" /> 是否存在条目，但不创建条目。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Target object to inspect.</para>
+        ///     <para xml:lang="zh-CN">要检查的目标对象。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en"><see langword="true" /> if an entry exists for <paramref name="key" />; otherwise, <see langword="false" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="key" /> 存在条目时返回 <see langword="true" />；否则返回 <see langword="false" />。</para>
+        /// </returns>
         public bool ContainsKey(TKey key)
         {
             return _table.ContainsKey(key);
@@ -69,9 +173,20 @@ namespace STS2RitsuLib.Utils
         ///     <para xml:lang="en">Adds an entry for <paramref name="key" /> if absent.</para>
         ///     <para xml:lang="zh-CN">如果 <paramref name="key" /> 缺少条目，则添加条目。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Target object to associate with <paramref name="value" />.</para>
+        ///     <para xml:lang="zh-CN">要与 <paramref name="value" /> 关联的目标对象。</para>
+        /// </param>
+        /// <param name="value">
+        ///     <para xml:lang="en">Value to attach when no entry currently exists for <paramref name="key" />.</para>
+        ///     <para xml:lang="zh-CN">当 <paramref name="key" /> 尚无条目时要附加的值。</para>
+        /// </param>
         /// <returns>
-        ///     <para xml:lang="en">True if the entry was added; false if <paramref name="key" /> already had a value.</para>
-        ///     <para xml:lang="zh-CN">已添加条目时为 true；<paramref name="key" /> 已有值时为 false。</para>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if the entry was added; <see langword="false" /> if <paramref name="key" />
+        ///         already had a value.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">成功添加条目时返回 <see langword="true" />；<paramref name="key" /> 已有值时返回 <see langword="false" />。</para>
         /// </returns>
         public bool TryAdd(TKey key, TValue value)
         {
@@ -82,6 +197,14 @@ namespace STS2RitsuLib.Utils
         ///     <para xml:lang="en">Adds an entry for <paramref name="key" />.</para>
         ///     <para xml:lang="zh-CN">为 <paramref name="key" /> 添加条目。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Target object to associate with <paramref name="value" />.</para>
+        ///     <para xml:lang="zh-CN">要与 <paramref name="value" /> 关联的目标对象。</para>
+        /// </param>
+        /// <param name="value">
+        ///     <para xml:lang="en">Value to attach to <paramref name="key" />.</para>
+        ///     <para xml:lang="zh-CN">要附加到 <paramref name="key" /> 的值。</para>
+        /// </param>
         /// <exception cref="ArgumentException">
         ///     <para xml:lang="en">An entry for <paramref name="key" /> already exists.</para>
         ///     <para xml:lang="zh-CN"><paramref name="key" /> 的条目已存在。</para>
@@ -98,6 +221,18 @@ namespace STS2RitsuLib.Utils
         ///     </para>
         ///     <para xml:lang="zh-CN">返回 <paramref name="key" /> 的现有值；不存在时添加并返回 <paramref name="value" />。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Target object to look up or attach state to.</para>
+        ///     <para xml:lang="zh-CN">要查找或附加状态的目标对象。</para>
+        /// </param>
+        /// <param name="value">
+        ///     <para xml:lang="en">Value to store and return when <paramref name="key" /> has no existing entry.</para>
+        ///     <para xml:lang="zh-CN">当 <paramref name="key" /> 尚无条目时存储并返回的值。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Existing or newly added value attached to <paramref name="key" />.</para>
+        ///     <para xml:lang="zh-CN">附加到 <paramref name="key" /> 的现有值或新添加的值。</para>
+        /// </returns>
         public TValue GetOrAdd(TKey key, TValue value)
         {
             return _table.GetOrAdd(key, value);
@@ -110,6 +245,18 @@ namespace STS2RitsuLib.Utils
         ///     </para>
         ///     <para xml:lang="zh-CN">返回 <paramref name="key" /> 的现有值；不存在时使用 <paramref name="valueFactory" /> 创建一个。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Target object to look up or attach state to.</para>
+        ///     <para xml:lang="zh-CN">要查找或附加状态的目标对象。</para>
+        /// </param>
+        /// <param name="valueFactory">
+        ///     <para xml:lang="en">Factory invoked to produce a value when <paramref name="key" /> has no existing entry.</para>
+        ///     <para xml:lang="zh-CN">当 <paramref name="key" /> 尚无条目时调用以生成值的工厂。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Existing or newly created value attached to <paramref name="key" />.</para>
+        ///     <para xml:lang="zh-CN">附加到 <paramref name="key" /> 的现有值或新创建的值。</para>
+        /// </returns>
         public TValue GetOrAdd(TKey key, Func<TKey, TValue> valueFactory)
         {
             return _table.GetOrAdd(key, valueFactory);
@@ -119,15 +266,34 @@ namespace STS2RitsuLib.Utils
         ///     <para xml:lang="en">Returns the existing value for <paramref name="key" /> or creates and stores one.</para>
         ///     <para xml:lang="zh-CN">返回 <paramref name="key" /> 的现有值；不存在时创建并存储一个。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Target object to look up or initialize using the configured factory.</para>
+        ///     <para xml:lang="zh-CN">要查找或使用已配置工厂初始化的目标对象。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Existing or newly initialized value attached to <paramref name="key" />.</para>
+        ///     <para xml:lang="zh-CN">附加到 <paramref name="key" /> 的现有值或新初始化的值。</para>
+        /// </returns>
         public TValue GetOrCreate(TKey key)
         {
             return _table.GetOrCreate(key);
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Returns the value for <paramref name="key" /> if present; otherwise <c>default(TValue)</c>.</para>
-        ///     <para xml:lang="zh-CN">存在时返回 <paramref name="key" /> 的值；否则返回 <c>default(TValue)</c>。</para>
+        ///     <para xml:lang="en">
+        ///         Returns the value for <paramref name="key" /> if present; otherwise the default value of
+        ///         <typeparamref name="TValue" /> without creating an entry.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">存在时返回 <paramref name="key" /> 的值；否则返回 <typeparamref name="TValue" /> 的默认值，且不创建条目。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Target object to query.</para>
+        ///     <para xml:lang="zh-CN">要查询的目标对象。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Attached value if present; otherwise the default value of <typeparamref name="TValue" />.</para>
+        ///     <para xml:lang="zh-CN">存在时返回附加值；否则返回 <typeparamref name="TValue" /> 的默认值。</para>
+        /// </returns>
         public TValue? GetValueOrDefault(TKey key)
         {
             return _table.GetValueOrDefault(key);
@@ -136,10 +302,22 @@ namespace STS2RitsuLib.Utils
         /// <summary>
         ///     <para xml:lang="en">
         ///         Returns the value for <paramref name="key" /> if present; otherwise
-        ///         <paramref name="defaultValue" />.
+        ///         <paramref name="defaultValue" /> without creating an entry.
         ///     </para>
-        ///     <para xml:lang="zh-CN">存在时返回 <paramref name="key" /> 的值；否则返回 <paramref name="defaultValue" />。</para>
+        ///     <para xml:lang="zh-CN">存在时返回 <paramref name="key" /> 的值；否则返回 <paramref name="defaultValue" />，且不创建条目。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Target object to query.</para>
+        ///     <para xml:lang="zh-CN">要查询的目标对象。</para>
+        /// </param>
+        /// <param name="defaultValue">
+        ///     <para xml:lang="en">Fallback value returned when <paramref name="key" /> has no attached entry.</para>
+        ///     <para xml:lang="zh-CN">当 <paramref name="key" /> 没有附加条目时返回的回退值。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Attached value if present; otherwise <paramref name="defaultValue" />.</para>
+        ///     <para xml:lang="zh-CN">存在时返回附加值；否则返回 <paramref name="defaultValue" />。</para>
+        /// </returns>
         public TValue GetValueOrDefault(TKey key, TValue defaultValue)
         {
             return _table.GetValueOrDefault(key, defaultValue);
@@ -149,6 +327,23 @@ namespace STS2RitsuLib.Utils
         ///     <para xml:lang="en">Attempts to read the attached value without creating it.</para>
         ///     <para xml:lang="zh-CN">尝试读取附加值，但不创建它。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Target object to query.</para>
+        ///     <para xml:lang="zh-CN">要查询的目标对象。</para>
+        /// </param>
+        /// <param name="value">
+        ///     <para xml:lang="en">
+        ///         When this method returns <see langword="true" />, receives the attached value; otherwise, receives
+        ///         the default value of <typeparamref name="TValue" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         当此方法返回 <see langword="true" /> 时接收附加值；否则接收 <typeparamref name="TValue" /> 的默认值。
+        ///     </para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en"><see langword="true" /> if an entry exists for <paramref name="key" />; otherwise, <see langword="false" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="key" /> 存在条目时返回 <see langword="true" />；否则返回 <see langword="false" />。</para>
+        /// </returns>
         public bool TryGetValue(TKey key, [MaybeNullWhen(false)] out TValue value)
         {
             return _table.TryGetValue(key, out value);
@@ -161,6 +356,18 @@ namespace STS2RitsuLib.Utils
         ///     </para>
         ///     <para xml:lang="zh-CN">为 <paramref name="key" /> 存储 <paramref name="value" />，替换任何现有条目，并返回该值。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Target object to associate with <paramref name="value" />.</para>
+        ///     <para xml:lang="zh-CN">要与 <paramref name="value" /> 关联的目标对象。</para>
+        /// </param>
+        /// <param name="value">
+        ///     <para xml:lang="en">Value to store for <paramref name="key" />.</para>
+        ///     <para xml:lang="zh-CN">要为 <paramref name="key" /> 存储的值。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The stored <paramref name="value" />.</para>
+        ///     <para xml:lang="zh-CN">已存储的 <paramref name="value" />。</para>
+        /// </returns>
         public TValue Set(TKey key, TValue value)
         {
             return _table.Set(key, value);
@@ -173,6 +380,18 @@ namespace STS2RitsuLib.Utils
         ///     </para>
         ///     <para xml:lang="zh-CN">使用 <paramref name="updater" /> 更新已存储值；条目不存在时会先创建。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Target object whose attached value will be updated.</para>
+        ///     <para xml:lang="zh-CN">要更新其附加值的目标对象。</para>
+        /// </param>
+        /// <param name="updater">
+        ///     <para xml:lang="en">Transform function receiving the current value and returning the replacement value.</para>
+        ///     <para xml:lang="zh-CN">接收当前值并返回替换值的转换函数。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The updated value stored for <paramref name="key" />.</para>
+        ///     <para xml:lang="zh-CN">为 <paramref name="key" /> 存储的更新后值。</para>
+        /// </returns>
         public TValue Update(TKey key, Func<TValue, TValue> updater)
         {
             return _table.Update(key, updater);
@@ -182,9 +401,13 @@ namespace STS2RitsuLib.Utils
         ///     <para xml:lang="en">Removes any value attached to <paramref name="key" />.</para>
         ///     <para xml:lang="zh-CN">移除附加到 <paramref name="key" /> 的任何值。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Target object whose attached entry should be removed.</para>
+        ///     <para xml:lang="zh-CN">要移除其附加条目的目标对象。</para>
+        /// </param>
         /// <returns>
-        ///     <para xml:lang="en">True if an entry was removed.</para>
-        ///     <para xml:lang="zh-CN">已移除条目时为 true。</para>
+        ///     <para xml:lang="en"><see langword="true" /> if an entry was removed; otherwise, <see langword="false" />.</para>
+        ///     <para xml:lang="zh-CN">成功移除条目时返回 <see langword="true" />；否则返回 <see langword="false" />。</para>
         /// </returns>
         public bool Remove(TKey key)
         {
@@ -195,9 +418,22 @@ namespace STS2RitsuLib.Utils
         ///     <para xml:lang="en">Removes the value attached to <paramref name="key" /> if present.</para>
         ///     <para xml:lang="zh-CN">存在时移除附加到 <paramref name="key" /> 的值。</para>
         /// </summary>
+        /// <param name="key">
+        ///     <para xml:lang="en">Target object whose attached entry should be removed.</para>
+        ///     <para xml:lang="zh-CN">要移除其附加条目的目标对象。</para>
+        /// </param>
+        /// <param name="value">
+        ///     <para xml:lang="en">
+        ///         When this method returns <see langword="true" />, receives the removed value; otherwise, receives
+        ///         the default value of <typeparamref name="TValue" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         当此方法返回 <see langword="true" /> 时接收被移除的值；否则接收 <typeparamref name="TValue" /> 的默认值。
+        ///     </para>
+        /// </param>
         /// <returns>
-        ///     <para xml:lang="en">True if an entry was removed.</para>
-        ///     <para xml:lang="zh-CN">已移除条目时为 true。</para>
+        ///     <para xml:lang="en"><see langword="true" /> if an entry was removed; otherwise, <see langword="false" />.</para>
+        ///     <para xml:lang="zh-CN">成功移除条目时返回 <see langword="true" />；否则返回 <see langword="false" />。</para>
         /// </returns>
         public bool TryRemove(TKey key, [MaybeNullWhen(false)] out TValue value)
         {

@@ -23,6 +23,14 @@ namespace STS2RitsuLib.Scaffolding.Visuals.StateMachine.Backends
         ///         包装 <paramref name="player" /> 并转发其开始和结束信号，包括播放器原生队列推进所引起的开始事件。
         ///     </para>
         /// </summary>
+        /// <param name="player">
+        ///     <para xml:lang="en">The Godot <see cref="AnimationPlayer" /> driven by this backend.</para>
+        ///     <para xml:lang="zh-CN">由此后端驱动的 Godot <see cref="AnimationPlayer" />。</para>
+        /// </param>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en"><paramref name="player" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="player" /> 为 <see langword="null" />。</para>
+        /// </exception>
         public GodotAnimationPlayerBackend(AnimationPlayer player)
         {
             ArgumentNullException.ThrowIfNull(player);

@@ -6,7 +6,7 @@ using STS2RitsuLib.Ui.Shell.Theme;
 namespace STS2RitsuLib.Settings
 {
     /// <summary>
-    ///     <para xml:lang="en">A themed on/off toggle used by settings entries.</para>
+    ///     <para xml:lang="en">A themed on/off toggle switch control used by settings entries.</para>
     ///     <para xml:lang="zh-CN">设置条目使用的主题开关控件。</para>
     /// </summary>
     public sealed partial class ModSettingsToggleControl : ModSettingsGamepadCompatibleButton
@@ -26,16 +26,16 @@ namespace STS2RitsuLib.Settings
         private readonly RitsuShellThemeBinding? _themeBinding;
 
         /// <summary>
-        ///     <para xml:lang="en">Creates a toggle with an initial value and an optional user-change callback.</para>
-        ///     <para xml:lang="zh-CN">创建带初始值和可选用户变更回调的开关控件。</para>
+        ///     <para xml:lang="en">Creates a toggle control with an initial state and an optional user-change callback.</para>
+        ///     <para xml:lang="zh-CN">创建具有初始状态与可选用户变更回调的开关控件。</para>
         /// </summary>
         /// <param name="initialValue">
-        ///     <para xml:lang="en">Whether the toggle initially displays the on state.</para>
-        ///     <para xml:lang="zh-CN">开关初始是否显示为开启状态。</para>
+        ///     <para xml:lang="en"><see langword="true" /> to initialize the toggle in the on state; <see langword="false" /> for the off state.</para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时初始化为开启状态；为 <see langword="false" /> 时初始化为关闭状态。</para>
         /// </param>
         /// <param name="onChanged">
-        ///     <para xml:lang="en">The optional callback invoked after the user toggles the value.</para>
-        ///     <para xml:lang="zh-CN">用户切换值后调用的可选回调。</para>
+        ///     <para xml:lang="en">Optional callback invoked with the new state after the user toggles the control, or <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN">用户切换开关后以新状态调用的可选回调；可为 <see langword="null" />。</para>
         /// </param>
         public ModSettingsToggleControl(bool initialValue, Action<bool>? onChanged)
         {
@@ -59,8 +59,8 @@ namespace STS2RitsuLib.Settings
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Initializes an unconfigured toggle for Godot scene deserialization.</para>
-        ///     <para xml:lang="zh-CN">为 Godot 场景反序列化初始化尚未配置的开关控件。</para>
+        ///     <para xml:lang="en">Initializes an unconfigured toggle control for Godot scene deserialization.</para>
+        ///     <para xml:lang="zh-CN">为 Godot 场景反序列化初始化未配置的开关控件。</para>
         /// </summary>
         public ModSettingsToggleControl()
         {
@@ -86,8 +86,8 @@ namespace STS2RitsuLib.Settings
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Applies the configured initial value when the control becomes ready.</para>
-        ///     <para xml:lang="zh-CN">控件就绪时应用已配置的初始值。</para>
+        ///     <para xml:lang="en">Applies the configured initial state and visual appearance when the control becomes ready.</para>
+        ///     <para xml:lang="zh-CN">在控件就绪时应用已配置的初始状态与视觉外观。</para>
         /// </summary>
         public override void _Ready()
         {
@@ -199,12 +199,12 @@ namespace STS2RitsuLib.Settings
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Updates the displayed value without invoking the user-change callback.</para>
-        ///     <para xml:lang="zh-CN">更新显示值而不调用用户变更回调。</para>
+        ///     <para xml:lang="en">Updates the displayed state immediately without animating or invoking the user-change callback.</para>
+        ///     <para xml:lang="zh-CN">立即更新显示状态，不播放过渡动画，也不触发用户变更回调。</para>
         /// </summary>
         /// <param name="value">
-        ///     <para xml:lang="en">The value to display.</para>
-        ///     <para xml:lang="zh-CN">要显示的值。</para>
+        ///     <para xml:lang="en"><see langword="true" /> to display the on state; <see langword="false" /> to display the off state.</para>
+        ///     <para xml:lang="zh-CN">为 <see langword="true" /> 时显示开启状态；为 <see langword="false" /> 时显示关闭状态。</para>
         /// </param>
         public void SetValue(bool value)
         {

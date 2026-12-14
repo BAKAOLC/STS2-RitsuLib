@@ -12,10 +12,25 @@ namespace STS2RitsuLib.Scaffolding.Cards.HandGlow
     {
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Returns whether the card owner's Osty is missing, as used by vanilla Osty attack cards.
+        ///         Checks whether the card owner's companion Osty is absent from combat or dead, matching vanilla Osty
+        ///         attack cards.
         ///     </para>
-        ///     <para xml:lang="zh-CN">返回卡牌拥有者的奥斯提是否缺席，与原版奥斯提攻击牌一致。</para>
+        ///     <para xml:lang="zh-CN">检查卡牌拥有者的伙伴奥斯提是否不在战斗中或已阵亡，与原版奥斯提攻击牌一致。</para>
         /// </summary>
+        /// <param name="card">
+        ///     <para xml:lang="en">The card to evaluate.</para>
+        ///     <para xml:lang="zh-CN">要评估的卡牌。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if <paramref name="card" /> has an owner whose Osty is missing or dead;
+        ///         otherwise, <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         如果 <paramref name="card" /> 的拥有者存在且其奥斯提不在战斗中或已阵亡，则为 <see langword="true" />；否则为
+        ///         <see langword="false" />。
+        ///     </para>
+        /// </returns>
         public static bool OwnerCompanionOstyMissing(CardModel card)
         {
             return card.Owner?.IsOstyMissing == true;
@@ -23,14 +38,27 @@ namespace STS2RitsuLib.Scaffolding.Cards.HandGlow
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Returns whether the card's owner exhausted a card this turn, matching
+        ///         Checks whether the card's owner exhausted any card during the current turn, matching
         ///         <see cref="MegaCrit.Sts2.Core.Models.Cards.EvilEye" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         返回卡牌拥有者本回合是否消耗过卡牌，与
+        ///         检查卡牌拥有者本回合是否消耗过任意卡牌，与
         ///         <see cref="MegaCrit.Sts2.Core.Models.Cards.EvilEye" /> 一致。
         ///     </para>
         /// </summary>
+        /// <param name="card">
+        ///     <para xml:lang="en">The card to evaluate.</para>
+        ///     <para xml:lang="zh-CN">要评估的卡牌。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if the card's owner exhausted at least one card this turn in active combat;
+        ///         otherwise, <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         如果卡牌拥有者在当前战斗的本回合内至少消耗过一张卡牌，则为 <see langword="true" />；否则为 <see langword="false" />。
+        ///     </para>
+        /// </returns>
         public static bool AnyOfOwnersCardsExhaustedThisTurn(CardModel card)
         {
             var owner = card.Owner;
@@ -45,14 +73,27 @@ namespace STS2RitsuLib.Scaffolding.Cards.HandGlow
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Returns whether this card has not finished a play this turn, matching the gold-glow condition of
-        ///         <see cref="MegaCrit.Sts2.Core.Models.Cards.Fetch" />.
+        ///         Checks whether this card has not yet finished being played during the current turn, matching the
+        ///         gold-glow condition of <see cref="MegaCrit.Sts2.Core.Models.Cards.Fetch" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         返回此卡本回合是否尚未完成一次打出，与
+        ///         检查此卡牌本回合是否尚未完成一次打出，与
         ///         <see cref="MegaCrit.Sts2.Core.Models.Cards.Fetch" /> 的金色发光条件一致。
         ///     </para>
         /// </summary>
+        /// <param name="card">
+        ///     <para xml:lang="en">The card to evaluate.</para>
+        ///     <para xml:lang="zh-CN">要评估的卡牌。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if the card is in active combat with available combat history and has not
+        ///         finished a play this turn; otherwise, <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         如果卡牌处于战斗中、战斗历史可用且本回合尚未完成一次打出，则为 <see langword="true" />；否则为 <see langword="false" />。
+        ///     </para>
+        /// </returns>
         public static bool ThisCardNotFinishedPlayThisTurn(CardModel card)
         {
             var combat = card.CombatState;

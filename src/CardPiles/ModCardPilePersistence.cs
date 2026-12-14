@@ -142,20 +142,25 @@ namespace STS2RitsuLib.CardPiles
 
     /// <summary>
     ///     <para xml:lang="en">Represents one player's serializable run-persistent pile contents.</para>
-    ///     <para xml:lang="zh-CN">表示单个玩家可序列化的局内持久牌堆内容。</para>
+    ///     <para xml:lang="zh-CN">表示单个玩家可序列化的单局持久牌堆内容。</para>
     /// </summary>
     public sealed class ModCardPilePlayerSaveState
     {
         /// <summary>
-        ///     <para xml:lang="en">Gets or sets serialized cards grouped by registered pile ID.</para>
-        ///     <para xml:lang="zh-CN">获取或设置按已注册牌堆 ID 分组的序列化卡牌。</para>
+        ///     <para xml:lang="en">
+        ///         Serialized card lists keyed by registered pile ID (matched case-insensitively), preserving card order
+        ///         within each pile.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         按已注册牌堆 ID（不区分大小写）索引的序列化卡牌列表，并保留各牌堆内的卡牌顺序。
+        ///     </para>
         /// </summary>
         public Dictionary<string, List<SerializableCard>> Piles { get; set; } =
             new(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
-        ///     <para xml:lang="en">Gets whether the state contains no cards.</para>
-        ///     <para xml:lang="zh-CN">获取该状态是否未包含任何卡牌。</para>
+        ///     <para xml:lang="en">Indicates whether no tracked pile contains any serialized cards.</para>
+        ///     <para xml:lang="zh-CN">指示是否所有已记录的牌堆均不包含任何序列化卡牌。</para>
         /// </summary>
         public bool IsEmpty => Piles.Count == 0 || Piles.Values.All(static cards => cards.Count == 0);
     }

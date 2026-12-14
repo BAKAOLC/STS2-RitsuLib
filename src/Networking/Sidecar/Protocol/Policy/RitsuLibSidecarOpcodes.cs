@@ -5,12 +5,12 @@ namespace STS2RitsuLib.Networking.Sidecar
 {
     /// <summary>
     ///     <para xml:lang="en">
-    ///         Provides 64-bit sidecar opcodes. Values from <c>0</c> through
+    ///         Provides 64-bit Sidecar opcodes. Values from <c>0</c> through
     ///         <see cref="FixedProtocolOpcodeMaxInclusive" /> are reserved for fixed framework and shared-library
     ///         protocols; <see cref="For" /> returns only values above that range.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         提供 64 位 sidecar 操作码。<c>0</c> 至 <see cref="FixedProtocolOpcodeMaxInclusive" /> 保留给框架和
+    ///         提供 64 位 Sidecar 操作码。<c>0</c> 至 <see cref="FixedProtocolOpcodeMaxInclusive" /> 保留给框架和
     ///         共享库的固定协议；<see cref="For" /> 只返回高于该范围的值。
     ///     </para>
     /// </summary>
@@ -51,6 +51,28 @@ namespace STS2RitsuLib.Networking.Sidecar
         ///         载荷契约发生变化时，应同时更改 <paramref name="messageKind" />。
         ///     </para>
         /// </summary>
+        /// <param name="modId">
+        ///     <para xml:lang="en">Non-empty identifier of the owning mod or module.</para>
+        ///     <para xml:lang="zh-CN">所属模组或模块的非空标识符。</para>
+        /// </param>
+        /// <param name="messageKind">
+        ///     <para xml:lang="en">Non-empty message kind identifier scoped within <paramref name="modId" />.</para>
+        ///     <para xml:lang="zh-CN">在 <paramref name="modId" /> 作用域内的非空消息类型标识。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A stable 64-bit hash-derived opcode greater than or equal to <see cref="HashDerivedOpcodeMin" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">大于或等于 <see cref="HashDerivedOpcodeMin" /> 的稳定 64 位哈希派生操作码。</para>
+        /// </returns>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en">
+        ///         <paramref name="modId" /> or <paramref name="messageKind" /> is <see langword="null" /> or empty.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="modId" /> 或 <paramref name="messageKind" /> 为 <see langword="null" /> 或空字符串。
+        ///     </para>
+        /// </exception>
         public static ulong For(string modId, string messageKind)
         {
             ArgumentException.ThrowIfNullOrEmpty(modId);

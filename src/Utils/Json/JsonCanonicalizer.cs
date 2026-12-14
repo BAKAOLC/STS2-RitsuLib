@@ -24,6 +24,14 @@ namespace STS2RitsuLib.Utils.Json
         ///     </para>
         ///     <para xml:lang="zh-CN">将 JSON DOM 节点规范化为 JCS JSON 文本。将返回的 .NET 字符串编码为 UTF-8，即可得到 RFC 8785 字节表示。</para>
         /// </summary>
+        /// <param name="node">
+        ///     <para xml:lang="en">JSON DOM node to canonicalize; <see langword="null" /> serializes as the JSON <c>null</c> literal.</para>
+        ///     <para xml:lang="zh-CN">要规范化的 JSON DOM 节点；<see langword="null" /> 会序列化为 JSON <c>null</c> 字面量。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">RFC 8785 canonical JSON text representing <paramref name="node" />.</para>
+        ///     <para xml:lang="zh-CN">表示 <paramref name="node" /> 的 RFC 8785 规范化 JSON 文本。</para>
+        /// </returns>
         /// <exception cref="InvalidOperationException">
         ///     <para xml:lang="en">
         ///         The DOM contains a value that JCS cannot represent, such as a non-finite IEEE 754 binary64

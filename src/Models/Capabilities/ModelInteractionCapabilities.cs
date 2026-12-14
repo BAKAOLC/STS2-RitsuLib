@@ -52,6 +52,19 @@ namespace STS2RitsuLib.Models.Capabilities
         ///         <see cref="CanExecuteRightClick" /> 或 <see cref="OnRightClick" /> 中检查。
         ///     </para>
         /// </summary>
+        /// <param name="context">
+        ///     <para xml:lang="en">Local right-click UI context describing the clicked target.</para>
+        ///     <para xml:lang="zh-CN">描述被右键点击目标的本地界面上下文。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> to allow dispatching this right-click capability; otherwise
+        ///         <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         允许派发此右键能力时返回 <see langword="true" />；否则返回 <see langword="false" />。
+        ///     </para>
+        /// </returns>
         bool CanHandleRightClickLocal(ModRightClickContext context)
         {
             return true;
@@ -61,6 +74,19 @@ namespace STS2RitsuLib.Models.Capabilities
         ///     <para xml:lang="en">Execution-time guard. It runs after the synchronized action resolves the model on each peer.</para>
         ///     <para xml:lang="zh-CN">执行期判定：同步动作在各端解析模型后调用。</para>
         /// </summary>
+        /// <param name="context">
+        ///     <para xml:lang="en">Synchronized right-click execution context resolved on the peer.</para>
+        ///     <para xml:lang="zh-CN">在当前对等端解析完成的同步右键执行上下文。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if <see cref="OnRightClick" /> should execute; otherwise
+        ///         <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         应执行 <see cref="OnRightClick" /> 时返回 <see langword="true" />；否则返回 <see langword="false" />。
+        ///     </para>
+        /// </returns>
         bool CanExecuteRightClick(ModRightClickExecutionContext context)
         {
             return true;
@@ -70,6 +96,14 @@ namespace STS2RitsuLib.Models.Capabilities
         ///     <para xml:lang="en">Runs the synchronized right-click behavior.</para>
         ///     <para xml:lang="zh-CN">执行同步右键行为。</para>
         /// </summary>
+        /// <param name="context">
+        ///     <para xml:lang="en">Synchronized right-click execution context resolved on the peer.</para>
+        ///     <para xml:lang="zh-CN">在当前对等端解析完成的同步右键执行上下文。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Task representing the asynchronous right-click interaction.</para>
+        ///     <para xml:lang="zh-CN">表示异步右键交互过程的任务。</para>
+        /// </returns>
         Task OnRightClick(ModRightClickExecutionContext context);
     }
 }

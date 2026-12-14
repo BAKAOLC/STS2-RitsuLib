@@ -24,6 +24,14 @@ namespace STS2RitsuLib.Networking.Sidecar
         ///         注册或替换 <paramref name="opcode" /> 对应的处理器。
         ///     </para>
         /// </summary>
+        /// <param name="opcode">
+        ///     <para xml:lang="en">64-bit Sidecar opcode to handle.</para>
+        ///     <para xml:lang="zh-CN">要处理的 64 位 Sidecar 操作码。</para>
+        /// </param>
+        /// <param name="handler">
+        ///     <para xml:lang="en">Callback invoked when a non-consumed packet with <paramref name="opcode" /> arrives.</para>
+        ///     <para xml:lang="zh-CN">当收到未被等待器消耗的 <paramref name="opcode" /> 数据包时调用的回调。</para>
+        /// </param>
         public static void RegisterHandler(ulong opcode, Action<RitsuLibSidecarDispatchContext> handler)
         {
             ArgumentNullException.ThrowIfNull(handler);
@@ -41,6 +49,10 @@ namespace STS2RitsuLib.Networking.Sidecar
         ///         移除 <paramref name="opcode" /> 对应的处理器（如存在）。
         ///     </para>
         /// </summary>
+        /// <param name="opcode">
+        ///     <para xml:lang="en">64-bit Sidecar opcode whose handler should be removed.</para>
+        ///     <para xml:lang="zh-CN">要移除对应处理器的 64 位 Sidecar 操作码。</para>
+        /// </param>
         public static void UnregisterHandler(ulong opcode)
         {
             lock (Gate)
@@ -73,6 +85,10 @@ namespace STS2RitsuLib.Networking.Sidecar
         ///         获取活动 <see cref="WaitForNextAsync" /> 等待器数量的快照。
         ///     </para>
         /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en">Current number of pending one-shot waiters.</para>
+        ///     <para xml:lang="zh-CN">当前待处理的一次性等待器数量。</para>
+        /// </returns>
         public static int GetPendingWaiterCount()
         {
             lock (Gate)
@@ -112,9 +128,56 @@ namespace STS2RitsuLib.Networking.Sidecar
         ///         等待下一个与操作码及可选谓词匹配的数据包。
         ///     </para>
         /// </summary>
+        /// <param name="opcode">
+        ///     <para xml:lang="en">64-bit Sidecar opcode to match.</para>
+        ///     <para xml:lang="zh-CN">要匹配的 64 位 Sidecar 操作码。</para>
+        /// </param>
+        /// <param name="timeout">
+        ///     <para xml:lang="en">
+        ///         Maximum wait duration before faulting with <see cref="TimeoutException" />, or
+        ///         <see cref="Timeout.InfiniteTimeSpan" /> / <see cref="TimeSpan.Zero" /> to disable timeout.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         触发 <see cref="TimeoutException" /> 前的最长等待时间；传入 <see cref="Timeout.InfiniteTimeSpan" /> 或
+        ///         <see cref="TimeSpan.Zero" /> 则不设置超时。
+        ///     </para>
+        /// </param>
+        /// <param name="predicate">
+        ///     <para xml:lang="en">
+        ///         Optional filter evaluated for packets matching <paramref name="opcode" />; <see langword="null" />
+        ///         matches any packet with that opcode.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         针对匹配 <paramref name="opcode" /> 的数据包执行的可选筛选谓词；为 <see langword="null" /> 时匹配任意该操作码的数据包。
+        ///     </para>
+        /// </param>
+        /// <param name="consumeOnMatch">
+        ///     <para xml:lang="en">
+        ///         When <see langword="true" />, suppresses invoking the registered opcode handler for the matched packet;
+        ///         when <see langword="false" />, allows the handler to run as well.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         为 <see langword="true" /> 时消耗匹配的数据包，不再调用已注册的操作码处理器；为
+        ///         <see langword="false" /> 时仍允许处理器继续执行。
+        ///     </para>
+        /// </param>
+        /// <param name="cancellationToken">
+        ///     <para xml:lang="en">Optional token used to cancel the pending wait.</para>
+        ///     <para xml:lang="zh-CN">用于取消本次等待的可选取消令牌。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         Task completing with the matched <see cref="RitsuLibSidecarDispatchContext" />, faulting on timeout, or
+        ///         canceling when <paramref name="cancellationToken" /> fires or <see cref="CancelAllPendingWaits" /> runs.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         在收到匹配的 <see cref="RitsuLibSidecarDispatchContext" /> 时完成的任务；超时时会以异常结束，在
+        ///         <paramref name="cancellationToken" /> 触发或调用 <see cref="CancelAllPendingWaits" /> 时取消。
+        ///     </para>
+        /// </returns>
         /// <remarks>
         ///     <para xml:lang="en">
-        ///         A timeout may be <c>Timeout.InfiniteTimeSpan</c> or from <c>TimeSpan.Zero</c> through
+        ///         A timeout may be <see cref="Timeout.InfiniteTimeSpan" /> or from <see cref="TimeSpan.Zero" /> through
         ///         the maximum supported <see cref="Task.Delay(TimeSpan, CancellationToken)" /> value; zero and infinite
         ///         timeouts do not schedule a timeout. Caller cancellation is tracked separately. Task continuations are
         ///         not marshaled to the Godot main loop; use
@@ -124,7 +187,7 @@ namespace STS2RitsuLib.Networking.Sidecar
         ///         continues to the next still-pending matching candidate.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         超时可以是 <c>Timeout.InfiniteTimeSpan</c>，或从 <c>TimeSpan.Zero</c> 到
+        ///         超时可以是 <see cref="Timeout.InfiniteTimeSpan" />，或从 <see cref="TimeSpan.Zero" /> 到
         ///         <see cref="Task.Delay(TimeSpan, CancellationToken)" /> 支持的最大值；零超时和无限超时均不会安排超时。
         ///         调用方取消会单独处理。任务的延续不会自动切换到 Godot 主循环；需要主循环线程关联时，请使用
         ///         <see cref="RitsuLibSidecarGodotMainLoopScheduling.ContinueOnGodotMainLoopAsync{T}(Task{T})" />。
@@ -177,6 +240,22 @@ namespace STS2RitsuLib.Networking.Sidecar
         ///         移除仍在等待的等待器，并使用 <paramref name="exception" /> 将其任务置为失败。
         ///     </para>
         /// </summary>
+        /// <param name="waitTask">
+        ///     <para xml:lang="en">Task previously returned by <see cref="WaitForNextAsync" />.</para>
+        ///     <para xml:lang="zh-CN">先前由 <see cref="WaitForNextAsync" /> 返回的等待任务。</para>
+        /// </param>
+        /// <param name="exception">
+        ///     <para xml:lang="en">Exception used to fault the pending waiter.</para>
+        ///     <para xml:lang="zh-CN">用于使待处理等待器以异常结束的异常实例。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if the waiter was still pending and faulted; otherwise <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         若等待器仍处于待处理状态并成功置为失败则返回 <see langword="true" />；否则返回 <see langword="false" />。
+        ///     </para>
+        /// </returns>
         internal static bool TryFailWaitIfStillPending(Task<RitsuLibSidecarDispatchContext> waitTask,
             Exception exception)
         {

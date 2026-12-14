@@ -37,23 +37,29 @@ namespace STS2RitsuLib.CardPiles
         };
 
         /// <summary>
-        ///     <para xml:lang="en">Gets whether clicking a grid card opens the vanilla inspection screen.</para>
-        ///     <para xml:lang="zh-CN">获取点击网格卡牌时是否打开原版卡牌检查界面。</para>
+        ///     <para xml:lang="en">
+        ///         Gets whether clicking a grid card opens the vanilla inspection screen. Defaults to
+        ///         <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取点击网格卡牌时是否打开原版卡牌检查界面。默认为 <see langword="false" />。</para>
         /// </summary>
         public bool EnableCardInspect { get; init; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets whether the screen includes an upgrade-preview toggle.</para>
-        ///     <para xml:lang="zh-CN">获取界面是否包含升级预览开关。</para>
+        ///     <para xml:lang="en">
+        ///         Gets whether the screen includes an upgrade-preview toggle. Defaults to <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取界面是否包含升级预览开关。默认为 <see langword="false" />。</para>
         /// </summary>
         public bool EnableUpgradePreviewToggle { get; init; }
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets whether the screen includes a deck-view sort bar. Sorting does not change pile order.
+        ///         Gets whether the screen includes a deck-view sort bar. Sorting does not change pile order. Defaults to
+        ///         <see langword="false" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         获取界面是否包含牌组查看样式的排序栏。排序不会改变牌堆顺序。
+        ///         获取界面是否包含牌组查看样式的排序栏。排序不会改变牌堆顺序。默认为 <see langword="false" />。
         ///     </para>
         /// </summary>
         public bool EnableSortBar { get; init; }
@@ -61,16 +67,16 @@ namespace STS2RitsuLib.CardPiles
         /// <summary>
         ///     <para xml:lang="en">
         ///         Gets the sort buttons shown by the sort bar. <see langword="null" /> or an empty list uses
-        ///         obtained, type, cost, and alphabetical sorting.
+        ///         obtained, type, cost, and alphabetical sorting. Assigned lists are copied.
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         获取排序栏显示的排序按钮。<see langword="null" /> 或空列表会使用获得顺序、类型、费用与
-        ///         字母顺序排序。
+        ///         字母顺序排序。赋值的列表会被复制。
         ///     </para>
         /// </summary>
         /// <exception cref="ArgumentException">
-        ///     <para xml:lang="en">An option is undefined or duplicated. Assigned lists are copied.</para>
-        ///     <para xml:lang="zh-CN">选项未定义或重复。赋值的列表会被复制。</para>
+        ///     <para xml:lang="en">An option in the assigned list is undefined or duplicated.</para>
+        ///     <para xml:lang="zh-CN">所赋列表中包含未定义或重复的排序选项。</para>
         /// </exception>
         public IReadOnlyList<ModCardPileSortOption>? SortOptions
         {
@@ -81,15 +87,15 @@ namespace STS2RitsuLib.CardPiles
         /// <summary>
         ///     <para xml:lang="en">
         ///         Gets the initial sorting priorities. <see langword="null" /> or an empty list uses ascending
-        ///         pile order.
+        ///         pile order. Assigned lists are copied.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         获取初始排序优先级。<see langword="null" /> 或空列表会使用牌堆正序。
+        ///         获取初始排序优先级。<see langword="null" /> 或空列表会使用牌堆正序。赋值的列表会被复制。
         ///     </para>
         /// </summary>
         /// <exception cref="ArgumentException">
-        ///     <para xml:lang="en">An order is undefined or duplicated. Assigned lists are copied.</para>
-        ///     <para xml:lang="zh-CN">排序方式未定义或重复。赋值的列表会被复制。</para>
+        ///     <para xml:lang="en">A sort order in the assigned list is undefined or duplicated.</para>
+        ///     <para xml:lang="zh-CN">所赋列表中包含未定义或重复的排序方式。</para>
         /// </exception>
         public IReadOnlyList<SortingOrders>? DefaultSorting
         {
@@ -117,10 +123,10 @@ namespace STS2RitsuLib.CardPiles
         /// <summary>
         ///     <para xml:lang="en">
         ///         Gets the optional runtime provider for the toolbar background material. Its result takes
-        ///         precedence over <see cref="ToolbarBackgroundMaterial" /> when non-null.
+        ///         precedence over <see cref="ToolbarBackgroundMaterial" /> when not <see langword="null" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         获取工具栏背景材质的可选运行时提供器。其结果非空时优先于
+        ///         获取工具栏背景材质的可选运行时提供器。返回非 <see langword="null" /> 值时优先于
         ///         <see cref="ToolbarBackgroundMaterial" />。
         ///     </para>
         /// </summary>
@@ -135,18 +141,20 @@ namespace STS2RitsuLib.CardPiles
         /// <summary>
         ///     <para xml:lang="en">
         ///         Gets the optional runtime provider for the sort-button tint material. Its result takes
-        ///         precedence over <see cref="SortButtonHueMaterial" /> when non-null.
+        ///         precedence over <see cref="SortButtonHueMaterial" /> when not <see langword="null" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         获取排序按钮着色材质的可选运行时提供器。其结果非空时优先于
+        ///         获取排序按钮着色材质的可选运行时提供器。返回非 <see langword="null" /> 值时优先于
         ///         <see cref="SortButtonHueMaterial" />。
         ///     </para>
         /// </summary>
         public Func<ModCardPileViewStyleContext, ShaderMaterial?>? SortButtonHueMaterialProvider { get; init; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets whether automatic sort-button hue assignment is disabled.</para>
-        ///     <para xml:lang="zh-CN">获取是否禁用排序按钮的自动色相设置。</para>
+        ///     <para xml:lang="en">
+        ///         Gets whether automatic sort-button hue assignment is disabled. Defaults to <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取是否禁用排序按钮的自动色相设置。默认为 <see langword="false" />。</para>
         /// </summary>
         public bool DisableSortButtonHue { get; init; }
 
@@ -165,24 +173,34 @@ namespace STS2RitsuLib.CardPiles
         /// <summary>
         ///     <para xml:lang="en">
         ///         Gets the optional runtime provider for each sort-button background material. Its result
-        ///         takes precedence over <see cref="SortButtonBackgroundMaterial" /> when non-null.
+        ///         takes precedence over <see cref="SortButtonBackgroundMaterial" /> when not <see langword="null" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         获取各排序按钮背景材质的可选运行时提供器。其结果非空时优先于
+        ///         获取各排序按钮背景材质的可选运行时提供器。返回非 <see langword="null" /> 值时优先于
         ///         <see cref="SortButtonBackgroundMaterial" />。
         ///     </para>
         /// </summary>
         public Func<ModCardPileViewStyleContext, Material?>? SortButtonBackgroundMaterialProvider { get; init; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the optional text color of the upgrade-preview toggle label.</para>
-        ///     <para xml:lang="zh-CN">获取升级预览开关标签的可选文字颜色。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the optional text color of the upgrade-preview toggle label, or <see langword="null" /> to keep
+        ///         the default label color.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         获取升级预览开关标签的可选文字颜色；为 <see langword="null" /> 时保留默认标签颜色。
+        ///     </para>
         /// </summary>
         public Color? UpgradePreviewLabelColor { get; init; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets the optional outline color of the upgrade-preview toggle label.</para>
-        ///     <para xml:lang="zh-CN">获取升级预览开关标签的可选描边颜色。</para>
+        ///     <para xml:lang="en">
+        ///         Gets the optional outline color of the upgrade-preview toggle label, or <see langword="null" /> to
+        ///         keep the default outline color.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         获取升级预览开关标签的可选描边颜色；为 <see langword="null" /> 时保留默认描边颜色。
+        ///     </para>
         /// </summary>
         public Color? UpgradePreviewLabelOutlineColor { get; init; }
 

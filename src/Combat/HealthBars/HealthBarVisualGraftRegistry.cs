@@ -175,8 +175,12 @@ namespace STS2RitsuLib.Combat.HealthBars
         ///     <para xml:lang="zh-CN">注册时使用的来源 ID。</para>
         /// </param>
         /// <returns>
-        ///     <para xml:lang="en"><see langword="true" /> when a source was removed.</para>
-        ///     <para xml:lang="zh-CN">移除来源时为 <see langword="true" />。</para>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> when a source was removed; otherwise, <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         成功移除来源时为 <see langword="true" />；否则为 <see langword="false" />。
+        ///     </para>
         /// </returns>
         public static bool Unregister(string modId, string sourceId)
         {

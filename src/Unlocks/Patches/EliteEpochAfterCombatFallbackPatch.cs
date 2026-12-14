@@ -13,7 +13,7 @@ namespace STS2RitsuLib.Unlocks.Patches
     ///         suppressing failures from a partially completed base-game update.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         兼容只在 <see cref="ProgressSaveManager.UpdateAfterCombatWon" /> 内执行精英纪元检查的游戏版本。后置补丁处理
+    ///         兼容只在 <see cref="ProgressSaveManager.UpdateAfterCombatWon" /> 内执行精英历史节点检查的游戏版本。后置补丁处理
     ///         正常完成的情况，且不会吞掉游戏本体更新只完成一部分时产生的异常。
     ///     </para>
     /// </summary>

@@ -81,6 +81,10 @@ namespace STS2RitsuLib.Settings
         ///     <para xml:lang="en">Reads the current value from the stored model.</para>
         ///     <para xml:lang="zh-CN">从已存储的模型读取当前值。</para>
         /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en">The current setting value read from the stored model.</para>
+        ///     <para xml:lang="zh-CN">从已存储模型中读取到的当前设置值。</para>
+        /// </returns>
         public TValue Read()
         {
             var store = RitsuLibFramework.GetDataStore(ModId);
@@ -95,6 +99,10 @@ namespace STS2RitsuLib.Settings
         ///         将值写入内存中的模型。调用 <see cref="Save" /> 可持久化该模型的数据键。
         ///     </para>
         /// </summary>
+        /// <param name="value">
+        ///     <para xml:lang="en">The new value to write into the stored model.</para>
+        ///     <para xml:lang="zh-CN">要写入已存储模型的新值。</para>
+        /// </param>
         public void Write(TValue value)
         {
             var store = RitsuLibFramework.GetDataStore(ModId);
@@ -183,6 +191,10 @@ namespace STS2RitsuLib.Settings
         ///     <para xml:lang="en">Reads the current in-memory value.</para>
         ///     <para xml:lang="zh-CN">读取当前内存值。</para>
         /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en">The current value stored in memory.</para>
+        ///     <para xml:lang="zh-CN">当前存储在内存中的值。</para>
+        /// </returns>
         public TValue Read()
         {
             return _value;
@@ -192,6 +204,10 @@ namespace STS2RitsuLib.Settings
         ///     <para xml:lang="en">Writes the current in-memory value and publishes a value-written notification.</para>
         ///     <para xml:lang="zh-CN">写入当前内存值并发布值写入通知。</para>
         /// </summary>
+        /// <param name="value">
+        ///     <para xml:lang="en">The new value to store in memory.</para>
+        ///     <para xml:lang="zh-CN">要存储在内存中的新值。</para>
+        /// </param>
         public void Write(TValue value)
         {
             _value = value;

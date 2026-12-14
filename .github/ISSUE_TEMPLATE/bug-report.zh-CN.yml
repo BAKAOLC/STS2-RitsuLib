@@ -1,5 +1,5 @@
 name: "[CN] Bug 反馈"
-description: 反馈 RitsuLib 的问题。
+description: 反馈 RitsuLib 的缺陷或兼容性问题。
 title: "[Bug] "
 labels:
   - "type/bug"
@@ -7,27 +7,25 @@ body:
   - type: markdown
     attributes:
       value: |
-        感谢反馈问题。
-
-        请尽量提供日志与最小复现步骤；如果与 STS2 API 变更有关，请附上游戏版本/构建号。
+        请提供最小复现步骤，并附上**原始 `godot.log` 日志文件**（或 RitsuLib 自检导出的 `.zip` 诊断包）；切勿用 AI 提炼的精简说明替代原始日志。
   - type: dropdown
     id: area
     attributes:
       label: 模块范围
       description: 问题发生在哪个模块？
       options:
-        - Public API（公开 API）
-        - Mod settings（模组设置）
-        - UI
-        - Assets（资源）
-        - Audio（音频）
-        - Localization（本地化）
-        - Mod loading（模组加载）
-        - Compatibility（兼容性）
-        - Build/CI（构建/CI）
-        - Docs（文档）
-        - Tests / samples（测试 / 示例）
-        - Other（其他）
+        - 公开 API
+        - 模组设置
+        - UI / 界面
+        - 资源
+        - 音频
+        - 本地化
+        - 模组加载
+        - 兼容性
+        - 构建 / CI
+        - 文档
+        - 测试 / 示例
+        - 其他
     validations:
       required: true
   - type: dropdown
@@ -35,24 +33,24 @@ body:
     attributes:
       label: 严重程度
       options:
-        - Critical / crash（严重 / 崩溃）
-        - Broken feature（功能不可用）
-        - Major / regression（主要问题 / 回归）
-        - Minor（轻微）
+        - 严重 / 崩溃
+        - 功能不可用
+        - 主要问题 / 回归
+        - 轻微问题
     validations:
       required: true
   - type: textarea
     id: what-happened
     attributes:
-      label: 发生了什么？
-      description: 清晰描述问题现象。
+      label: 问题描述
+      description: 简明说明遇到的问题现象。
     validations:
       required: true
   - type: textarea
     id: repro
     attributes:
       label: 复现步骤
-      description: 给出能复现问题的最简步骤。
+      description: 能够触发问题的最简步骤。
       placeholder: |
         1. ...
         2. ...
@@ -62,33 +60,34 @@ body:
   - type: textarea
     id: expected
     attributes:
-      label: 期望行为
+      label: 预期行为
     validations:
       required: false
   - type: textarea
     id: logs
     attributes:
-      label: 日志 / 堆栈
+      label: 原始日志 / 自检诊断包
       description: |-
-        粘贴相关日志。运行时日志位于游戏用户数据目录下的 logs/godot.log：
-        Windows：%AppData%\SlayTheSpire2\logs\godot.log
-        macOS：~/Library/Application Support/SlayTheSpire2/logs/godot.log
-        Linux：~/.local/share/SlayTheSpire2/logs/godot.log
-      render: shell
+        将未删改的 `godot.log` 或 `ritsulib_self_check_*.zip` 直接拖入此框上传（GitHub 支持 `.log`、`.txt`、`.zip` 附件）。上传前请移除敏感个人信息。
+        日志位置：
+        - Windows：`%AppData%\SlayTheSpire2\logs\godot.log`
+        - macOS：`~/Library/Application Support/SlayTheSpire2/logs/godot.log`
+        - Linux：`~/.local/share/SlayTheSpire2/logs/godot.log`
+      placeholder: 拖入 godot.log 或 ritsulib_self_check_*.zip，或粘贴完整原始堆栈……
     validations:
       required: false
   - type: input
     id: version
     attributes:
       label: RitsuLib 版本
-      placeholder: 例如 0.3.0 / dev-build 9999.0.0-dev...
+      placeholder: 例如 v0.x.y 或 dev-build
     validations:
       required: false
   - type: input
     id: env
     attributes:
       label: 运行环境
-      description: 系统 / 游戏版本 / 模组加载器等。
-      placeholder: Windows 11，STS2 build xxxx 等
+      description: 操作系统、《杀戮尖塔 2》版本/分支及相关模组。
+      placeholder: 例如 Windows 11、STS2 正式版/测试版、其他已启用模组等
     validations:
       required: false

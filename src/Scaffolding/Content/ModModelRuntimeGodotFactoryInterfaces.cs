@@ -21,9 +21,18 @@ namespace STS2RitsuLib.Scaffolding.Content
     public interface IModCreatureVisualsFactory
     {
         /// <summary>
-        ///     <para xml:lang="en">Creates the combat visuals, or returns <see langword="null" /> to use asset paths.</para>
-        ///     <para xml:lang="zh-CN">创建战斗视觉；返回 <see langword="null" /> 时改用资源路径。</para>
+        ///     <para xml:lang="en">Creates runtime combat visuals for the creature.</para>
+        ///     <para xml:lang="zh-CN">在运行时为生物创建战斗视觉节点。</para>
         /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The runtime-created <see cref="NCreatureVisuals" />, or <see langword="null" /> to fall back to
+        ///         configured asset paths.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         运行时创建的 <see cref="NCreatureVisuals" />；返回 <see langword="null" /> 时改用资源路径加载。
+        ///     </para>
+        /// </returns>
         NCreatureVisuals? TryCreateCreatureVisuals();
     }
 
@@ -43,9 +52,18 @@ namespace STS2RitsuLib.Scaffolding.Content
     public interface IModMonsterCreatureVisualsFactory
     {
         /// <summary>
-        ///     <para xml:lang="en">Creates the combat visuals, or returns <see langword="null" /> to use asset paths.</para>
-        ///     <para xml:lang="zh-CN">创建战斗视觉；返回 <see langword="null" /> 时改用资源路径。</para>
+        ///     <para xml:lang="en">Creates runtime combat visuals for the monster.</para>
+        ///     <para xml:lang="zh-CN">在运行时为怪物创建战斗视觉节点。</para>
         /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The runtime-created <see cref="NCreatureVisuals" />, or <see langword="null" /> to fall back to
+        ///         configured asset paths.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         运行时创建的 <see cref="NCreatureVisuals" />；返回 <see langword="null" /> 时改用资源路径加载。
+        ///     </para>
+        /// </returns>
         NCreatureVisuals? TryCreateCreatureVisuals();
     }
 
@@ -65,9 +83,18 @@ namespace STS2RitsuLib.Scaffolding.Content
     public interface IModCharacterCreatureVisualsFactory
     {
         /// <summary>
-        ///     <para xml:lang="en">Creates the combat visuals, or returns <see langword="null" /> to use asset paths.</para>
-        ///     <para xml:lang="zh-CN">创建战斗视觉；返回 <see langword="null" /> 时改用资源路径。</para>
+        ///     <para xml:lang="en">Creates runtime combat visuals for the character.</para>
+        ///     <para xml:lang="zh-CN">在运行时为角色创建战斗视觉节点。</para>
         /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The runtime-created <see cref="NCreatureVisuals" />, or <see langword="null" /> to fall back to
+        ///         configured asset paths.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         运行时创建的 <see cref="NCreatureVisuals" />；返回 <see langword="null" /> 时改用资源路径加载。
+        ///     </para>
+        /// </returns>
         NCreatureVisuals? TryCreateCreatureVisuals();
     }
 
@@ -79,20 +106,25 @@ namespace STS2RitsuLib.Scaffolding.Content
     {
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets whether the encounter provides its combat scene exclusively through this factory.
+        ///         Whether the encounter provides its combat scene exclusively through this factory.
         ///     </para>
-        ///     <para xml:lang="zh-CN">获取该遭遇是否仅通过此工厂提供战斗场景。</para>
+        ///     <para xml:lang="zh-CN">该遭遇是否仅通过此工厂提供战斗场景。</para>
         /// </summary>
         bool SuppliesEncounterCombatSceneFromFactory { get; }
 
         /// <summary>
+        ///     <para xml:lang="en">Creates the encounter's combat UI root at runtime.</para>
+        ///     <para xml:lang="zh-CN">在运行时创建该遭遇的战斗界面根节点。</para>
+        /// </summary>
+        /// <returns>
         ///     <para xml:lang="en">
-        ///         Creates the combat UI root, or returns <see langword="null" /> to load the default encounter scene.
+        ///         The runtime-created combat UI root <see cref="Control" />, or <see langword="null" /> to load the
+        ///         default encounter scene.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         创建战斗界面根节点；返回 <see langword="null" /> 时加载默认遭遇场景。
+        ///         运行时创建的战斗界面根控件 <see cref="Control" />；返回 <see langword="null" /> 时加载默认遭遇场景。
         ///     </para>
-        /// </summary>
+        /// </returns>
         Control? TryCreateEncounterCombatScene();
     }
 
@@ -107,13 +139,19 @@ namespace STS2RitsuLib.Scaffolding.Content
     public interface IModEventLayoutPackedSceneFactory
     {
         /// <summary>
+        ///     <para xml:lang="en">Creates the event's layout scene at runtime.</para>
+        ///     <para xml:lang="zh-CN">在运行时创建事件的布局场景。</para>
+        /// </summary>
+        /// <returns>
         ///     <para xml:lang="en">
-        ///         Creates the layout scene, or returns <see langword="null" /> to resolve <c>LayoutScenePath</c>.
+        ///         The runtime-created layout <see cref="PackedScene" />, or <see langword="null" /> to resolve
+        ///         <c>LayoutScenePath</c>.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         创建布局场景；返回 <see langword="null" /> 时解析 <c>LayoutScenePath</c>。
+        ///         运行时创建的布局 <see cref="PackedScene" />；返回 <see langword="null" /> 时解析
+        ///         <c>LayoutScenePath</c>。
         ///     </para>
-        /// </summary>
+        /// </returns>
         PackedScene? TryCreateLayoutPackedScene();
     }
 
@@ -129,13 +167,18 @@ namespace STS2RitsuLib.Scaffolding.Content
     public interface IModEventBackgroundPackedSceneFactory
     {
         /// <summary>
+        ///     <para xml:lang="en">Creates the event's background scene at runtime.</para>
+        ///     <para xml:lang="zh-CN">在运行时创建事件的背景场景。</para>
+        /// </summary>
+        /// <returns>
         ///     <para xml:lang="en">
-        ///         Creates the background scene, or returns <see langword="null" /> to resolve an asset path.
+        ///         The runtime-created background <see cref="PackedScene" />, or <see langword="null" /> to resolve an
+        ///         asset path.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         创建背景场景；返回 <see langword="null" /> 时解析资源路径。
+        ///         运行时创建的背景 <see cref="PackedScene" />；返回 <see langword="null" /> 时解析资源路径。
         ///     </para>
-        /// </summary>
+        /// </returns>
         PackedScene? TryCreateBackgroundPackedScene();
     }
 
@@ -147,39 +190,51 @@ namespace STS2RitsuLib.Scaffolding.Content
     {
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets whether <see cref="TryCreateEventVfx" /> should run instead of loading the default VFX path.
+        ///         Whether <see cref="TryCreateEventVfx" /> runs instead of loading the default VFX scene path.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         获取是否应调用 <see cref="TryCreateEventVfx" />，而非加载默认 VFX 路径。
+        ///         是否调用 <see cref="TryCreateEventVfx" /> 而非加载默认 VFX 路径。
         ///     </para>
         /// </summary>
         bool SuppliesCustomEventVfx { get; }
 
         /// <summary>
-        ///     <para xml:lang="en">
-        ///         Creates the VFX root, or returns <see langword="null" /> to load it from an asset path.
-        ///     </para>
-        ///     <para xml:lang="zh-CN">创建 VFX 根节点；返回 <see langword="null" /> 时从资源路径加载。</para>
+        ///     <para xml:lang="en">Creates the event's VFX root node at runtime.</para>
+        ///     <para xml:lang="zh-CN">在运行时创建事件的 VFX 根节点。</para>
         /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The runtime-created VFX root <see cref="Node2D" />, or <see langword="null" /> to load from an asset
+        ///         path.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         运行时创建的 VFX 根节点 <see cref="Node2D" />；返回 <see langword="null" /> 时从资源路径加载。
+        ///     </para>
+        /// </returns>
         Node2D? TryCreateEventVfx();
     }
 
     /// <summary>
     ///     <para xml:lang="en">
-    ///         Defines a runtime orb presentation factory for <c>OrbModel.CreateSprite</c>.
+    ///         Defines a runtime orb presentation factory for <see cref="OrbModel.CreateSprite" />.
     ///     </para>
-    ///     <para xml:lang="zh-CN">为 <c>OrbModel.CreateSprite</c> 定义运行时充能球表现工厂。</para>
+    ///     <para xml:lang="zh-CN">为 <see cref="OrbModel.CreateSprite" /> 定义运行时充能球表现工厂。</para>
     /// </summary>
     public interface IModOrbSpriteFactory
     {
         /// <summary>
+        ///     <para xml:lang="en">Creates the orb's sprite node at runtime.</para>
+        ///     <para xml:lang="zh-CN">在运行时创建充能球的精灵节点。</para>
+        /// </summary>
+        /// <returns>
         ///     <para xml:lang="en">
-        ///         Creates the orb sprite node, or returns <see langword="null" /> to instantiate its visuals scene.
+        ///         The runtime-created orb <see cref="Node2D" />, or <see langword="null" /> to instantiate its visuals
+        ///         scene.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         创建充能球精灵节点；返回 <see langword="null" /> 时实例化其视觉场景。
+        ///         运行时创建的充能球精灵节点 <see cref="Node2D" />；返回 <see langword="null" /> 时实例化其视觉场景。
         ///     </para>
-        /// </summary>
+        /// </returns>
         Node2D? TryCreateOrbSprite();
     }
 
@@ -197,18 +252,22 @@ namespace STS2RitsuLib.Scaffolding.Content
     public interface IModCreatureAnimatorFactory
     {
         /// <summary>
-        ///     <para xml:lang="en">
-        ///         Creates a configured <see cref="CreatureAnimator" />, or returns <see langword="null" /> to use
-        ///         the base-game animator.
-        ///     </para>
-        ///     <para xml:lang="zh-CN">
-        ///         创建配置完毕的 <see cref="CreatureAnimator" />；返回 <see langword="null" /> 时使用原版动画器。
-        ///     </para>
+        ///     <para xml:lang="en">Creates a configured Spine <see cref="CreatureAnimator" /> for the creature.</para>
+        ///     <para xml:lang="zh-CN">为生物创建配置完毕的 Spine <see cref="CreatureAnimator" />。</para>
         /// </summary>
         /// <param name="controller">
         ///     <para xml:lang="en">The Spine controller attached to the creature's combat visuals.</para>
         ///     <para xml:lang="zh-CN">附加到生物战斗视觉的 Spine 控制器。</para>
         /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The configured <see cref="CreatureAnimator" />, or <see langword="null" /> to use the base-game
+        ///         animator.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         配置完毕的 <see cref="CreatureAnimator" />；返回 <see langword="null" /> 时使用原版动画器。
+        ///     </para>
+        /// </returns>
         CreatureAnimator? TryCreateCreatureAnimator(MegaSprite controller);
     }
 
@@ -228,18 +287,22 @@ namespace STS2RitsuLib.Scaffolding.Content
     public interface IModCharacterCreatureAnimatorFactory
     {
         /// <summary>
-        ///     <para xml:lang="en">
-        ///         Creates a configured <see cref="CreatureAnimator" />, or returns <see langword="null" /> to use
-        ///         the base-game animator.
-        ///     </para>
-        ///     <para xml:lang="zh-CN">
-        ///         创建配置完毕的 <see cref="CreatureAnimator" />；返回 <see langword="null" /> 时使用原版动画器。
-        ///     </para>
+        ///     <para xml:lang="en">Creates a configured Spine <see cref="CreatureAnimator" /> for the character.</para>
+        ///     <para xml:lang="zh-CN">为角色创建配置完毕的 Spine <see cref="CreatureAnimator" />。</para>
         /// </summary>
         /// <param name="controller">
         ///     <para xml:lang="en">The Spine controller attached to the character's combat visuals.</para>
         ///     <para xml:lang="zh-CN">附加到角色战斗视觉的 Spine 控制器。</para>
         /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The configured <see cref="CreatureAnimator" />, or <see langword="null" /> to use the base-game
+        ///         animator.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         配置完毕的 <see cref="CreatureAnimator" />；返回 <see langword="null" /> 时使用原版动画器。
+        ///     </para>
+        /// </returns>
         CreatureAnimator? TryCreateCreatureAnimator(MegaSprite controller);
     }
 
@@ -270,7 +333,8 @@ namespace STS2RitsuLib.Scaffolding.Content
     ///         <c>Revive</c>, and others).
     ///     </para>
     ///     <para xml:lang="en">
-    ///         When this factory returns non-null for a Spine-backed creature, the routing patch consumes
+    ///         When this factory returns a non-<see langword="null" /> state machine for a Spine-backed creature, the
+    ///         routing patch consumes
     ///         <see cref="NCreature.SetAnimationTrigger" /> before the vanilla <c>_spineAnimator</c> path runs; keep
     ///         <see cref="MegaCrit.Sts2.Core.Animation.CreatureAnimator.HasTrigger" /> in sync for <c>Revive</c> if you
     ///         rely on vanilla <see cref="NCreature.StartReviveAnim" /> gating, or rely on the RitsuLib revive postfix
@@ -300,19 +364,26 @@ namespace STS2RitsuLib.Scaffolding.Content
     {
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Creates a state machine bound to <paramref name="visualsRoot" />, or returns
-        ///         <see langword="null" /> to use the Spine animator or single-shot cue path. The routing patch calls
-        ///         this method at most once during each combat visuals lifetime.
+        ///         Creates a combat animation state machine bound to <paramref name="visualsRoot" />. The routing patch
+        ///         calls this method at most once during each combat visuals lifetime.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         创建绑定到 <paramref name="visualsRoot" /> 的状态机；返回 <see langword="null" /> 时改用 Spine
-        ///         动画器或单次视觉提示播放路径。每个战斗视觉生命周期内，路由补丁至多调用此方法一次。
+        ///         创建绑定到 <paramref name="visualsRoot" /> 的战斗动画状态机。在每个战斗视觉生命周期内，路由补丁至多调用此方法一次。
         ///     </para>
         /// </summary>
         /// <param name="visualsRoot">
         ///     <para xml:lang="en">The combat visuals root, typically an <see cref="NCreatureVisuals" />.</para>
         ///     <para xml:lang="zh-CN">战斗视觉根节点，通常为 <see cref="NCreatureVisuals" />。</para>
         /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The bound <see cref="ModAnimStateMachine" />, or <see langword="null" /> to fall back to the Spine
+        ///         animator or single-shot cue path.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         绑定完毕的 <see cref="ModAnimStateMachine" />；返回 <see langword="null" /> 时改用 Spine 动画器或单次视觉提示播放路径。
+        ///     </para>
+        /// </returns>
         ModAnimStateMachine? TryCreateCombatAnimationStateMachine(Node visualsRoot);
     }
 
@@ -336,13 +407,8 @@ namespace STS2RitsuLib.Scaffolding.Content
     public interface IModCharacterMerchantAnimationStateMachineFactory
     {
         /// <summary>
-        ///     <para xml:lang="en">
-        ///         Creates a merchant-context state machine, or returns <see langword="null" /> to use single-shot
-        ///         cue playback.
-        ///     </para>
-        ///     <para xml:lang="zh-CN">
-        ///         创建商人场景状态机；返回 <see langword="null" /> 时使用单次视觉提示播放。
-        ///     </para>
+        ///     <para xml:lang="en">Creates a merchant-context animation state machine for <paramref name="character" />.</para>
+        ///     <para xml:lang="zh-CN">为 <paramref name="character" /> 创建商人场景动画状态机。</para>
         /// </summary>
         /// <param name="merchantRoot">
         ///     <para xml:lang="en">The merchant character root.</para>
@@ -352,6 +418,15 @@ namespace STS2RitsuLib.Scaffolding.Content
         ///     <para xml:lang="en">The owning character model used to look up visual cues.</para>
         ///     <para xml:lang="zh-CN">用于查找视觉提示的所属角色模型。</para>
         /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The merchant-context <see cref="ModAnimStateMachine" />, or <see langword="null" /> to use
+        ///         single-shot cue playback.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         商人场景的 <see cref="ModAnimStateMachine" />；返回 <see langword="null" /> 时使用单次视觉提示播放。
+        ///     </para>
+        /// </returns>
         ModAnimStateMachine? TryCreateMerchantAnimationStateMachine(Node merchantRoot, CharacterModel character);
     }
 
@@ -366,13 +441,8 @@ namespace STS2RitsuLib.Scaffolding.Content
     public interface IModCharacterRestSiteAnimationStateMachineFactory
     {
         /// <summary>
-        ///     <para xml:lang="en">
-        ///         Creates a rest-site state machine, or returns <see langword="null" /> to use single-shot cue
-        ///         playback.
-        ///     </para>
-        ///     <para xml:lang="zh-CN">
-        ///         创建休息处状态机；返回 <see langword="null" /> 时使用单次视觉提示播放。
-        ///     </para>
+        ///     <para xml:lang="en">Creates a rest-site animation state machine for <paramref name="character" />.</para>
+        ///     <para xml:lang="zh-CN">为 <paramref name="character" /> 创建休息处动画状态机。</para>
         /// </summary>
         /// <param name="restSiteRoot">
         ///     <para xml:lang="en">The rest-site character root.</para>
@@ -382,6 +452,15 @@ namespace STS2RitsuLib.Scaffolding.Content
         ///     <para xml:lang="en">The owning character model used to look up visual cues.</para>
         ///     <para xml:lang="zh-CN">用于查找视觉提示的所属角色模型。</para>
         /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         The rest-site <see cref="ModAnimStateMachine" />, or <see langword="null" /> to use single-shot cue
+        ///         playback.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         休息处的 <see cref="ModAnimStateMachine" />；返回 <see langword="null" /> 时使用单次视觉提示播放。
+        ///     </para>
+        /// </returns>
         ModAnimStateMachine? TryCreateRestSiteAnimationStateMachine(Node restSiteRoot, CharacterModel character);
     }
 }

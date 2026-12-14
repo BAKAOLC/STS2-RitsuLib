@@ -9,6 +9,91 @@ namespace STS2RitsuLib.Utils.HarmonyIl
     ///     <para xml:lang="en">A compiler-generated await site found inside an async state machine <c>MoveNext</c>.</para>
     ///     <para xml:lang="zh-CN">在异步状态机 <c>MoveNext</c> 中找到的编译器生成等待点。</para>
     /// </summary>
+    /// <param name="AwaitableProducerIndex">
+    ///     <para xml:lang="en">Instruction index that pushes the awaitable instance onto the evaluation stack.</para>
+    ///     <para xml:lang="zh-CN">将可等待对象压入求值栈的指令索引。</para>
+    /// </param>
+    /// <param name="GetAwaiterIndex">
+    ///     <para xml:lang="en">Instruction index of the <c>GetAwaiter</c> call.</para>
+    ///     <para xml:lang="zh-CN">调用 <c>GetAwaiter</c> 的指令索引。</para>
+    /// </param>
+    /// <param name="AwaiterStoreIndex">
+    ///     <para xml:lang="en">Instruction index storing the returned awaiter into a local variable.</para>
+    ///     <para xml:lang="zh-CN">将返回的等待器存入本地变量的指令索引。</para>
+    /// </param>
+    /// <param name="IsCompletedIndex">
+    ///     <para xml:lang="en">Instruction index checking the awaiter's <c>IsCompleted</c> property.</para>
+    ///     <para xml:lang="zh-CN">检查等待器 <c>IsCompleted</c> 属性的指令索引。</para>
+    /// </param>
+    /// <param name="AwaitOnCompletedIndex">
+    ///     <para xml:lang="en">
+    ///         Instruction index of the <c>AwaitOnCompleted</c> or <c>AwaitUnsafeOnCompleted</c> call, or
+    ///         <see langword="null" /> when not located.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         调用 <c>AwaitOnCompleted</c> 或 <c>AwaitUnsafeOnCompleted</c> 的指令索引；未找到时为
+    ///         <see langword="null" />。
+    ///     </para>
+    /// </param>
+    /// <param name="GetResultIndex">
+    ///     <para xml:lang="en">Instruction index of the awaiter's <c>GetResult</c> call.</para>
+    ///     <para xml:lang="zh-CN">调用等待器 <c>GetResult</c> 的指令索引。</para>
+    /// </param>
+    /// <param name="AwaiterLocal">
+    ///     <para xml:lang="en">Local variable reference holding the awaiter instance.</para>
+    ///     <para xml:lang="zh-CN">保存等待器实例的本地变量引用。</para>
+    /// </param>
+    /// <param name="AwaitableType">
+    ///     <para xml:lang="en">Static type of the awaited value.</para>
+    ///     <para xml:lang="zh-CN">被等待对象的静态类型。</para>
+    /// </param>
+    /// <param name="AwaiterType">
+    ///     <para xml:lang="en">Type of the awaiter returned by <c>GetAwaiter</c>.</para>
+    ///     <para xml:lang="zh-CN"><c>GetAwaiter</c> 返回的等待器类型。</para>
+    /// </param>
+    /// <param name="ResultType">
+    ///     <para xml:lang="en">Return type of the awaiter's <c>GetResult</c> method (or <c>void</c>).</para>
+    ///     <para xml:lang="zh-CN">等待器 <c>GetResult</c> 方法的返回类型（无返回值时为 <c>void</c>）。</para>
+    /// </param>
+    /// <param name="AwaitableCall">
+    ///     <para xml:lang="en">
+    ///         Called <see cref="MethodInfo" /> at <paramref name="AwaitableProducerIndex" />, or
+    ///         <see langword="null" /> when the awaitable was not produced by a call instruction.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         位于 <paramref name="AwaitableProducerIndex" /> 处被调用的 <see cref="MethodInfo" />；若可等待对象不是由调用指令产生的，则为
+    ///         <see langword="null" />。
+    ///     </para>
+    /// </param>
+    /// <param name="GetAwaiterMethod">
+    ///     <para xml:lang="en">Reflected <c>GetAwaiter</c> method invoked at this await site.</para>
+    ///     <para xml:lang="zh-CN">在该等待点调用的 <c>GetAwaiter</c> 反射方法。</para>
+    /// </param>
+    /// <param name="IsCompletedGetter">
+    ///     <para xml:lang="en">Reflected getter for the awaiter's <c>IsCompleted</c> property.</para>
+    ///     <para xml:lang="zh-CN">等待器 <c>IsCompleted</c> 属性的反射读取器方法。</para>
+    /// </param>
+    /// <param name="AwaitOnCompletedMethod">
+    ///     <para xml:lang="en">
+    ///         Reflected <c>AwaitOnCompleted</c> or <c>AwaitUnsafeOnCompleted</c> method, or
+    ///         <see langword="null" /> when not located.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         反射得到的 <c>AwaitOnCompleted</c> 或 <c>AwaitUnsafeOnCompleted</c> 方法；未找到时为
+    ///         <see langword="null" />。
+    ///     </para>
+    /// </param>
+    /// <param name="GetResultMethod">
+    ///     <para xml:lang="en">Reflected <c>GetResult</c> method invoked when the await resumes.</para>
+    ///     <para xml:lang="zh-CN">等待恢复时调用的 <c>GetResult</c> 反射方法。</para>
+    /// </param>
+    /// <param name="SuspendedState">
+    ///     <para xml:lang="en">
+    ///         Compiler-assigned async state-machine state number for the suspension point, or
+    ///         <see langword="null" /> when unavailable.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">编译器为挂起点分配的异步状态机状态编号；不可用时为 <see langword="null" />。</para>
+    /// </param>
     public sealed record HarmonyAsyncAwaitSite(
         int AwaitableProducerIndex,
         int GetAwaiterIndex,
@@ -46,7 +131,8 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         /// <summary>
         ///     <para xml:lang="en">
         ///         Guards a Task call after its inputs are evaluated, bypassing only a verified completed-await path.
-        ///         The caller must prove that the call and await operations have no effects when its condition is true.
+        ///         The caller must prove that the call and await operations have no effects when its condition is
+        ///         <see langword="true" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         在 Task 调用的输入求值后插入条件，仅绕过已验证的完成等待路径。
@@ -113,6 +199,14 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     <para xml:lang="en">Finds all recognized await sites in a Harmony instruction list.</para>
         ///     <para xml:lang="zh-CN">在 Harmony 指令列表中查找所有可识别的等待点。</para>
         /// </summary>
+        /// <param name="instructions">
+        ///     <para xml:lang="en">Instruction sequence emitted for an async state-machine <c>MoveNext</c> method.</para>
+        ///     <para xml:lang="zh-CN">异步状态机 <c>MoveNext</c> 方法的指令序列。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Ordered list of recognized <see cref="HarmonyAsyncAwaitSite" /> entries.</para>
+        ///     <para xml:lang="zh-CN">按指令顺序排列的已识别 <see cref="HarmonyAsyncAwaitSite" /> 列表。</para>
+        /// </returns>
         public static IReadOnlyList<HarmonyAsyncAwaitSite> FindAwaitSites(IEnumerable<CodeInstruction> instructions)
         {
             ArgumentNullException.ThrowIfNull(instructions);
@@ -124,6 +218,14 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     <para xml:lang="en">Finds all recognized await sites in a Harmony instruction list.</para>
         ///     <para xml:lang="zh-CN">在 Harmony 指令列表中查找所有可识别的等待点。</para>
         /// </summary>
+        /// <param name="code">
+        ///     <para xml:lang="en">Indexed instruction list of an async state-machine <c>MoveNext</c> method.</para>
+        ///     <para xml:lang="zh-CN">异步状态机 <c>MoveNext</c> 方法的索引化指令列表。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">Ordered list of recognized <see cref="HarmonyAsyncAwaitSite" /> entries.</para>
+        ///     <para xml:lang="zh-CN">按指令顺序排列的已识别 <see cref="HarmonyAsyncAwaitSite" /> 列表。</para>
+        /// </returns>
         public static IReadOnlyList<HarmonyAsyncAwaitSite> FindAwaitSites(IReadOnlyList<CodeInstruction> code)
         {
             ArgumentNullException.ThrowIfNull(code);
@@ -145,6 +247,18 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     <para xml:lang="en">Finds await sites and returns assertion helpers.</para>
         ///     <para xml:lang="zh-CN">查找等待点并返回断言辅助对象。</para>
         /// </summary>
+        /// <param name="code">
+        ///     <para xml:lang="en">Indexed instruction list of an async state-machine <c>MoveNext</c> method.</para>
+        ///     <para xml:lang="zh-CN">异步状态机 <c>MoveNext</c> 方法的索引化指令列表。</para>
+        /// </param>
+        /// <param name="description">
+        ///     <para xml:lang="en">Human-readable label included in assertion error messages.</para>
+        ///     <para xml:lang="zh-CN">断言失败消息中使用的可读描述标签。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A <see cref="HarmonyAsyncAwaitSites" /> wrapper over all recognized await sites.</para>
+        ///     <para xml:lang="zh-CN">封装所有已识别等待点的 <see cref="HarmonyAsyncAwaitSites" /> 对象。</para>
+        /// </returns>
         public static HarmonyAsyncAwaitSites FindAwaitSiteMatches(
             IReadOnlyList<CodeInstruction> code,
             string description = "async await sites")
@@ -154,20 +268,45 @@ namespace STS2RitsuLib.Utils.HarmonyIl
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Returns true when the instruction is a call/callvirt to a usable awaitable <c>GetAwaiter</c>
-        ///         method.
+        ///         Determines whether <paramref name="instruction" /> is a <c>call</c>/<c>callvirt</c> to a usable
+        ///         awaitable <c>GetAwaiter</c> method.
         ///     </para>
-        ///     <para xml:lang="zh-CN">当指令调用可用可等待对象的 <c>GetAwaiter</c> 方法时返回 true。</para>
+        ///     <para xml:lang="zh-CN">判断 <paramref name="instruction" /> 是否调用了可用可等待对象的 <c>GetAwaiter</c> 方法。</para>
         /// </summary>
+        /// <param name="instruction">
+        ///     <para xml:lang="en">IL instruction to inspect.</para>
+        ///     <para xml:lang="zh-CN">要检查的 IL 指令。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> when the instruction invokes a valid <c>GetAwaiter</c> method; otherwise,
+        ///         <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">指令调用有效的 <c>GetAwaiter</c> 方法时为 <see langword="true" />；否则为 <see langword="false" />。</para>
+        /// </returns>
         public static bool IsGetAwaiterCall(CodeInstruction instruction)
         {
             return TryGetAwaiterMethod(instruction, out _);
         }
 
         /// <summary>
-        ///     <para xml:lang="en">Returns true when the instruction is a call/callvirt to an awaiter <c>GetResult</c> method.</para>
-        ///     <para xml:lang="zh-CN">当指令调用等待器的 <c>GetResult</c> 方法时返回 true。</para>
+        ///     <para xml:lang="en">
+        ///         Determines whether <paramref name="instruction" /> is a <c>call</c>/<c>callvirt</c> to an
+        ///         awaiter <c>GetResult</c> method.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">判断 <paramref name="instruction" /> 是否调用了等待器的 <c>GetResult</c> 方法。</para>
         /// </summary>
+        /// <param name="instruction">
+        ///     <para xml:lang="en">IL instruction to inspect.</para>
+        ///     <para xml:lang="zh-CN">要检查的 IL 指令。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> when the instruction invokes an awaiter <c>GetResult</c> method; otherwise,
+        ///         <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">指令调用等待器的 <c>GetResult</c> 方法时为 <see langword="true" />；否则为 <see langword="false" />。</para>
+        /// </returns>
         public static bool IsGetResultCall(CodeInstruction instruction)
         {
             return IsCallInstruction(instruction)
@@ -179,6 +318,30 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     <para xml:lang="en">Redirects calls that are immediately awaited by the state machine.</para>
         ///     <para xml:lang="zh-CN">重定向被状态机直接等待的调用。</para>
         /// </summary>
+        /// <param name="rewriter">
+        ///     <para xml:lang="en">Rewriter holding the state-machine <c>MoveNext</c> instruction list.</para>
+        ///     <para xml:lang="zh-CN">持有状态机 <c>MoveNext</c> 指令列表的改写器。</para>
+        /// </param>
+        /// <param name="operation">
+        ///     <para xml:lang="en">Descriptive name of the rewrite operation for reporting and diagnostics.</para>
+        ///     <para xml:lang="zh-CN">用于报告和诊断的改写操作描述名称。</para>
+        /// </param>
+        /// <param name="fromMethod">
+        ///     <para xml:lang="en">Original awaited method whose call instructions are redirected.</para>
+        ///     <para xml:lang="zh-CN">要重定向调用的原始被等待方法。</para>
+        /// </param>
+        /// <param name="toMethod">
+        ///     <para xml:lang="en">Stack-compatible replacement method invoked instead of <paramref name="fromMethod" />.</para>
+        ///     <para xml:lang="zh-CN">与栈布局兼容、用于替代 <paramref name="fromMethod" /> 的目标方法。</para>
+        /// </param>
+        /// <param name="alreadySatisfied">
+        ///     <para xml:lang="en">Optional predicate indicating the rewrite was already applied and can be skipped.</para>
+        ///     <para xml:lang="zh-CN">可选谓词，用于判断目标改写是否已满足而可直接跳过。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A <see cref="HarmonyIlRewriteReport" /> summarizing matched and redirected call sites.</para>
+        ///     <para xml:lang="zh-CN">汇总匹配与重定向结果的 <see cref="HarmonyIlRewriteReport" />。</para>
+        /// </returns>
         public static HarmonyIlRewriteReport RedirectAwaitedCalls(
             HarmonyIlRewriter rewriter,
             string operation,
@@ -199,6 +362,30 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     <para xml:lang="en">Redirects calls that are immediately awaited by the state machine.</para>
         ///     <para xml:lang="zh-CN">重定向被状态机直接等待的调用。</para>
         /// </summary>
+        /// <param name="code">
+        ///     <para xml:lang="en">Mutable instruction list of the state-machine <c>MoveNext</c> method.</para>
+        ///     <para xml:lang="zh-CN">状态机 <c>MoveNext</c> 方法的可变指令列表。</para>
+        /// </param>
+        /// <param name="operation">
+        ///     <para xml:lang="en">Descriptive name of the rewrite operation for reporting and diagnostics.</para>
+        ///     <para xml:lang="zh-CN">用于报告和诊断的改写操作描述名称。</para>
+        /// </param>
+        /// <param name="fromMethod">
+        ///     <para xml:lang="en">Original awaited method whose call instructions are redirected.</para>
+        ///     <para xml:lang="zh-CN">要重定向调用的原始被等待方法。</para>
+        /// </param>
+        /// <param name="toMethod">
+        ///     <para xml:lang="en">Stack-compatible replacement method invoked instead of <paramref name="fromMethod" />.</para>
+        ///     <para xml:lang="zh-CN">与栈布局兼容、用于替代 <paramref name="fromMethod" /> 的目标方法。</para>
+        /// </param>
+        /// <param name="alreadySatisfied">
+        ///     <para xml:lang="en">Optional predicate indicating the rewrite was already applied and can be skipped.</para>
+        ///     <para xml:lang="zh-CN">可选谓词，用于判断目标改写是否已满足而可直接跳过。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A <see cref="HarmonyIlRewriteReport" /> summarizing matched and redirected call sites.</para>
+        ///     <para xml:lang="zh-CN">汇总匹配与重定向结果的 <see cref="HarmonyIlRewriteReport" />。</para>
+        /// </returns>
         public static HarmonyIlRewriteReport RedirectAwaitedCalls(
             IList<CodeInstruction> code,
             string operation,
@@ -245,6 +432,32 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     <para xml:lang="en">Replaces calls that are immediately awaited by the state machine.</para>
         ///     <para xml:lang="zh-CN">替换被状态机直接等待的调用。</para>
         /// </summary>
+        /// <param name="rewriter">
+        ///     <para xml:lang="en">Rewriter holding the state-machine <c>MoveNext</c> instruction list.</para>
+        ///     <para xml:lang="zh-CN">持有状态机 <c>MoveNext</c> 指令列表的改写器。</para>
+        /// </param>
+        /// <param name="operation">
+        ///     <para xml:lang="en">Descriptive name of the rewrite operation for reporting and diagnostics.</para>
+        ///     <para xml:lang="zh-CN">用于报告和诊断的改写操作描述名称。</para>
+        /// </param>
+        /// <param name="fromMethod">
+        ///     <para xml:lang="en">Original awaited method whose call instructions are replaced.</para>
+        ///     <para xml:lang="zh-CN">要替换调用的原始被等待方法。</para>
+        /// </param>
+        /// <param name="buildReplacement">
+        ///     <para xml:lang="en">
+        ///         Factory producing the replacement instructions for each matched <see cref="HarmonyAsyncAwaitSite" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">为每个匹配的 <see cref="HarmonyAsyncAwaitSite" /> 生成替换指令序列的工厂委托。</para>
+        /// </param>
+        /// <param name="alreadySatisfied">
+        ///     <para xml:lang="en">Optional predicate indicating the rewrite was already applied and can be skipped.</para>
+        ///     <para xml:lang="zh-CN">可选谓词，用于判断目标改写是否已满足而可直接跳过。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A <see cref="HarmonyIlRewriteReport" /> summarizing matched and replaced call sites.</para>
+        ///     <para xml:lang="zh-CN">汇总匹配与替换结果的 <see cref="HarmonyIlRewriteReport" />。</para>
+        /// </returns>
         public static HarmonyIlRewriteReport ReplaceAwaitedCalls(
             HarmonyIlRewriter rewriter,
             string operation,
@@ -265,6 +478,32 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     <para xml:lang="en">Replaces calls that are immediately awaited by the state machine.</para>
         ///     <para xml:lang="zh-CN">替换被状态机直接等待的调用。</para>
         /// </summary>
+        /// <param name="code">
+        ///     <para xml:lang="en">Mutable instruction list of the state-machine <c>MoveNext</c> method.</para>
+        ///     <para xml:lang="zh-CN">状态机 <c>MoveNext</c> 方法的可变指令列表。</para>
+        /// </param>
+        /// <param name="operation">
+        ///     <para xml:lang="en">Descriptive name of the rewrite operation for reporting and diagnostics.</para>
+        ///     <para xml:lang="zh-CN">用于报告和诊断的改写操作描述名称。</para>
+        /// </param>
+        /// <param name="fromMethod">
+        ///     <para xml:lang="en">Original awaited method whose call instructions are replaced.</para>
+        ///     <para xml:lang="zh-CN">要替换调用的原始被等待方法。</para>
+        /// </param>
+        /// <param name="buildReplacement">
+        ///     <para xml:lang="en">
+        ///         Factory producing the replacement instructions for each matched <see cref="HarmonyAsyncAwaitSite" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">为每个匹配的 <see cref="HarmonyAsyncAwaitSite" /> 生成替换指令序列的工厂委托。</para>
+        /// </param>
+        /// <param name="alreadySatisfied">
+        ///     <para xml:lang="en">Optional predicate indicating the rewrite was already applied and can be skipped.</para>
+        ///     <para xml:lang="zh-CN">可选谓词，用于判断目标改写是否已满足而可直接跳过。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">A <see cref="HarmonyIlRewriteReport" /> summarizing matched and replaced call sites.</para>
+        ///     <para xml:lang="zh-CN">汇总匹配与替换结果的 <see cref="HarmonyIlRewriteReport" />。</para>
+        /// </returns>
         public static HarmonyIlRewriteReport ReplaceAwaitedCalls(
             IList<CodeInstruction> code,
             string operation,
@@ -319,6 +558,23 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     </para>
         ///     <para xml:lang="zh-CN">当 <paramref name="toMethod" /> 不能在等待点替换 <paramref name="fromMethod" /> 时抛出异常。</para>
         /// </summary>
+        /// <param name="fromMethod">
+        ///     <para xml:lang="en">Original awaited method whose stack signature is matched.</para>
+        ///     <para xml:lang="zh-CN">作为栈签名基准的原始被等待方法。</para>
+        /// </param>
+        /// <param name="toMethod">
+        ///     <para xml:lang="en">Candidate replacement method to validate.</para>
+        ///     <para xml:lang="zh-CN">待校验的候选替换方法。</para>
+        /// </param>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en">
+        ///         <paramref name="toMethod" /> does not match the return type or stack-argument layout of
+        ///         <paramref name="fromMethod" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         <paramref name="toMethod" /> 的返回类型或栈参数布局与 <paramref name="fromMethod" /> 不兼容。
+        ///     </para>
+        /// </exception>
         public static void EnsureCompatibleAwaitedCallReplacement(MethodInfo fromMethod, MethodInfo toMethod)
         {
             ArgumentNullException.ThrowIfNull(fromMethod);
@@ -718,8 +974,8 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         public int Count => Items.Count;
 
         /// <summary>
-        ///     <para xml:lang="en">Returns true when at least one await site exists.</para>
-        ///     <para xml:lang="zh-CN">存在至少一个等待点时返回 true。</para>
+        ///     <para xml:lang="en"><see langword="true" /> when at least one await site was matched; otherwise, <see langword="false" />.</para>
+        ///     <para xml:lang="zh-CN">至少匹配到一个等待点时为 <see langword="true" />；否则为 <see langword="false" />。</para>
         /// </summary>
         public bool Any => Items.Count > 0;
 
@@ -727,6 +983,14 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     <para xml:lang="en">Requires exactly one await site and returns it.</para>
         ///     <para xml:lang="zh-CN">要求恰好一个等待点并返回它。</para>
         /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en">The single matched <see cref="HarmonyAsyncAwaitSite" />.</para>
+        ///     <para xml:lang="zh-CN">唯一匹配的 <see cref="HarmonyAsyncAwaitSite" />。</para>
+        /// </returns>
+        /// <exception cref="InvalidOperationException">
+        ///     <para xml:lang="en">The number of matched await sites is not equal to 1.</para>
+        ///     <para xml:lang="zh-CN">匹配到的等待点数量不等于 1。</para>
+        /// </exception>
         public HarmonyAsyncAwaitSite RequireSingle()
         {
             return Items.Count == 1 ? Items[0] : throw NewCountException("exactly 1");
@@ -736,6 +1000,18 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     <para xml:lang="en">Requires an exact await-site count.</para>
         ///     <para xml:lang="zh-CN">要求精确的等待点数量。</para>
         /// </summary>
+        /// <param name="count">
+        ///     <para xml:lang="en">Expected exact number of matched await sites.</para>
+        ///     <para xml:lang="zh-CN">期望匹配到的精确等待点数量。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The current <see cref="HarmonyAsyncAwaitSites" /> instance for chaining.</para>
+        ///     <para xml:lang="zh-CN">用于链式调用的当前 <see cref="HarmonyAsyncAwaitSites" /> 实例。</para>
+        /// </returns>
+        /// <exception cref="InvalidOperationException">
+        ///     <para xml:lang="en"><see cref="Count" /> does not equal <paramref name="count" />.</para>
+        ///     <para xml:lang="zh-CN"><see cref="Count" /> 不等于 <paramref name="count" />。</para>
+        /// </exception>
         public HarmonyAsyncAwaitSites RequireExactly(int count)
         {
             return Items.Count == count ? this : throw NewCountException($"exactly {count}");
@@ -745,6 +1021,18 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     <para xml:lang="en">Requires at least <paramref name="count" /> await sites.</para>
         ///     <para xml:lang="zh-CN">要求至少 <paramref name="count" /> 个等待点。</para>
         /// </summary>
+        /// <param name="count">
+        ///     <para xml:lang="en">Minimum required number of matched await sites.</para>
+        ///     <para xml:lang="zh-CN">要求匹配到的最少等待点数量。</para>
+        /// </param>
+        /// <returns>
+        ///     <para xml:lang="en">The current <see cref="HarmonyAsyncAwaitSites" /> instance for chaining.</para>
+        ///     <para xml:lang="zh-CN">用于链式调用的当前 <see cref="HarmonyAsyncAwaitSites" /> 实例。</para>
+        /// </returns>
+        /// <exception cref="InvalidOperationException">
+        ///     <para xml:lang="en"><see cref="Count" /> is less than <paramref name="count" />.</para>
+        ///     <para xml:lang="zh-CN"><see cref="Count" /> 小于 <paramref name="count" />。</para>
+        /// </exception>
         public HarmonyAsyncAwaitSites RequireAtLeast(int count)
         {
             return Items.Count >= count ? this : throw NewCountException($"at least {count}");
@@ -754,6 +1042,10 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         ///     <para xml:lang="en">Returns a compact diagnostic string.</para>
         ///     <para xml:lang="zh-CN">返回紧凑诊断字符串。</para>
         /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en">Formatted summary of <see cref="Description" />, match count, and <c>GetAwaiter</c> indexes.</para>
+        ///     <para xml:lang="zh-CN">包含 <see cref="Description" />、匹配数量及各 <c>GetAwaiter</c> 索引的格式化摘要。</para>
+        /// </returns>
         public string Describe()
         {
             return $"{Description}: count={Items.Count}, getAwaiterIndexes=[" +

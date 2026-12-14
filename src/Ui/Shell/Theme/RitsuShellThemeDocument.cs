@@ -30,19 +30,21 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         public string? SchemaReference { get; set; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets or sets the theme format version (<c>1</c> legacy DTFM, <c>2</c> streamlined).</para>
-        ///     <para xml:lang="zh-CN">获取或设置主题格式版本（<c>1</c> 为旧版 DTFM，<c>2</c> 为精简格式）。</para>
+        ///     <para xml:lang="en">
+        ///         Gets or sets the theme format version (<c>1</c> for legacy DTFM, <c>2</c> for the streamlined format).
+        ///     </para>
+        ///     <para xml:lang="zh-CN">获取或设置主题格式版本（<c>1</c> 表示旧版 DTFM，<c>2</c> 表示精简格式）。</para>
         /// </summary>
         [JsonPropertyName("themeFormatVersion")]
         public int? ThemeFormatVersion { get; set; }
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets or sets the content revision used to upgrade extracted theme files. A newer embedded
+        ///         Gets or sets the content revision used to upgrade extracted theme files. A newer bundled
         ///         revision replaces an older disk copy.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         获取或设置用于升级已提取主题文件的内容修订号。内嵌主题的修订号较新时会替换磁盘上的旧副本。
+        ///         获取或设置用于升级已提取主题文件的内容修订号。内置主题的修订号较新时会替换磁盘上的旧副本。
         ///     </para>
         /// </summary>
         [JsonPropertyName("themeVersion")]
@@ -57,14 +59,14 @@ namespace STS2RitsuLib.Ui.Shell.Theme
 
         /// <summary>
         ///     <para xml:lang="en">Gets or sets the human-readable name shown in theme selectors.</para>
-        ///     <para xml:lang="zh-CN">获取或设置在主题选择器中显示的易读名称。</para>
+        ///     <para xml:lang="zh-CN">获取或设置在主题选择器中显示的主题名称。</para>
         /// </summary>
         [JsonPropertyName("displayName")]
         public string? DisplayName { get; set; }
 
         /// <summary>
-        ///     <para xml:lang="en">Gets or sets the optional parent theme over which this theme is layered.</para>
-        ///     <para xml:lang="zh-CN">获取或设置可选的父主题；当前主题将叠加在该主题之上。</para>
+        ///     <para xml:lang="en">Gets or sets the optional parent theme identifier over which this theme is layered.</para>
+        ///     <para xml:lang="zh-CN">获取或设置可选的父主题标识符；当前主题会叠加在该父主题之上。</para>
         /// </summary>
         [JsonPropertyName("inherits")]
         public string? Inherits { get; set; }
@@ -141,11 +143,11 @@ namespace STS2RitsuLib.Ui.Shell.Theme
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Gets or sets overrides keyed by scope, including <c>shell</c>, <c>modSettings</c>, and
+        ///         Gets or sets overrides keyed by scope, including <c>global</c>, <c>shell</c>, <c>modSettings</c>, and
         ///         <c>mod:&lt;modId&gt;</c>.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         获取或设置按作用域索引的覆盖，包括 <c>shell</c>、<c>modSettings</c> 和
+        ///         获取或设置按作用域索引的覆盖，包括 <c>global</c>、<c>shell</c>、<c>modSettings</c> 和
         ///         <c>mod:&lt;modId&gt;</c>。
         ///     </para>
         /// </summary>
@@ -162,10 +164,10 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         /// <summary>
         ///     <para xml:lang="en">
         ///         Deserializes a <see cref="RitsuShellThemeDocument" /> from JSON, matching property names
-        ///         case-insensitively.
+        ///         case-insensitively and allowing comments and trailing commas.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         从 JSON 反序列化 <see cref="RitsuShellThemeDocument" />，匹配属性名时不区分大小写。
+        ///         从 JSON 流反序列化 <see cref="RitsuShellThemeDocument" />，匹配属性名时不区分大小写，并允许注释与尾随逗号。
         ///     </para>
         /// </summary>
         /// <param name="stream">
@@ -180,6 +182,10 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         ///         反序列化后的文档；JSON 根值为 <c>null</c> 时为 <see langword="null" />。
         ///     </para>
         /// </returns>
+        /// <exception cref="ArgumentNullException">
+        ///     <para xml:lang="en"><paramref name="stream" /> is <see langword="null" />.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="stream" /> 为 <see langword="null" />。</para>
+        /// </exception>
         /// <exception cref="JsonException">
         ///     <para xml:lang="en">The JSON is invalid or cannot be converted to a theme document.</para>
         ///     <para xml:lang="zh-CN">JSON 无效或无法转换为主题文档。</para>
@@ -197,10 +203,10 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         /// <summary>
         ///     <para xml:lang="en">
         ///         Deserializes a <see cref="RitsuShellThemeDocument" /> from a JSON string, matching property names
-        ///         case-insensitively.
+        ///         case-insensitively and allowing comments and trailing commas.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         从 JSON 字符串反序列化 <see cref="RitsuShellThemeDocument" />，匹配属性名时不区分大小写。
+        ///         从 JSON 字符串反序列化 <see cref="RitsuShellThemeDocument" />，匹配属性名时不区分大小写，并允许注释与尾随逗号。
         ///     </para>
         /// </summary>
         /// <param name="json">
@@ -211,6 +217,14 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         ///     <para xml:lang="en">The deserialized document, or <see langword="null" /> if the JSON root is <c>null</c>.</para>
         ///     <para xml:lang="zh-CN">反序列化后的文档；若 JSON 根值为 <c>null</c> 则为 <see langword="null" />。</para>
         /// </returns>
+        /// <exception cref="ArgumentException">
+        ///     <para xml:lang="en"><paramref name="json" /> is <see langword="null" /> or whitespace.</para>
+        ///     <para xml:lang="zh-CN"><paramref name="json" /> 为 <see langword="null" /> 或空白。</para>
+        /// </exception>
+        /// <exception cref="JsonException">
+        ///     <para xml:lang="en">The JSON is invalid or cannot be converted to a theme document.</para>
+        ///     <para xml:lang="zh-CN">JSON 无效或无法转换为主题文档。</para>
+        /// </exception>
         public static RitsuShellThemeDocument? Deserialize(string json)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(json);

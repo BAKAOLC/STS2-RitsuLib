@@ -103,12 +103,8 @@ namespace STS2RitsuLib.Combat.Powers
         public override bool AllowNegative => true;
 
         /// <inheritdoc />
-#if !STS2_AT_LEAST_0_105_0
-        public override bool IsInstanced => ValidatedExtraTurnCycles > 0;
-#else
         public override PowerInstanceType InstanceType =>
             ValidatedExtraTurnCycles > 0 ? PowerInstanceType.Instanced : PowerInstanceType.None;
-#endif
 
         /// <summary>
         ///     <para xml:lang="en">
@@ -208,14 +204,9 @@ namespace STS2RitsuLib.Combat.Powers
         }
 
         /// <inheritdoc />
-#if !STS2_AT_LEAST_0_104_0
-        public override async Task AfterPowerAmountChanged(PowerModel power, decimal amount, Creature? applier,
-            CardModel? cardSource)
-#else
         public override async Task AfterPowerAmountChanged(PlayerChoiceContext choiceContext, PowerModel power,
             decimal amount,
             Creature? applier, CardModel? cardSource)
-#endif
         {
             if (amount == Amount || power != this)
                 return;
@@ -226,21 +217,12 @@ namespace STS2RitsuLib.Combat.Powers
                 return;
             }
 
-#if !STS2_AT_LEAST_0_104_0
-            await ApplyInternalPower(new ThrowingPlayerChoiceContext(), Owner, SignedAmount(amount), applier,
-                cardSource, true);
-#else
             await ApplyInternalPower(choiceContext, Owner, SignedAmount(amount), applier, cardSource, true);
-#endif
         }
 
         /// <inheritdoc />
-#if STS2_AT_LEAST_0_106_0
         public override async Task AfterSideTurnEnd(PlayerChoiceContext choiceContext, CombatSide side,
             IEnumerable<Creature> participants)
-#else
-        public override async Task AfterTurnEnd(PlayerChoiceContext choiceContext, CombatSide side)
-#endif
         {
             if (UntilEndOfOtherSideTurn)
             {
@@ -249,13 +231,9 @@ namespace STS2RitsuLib.Combat.Powers
             }
             else
             {
-#if STS2_AT_LEAST_0_106_0
                 // Use participants rather than side so extra-turn firings don't prematurely expire
                 // powers belonging to creatures that didn't participate in that extra turn.
                 if (!participants.Contains(Owner)) return;
-#else
-                if (side != Owner.Side) return;
-#endif
             }
 
             if (RemainingExtraTurnCycles > 0)
@@ -345,11 +323,7 @@ namespace STS2RitsuLib.Combat.Powers
             decimal amount,
             Creature? applier, CardModel? cardSource, bool silent) where TPower : PowerModel
         {
-#if !STS2_AT_LEAST_0_104_0
-            return PowerCmd.Apply<TPower>(target, amount, applier, cardSource, silent);
-#else
             return PowerCmd.Apply<TPower>(choiceContext, target, amount, applier, cardSource, silent);
-#endif
         }
 
         private delegate Task ApplyInternalPowerInvoker(

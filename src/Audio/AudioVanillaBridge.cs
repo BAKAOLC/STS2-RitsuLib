@@ -5,7 +5,7 @@ namespace STS2RitsuLib.Audio
 {
     /// <summary>
     ///     <para xml:lang="en">Provides guarded entry points for refreshing the game's native run-music controller.</para>
-    ///     <para xml:lang="zh-CN">提供带状态检查的游戏原生跑局音乐控制器刷新入口。</para>
+    ///     <para xml:lang="zh-CN">提供带状态检查的游戏原生本局音乐控制器刷新入口。</para>
     /// </summary>
     public static class AudioVanillaBridge
     {
@@ -14,7 +14,7 @@ namespace STS2RitsuLib.Audio
         ///         Requests native updates for act music selection, room-progress track state, and ambience while
         ///         a run is active.
         ///     </para>
-        ///     <para xml:lang="zh-CN">跑局进行中时，请求原生控制器更新章节音乐选择、房间进度曲目状态和环境音。</para>
+        ///     <para xml:lang="zh-CN">本局进行中时，请求原生控制器更新阶段音乐选择、房间进度曲目状态和环境音。</para>
         /// </summary>
         public static void RefreshRunMusic()
         {
@@ -29,10 +29,10 @@ namespace STS2RitsuLib.Audio
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Requests native updates for room-progress track state and ambience without reevaluating act
-        ///         music selection.
+        ///         Requests native updates for room-progress track state and ambience while a run is active, without
+        ///         reevaluating act music selection.
         ///     </para>
-        ///     <para xml:lang="zh-CN">请求原生控制器更新房间进度曲目状态和环境音，但不重新评估章节音乐选择。</para>
+        ///     <para xml:lang="zh-CN">本局进行中时，请求原生控制器更新房间进度曲目状态和环境音，但不重新评估阶段音乐选择。</para>
         /// </summary>
         public static void RefreshTrackAndAmbience()
         {

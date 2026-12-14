@@ -23,13 +23,13 @@ namespace STS2RitsuLib.Settings
 
         /// <summary>
         ///     <para xml:lang="en">Settings opened from the main menu while no run is in progress.</para>
-        ///     <para xml:lang="zh-CN">未进行对局时从主菜单打开的设置。</para>
+        ///     <para xml:lang="zh-CN">未进行单局游戏时从主菜单打开的设置。</para>
         /// </summary>
         MainMenu = 1 << 0,
 
         /// <summary>
         ///     <para xml:lang="en">Settings opened during a run while no combat is in progress.</para>
-        ///     <para xml:lang="zh-CN">对局进行中但当前不在战斗内时打开的设置。</para>
+        ///     <para xml:lang="zh-CN">单局进行中但当前不在战斗内时打开的设置。</para>
         /// </summary>
         RunPause = 1 << 1,
 
@@ -51,15 +51,21 @@ namespace STS2RitsuLib.Settings
     ///         Resolves the active <see cref="ModSettingsHostSurface" /> from the run and combat managers.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         根据对局与战斗管理器解析当前的 <see cref="ModSettingsHostSurface" />。
+    ///         根据单局与战斗管理器解析当前的 <see cref="ModSettingsHostSurface" />。
     ///     </para>
     /// </summary>
     public static class ModSettingsHostSurfaceResolver
     {
         /// <summary>
-        ///     <para xml:lang="en">Returns exactly one flag describing the current settings host context.</para>
-        ///     <para xml:lang="zh-CN">返回且仅返回一个用于描述当前设置宿主上下文的标志。</para>
+        ///     <para xml:lang="en">Resolves the active settings host context from the current run and combat state.</para>
+        ///     <para xml:lang="zh-CN">根据当前的单局与战斗状态解析活动中的设置宿主上下文。</para>
         /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         Exactly one <see cref="ModSettingsHostSurface" /> flag describing the current host context.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">描述当前宿主上下文的单个 <see cref="ModSettingsHostSurface" /> 标志。</para>
+        /// </returns>
         public static ModSettingsHostSurface ResolveCurrent()
         {
             if (RunManager.Instance?.IsInProgress != true)
@@ -83,8 +89,14 @@ namespace STS2RitsuLib.Settings
         ///     <para xml:lang="zh-CN">允许的宿主上下文。</para>
         /// </param>
         /// <returns>
-        ///     <para xml:lang="en">Whether the current host is included.</para>
-        ///     <para xml:lang="zh-CN">当前宿主是否包含在内。</para>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if the current host context is included in <paramref name="mask" />; otherwise,
+        ///         <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         当前宿主上下文包含在 <paramref name="mask" /> 中时为 <see langword="true" />；否则为
+        ///         <see langword="false" />。
+        ///     </para>
         /// </returns>
         public static bool IsVisibleOnCurrentHost(ModSettingsHostSurface mask)
         {
@@ -101,8 +113,14 @@ namespace STS2RitsuLib.Settings
         ///     <para xml:lang="zh-CN">输入应为只读的宿主上下文。</para>
         /// </param>
         /// <returns>
-        ///     <para xml:lang="en">Whether the current host is read-only.</para>
-        ///     <para xml:lang="zh-CN">当前宿主是否为只读。</para>
+        ///     <para xml:lang="en">
+        ///         <see langword="true" /> if the current host context is included in <paramref name="readOnlyMask" />;
+        ///         otherwise, <see langword="false" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         当前宿主上下文包含在 <paramref name="readOnlyMask" /> 中时为 <see langword="true" />；否则为
+        ///         <see langword="false" />。
+        ///     </para>
         /// </returns>
         public static bool IsReadOnlyOnCurrentHost(ModSettingsHostSurface readOnlyMask)
         {
