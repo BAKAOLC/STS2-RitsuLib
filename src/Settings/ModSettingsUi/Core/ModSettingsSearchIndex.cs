@@ -157,35 +157,91 @@ namespace STS2RitsuLib.Settings
             var pageMap = pages.ToDictionary(
                 static page => CreatePageKey(page.ModId, page.Id),
                 StringComparer.OrdinalIgnoreCase);
+            var rootPageCountByMod = pages
+                .Where(static page => string.IsNullOrWhiteSpace(page.ParentPageId))
+                .GroupBy(static page => page.ModId, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(static group => group.Key, static group => group.Count(),
+                    StringComparer.OrdinalIgnoreCase);
+            var subpageExtraTerms = CollectSubpageTargetExtraTerms(pages, pageMap);
             var order = 0;
 
             foreach (var page in pages)
             {
                 var capturedPage = page;
+                var pageKey = CreatePageKey(page.ModId, page.Id);
                 var modTitle = ModSettingsLocalization.ResolveModName(page.ModId, page.ModId);
                 var modFallbackTitle = ModSettingsLocalization.ResolveModNameFallback(page.ModId, page.ModId);
+                var hasSingleRoot = rootPageCountByMod.GetValueOrDefault(page.ModId) == 1;
+                var isSoleRootPage = hasSingleRoot && string.IsNullOrWhiteSpace(page.ParentPageId);
                 var pageTitles = ResolvePageTitles(page, pageMap, false);
                 var pageFallbackTitles = ResolvePageTitles(page, pageMap, true);
                 var pageTitle = pageTitles[^1];
-                var pagePath = JoinPath([modTitle, .. pageTitles]);
-                entries.Add(new(
-                    CreateResult(
-                        pageTitle,
-                        JoinPath([modTitle, .. pageTitles.Take(pageTitles.Count - 1)]),
-                        ModSettingsUiContext.ResolvePageDescription(page),
-                        new(page.ModId, page.Id),
-                        order++,
-                        ModSettingsSearchResultKind.Page,
-                        [modFallbackTitle, .. pageFallbackTitles, page.Description?.FallbackText ?? string.Empty],
-                        page.ModId,
-                        page.Id),
-                    () => ModSettingsVisibility.IsPageVisible(capturedPage)));
+                var hostVisibleSections = page.Sections
+                    .Where(static section =>
+                        ModSettingsHostSurfaceResolver.IsVisibleOnCurrentHost(section.VisibleOnHostSurfaces) &&
+                        section.Entries.Count > 0)
+                    .ToArray();
+                var isSingleSectionPage = hostVisibleSections.Length == 1;
+                var singleSectionTitle = isSingleSectionPage && hostVisibleSections[0].Title != null
+                    ? ResolveSectionTitle(hostVisibleSections[0])
+                    : string.Empty;
+                var singleSectionFallback = isSingleSectionPage
+                    ? hostVisibleSections[0].Title?.FallbackText ?? string.Empty
+                    : string.Empty;
+                var singleSectionDescription = isSingleSectionPage
+                    ? hostVisibleSections[0].Description?.Resolve() ?? string.Empty
+                    : string.Empty;
+                var singleSectionFallbackDescription = isSingleSectionPage
+                    ? hostVisibleSections[0].Description?.FallbackText ?? string.Empty
+                    : string.Empty;
+                var isPureSubpageHub = IsPureSubpageHub(page, hostVisibleSections, pageMap);
+
+                var simplifiedPageTitles = hasSingleRoot && pageTitles.Count > 1
+                    ? pageTitles.Skip(1).ToArray()
+                    : isSoleRootPage
+                        ? []
+                        : [.. pageTitles];
+                var pagePath = JoinPath([modTitle, .. simplifiedPageTitles]);
+                var pageParentPath = isSoleRootPage
+                    ? string.Empty
+                    : JoinPath([modTitle, .. simplifiedPageTitles.Take(Math.Max(0, simplifiedPageTitles.Length - 1))]);
+                var pageResultTitle = isSoleRootPage ? modTitle : pageTitle;
+                var extraTargetTerms = subpageExtraTerms.GetValueOrDefault(pageKey) ?? [];
+
+                if (!isPureSubpageHub || isSoleRootPage)
+                    entries.Add(new(
+                        CreateResult(
+                            pageResultTitle,
+                            pageParentPath,
+                            ModSettingsUiContext.ResolvePageDescription(page),
+                            new(page.ModId, page.Id),
+                            order++,
+                            ModSettingsSearchResultKind.Page,
+                            [
+                                modFallbackTitle,
+                                pageTitle,
+                                .. pageFallbackTitles,
+                                page.Description?.FallbackText ?? string.Empty,
+                                singleSectionTitle,
+                                singleSectionFallback,
+                                singleSectionDescription,
+                                singleSectionFallbackDescription,
+                                .. extraTargetTerms,
+                            ],
+                            page.ModId,
+                            page.Id),
+                        () => ModSettingsVisibility.IsPageVisible(capturedPage)));
 
                 foreach (var section in page.Sections)
                 {
                     var capturedSection = section;
                     var sectionTitle = ResolveSectionTitle(section);
-                    if (section.Title != null)
+                    var omitSectionLayer = isSingleSectionPage ||
+                                           section.Title == null ||
+                                           string.Equals(sectionTitle, pageResultTitle,
+                                               StringComparison.OrdinalIgnoreCase) ||
+                                           string.Equals(sectionTitle, pageTitle, StringComparison.OrdinalIgnoreCase);
+                    if (!omitSectionLayer)
                         entries.Add(new(
                             CreateResult(
                                 sectionTitle,
@@ -206,11 +262,15 @@ namespace STS2RitsuLib.Settings
                             () => ModSettingsVisibility.IsPageVisible(capturedPage) &&
                                   ModSettingsVisibility.IsSectionVisible(capturedPage, capturedSection)));
 
-                    var sectionPath = section.Title == null
+                    var sectionPath = omitSectionLayer
                         ? pagePath
-                        : JoinPath([modTitle, .. pageTitles, sectionTitle]);
+                        : JoinPath([modTitle, .. simplifiedPageTitles, sectionTitle]);
                     foreach (var entry in section.Entries)
                     {
+                        if (entry is SubpageModSettingsEntryDefinition subpage &&
+                            pageMap.ContainsKey(CreatePageKey(page.ModId, subpage.TargetPageId)))
+                            continue;
+
                         var capturedEntry = entry;
                         var entryTitle = ModSettingsUiFactory.ResolveEntryLabelDisplay(entry.Label);
                         entries.Add(new(
@@ -224,6 +284,7 @@ namespace STS2RitsuLib.Settings
                                 [
                                     modFallbackTitle,
                                     .. pageFallbackTitles,
+                                    sectionTitle,
                                     section.Title?.FallbackText ?? string.Empty,
                                     entry.Label.FallbackText ?? string.Empty,
                                     entry.Description?.FallbackText ?? string.Empty,
@@ -240,6 +301,51 @@ namespace STS2RitsuLib.Settings
             }
 
             return entries;
+        }
+
+        private static Dictionary<string, List<string>> CollectSubpageTargetExtraTerms(
+            IReadOnlyList<ModSettingsPage> pages,
+            IReadOnlyDictionary<string, ModSettingsPage> pageMap)
+        {
+            var map = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+            foreach (var page in pages)
+            foreach (var section in page.Sections)
+            foreach (var entry in section.Entries.OfType<SubpageModSettingsEntryDefinition>())
+            {
+                var targetKey = CreatePageKey(page.ModId, entry.TargetPageId);
+                if (!pageMap.ContainsKey(targetKey))
+                    continue;
+
+                if (!map.TryGetValue(targetKey, out var terms))
+                {
+                    terms = [];
+                    map[targetKey] = terms;
+                }
+
+                var label = ModSettingsUiFactory.ResolveEntryLabelDisplay(entry.Label);
+                if (!string.IsNullOrWhiteSpace(label))
+                    terms.Add(label);
+                if (!string.IsNullOrWhiteSpace(entry.Label.FallbackText))
+                    terms.Add(entry.Label.FallbackText);
+                var description = entry.Description?.Resolve();
+                if (!string.IsNullOrWhiteSpace(description))
+                    terms.Add(description);
+                if (!string.IsNullOrWhiteSpace(entry.Description?.FallbackText))
+                    terms.Add(entry.Description.FallbackText);
+            }
+
+            return map;
+        }
+
+        private static bool IsPureSubpageHub(
+            ModSettingsPage page,
+            ModSettingsSection[] hostVisibleSections,
+            IReadOnlyDictionary<string, ModSettingsPage> pageMap)
+        {
+            return hostVisibleSections.Length > 0 &&
+                   hostVisibleSections.All(section => section.Entries.All(entry =>
+                       entry is SubpageModSettingsEntryDefinition subpage &&
+                       pageMap.ContainsKey(CreatePageKey(page.ModId, subpage.TargetPageId))));
         }
 
         private static void InsertTopK(
@@ -438,7 +544,18 @@ namespace STS2RitsuLib.Settings
 
         private static string JoinPath(IEnumerable<string> parts)
         {
-            return string.Join("  ›  ", parts.Where(static part => !string.IsNullOrWhiteSpace(part)));
+            var collapsed = new List<string>();
+            foreach (var raw in parts)
+            {
+                var trimmed = raw?.Trim();
+                if (string.IsNullOrWhiteSpace(trimmed))
+                    continue;
+                if (collapsed.Count > 0 && string.Equals(collapsed[^1], trimmed, StringComparison.OrdinalIgnoreCase))
+                    continue;
+                collapsed.Add(trimmed);
+            }
+
+            return string.Join("  ›  ", collapsed);
         }
 
         private static string CreatePageKey(string modId, string pageId)

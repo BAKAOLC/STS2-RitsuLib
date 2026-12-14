@@ -14,10 +14,10 @@ namespace STS2RitsuLib.Settings
     /// <summary>
     ///     <para xml:lang="en">
     ///         Displays the full-screen mod settings browser, including its mod, page, and section sidebar and its
-    ///         settings content pane.
+    ///         scrollable settings content pane.
     ///     </para>
     ///     <para xml:lang="zh-CN">
-    ///         显示全屏模组设置浏览器，包括模组、页面与节侧边栏以及设置内容窗格。
+    ///         显示全屏模组设置浏览器，包含模组、页面与设置节导航侧边栏以及可滚动的设置内容窗格。
     ///     </para>
     /// </summary>
     public partial class RitsuModSettingsSubmenu : NSubmenu
@@ -74,11 +74,11 @@ namespace STS2RitsuLib.Settings
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Creates the header, sidebar, and scrollable content layout and initializes their structural
-        ///         connections.
+        ///         Initializes the submenu layout, including the sidebar panel, scrollable content pane, and outer top
+        ///         chrome bar, and connects their initial layout bindings.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         创建标题、侧边栏与可滚动内容布局，并初始化其结构连接。
+        ///         初始化子菜单布局（包含侧边栏面板、可滚动内容窗格与顶部外框栏），并建立初始布局关联。
         ///     </para>
         /// </summary>
         public RitsuModSettingsSubmenu()
@@ -679,11 +679,11 @@ namespace STS2RitsuLib.Settings
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Selects and exclusively expands a mod in the sidebar, optionally selects one of its pages, and
-        ///         refreshes the UI.
+        ///         Selects a mod, expands only that mod in the sidebar, optionally selects one of its pages, and refreshes
+        ///         the UI.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         在侧边栏中选择并仅展开指定模组，可选择其中一个页面，然后刷新界面。
+        ///         选择指定模组并在侧边栏中仅展开该模组，同时可选定其下某个页面并刷新界面。
         ///     </para>
         /// </summary>
         /// <param name="modId">
@@ -691,8 +691,13 @@ namespace STS2RitsuLib.Settings
         ///     <para xml:lang="zh-CN">要选择的模组 ID。</para>
         /// </param>
         /// <param name="pageId">
-        ///     <para xml:lang="en">The optional ID of the page to select.</para>
-        ///     <para xml:lang="zh-CN">要选择的可选页面 ID。</para>
+        ///     <para xml:lang="en">
+        ///         Optional ID of the page to select; when <see langword="null" /> or not visible, falls back to the mod's
+        ///         first visible root page.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         要选择的可选页面 ID；为 <see langword="null" /> 或不可见时回退到该模组的第一个可见根页面。
+        ///     </para>
         /// </param>
         public void SelectMod(string modId, string? pageId = null)
         {
@@ -707,16 +712,16 @@ namespace STS2RitsuLib.Settings
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Selects a page within the current mod and refreshes the UI. The request is ignored when no mod is
-        ///         selected.
+        ///         Selects a page within the currently selected mod, clears any active section selection, and refreshes
+        ///         the UI. Ignored when no mod is selected.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         在当前模组中选择页面并刷新界面；未选择模组时忽略该请求。
+        ///         在当前选中的模组内切换到指定页面，清除当前设置节选中状态并刷新界面；未选择模组时忽略该请求。
         ///     </para>
         /// </summary>
         /// <param name="pageId">
-        ///     <para xml:lang="en">The ID of the page to select.</para>
-        ///     <para xml:lang="zh-CN">要选择的页面 ID。</para>
+        ///     <para xml:lang="en">The ID of the page to select within the current mod.</para>
+        ///     <para xml:lang="zh-CN">当前模组内要切换到的页面 ID。</para>
         /// </param>
         public void NavigateToPage(string pageId)
         {
@@ -733,21 +738,20 @@ namespace STS2RitsuLib.Settings
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Selects a page and section within the current mod, then scrolls the selected section into view and
-        ///         updates focus navigation. The request is ignored when no mod is selected.
+        ///         Selects a page and section within the currently selected mod, then scrolls the target section into view
+        ///         and updates focus navigation. Ignored when no mod is selected.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         在当前模组中选择页面与节，然后将所选节滚动到可见区域并更新焦点导航；
-        ///         未选择模组时忽略该请求。
+        ///         在当前选中的模组内定位到指定页面与设置节，将目标设置节滚动到可见区域并更新焦点导航；未选择模组时忽略该请求。
         ///     </para>
         /// </summary>
         /// <param name="pageId">
-        ///     <para xml:lang="en">The ID of the page that contains the section.</para>
-        ///     <para xml:lang="zh-CN">节所在页面的 ID。</para>
+        ///     <para xml:lang="en">The ID of the page that contains the target section.</para>
+        ///     <para xml:lang="zh-CN">目标设置节所属页面的 ID。</para>
         /// </param>
         /// <param name="sectionId">
-        ///     <para xml:lang="en">The ID of the section to reveal.</para>
-        ///     <para xml:lang="zh-CN">要显示的节 ID。</para>
+        ///     <para xml:lang="en">The ID of the section to select and scroll into view.</para>
+        ///     <para xml:lang="zh-CN">要选中并滚动到可见区域的设置节 ID。</para>
         /// </param>
         public void NavigateToSection(string pageId, string sectionId)
         {
@@ -1253,6 +1257,36 @@ namespace STS2RitsuLib.Settings
                     ModSettingsLocalization.Get("sidebar.modMeta", "{0} pages"),
                     pages.Length);
 
+                if (rootModPages.Length == 1)
+                {
+                    var singleRoot = ResolveSingleChildHubTarget(pages, rootModPages[0]);
+                    var childPages = GetOrderedChildPages(pages, singleRoot.Id);
+                    var visibleSections = GetVisibleSections(singleRoot);
+                    var isExpandable = childPages.Length > 0 || visibleSections.Length > 1;
+                    var prefix = !isExpandable ? "▪" : navVisible ? "▼" : "▶";
+
+                    rows.Add(new(
+                        ModSettingsSidebarItemKind.ModGroup,
+                        modId,
+                        null,
+                        null,
+                        modId,
+                        title,
+                        prefix,
+                        0,
+                        pageCountText,
+                        () => ActivateSidebarMod(modId),
+                        () => pages.Any(IsPageVisibleOnCurrentHost))
+                    {
+                        CollapseToggle = isExpandable && navVisible ? () => CollapseSidebarMod(modId) : null,
+                        TooltipInfo = ResolveSidebarModTooltipInfo(modId, title, titleSourcePages),
+                    });
+
+                    if (navVisible && isExpandable)
+                        AddSidebarSingleRootModChildren(rows, pages, singleRoot, childPages, visibleSections);
+                    continue;
+                }
+
                 rows.Add(new(
                     ModSettingsSidebarItemKind.ModGroup,
                     modId,
@@ -1266,6 +1300,7 @@ namespace STS2RitsuLib.Settings
                     () => ActivateSidebarMod(modId),
                     () => pages.Any(IsPageVisibleOnCurrentHost))
                 {
+                    CollapseToggle = navVisible ? () => CollapseSidebarMod(modId) : null,
                     TooltipInfo = ResolveSidebarModTooltipInfo(modId, title, titleSourcePages),
                 });
 
@@ -1287,51 +1322,136 @@ namespace STS2RitsuLib.Settings
                        section.Entries.Count > 0);
         }
 
+        private static ModSettingsPage[] GetOrderedChildPages(IReadOnlyList<ModSettingsPage> pages, string parentPageId)
+        {
+            return
+            [
+                .. pages
+                    .Where(candidate =>
+                        string.Equals(candidate.ParentPageId, parentPageId, StringComparison.OrdinalIgnoreCase))
+                    .OrderBy(ModSettingsRegistry.GetEffectivePageSortOrder)
+                    .ThenBy(candidate => candidate.Id, StringComparer.OrdinalIgnoreCase),
+            ];
+        }
+
+        private static ModSettingsSection[] GetVisibleSections(ModSettingsPage page)
+        {
+            return
+            [
+                .. page.Sections
+                    .Where(section =>
+                        ModSettingsHostSurfaceResolver.IsVisibleOnCurrentHost(section.VisibleOnHostSurfaces) &&
+                        section.Entries.Count > 0 &&
+                        ModSettingsVisibility.IsSectionVisible(page, section)),
+            ];
+        }
+
+        private static ModSettingsPage ResolveSingleChildHubTarget(IReadOnlyList<ModSettingsPage> pages,
+            ModSettingsPage page)
+        {
+            var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { page.Id };
+            var current = page;
+            while (true)
+            {
+                var childPages = GetOrderedChildPages(pages, current.Id);
+                var visibleSections = GetVisibleSections(current);
+                if (childPages.Length != 1 || visibleSections.Length != 1 ||
+                    visibleSections[0].Entries is not [SubpageModSettingsEntryDefinition subpage] ||
+                    !string.Equals(subpage.TargetPageId, childPages[0].Id, StringComparison.OrdinalIgnoreCase) ||
+                    !visited.Add(childPages[0].Id))
+                    return current;
+
+                current = childPages[0];
+            }
+        }
+
+        private void AddSidebarSingleRootModChildren(List<ModSettingsSidebarRow> rows,
+            IReadOnlyList<ModSettingsPage> pages, ModSettingsPage rootPage, ModSettingsPage[] childPages,
+            ModSettingsSection[] visibleSections)
+        {
+            var isSelectedRootPage = string.Equals(rootPage.Id, _selectedPageId, StringComparison.OrdinalIgnoreCase);
+            if (isSelectedRootPage && visibleSections.Length > 1)
+                AddSidebarSectionRows(rows, rootPage, visibleSections, 1);
+
+            if (childPages.Length > 0)
+                foreach (var child in childPages)
+                    AddSidebarPageRows(rows, pages, child, 1);
+            else if (!isSelectedRootPage && visibleSections.Length > 1)
+                AddSidebarSectionRows(rows, rootPage, visibleSections, 1);
+        }
+
         private void AddSidebarPageRows(List<ModSettingsSidebarRow> rows, IReadOnlyList<ModSettingsPage> pages,
             ModSettingsPage page, int depth)
         {
-            var pageKey = CreatePageCacheKey(page.ModId, page.Id);
+            var resolvedPage = ResolveSingleChildHubTarget(pages, page);
+            var pageKey = CreatePageCacheKey(resolvedPage.ModId, resolvedPage.Id);
             rows.Add(new(
                 ModSettingsSidebarItemKind.Page,
-                page.ModId,
-                page.Id,
+                resolvedPage.ModId,
+                resolvedPage.Id,
                 null,
                 pageKey,
-                ResolvePageTabTitle(page),
+                ResolvePageTabTitle(resolvedPage),
                 "◦",
                 Math.Max(0, depth - 1),
                 null,
-                () => ActivateSidebarPage(page.ModId, page.Id),
-                CreateSidebarPageVisibilityPredicate(page, pages)));
+                () => ActivateSidebarPage(resolvedPage.ModId, resolvedPage.Id),
+                CreateSidebarPageVisibilityPredicate(resolvedPage, pages)));
 
-            if (string.Equals(page.Id, _selectedPageId, StringComparison.OrdinalIgnoreCase))
-                rows.AddRange(from section in page.Sections
-                    let sectionKey = CreateSectionCacheKey(page.ModId, page.Id, section.Id)
-                    select new ModSettingsSidebarRow(ModSettingsSidebarItemKind.Section, page.ModId, page.Id,
-                        section.Id, sectionKey, ResolveSectionTitle(section), "·", depth + 1, null,
-                        () => ActivateSidebarSection(page.ModId, page.Id, section.Id),
-                        CreateSidebarSectionVisibilityPredicate(page, section)));
+            if (string.Equals(resolvedPage.Id, _selectedPageId, StringComparison.OrdinalIgnoreCase))
+            {
+                var visibleSections = GetVisibleSections(resolvedPage);
+                if (visibleSections.Length > 1)
+                    AddSidebarSectionRows(rows, resolvedPage, visibleSections, depth + 1);
+            }
 
-            if (!IsSelectedPageInNavSubtree(_selectedPageId, page, pages))
+            if (!IsSelectedPageInNavSubtree(_selectedPageId, resolvedPage, pages))
                 return;
 
-            var childPages = pages.Where(candidate =>
-                    string.Equals(candidate.ParentPageId, page.Id, StringComparison.OrdinalIgnoreCase))
-                .OrderBy(ModSettingsRegistry.GetEffectivePageSortOrder)
-                .ThenBy(candidate => candidate.Id, StringComparer.OrdinalIgnoreCase)
-                .ToArray();
-            foreach (var child in childPages)
+            foreach (var child in GetOrderedChildPages(pages, resolvedPage.Id))
                 AddSidebarPageRows(rows, pages, child, depth + 1);
+        }
+
+        private void AddSidebarSectionRows(List<ModSettingsSidebarRow> rows, ModSettingsPage page,
+            IReadOnlyList<ModSettingsSection> sections, int depth)
+        {
+            rows.AddRange(sections.Select(section => new ModSettingsSidebarRow(
+                ModSettingsSidebarItemKind.Section,
+                page.ModId,
+                page.Id,
+                section.Id,
+                CreateSectionCacheKey(page.ModId, page.Id, section.Id),
+                ResolveSectionTitle(section),
+                "·",
+                depth,
+                null,
+                () => ActivateSidebarSection(page.ModId, page.Id, section.Id),
+                CreateSidebarSectionVisibilityPredicate(page, section))));
+        }
+
+        private void CollapseSidebarMod(string modId)
+        {
+            if (!_expandedModIds.Remove(modId))
+                return;
+            _sidebarStructureDirty = true;
+            _selectionDirty = true;
+            EnsureUiUpToDate();
         }
 
         private void ActivateSidebarMod(string modId)
         {
-            if (_expandedModIds.Remove(modId))
+            if (_expandedModIds.Contains(modId))
             {
-                _sidebarStructureDirty = true;
-                _selectionDirty = true;
-                EnsureUiUpToDate();
-                return;
+                if (TryNavigateBackToFoldedSingleRootPage(modId))
+                    return;
+
+                if (_expandedModIds.Remove(modId))
+                {
+                    _sidebarStructureDirty = true;
+                    _selectionDirty = true;
+                    EnsureUiUpToDate();
+                    return;
+                }
             }
 
             if (!string.Equals(_selectedModId, modId, StringComparison.OrdinalIgnoreCase))
@@ -1352,6 +1472,26 @@ namespace STS2RitsuLib.Settings
             _sidebarStructureDirty = true;
             _selectionDirty = true;
             EnsureUiUpToDate();
+        }
+
+        private bool TryNavigateBackToFoldedSingleRootPage(string modId)
+        {
+            if (!string.Equals(_selectedModId, modId, StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            var rootModPages = ModSettingsRegistry.GetPages()
+                .Where(page => string.Equals(page.ModId, modId, StringComparison.OrdinalIgnoreCase) &&
+                               string.IsNullOrWhiteSpace(page.ParentPageId) &&
+                               CanPageAppearOnCurrentHost(page))
+                .OrderBy(ModSettingsRegistry.GetEffectivePageSortOrder)
+                .ThenBy(page => page.Id, StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+            if (rootModPages.Length != 1 ||
+                string.Equals(_selectedPageId, rootModPages[0].Id, StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            NavigateToPage(rootModPages[0].Id);
+            return true;
         }
 
         private void ActivateSidebarPage(string modId, string pageId)

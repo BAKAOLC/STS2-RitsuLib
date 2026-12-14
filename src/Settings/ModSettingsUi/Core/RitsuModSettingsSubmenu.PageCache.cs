@@ -313,12 +313,7 @@ namespace STS2RitsuLib.Settings
                 var context = new ModSettingsUiContext(this, cache.PageKey, cache.EnableGate);
                 var isChildPage = !string.IsNullOrWhiteSpace(page.ParentPageId);
                 Action onBack = isChildPage
-                    ? () =>
-                    {
-                        _selectedPageId = page.ParentPageId!;
-                        _selectionDirty = true;
-                        EnsureUiUpToDate();
-                    }
+                    ? () => NavigateToPage(page.ParentPageId!)
                     : static () => { };
 
                 try
