@@ -13,7 +13,7 @@ body:
         - Public API / API design
         - Mod settings
         - Compatibility
-        - Build/CI
+        - Build / CI
         - Docs
         - Tests / samples
         - Other
@@ -30,6 +30,6 @@ body:
     id: context
     attributes:
       label: Context
-      description: Add code snippets, logs, or links if helpful.
+      description: Relevant code snippets, raw logs, or links (if applicable).
     validations:
       required: false

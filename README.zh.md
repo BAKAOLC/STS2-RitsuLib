@@ -7,8 +7,10 @@
 
 面向《杀戮尖塔 2》Mod 作者的共享框架库。
 
-[文档站](https://sts2-ritsulib.ritsukage.com/) |
+[文档站](https://sts2-ritsulib.ritsukage.com/zh-cn/) |
+[公开数据统计](https://ritsulib-stats.ritsukage.com/) |
 [Release](https://github.com/BAKAOLC/STS2-RitsuLib/releases) |
+[赞助支持](https://sts2-ritsulib.ritsukage.com/zh-cn/support) |
 [English README](README.md)
 
 RitsuLib 为 Mod 作者提供一层稳定的 API，用来处理内容注册、生命周期、Harmony 补丁、持久化、设置界面、本地化、音频、运行时 UI、诊断和兼容辅助。它与游戏原生 API、
@@ -43,24 +45,12 @@ flowchart LR
 <PackageReference Include="STS2.RitsuLib" />
 ```
 
-然后在 `mod_manifest.json` 声明运行时依赖。
-
-游戏 API 0.105.x 及之后使用对象写法：
+然后在模组清单（`<modid>.json`）中声明 `STS2-RitsuLib` 运行时依赖：
 
 ```json
 {
   "dependencies": [
     { "id": "STS2-RitsuLib" }
-  ]
-}
-```
-
-旧游戏 API 分支使用字符串写法；旧版 manifest 解析器可能无法解析 dependency 对象，甚至直接报错：
-
-```json
-{
-  "dependencies": [
-    "STS2-RitsuLib"
   ]
 }
 ```
@@ -85,7 +75,7 @@ flowchart LR
 
 ```xml
 <PropertyGroup>
-    <RitsuLibReferenceTarget>0.111.0</RitsuLibReferenceTarget>
+    <RitsuLibReferenceTarget><api-version></RitsuLibReferenceTarget>
 </PropertyGroup>
 <Import Project="path/to/STS2-RitsuLib/RitsuLib.References.props" />
 ```
@@ -94,7 +84,7 @@ flowchart LR
 
 通用控件、布局容器、界面主题和通知由 UI 模块提供，不依赖 Settings 程序集。新增的通用入口包括 `RitsuControlFactory`、`RitsuVerticalStack` 和 `RitsuFixedWidthScrollContent`；已有 `ModSettings*` 控件名称保留，以维持兼容。
 
-主包 `STS2.RitsuLib` 会跟随本仓库支持的《杀戮尖塔 2》最高 API。由于游戏最高 API 通常在 beta 分支，如果你的 Mod 面向其他公开游戏分支，请使用对应的 compat 包。
+主包 `STS2.RitsuLib` 会跟随本仓库支持的《杀戮尖塔 2》最高 API 兼容基线。兼容目标表示**破坏性 API 变更的 ABI 基线**（`>= 基线版本`），而非逐一列举所有游戏版本；无破坏性变更的新游戏版本会自动运行在不超过宿主的最高兼容基线上。由于最高 API 基线通常对应 beta 分支，如果你的 Mod 面向旧公开游戏分支，请使用对应的 compat 包。
 
 ## 常用入口
 
@@ -118,19 +108,20 @@ RitsuLibFramework.CreateContentPack("MyMod")
     .Apply();
 ```
 
-建议从 [快速入门](https://sts2-ritsulib.ritsukage.com/guide/getting-started) 开始，再按正在编写的功能阅读对应专题。
+建议从 [快速入门](https://sts2-ritsulib.ritsukage.com/zh-cn/guide/getting-started) 开始，再按正在编写的功能阅读对应专题。
 
 ## 文档
 
 | 主题 | 链接 |
 | --- | --- |
-| 快速入门 | https://sts2-ritsulib.ritsukage.com/guide/getting-started |
-| 内容编写 | https://sts2-ritsulib.ritsukage.com/guide/content-authoring-toolkit |
-| 生命周期事件 | https://sts2-ritsulib.ritsukage.com/guide/lifecycle-events |
-| 补丁 | https://sts2-ritsulib.ritsukage.com/guide/patching-guide |
-| 持久化 | https://sts2-ritsulib.ritsukage.com/guide/persistence-guide |
-| Mod 设置 | https://sts2-ritsulib.ritsukage.com/guide/mod-settings |
-| 诊断与兼容 | https://sts2-ritsulib.ritsukage.com/guide/diagnostics-and-compatibility |
+| 快速入门 | https://sts2-ritsulib.ritsukage.com/zh-cn/guide/getting-started |
+| 内容编写 | https://sts2-ritsulib.ritsukage.com/zh-cn/guide/content-authoring-toolkit |
+| 生命周期事件 | https://sts2-ritsulib.ritsukage.com/zh-cn/guide/lifecycle-events |
+| 补丁 | https://sts2-ritsulib.ritsukage.com/zh-cn/guide/patching-guide |
+| 持久化 | https://sts2-ritsulib.ritsukage.com/zh-cn/guide/persistence-guide |
+| Mod 设置 | https://sts2-ritsulib.ritsukage.com/zh-cn/guide/mod-settings |
+| 诊断与兼容 | https://sts2-ritsulib.ritsukage.com/zh-cn/guide/diagnostics-and-compatibility |
+| 公开 API 参考 | https://sts2-ritsulib.ritsukage.com/zh-cn/api/ |
 
 RitsuLib 自带文档偏重简明的功能参考。更完整的中文《杀戮尖塔 2》模组制作流程请看：
 
@@ -153,6 +144,13 @@ RitsuLib 风格项目的推荐可选分析器是
 `buildTransitive` 会自动把常见项目文件传给 analyzer。
 
 该分析器由第三方提供、维护和支持；RitsuLib 不保证它与当前 RitsuLib 的能力完全对齐，也不保证分析器的所有行为都正确。
+
+## 联系方式与问题反馈
+
+- **问题反馈**：[GitHub Issues](https://github.com/BAKAOLC/STS2-RitsuLib/issues)
+- **联系邮箱**：[utsumabo@ritsukage.com](mailto:utsumabo@ritsukage.com)
+
+反馈 Bug 时请**优先附带原始 `godot.log` 日志**（或 RitsuLib 自检导出的 `.zip` 诊断包），不要使用 AI 提炼的精简说明替代原始日志——AI 摘要会丢失完整堆栈与运行上下文，没有实际排查意义。
 
 ## 参与开发
 

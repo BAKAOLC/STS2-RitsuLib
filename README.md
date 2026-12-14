@@ -8,7 +8,9 @@
 Shared framework library for Slay the Spire 2 mods.
 
 [Documentation](https://sts2-ritsulib.ritsukage.com/) |
+[Public Analytics](https://ritsulib-stats.ritsukage.com/) |
 [Releases](https://github.com/BAKAOLC/STS2-RitsuLib/releases) |
+[Support](https://sts2-ritsulib.ritsukage.com/support) |
 [Chinese README](README.zh.md)
 
 RitsuLib gives mod authors a stable layer for content registration, lifecycle hooks, Harmony patching, persistence,
@@ -44,24 +46,12 @@ Add the NuGet package to your mod project:
 <PackageReference Include="STS2.RitsuLib" />
 ```
 
-Then declare the runtime dependency in `mod_manifest.json`.
-
-For game API 0.105.x and newer, use the object form:
+Then declare `STS2-RitsuLib` in your mod manifest dependencies (`<modid>.json`):
 
 ```json
 {
   "dependencies": [
     { "id": "STS2-RitsuLib" }
-  ]
-}
-```
-
-For older game API branches, use the legacy string form because older manifest parsers may fail on dependency objects:
-
-```json
-{
-  "dependencies": [
-    "STS2-RitsuLib"
   ]
 }
 ```
@@ -95,7 +85,7 @@ single-version installation selects its only target automatically. For a bundle,
 
 ```xml
 <PropertyGroup>
-    <RitsuLibReferenceTarget>0.111.0</RitsuLibReferenceTarget>
+    <RitsuLibReferenceTarget><api-version></RitsuLibReferenceTarget>
 </PropertyGroup>
 <Import Project="path/to/STS2-RitsuLib/RitsuLib.References.props" />
 ```
@@ -106,9 +96,7 @@ Reusable controls, layout containers, shell themes, and toasts are provided by t
 dependency. New general-purpose entry points include `RitsuControlFactory`, `RitsuVerticalStack`, and
 `RitsuFixedWidthScrollContent`; existing `ModSettings*` control names remain available for compatibility.
 
-The main `STS2.RitsuLib` package follows the highest Slay the Spire 2 API supported by this repository. Because the
-game's highest API is often on a beta branch, use a compat package when your mod is meant for another public game
-branch.
+The main `STS2.RitsuLib` package follows the highest Slay the Spire 2 API baseline supported by this repository. Compatibility targets represent **API-breaking ABI baselines** (`>= target`), not a 1:1 list of every game release; newer ABI-compatible game versions automatically run on the highest compatible baseline `<= host`. Because the highest API baseline is often on a beta branch, use a compat package when your mod is meant for an older public game branch.
 
 ## Main Entry Points
 
@@ -146,6 +134,7 @@ pages for the feature you are adding.
 | Persistence                   | https://sts2-ritsulib.ritsukage.com/guide/persistence-guide             |
 | Mod settings                  | https://sts2-ritsulib.ritsukage.com/guide/mod-settings                  |
 | Diagnostics and compatibility | https://sts2-ritsulib.ritsukage.com/guide/diagnostics-and-compatibility |
+| Public API reference          | https://sts2-ritsulib.ritsukage.com/api/                                |
 
 RitsuLib's own docs are concise feature references. For a broader Chinese walkthrough of Slay the Spire 2 modding, use:
 
@@ -171,6 +160,13 @@ its package can automatically pass common project files to the analyzer through 
 
 This analyzer is provided, maintained, and supported by a third party. RitsuLib does not guarantee that it fully matches
 current RitsuLib capabilities or that all analyzer behavior is correct.
+
+## Contact & Bug Reports
+
+- **Issues**: [GitHub Issues](https://github.com/BAKAOLC/STS2-RitsuLib/issues)
+- **Email**: [utsumabo@ritsukage.com](mailto:utsumabo@ritsukage.com)
+
+When reporting a bug, attach the **original `godot.log`** (or a RitsuLib self-check `.zip` bundle) first. Do not replace raw logs with AI-summarized recaps—they strip stack traces and runtime context and are not actionable for debugging.
 
 ## Contributing
 

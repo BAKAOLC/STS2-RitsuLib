@@ -1,5 +1,5 @@
-name: "[CN] 问题 / 咨询"
-description: 询问 RitsuLib 的使用或贡献方式。
+name: "[CN] 问题咨询"
+description: 咨询 RitsuLib 的使用、API 设计或参与开发相关问题。
 title: "[Question] "
 labels:
   - "type/question"
@@ -7,29 +7,29 @@ body:
   - type: dropdown
     id: area
     attributes:
-      label: 范围
+      label: 模块范围
       options:
-        - Usage（使用）
-        - Public API / API design（公开 API / API 设计）
-        - Mod settings（模组设置）
-        - Compatibility（兼容性）
-        - Build/CI（构建/CI）
-        - Docs（文档）
-        - Tests / samples（测试 / 示例）
-        - Other（其他）
+        - 常规使用 (Usage)
+        - 公开 API / API 设计
+        - 模组设置
+        - 兼容性
+        - 构建 / CI
+        - 文档
+        - 测试 / 示例
+        - 其他
     validations:
       required: true
   - type: textarea
     id: question
     attributes:
-      label: 你的问题
-      description: 你需要哪方面的帮助？
+      label: 问题描述
+      description: 你希望了解或解决什么问题？
     validations:
       required: true
   - type: textarea
     id: context
     attributes:
       label: 补充上下文
-      description: 代码片段、日志、链接等。
+      description: 可附上相关代码片段、原始日志或链接（如有）。
     validations:
       required: false
