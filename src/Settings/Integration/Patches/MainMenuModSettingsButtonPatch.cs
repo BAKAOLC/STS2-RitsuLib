@@ -151,7 +151,7 @@ namespace STS2RitsuLib.Settings.Patches
             if (_failureIndicatorMode || RitsuLibFramework.IsExecutionHalted || snapshot.IsFrameworkHalted)
                 return MainMenuIndicatorVisualState.Failed;
 
-            return snapshot.ErrorCount > 0 || snapshot.WarningCount > 0
+            return snapshot.FrameworkErrorCount > 0 || snapshot.FrameworkWarningCount > 0
                 ? MainMenuIndicatorVisualState.Warning
                 : MainMenuIndicatorVisualState.Healthy;
         }
@@ -407,7 +407,7 @@ namespace STS2RitsuLib.Settings.Patches
             MainMenuIndicatorVisualState state,
             RitsuDiagnosticSnapshot snapshot)
         {
-            var baseText = $"v{Const.Version}\ncompat {RitsuLibFramework.GetCompatBranchLabel()}";
+            var baseText = $"v{Const.Version}\n{RitsuLibFramework.GetCompatBaselineDisplay()}";
             var color = state switch
             {
                 MainMenuIndicatorVisualState.Failed => new Color(1f, 0.56f, 0.52f),
@@ -419,7 +419,7 @@ namespace STS2RitsuLib.Settings.Patches
             {
                 MainMenuIndicatorVisualState.Failed => $"{baseText}\n{ResolveLoadFailedText()}",
                 MainMenuIndicatorVisualState.Warning =>
-                    $"{baseText}\n{ResolveIssuesBadgeText(snapshot.ErrorCount + snapshot.WarningCount)}",
+                    $"{baseText}\n{ResolveIssuesBadgeText(snapshot.FrameworkErrorCount + snapshot.FrameworkWarningCount)}",
                 _ => baseText,
             };
         }
@@ -450,25 +450,25 @@ namespace STS2RitsuLib.Settings.Patches
             MainMenuIndicatorVisualState state,
             RitsuDiagnosticSnapshot snapshot)
         {
-            var compat = RitsuLibFramework.GetCompatBranchLabel();
+            var compat = RitsuLibFramework.GetCompatBaselineDisplay();
             return state switch
             {
                 MainMenuIndicatorVisualState.Failed => SafeFormat(
                     "ritsulib.mainMenu.hoverTip.failed",
-                    "Status: Initialization Failed\nCompat: {0}\n{1}\nClick to view Runtime Diagnostics",
+                    "Status: Initialization Failed\nBaseline: {0}\n{1}\nClick to open Diagnostics",
                     compat,
                     string.IsNullOrWhiteSpace(snapshot.FrameworkFailureSummary)
                         ? ResolveLoadFailedText()
                         : snapshot.FrameworkFailureSummary),
                 MainMenuIndicatorVisualState.Warning => SafeFormat(
                     "ritsulib.mainMenu.hoverTip.warning",
-                    "Status: {0} error(s), {1} warning(s)\nCompat: {2}\nLeft-click: Mod Settings\nClick badge or right-click: Runtime Diagnostics",
-                    snapshot.ErrorCount,
-                    snapshot.WarningCount,
+                    "Status: {0} error(s), {1} warning(s)\nBaseline: {2}\nLeft-click: Mod Settings\nRight-click: Diagnostics",
+                    snapshot.FrameworkErrorCount,
+                    snapshot.FrameworkWarningCount,
                     compat),
                 _ => SafeFormat(
                     "ritsulib.mainMenu.hoverTip.healthy",
-                    "Status: Healthy\nCompat: {0}\nLeft-click: Mod Settings\nRight-click: Runtime Diagnostics",
+                    "Status: Healthy\nBaseline: {0}\nLeft-click: Mod Settings\nRight-click: Diagnostics",
                     compat),
             };
         }
@@ -592,6 +592,7 @@ namespace STS2RitsuLib.Settings.Patches
         private const string HsvShaderPath = "res://shaders/hsv.gdshader";
         private const string GearTexturePath = "res://images/atlases/ui_atlas.sprites/top_bar/top_bar_settings.tres";
         private const string FailureCrossSvgAssetPath = "images/load_failure_cross.svg";
+        private const string WarningExclamationSvgAssetPath = "images/warning_exclamation.svg";
         private const string HoverTipId = "ritsulib:main_menu_status";
         private static readonly StringName ShaderParamV = new("v");
         private Control? _gear;
@@ -825,6 +826,30 @@ namespace STS2RitsuLib.Settings.Patches
                                 MainMenuModSettingsButtonPatch.GearBadgeInset;
             const float bottom = MainMenuModSettingsButtonPatch.ButtonSize -
                                  MainMenuModSettingsButtonPatch.GearBadgeInset;
+            var texture = LoadSvgBadgeTexture(WarningExclamationSvgAssetPath);
+            if (texture != null)
+            {
+                var iconBadge = new TextureRect
+                {
+                    Name = "GearBadge",
+                    Material = CreateHsvMaterial(),
+                    AnchorLeft = 0f,
+                    AnchorTop = 0f,
+                    AnchorRight = 0f,
+                    AnchorBottom = 0f,
+                    OffsetLeft = right - size,
+                    OffsetTop = bottom - size,
+                    OffsetRight = right,
+                    OffsetBottom = bottom,
+                    PivotOffset = new(size / 2f, size / 2f),
+                    MouseFilter = MouseFilterEnum.Stop,
+                    Texture = texture,
+                    ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                    StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+                };
+                AttachBadgeDiagnosticsClick(iconBadge);
+                return iconBadge;
+            }
 
             var badge = new PanelContainer
             {
@@ -863,7 +888,7 @@ namespace STS2RitsuLib.Settings.Patches
                                 MainMenuModSettingsButtonPatch.GearBadgeInset;
             const float bottom = MainMenuModSettingsButtonPatch.ButtonSize -
                                  MainMenuModSettingsButtonPatch.GearBadgeInset;
-            var texture = LoadFailureCrossTexture();
+            var texture = LoadSvgBadgeTexture(FailureCrossSvgAssetPath);
             if (texture != null)
             {
                 var iconBadge = new TextureRect
@@ -951,11 +976,11 @@ namespace STS2RitsuLib.Settings.Patches
             };
         }
 
-        private static Texture2D? LoadFailureCrossTexture()
+        private static Texture2D? LoadSvgBadgeTexture(string assetPath)
         {
             try
             {
-                var svg = RitsuAssetStore.Pack.ReadAllText(FailureCrossSvgAssetPath);
+                var svg = RitsuAssetStore.Pack.ReadAllText(assetPath);
                 var image = new Image();
                 return image.LoadSvgFromString(svg, 2f) == Error.Ok
                     ? ImageTexture.CreateFromImage(image)
@@ -964,7 +989,7 @@ namespace STS2RitsuLib.Settings.Patches
             catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
             {
                 RitsuLibFramework.Logger.Warn(
-                    $"[Settings] Failed to load load-failure cross icon: {ex.Message}");
+                    $"[Settings] Failed to load status badge icon '{assetPath}': {ex.Message}");
                 return null;
             }
         }

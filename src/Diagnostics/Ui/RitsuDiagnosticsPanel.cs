@@ -3,6 +3,7 @@ using Godot;
 using MegaCrit.Sts2.Core.ControllerInput;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Nodes.Screens.ScreenContext;
+using STS2RitsuLib.Compat;
 using STS2RitsuLib.Diagnostics.Logging;
 using STS2RitsuLib.Settings;
 using STS2RitsuLib.Ui.Shell;
@@ -185,21 +186,28 @@ namespace STS2RitsuLib.Diagnostics.Ui
         {
             var snapshot = RitsuDiagnosticStore.GetSnapshot();
 
-            var viewportMargin = new MarginContainer
+            var backdrop = new ColorRect
+            {
+                Color = new(0.02f, 0.03f, 0.05f, 0.68f),
+                MouseFilter = MouseFilterEnum.Stop,
+            };
+            backdrop.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+            AddChild(backdrop);
+
+            var center = new CenterContainer
             {
                 MouseFilter = MouseFilterEnum.Ignore,
             };
-            viewportMargin.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-            viewportMargin.AddThemeConstantOverride("margin_left", 32);
-            viewportMargin.AddThemeConstantOverride("margin_top", 28);
-            viewportMargin.AddThemeConstantOverride("margin_right", 32);
-            viewportMargin.AddThemeConstantOverride("margin_bottom", 28);
-            AddChild(viewportMargin);
+            center.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+            AddChild(center);
+
+            var viewportSize = GetViewportRect().Size;
+            var dialogWidth = viewportSize.X > 100f ? Mathf.Clamp(viewportSize.X - 112f, 680f, 1020f) : 960f;
+            var dialogHeight = viewportSize.Y > 100f ? Mathf.Clamp(viewportSize.Y - 104f, 440f, 700f) : 620f;
 
             var panel = new PanelContainer
             {
-                SizeFlagsHorizontal = SizeFlags.ExpandFill,
-                SizeFlagsVertical = SizeFlags.ExpandFill,
+                CustomMinimumSize = new(dialogWidth, dialogHeight),
                 MouseFilter = MouseFilterEnum.Stop,
             };
             panel.AddThemeStyleboxOverride(
@@ -207,13 +215,13 @@ namespace STS2RitsuLib.Diagnostics.Ui
                 RitsuShellPanelStyles.CreateFramedSurface(
                     RitsuShellTheme.Current.Surface.Content,
                     RitsuShellTheme.Current.Metric.Radius.Default));
-            viewportMargin.AddChild(panel);
+            center.AddChild(panel);
 
             var margin = new MarginContainer();
-            margin.AddThemeConstantOverride("margin_left", 24);
+            margin.AddThemeConstantOverride("margin_left", 26);
             margin.AddThemeConstantOverride("margin_top", 22);
-            margin.AddThemeConstantOverride("margin_right", 24);
-            margin.AddThemeConstantOverride("margin_bottom", 20);
+            margin.AddThemeConstantOverride("margin_right", 26);
+            margin.AddThemeConstantOverride("margin_bottom", 22);
             panel.AddChild(margin);
 
             var root = new VBoxContainer
@@ -232,31 +240,50 @@ namespace STS2RitsuLib.Diagnostics.Ui
             };
             header.AddThemeConstantOverride("separation", 12);
 
+            var titleBlock = new VBoxContainer
+            {
+                SizeFlagsHorizontal = SizeFlags.ExpandFill,
+                SizeFlagsVertical = SizeFlags.ShrinkCenter,
+                MouseFilter = MouseFilterEnum.Ignore,
+            };
+            titleBlock.AddThemeConstantOverride("separation", 2);
+
             var title = CreateStyledLabel(
                 SafeLocalize("ritsulib.diagnostics.panel.title", "Runtime diagnostics"),
-                26,
+                22,
                 RitsuShellTheme.Current.Text.RichTitle,
                 true);
-            title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-            header.AddChild(title);
+            titleBlock.AddChild(title);
+            titleBlock.AddChild(CreateStyledLabel(
+                FormatHeaderSubtitle(),
+                13,
+                RitsuShellTheme.Current.Text.LabelSecondary));
+            header.AddChild(titleBlock);
+
+            var actions = new HBoxContainer
+            {
+                SizeFlagsVertical = SizeFlags.ShrinkCenter,
+                MouseFilter = MouseFilterEnum.Ignore,
+            };
+            actions.AddThemeConstantOverride("separation", 8);
 
             var copyButton = new ModSettingsTextButton(
                 SafeLocalize("ritsulib.diagnostics.panel.action.copyReport", "Copy report"),
                 ModSettingsButtonTone.Normal,
                 () => CopyReportToClipboard(_feedbackLabel))
             {
-                CustomMinimumSize = new(160f, RitsuShellTheme.Current.Metric.Entry.ValueMinHeight),
+                CustomMinimumSize = new(108f, 34f),
             };
-            header.AddChild(copyButton);
+            actions.AddChild(copyButton);
 
             var logsButton = new ModSettingsTextButton(
                 SafeLocalize("ritsulib.diagnostics.panel.action.openLogs", "Open logs folder"),
                 ModSettingsButtonTone.Normal,
                 OpenLogsFolder)
             {
-                CustomMinimumSize = new(170f, RitsuShellTheme.Current.Metric.Entry.ValueMinHeight),
+                CustomMinimumSize = new(122f, 34f),
             };
-            header.AddChild(logsButton);
+            actions.AddChild(logsButton);
 
             if (!string.IsNullOrWhiteSpace(RitsuDebugLogPipeline.ViewerUrl))
             {
@@ -265,9 +292,9 @@ namespace STS2RitsuLib.Diagnostics.Ui
                     ModSettingsButtonTone.Normal,
                     TryOpenDebugLogViewer)
                 {
-                    CustomMinimumSize = new(170f, RitsuShellTheme.Current.Metric.Entry.ValueMinHeight),
+                    CustomMinimumSize = new(122f, 34f),
                 };
-                header.AddChild(viewerButton);
+                actions.AddChild(viewerButton);
             }
 
             var closeButton = new ModSettingsTextButton(
@@ -275,16 +302,25 @@ namespace STS2RitsuLib.Diagnostics.Ui
                 ModSettingsButtonTone.Accent,
                 RequestClose)
             {
-                CustomMinimumSize = new(130f, RitsuShellTheme.Current.Metric.Entry.ValueMinHeight),
+                CustomMinimumSize = new(86f, 34f),
             };
-            header.AddChild(closeButton);
+            actions.AddChild(closeButton);
+            header.AddChild(actions);
             DefaultFocusedControl = closeButton;
             root.AddChild(header);
 
+            root.AddChild(new ColorRect
+            {
+                CustomMinimumSize = new(0f, 1f),
+                SizeFlagsHorizontal = SizeFlags.ExpandFill,
+                Color = RitsuShellTheme.Current.Surface.Inset.Border,
+                MouseFilter = MouseFilterEnum.Ignore,
+            });
+
             _feedbackLabel = CreateStyledLabel(
                 string.Empty,
-                14,
-                RitsuShellTheme.Current.Text.LabelSecondary);
+                13,
+                new(0.55f, 0.9f, 0.62f));
             _feedbackLabel.Visible = false;
             root.AddChild(_feedbackLabel);
 
@@ -440,33 +476,34 @@ namespace STS2RitsuLib.Diagnostics.Ui
 
         private static void BuildStyledBodySections(VBoxContainer content, RitsuDiagnosticSnapshot snapshot)
         {
-            var statusCard = CreateStyledCard();
-            var statusBox = CreateCardBody(statusCard);
             Color statusColor = snapshot.IsFrameworkHalted
                 ? new(1f, 0.48f, 0.44f)
-                : snapshot.ErrorCount > 0 || snapshot.WarningCount > 0
+                : snapshot.FrameworkErrorCount > 0 || snapshot.FrameworkWarningCount > 0
                     ? new(1f, 0.78f, 0.36f)
                     : new(0.55f, 0.9f, 0.62f);
 
-            statusBox.AddChild(CreateStyledLabel(FormatStatusHeadline(snapshot), 19, statusColor, true));
+            var statusCard = CreateAccentCard(statusColor, 4);
+            var statusBox = CreateCardBody(statusCard, 16, 12);
+
+            statusBox.AddChild(CreateStyledLabel(FormatStatusHeadline(snapshot), 17, statusColor, true));
             statusBox.AddChild(CreateStyledLabel(
                 FormatMetaLine(snapshot),
-                14,
+                13,
                 RitsuShellTheme.Current.Text.LabelSecondary));
             if (!string.IsNullOrWhiteSpace(snapshot.FrameworkFailureSummary))
                 statusBox.AddChild(CreateStyledLabel(
                     snapshot.FrameworkFailureSummary,
-                    15,
+                    14,
                     RitsuShellTheme.Current.Text.RichBody));
             content.AddChild(statusCard);
 
             if (snapshot.RollbackSummary is { } rollback)
             {
-                var rollbackCard = CreateStyledCard();
-                var rollbackBox = CreateCardBody(rollbackCard);
+                var rollbackCard = CreateAccentCard(new(1f, 0.52f, 0.48f), 3);
+                var rollbackBox = CreateCardBody(rollbackCard, 16, 12);
                 rollbackBox.AddChild(CreateStyledLabel(
                     SafeLocalize("ritsulib.diagnostics.panel.rollback.title", "Patch rollback summary"),
-                    17,
+                    15,
                     RitsuShellTheme.Current.Text.RichTitle,
                     true));
                 rollbackBox.AddChild(CreateStyledLabel(
@@ -477,7 +514,7 @@ namespace STS2RitsuLib.Diagnostics.Ui
                         rollback.FailedTargets,
                         rollback.UncertainTargets,
                         rollback.RetainedDynamicLeases),
-                    15,
+                    14,
                     RitsuShellTheme.Current.Text.RichBody));
 
                 if (rollback.HasIncompleteOrUncertainRollback)
@@ -485,7 +522,7 @@ namespace STS2RitsuLib.Diagnostics.Ui
                         SafeLocalize(
                             "ritsulib.diagnostics.panel.rollback.restartAdvice",
                             "Rollback was incomplete or uncertain. Restart the game after resolving conflicting mods."),
-                        15,
+                        14,
                         new(1f, 0.68f, 0.38f),
                         true));
 
@@ -504,86 +541,177 @@ namespace STS2RitsuLib.Diagnostics.Ui
                 content.AddChild(rollbackCard);
             }
 
+            var frameworkIssues = snapshot.Issues
+                .Where(RitsuDiagnosticStore.IsFrameworkOwnedIssue)
+                .ToArray();
+            var externalIssues = snapshot.Issues
+                .Where(static issue => !RitsuDiagnosticStore.IsFrameworkOwnedIssue(issue))
+                .ToArray();
+
             content.AddChild(CreateStyledLabel(
-                SafeLocalize("ritsulib.diagnostics.panel.issues.title", "Recorded issues"),
-                18,
+                SafeLocalize("ritsulib.diagnostics.panel.issues.frameworkTitle", "RitsuLib framework diagnostics"),
+                16,
                 RitsuShellTheme.Current.Text.RichTitle,
                 true));
 
-            if (snapshot.Issues.Count == 0)
+            if (frameworkIssues.Length == 0)
             {
                 var emptyCard = CreateStyledCard();
-                var emptyBox = CreateCardBody(emptyCard);
+                var emptyBox = CreateCardBody(emptyCard, 16, 12);
                 emptyBox.AddChild(CreateStyledLabel(
                     SafeLocalize(
                         "ritsulib.diagnostics.panel.issues.empty",
-                        "No runtime issues have been recorded in this session."),
-                    15,
+                        "No RitsuLib framework errors or warnings have been recorded in this session."),
+                    14,
                     RitsuShellTheme.Current.Text.LabelSecondary));
                 content.AddChild(emptyCard);
-                return;
+            }
+            else
+            {
+                foreach (var issue in frameworkIssues)
+                    content.AddChild(BuildIssueCard(issue));
             }
 
-            foreach (var issue in snapshot.Issues)
+            if (externalIssues.Length == 0)
+                return;
+
+            content.AddChild(CreateStyledLabel(
+                SafeLocalize(
+                    "ritsulib.diagnostics.panel.issues.externalTitle",
+                    "Other mod compatibility notices"),
+                16,
+                RitsuShellTheme.Current.Text.RichTitle,
+                true));
+            content.AddChild(CreateStyledLabel(
+                SafeLocalize(
+                    "ritsulib.diagnostics.panel.issues.externalHint",
+                    "High-confidence compatibility or load errors attributed to other mods. These do not indicate a RitsuLib failure."),
+                13,
+                RitsuShellTheme.Current.Text.LabelSecondary));
+
+            foreach (var issue in externalIssues)
+                content.AddChild(BuildIssueCard(issue));
+        }
+
+        private static Control BuildIssueCard(RitsuDiagnosticIssue issue)
+        {
+            var headerColor = ResolveIssueHeaderColor(issue.Severity);
+            var card = CreateAccentCard(headerColor, 3);
+            var body = CreateCardBody(card, 16, 12);
+
+            var topRow = new HBoxContainer
             {
-                var card = CreateStyledCard();
-                var body = CreateCardBody(card);
-                var headerColor = ResolveIssueHeaderColor(issue.Severity);
-                var countSuffix = issue.Count > 1 ? $" (x{issue.Count})" : string.Empty;
-                body.AddChild(CreateStyledLabel(
-                    $"[{issue.Severity}/{issue.Category}/{issue.Confidence}] {issue.Title}{countSuffix}",
-                    16,
-                    headerColor,
-                    true));
+                SizeFlagsHorizontal = SizeFlags.ExpandFill,
+                MouseFilter = MouseFilterEnum.Ignore,
+            };
+            topRow.AddThemeConstantOverride("separation", 8);
+
+            var tagLabel = CreateStyledLabel(
+                FormatIssueTag(issue),
+                12,
+                headerColor,
+                true);
+            tagLabel.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+            tagLabel.AutowrapMode = TextServer.AutowrapMode.Off;
+            topRow.AddChild(tagLabel);
+
+            var countSuffix = issue.Count > 1 ? $"  ×{issue.Count}" : string.Empty;
+            var titleLabel = CreateStyledLabel(
+                $"{issue.Title}{countSuffix}",
+                15,
+                RitsuShellTheme.Current.Text.RichTitle,
+                true);
+            topRow.AddChild(titleLabel);
+            body.AddChild(topRow);
+
+            if (!string.IsNullOrWhiteSpace(issue.Summary) &&
+                !string.Equals(issue.Summary.Trim(), issue.Title.Trim(), StringComparison.Ordinal))
                 body.AddChild(CreateStyledLabel(
                     issue.Summary,
                     14,
                     RitsuShellTheme.Current.Text.RichBody));
 
-                if (!string.IsNullOrWhiteSpace(issue.SuspectedModName) ||
-                    !string.IsNullOrWhiteSpace(issue.SuspectedModId))
-                {
-                    var modLabel = !string.IsNullOrWhiteSpace(issue.SuspectedModName) &&
-                                   !string.IsNullOrWhiteSpace(issue.SuspectedModId) &&
-                                   !string.Equals(issue.SuspectedModName, issue.SuspectedModId,
-                                       StringComparison.OrdinalIgnoreCase)
-                        ? $"{issue.SuspectedModName} [{issue.SuspectedModId}]"
-                        : issue.SuspectedModName ?? issue.SuspectedModId!;
-                    body.AddChild(CreateStyledLabel(
-                        SafeFormat("ritsulib.diagnostics.panel.issue.suspectedMod", "Suspected mod: {0}", modLabel),
-                        14,
-                        new(1f, 0.82f, 0.52f)));
-                }
-                else if (!string.IsNullOrWhiteSpace(issue.AssemblyName) ||
-                         !string.IsNullOrWhiteSpace(issue.HarmonyOwner))
-                {
-                    var hint = string.Join(
-                        ", ",
-                        new[]
-                        {
-                            string.IsNullOrWhiteSpace(issue.AssemblyName) ? null : $"assembly={issue.AssemblyName}",
-                            string.IsNullOrWhiteSpace(issue.HarmonyOwner) ? null : $"owner={issue.HarmonyOwner}",
-                        }.Where(static item => item != null));
-                    body.AddChild(CreateStyledLabel(
-                        SafeFormat("ritsulib.diagnostics.panel.issue.originHint", "Origin hint: {0}", hint),
-                        13,
-                        RitsuShellTheme.Current.Text.LabelSecondary));
-                }
-
-                if (!string.IsNullOrWhiteSpace(issue.TargetSignature))
-                    body.AddChild(CreateStyledLabel(
-                        SafeFormat("ritsulib.diagnostics.panel.issue.target", "Target: {0}", issue.TargetSignature),
-                        13,
-                        RitsuShellTheme.Current.Text.RichSecondary));
-
-                if (!string.IsNullOrWhiteSpace(issue.TechnicalDetails))
-                    body.AddChild(CreateStyledLabel(
-                        issue.TechnicalDetails,
-                        12,
-                        RitsuShellTheme.Current.Text.RichSecondary));
-
-                content.AddChild(card);
+            if (!string.IsNullOrWhiteSpace(issue.SuspectedModName) ||
+                !string.IsNullOrWhiteSpace(issue.SuspectedModId))
+            {
+                var modLabel = !string.IsNullOrWhiteSpace(issue.SuspectedModName) &&
+                               !string.IsNullOrWhiteSpace(issue.SuspectedModId) &&
+                               !string.Equals(issue.SuspectedModName, issue.SuspectedModId,
+                                   StringComparison.OrdinalIgnoreCase)
+                    ? $"{issue.SuspectedModName} [{issue.SuspectedModId}]"
+                    : issue.SuspectedModName ?? issue.SuspectedModId!;
+                body.AddChild(CreateStyledLabel(
+                    SafeFormat("ritsulib.diagnostics.panel.issue.suspectedMod", "Suspected mod: {0}", modLabel),
+                    13,
+                    new(1f, 0.82f, 0.52f),
+                    true));
             }
+            else if (!string.IsNullOrWhiteSpace(issue.AssemblyName) ||
+                     !string.IsNullOrWhiteSpace(issue.HarmonyOwner))
+            {
+                var hint = string.Join(
+                    ", ",
+                    new[]
+                    {
+                        string.IsNullOrWhiteSpace(issue.AssemblyName) ? null : $"assembly={issue.AssemblyName}",
+                        string.IsNullOrWhiteSpace(issue.HarmonyOwner) ? null : $"owner={issue.HarmonyOwner}",
+                    }.Where(static item => item != null));
+                body.AddChild(CreateStyledLabel(
+                    SafeFormat("ritsulib.diagnostics.panel.issue.originHint", "Origin hint: {0}", hint),
+                    13,
+                    RitsuShellTheme.Current.Text.LabelSecondary));
+            }
+
+            if (!string.IsNullOrWhiteSpace(issue.TargetSignature))
+                body.AddChild(CreateStyledLabel(
+                    SafeFormat("ritsulib.diagnostics.panel.issue.target", "Target: {0}", issue.TargetSignature),
+                    13,
+                    RitsuShellTheme.Current.Text.LabelSecondary));
+
+            if (!string.IsNullOrWhiteSpace(issue.TechnicalDetails) &&
+                !string.Equals(issue.TechnicalDetails.Trim(), issue.TargetSignature?.Trim(),
+                    StringComparison.Ordinal) &&
+                !string.Equals(issue.TechnicalDetails.Trim(), issue.Summary.Trim(), StringComparison.Ordinal))
+            {
+                var detailsBox = new PanelContainer
+                {
+                    SizeFlagsHorizontal = SizeFlags.ExpandFill,
+                };
+                detailsBox.AddThemeStyleboxOverride("panel", CreateDetailsInsetStyle());
+                var detailsMargin = new MarginContainer();
+                detailsMargin.AddThemeConstantOverride("margin_left", 10);
+                detailsMargin.AddThemeConstantOverride("margin_top", 8);
+                detailsMargin.AddThemeConstantOverride("margin_right", 10);
+                detailsMargin.AddThemeConstantOverride("margin_bottom", 8);
+                detailsMargin.AddChild(CreateStyledLabel(
+                    issue.TechnicalDetails,
+                    12,
+                    RitsuShellTheme.Current.Text.RichSecondary));
+                detailsBox.AddChild(detailsMargin);
+                body.AddChild(detailsBox);
+            }
+
+            return card;
+        }
+
+        private static string FormatIssueTag(RitsuDiagnosticIssue issue)
+        {
+            return issue.Category switch
+            {
+                RitsuDiagnosticCategory.FrameworkLoadFailure =>
+                    SafeLocalize("ritsulib.diagnostics.panel.tag.frameworkFailure", "[Init Failure]"),
+                RitsuDiagnosticCategory.FrameworkDegradedFeature =>
+                    SafeLocalize("ritsulib.diagnostics.panel.tag.frameworkDegraded", "[Degraded]"),
+                RitsuDiagnosticCategory.PatchConflict =>
+                    SafeLocalize("ritsulib.diagnostics.panel.tag.patchConflict", "[Patch Conflict]"),
+                RitsuDiagnosticCategory.ModLoadFailure =>
+                    SafeLocalize("ritsulib.diagnostics.panel.tag.modLoadFailure", "[Mod Load Error]"),
+                RitsuDiagnosticCategory.CompatibilityWarning =>
+                    SafeLocalize("ritsulib.diagnostics.panel.tag.compatibility", "[Compatibility]"),
+                _ => issue.Severity == RitsuDiagnosticSeverity.Error
+                    ? SafeLocalize("ritsulib.diagnostics.panel.tag.error", "[Error]")
+                    : SafeLocalize("ritsulib.diagnostics.panel.tag.warning", "[Warning]"),
+            };
         }
 
         private static string BuildPlainTextOverview(RitsuDiagnosticSnapshot snapshot)
@@ -648,35 +776,44 @@ namespace STS2RitsuLib.Diagnostics.Ui
                     "ritsulib.diagnostics.panel.status.failed",
                     "Framework status: Initialization failed (halted)");
 
-            if (snapshot.ErrorCount > 0 || snapshot.WarningCount > 0)
+            if (snapshot.FrameworkErrorCount > 0 || snapshot.FrameworkWarningCount > 0)
                 return SafeFormat(
                     "ritsulib.diagnostics.panel.status.warning",
                     "Framework status: Active with warnings ({0} error(s), {1} warning(s))",
-                    snapshot.ErrorCount,
-                    snapshot.WarningCount);
+                    snapshot.FrameworkErrorCount,
+                    snapshot.FrameworkWarningCount);
 
             return SafeLocalize(
                 "ritsulib.diagnostics.panel.status.healthy",
                 "Framework status: Healthy");
         }
 
+        private static string FormatHeaderSubtitle()
+        {
+            var hostText = Sts2HostVersion.ReleaseLabel ?? Sts2HostVersion.Numeric?.ToString() ?? "unknown";
+            return SafeFormat(
+                "ritsulib.diagnostics.panel.subtitle",
+                "RitsuLib v{0} · Game {1} · Baseline {2}",
+                Const.Version,
+                hostText,
+                RitsuLibFramework.GetCompatBaselineDisplay());
+        }
+
         private static string FormatMetaLine(RitsuDiagnosticSnapshot snapshot)
         {
-            var droppedTotal = snapshot.DroppedIssueCount + snapshot.DroppedExceptionEvents;
-            return droppedTotal > 0
-                ? SafeFormat(
-                    "ritsulib.diagnostics.panel.metaDropped",
-                    "RitsuLib v{0} (compat {1}) · Recorded issues: {2} · Dropped events: {3}",
-                    Const.Version,
-                    RitsuLibFramework.GetCompatBranchLabel(),
-                    snapshot.TotalIssueCount,
-                    droppedTotal)
-                : SafeFormat(
-                    "ritsulib.diagnostics.panel.meta",
-                    "RitsuLib v{0} (compat {1}) · Recorded issues: {2}",
-                    Const.Version,
-                    RitsuLibFramework.GetCompatBranchLabel(),
-                    snapshot.TotalIssueCount);
+            if (snapshot.ExternalNoticeCount > 0)
+                return SafeFormat(
+                    "ritsulib.diagnostics.panel.metaWithExternal",
+                    "Framework errors: {0} · Framework warnings: {1} · Other mod notices: {2}",
+                    snapshot.FrameworkErrorCount,
+                    snapshot.FrameworkWarningCount,
+                    snapshot.ExternalNoticeCount);
+
+            return SafeFormat(
+                "ritsulib.diagnostics.panel.metaCounts",
+                "Framework errors: {0} · Framework warnings: {1}",
+                snapshot.FrameworkErrorCount,
+                snapshot.FrameworkWarningCount);
         }
 
         private static PanelContainer CreateStyledCard()
@@ -689,6 +826,37 @@ namespace STS2RitsuLib.Diagnostics.Ui
             return card;
         }
 
+        private static PanelContainer CreateAccentCard(Color accentColor, int leftBorderWidth)
+        {
+            var card = new PanelContainer
+            {
+                SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            };
+            var accented = (StyleBoxFlat)ModSettingsUiFactory.CreateListItemCardStyle().Duplicate();
+            accented.BorderWidthLeft = leftBorderWidth;
+            accented.BorderColor = accentColor;
+            card.AddThemeStyleboxOverride("panel", accented);
+
+            return card;
+        }
+
+        private static StyleBoxFlat CreateDetailsInsetStyle()
+        {
+            return new()
+            {
+                BgColor = new(0.06f, 0.08f, 0.11f, 0.72f),
+                BorderWidthLeft = 1,
+                BorderWidthTop = 1,
+                BorderWidthRight = 1,
+                BorderWidthBottom = 1,
+                BorderColor = RitsuShellTheme.Current.Surface.Inset.Border,
+                CornerRadiusTopLeft = 4,
+                CornerRadiusTopRight = 4,
+                CornerRadiusBottomLeft = 4,
+                CornerRadiusBottomRight = 4,
+            };
+        }
+
         private static Color ResolveIssueHeaderColor(RitsuDiagnosticSeverity severity)
         {
             return severity switch
@@ -699,13 +867,13 @@ namespace STS2RitsuLib.Diagnostics.Ui
             };
         }
 
-        private static VBoxContainer CreateCardBody(PanelContainer card)
+        private static VBoxContainer CreateCardBody(PanelContainer card, int horizontalPad = 14, int verticalPad = 10)
         {
             var margin = new MarginContainer();
-            margin.AddThemeConstantOverride("margin_left", 14);
-            margin.AddThemeConstantOverride("margin_top", 10);
-            margin.AddThemeConstantOverride("margin_right", 14);
-            margin.AddThemeConstantOverride("margin_bottom", 10);
+            margin.AddThemeConstantOverride("margin_left", horizontalPad);
+            margin.AddThemeConstantOverride("margin_top", verticalPad);
+            margin.AddThemeConstantOverride("margin_right", horizontalPad);
+            margin.AddThemeConstantOverride("margin_bottom", verticalPad);
             card.AddChild(margin);
 
             var box = new VBoxContainer
@@ -713,7 +881,7 @@ namespace STS2RitsuLib.Diagnostics.Ui
                 SizeFlagsHorizontal = SizeFlags.ExpandFill,
                 MouseFilter = MouseFilterEnum.Ignore,
             };
-            box.AddThemeConstantOverride("separation", 5);
+            box.AddThemeConstantOverride("separation", 6);
             margin.AddChild(box);
             return box;
         }

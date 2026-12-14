@@ -93,43 +93,27 @@ namespace STS2RitsuLib.Diagnostics
             bool queryIncomplete,
             int failedQueryCount)
         {
+            _ = queryIncomplete;
+            _ = failedQueryCount;
+            if (conflicts.Count == 0)
+                return;
+
             var primaryMod = riskMods.Count == 1 ? riskMods[0].Mod : null;
             var modList = string.Join(", ", riskMods.Select(static risk => $"{risk.Mod.Name} [{risk.Mod.Id}]"));
-            if (conflicts.Count > 0)
-            {
-                RitsuDiagnosticStore.RecordIssue(new(
-                    RitsuDiagnosticSeverity.Warning,
-                    RitsuDiagnosticCategory.CompatibilityWarning,
-                    RitsuDiagnosticConfidence.High,
-                    false,
-                    "runtime_detour_overlap|confirmed",
-                    "RuntimeDetourCompat",
-                    "RuntimeDetour/Harmony overlap detected",
-                    $"{conflicts.Count} Harmony-patched method(s) also have active RuntimeDetour hooks (mods: {modList}).",
-                    primaryMod?.Id,
-                    primaryMod?.Name,
-                    primaryMod != null ? FormatAssemblyName(primaryMod.Assembly) : null,
-                    TargetSignature: FormatMethod(conflicts[0].HarmonyPatchGroup.OriginalMethod),
-                    TechnicalDetails: BuildConflictWarning(conflicts)));
-                return;
-            }
-
-            var incompleteReason = failedQueryCount > 0
-                ? $"Hook lookup failed for {failedQueryCount} Harmony-patched method(s)."
-                : "RuntimeDetour query API is unavailable.";
             RitsuDiagnosticStore.RecordIssue(new(
                 RitsuDiagnosticSeverity.Warning,
                 RitsuDiagnosticCategory.CompatibilityWarning,
-                RitsuDiagnosticConfidence.Medium,
+                RitsuDiagnosticConfidence.High,
                 false,
-                "runtime_detour_overlap|incomplete",
+                "runtime_detour_overlap|confirmed",
                 "RuntimeDetourCompat",
-                "RuntimeDetour compatibility check incomplete",
-                $"{riskMods.Count} mod(s) reference MonoMod.RuntimeDetour ({modList}), and overlap checking could not complete ({incompleteReason}).",
+                "RuntimeDetour/Harmony overlap detected",
+                $"{conflicts.Count} Harmony-patched method(s) also have active RuntimeDetour hooks (mods: {modList}).",
                 primaryMod?.Id,
                 primaryMod?.Name,
                 primaryMod != null ? FormatAssemblyName(primaryMod.Assembly) : null,
-                TechnicalDetails: queryIncomplete ? BuildRuntimeDetourDependencyMessage(riskMods) : null));
+                TargetSignature: FormatMethod(conflicts[0].HarmonyPatchGroup.OriginalMethod),
+                TechnicalDetails: BuildConflictWarning(conflicts)));
         }
 
         private static IReadOnlyList<RuntimeDetourRiskMod> FindRuntimeDetourRiskMods()

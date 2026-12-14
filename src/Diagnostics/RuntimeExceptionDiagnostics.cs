@@ -260,25 +260,30 @@ namespace STS2RitsuLib.Diagnostics
                     ? $"{root.GetType().Name}: {message}"
                     : $"{root.GetType().Name} (suspected {modDisplay}): {message}";
 
-                RitsuDiagnosticStore.RecordIssue(new(
-                    RitsuDiagnosticSeverity.Error,
-                    RitsuDiagnosticCategory.RuntimeException,
-                    confidence,
-                    isPriorityRoot,
-                    dedupKey,
-                    source,
-                    $"{root.GetType().Name}" +
-                    (string.IsNullOrWhiteSpace(modDisplay) ? string.Empty : $" ({modDisplay})"),
-                    summary,
-                    stackAnalysis.SuspectedModId,
-                    stackAnalysis.SuspectedModName,
-                    stackAnalysis.SuspectedAssemblyName,
-                    stackAnalysis.SuspectedHarmonyOwner,
-                    primaryTarget,
-                    details,
-                    toastDedupKey,
-                    toastTitle,
-                    toastBody));
+                var isRitsuLibOwned = RitsuDiagnosticStore.IsRitsuLibModId(stackAnalysis.SuspectedModId) ||
+                                      RitsuDiagnosticStore.IsRitsuLibAssemblyName(stackAnalysis.SuspectedAssemblyName);
+                var shouldSurfaceInStore = (isRitsuLibOwned && confidence >= RitsuDiagnosticConfidence.Medium) ||
+                                           (confidence == RitsuDiagnosticConfidence.High && isPriorityRoot);
+                if (shouldSurfaceInStore)
+                    RitsuDiagnosticStore.RecordIssue(new(
+                        RitsuDiagnosticSeverity.Error,
+                        RitsuDiagnosticCategory.RuntimeException,
+                        confidence,
+                        isPriorityRoot,
+                        dedupKey,
+                        source,
+                        $"{root.GetType().Name}" +
+                        (string.IsNullOrWhiteSpace(modDisplay) ? string.Empty : $" ({modDisplay})"),
+                        summary,
+                        stackAnalysis.SuspectedModId,
+                        stackAnalysis.SuspectedModName,
+                        stackAnalysis.SuspectedAssemblyName,
+                        stackAnalysis.SuspectedHarmonyOwner,
+                        primaryTarget,
+                        details,
+                        toastDedupKey,
+                        toastTitle,
+                        toastBody));
 
                 LogAttributedExceptionDiagnostic(root, source, stackAnalysis, correlationHint);
             }
@@ -286,23 +291,10 @@ namespace STS2RitsuLib.Diagnostics
 
         private static void ProcessGodotEngineError(CapturedGodotError error, DateTimeOffset observedUtc)
         {
+            // Native Godot C++ engine errors (for example worker_thread_pool.cpp Invalid Task ID) have no reliable
+            // mod attribution and remain captured in godot.log / Debug Log Viewer without polluting RitsuLib health.
+            _ = error;
             _ = observedUtc;
-            var location = string.IsNullOrWhiteSpace(error.Function) && string.IsNullOrWhiteSpace(error.File)
-                ? null
-                : $"{error.Function ?? "<unknown>"} ({error.File ?? "<unknown>"}:{error.Line})";
-            var dedupKey = BuildCrossSourceDedupKey("GodotEngineError", error.Summary, location);
-
-            RitsuDiagnosticStore.RecordIssue(new(
-                RitsuDiagnosticSeverity.Warning,
-                RitsuDiagnosticCategory.RuntimeException,
-                RitsuDiagnosticConfidence.Low,
-                false,
-                dedupKey,
-                "godot_engine_error",
-                "Godot engine error",
-                error.Summary,
-                TargetSignature: location,
-                TechnicalDetails: string.IsNullOrWhiteSpace(error.Backtrace) ? location : error.Backtrace));
         }
 
         private static void RecordFailedModsFromSnapshot(Sts2ModAttributionSnapshot snapshot)

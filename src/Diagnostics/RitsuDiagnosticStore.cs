@@ -116,7 +116,22 @@ namespace STS2RitsuLib.Diagnostics
         int WarningCount,
         int DroppedIssueCount,
         long DroppedExceptionEvents,
-        IReadOnlyList<RitsuDiagnosticIssue> Issues);
+        IReadOnlyList<RitsuDiagnosticIssue> Issues)
+    {
+        internal int FrameworkErrorCount => Issues.Count(static issue =>
+            issue.Severity == RitsuDiagnosticSeverity.Error &&
+            RitsuDiagnosticStore.IsFrameworkOwnedIssue(issue));
+
+        internal int FrameworkWarningCount => Issues.Count(static issue =>
+            issue.Severity == RitsuDiagnosticSeverity.Warning &&
+            RitsuDiagnosticStore.IsFrameworkOwnedIssue(issue));
+
+        internal int ExternalNoticeCount => Issues.Count(static issue =>
+            !RitsuDiagnosticStore.IsFrameworkOwnedIssue(issue));
+
+        internal bool HasFrameworkIssues =>
+            IsFrameworkHalted || FrameworkErrorCount > 0 || FrameworkWarningCount > 0;
+    }
 
     /// <summary>
     ///     <para xml:lang="en">
@@ -160,6 +175,34 @@ namespace STS2RitsuLib.Diagnostics
         internal static long RegistryRevision => Volatile.Read(ref _registryRevision);
 
         internal static long ToastRevision => Volatile.Read(ref _toastRevision);
+
+        internal static bool IsFrameworkOwnedIssue(RitsuDiagnosticIssue issue)
+        {
+            ArgumentNullException.ThrowIfNull(issue);
+            return issue.Category switch
+            {
+                RitsuDiagnosticCategory.FrameworkLoadFailure => true,
+                RitsuDiagnosticCategory.FrameworkDegradedFeature => true,
+                RitsuDiagnosticCategory.PatchConflict => string.IsNullOrWhiteSpace(issue.SuspectedModId) ||
+                                                         IsRitsuLibModId(issue.SuspectedModId),
+                RitsuDiagnosticCategory.RuntimeException => IsRitsuLibModId(issue.SuspectedModId) ||
+                                                            IsRitsuLibAssemblyName(issue.AssemblyName),
+                _ => false,
+            };
+        }
+
+        internal static bool IsRitsuLibModId(string? modId)
+        {
+            return !string.IsNullOrWhiteSpace(modId) &&
+                   (string.Equals(modId, Const.ModId, StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(modId, "STS2-RitsuLib", StringComparison.OrdinalIgnoreCase));
+        }
+
+        internal static bool IsRitsuLibAssemblyName(string? assemblyName)
+        {
+            return !string.IsNullOrWhiteSpace(assemblyName) &&
+                   assemblyName.StartsWith("STS2-RitsuLib", StringComparison.OrdinalIgnoreCase);
+        }
 
         internal static void RecordFrameworkLoadFailure(
             string summary,
