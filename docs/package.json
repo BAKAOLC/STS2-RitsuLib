@@ -4,19 +4,24 @@
   "private": true,
   "packageManager": "pnpm@10.24.0",
   "scripts": {
-    "build": "pnpm run generate:update-manifest && pnpm run build:ssg",
-    "build:spa": "pnpm run generate:update-manifest && valaxy build",
-    "build:fuse": "valaxy fuse && node ./scripts/enrich-fuse-content.mjs",
-    "build:ssg": "valaxy fuse && valaxy build --ssg && node ./scripts/enrich-fuse-content.mjs",
-    "dev": "pnpm run generate:update-manifest && pnpm run build:fuse && valaxy",
     "generate:update-manifest": "node scripts/generate-update-manifest.mjs",
-    "serve": "vite preview"
-  },
-  "dependencies": {
-    "valaxy": "^0.28.7",
-    "valaxy-theme-press": "^0.28.7"
+    "generate:site-meta": "node scripts/generate-site-meta.mjs",
+    "generate:api": "node scripts/generate-api-reference.mjs",
+    "prepare:content": "pnpm run generate:update-manifest && pnpm run generate:site-meta && pnpm run generate:api",
+    "dev": "pnpm run prepare:content && vitepress dev",
+    "build": "pnpm run prepare:content && vitepress build",
+    "preview": "vitepress preview"
   },
   "devDependencies": {
-    "typescript": "^6.0.2"
+    "@iconify-json/mdi": "^1.2.3",
+    "@iconify-json/vscode-icons": "^1.2.106",
+    "typescript": "^5.8.3",
+    "vitepress": "^1.6.4",
+    "vue": "^3.5.13"
+  },
+  "dependencies": {
+    "@iconify/vue": "^5.0.6",
+    "reka-ui": "^2.12.0",
+    "vitepress-plugin-group-icons": "^1.8.2"
   }
 }

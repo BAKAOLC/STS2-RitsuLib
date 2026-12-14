@@ -1,0 +1,400 @@
+/* Layout width tuning & zero-horizontal-scroll polish — preserves VitePress default color theme untouched */
+
+:root {
+  --vp-sidebar-width: 256px;
+}
+
+@media (min-width: 1680px) {
+  :root {
+    --vp-layout-max-width: 1680px;
+  }
+}
+
+.VPNavBarTitle .logo {
+  border-radius: 6px;
+}
+
+/* Subtle tree guide lines for collapsible VitePress sidebar groups */
+.VPSidebarItem.level-0.collapsible > .items {
+  margin-left: 6px;
+  padding-left: 12px;
+  border-left: 1px solid var(--vp-c-divider);
+}
+
+.VPSidebarItem.level-0.collapsible.collapsed > .items {
+  border-left: none;
+}
+
+.VPHero .image-src {
+  border-radius: 16px;
+}
+
+@media (min-width: 960px) {
+  .VPHero.has-image .main {
+    max-width: 680px !important;
+  }
+
+  .VPHero .name,
+  .VPHero .text {
+    max-width: 680px !important;
+    text-wrap: balance;
+  }
+
+  .VPHero .tagline {
+    max-width: 660px !important;
+    text-wrap: pretty;
+  }
+}
+
+/* Tighten excessive gutters between sidebar, main content, and right outline */
+@media (min-width: 960px) {
+  .VPDoc {
+    padding: 28px 20px 64px !important;
+  }
+
+  .VPDoc .content {
+    flex: 1 1 auto;
+    padding: 0 20px 64px !important;
+  }
+
+  .VPDoc.has-aside .content-container {
+    max-width: 920px !important;
+  }
+
+  .VPDoc:not(.has-aside) .container,
+  .VPDoc:not(.has-aside) .content,
+  .VPDoc:not(.has-aside) .content-container {
+    max-width: 1180px !important;
+  }
+
+  .VPDoc .aside {
+    max-width: 216px !important;
+    padding-left: 16px !important;
+  }
+
+  .VPDoc .aside-container,
+  .VPDoc .aside-curtain {
+    width: 200px !important;
+  }
+}
+
+@media (min-width: 1680px) {
+  .VPDoc.has-aside .content-container {
+    max-width: 980px !important;
+  }
+
+  .VPDoc:not(.has-aside) .container,
+  .VPDoc:not(.has-aside) .content,
+  .VPDoc:not(.has-aside) .content-container {
+    max-width: 1260px !important;
+  }
+}
+
+/* Tables: full container width, never spawn pointless horizontal scrollbars */
+.vp-doc table {
+  display: table;
+  width: 100%;
+  overflow-x: visible;
+  table-layout: auto;
+}
+
+.vp-doc th {
+  white-space: nowrap;
+}
+
+.vp-doc td {
+  overflow-wrap: break-word;
+}
+
+.vp-doc td code {
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+/* API overview & enum tables: keep type names and kind badges readable without mid-word breaks */
+.rl-api-types td:nth-child(1),
+.rl-api-enum td:nth-child(1) {
+  width: 28%;
+  min-width: 210px;
+}
+
+.rl-api-types td:nth-child(2),
+.rl-api-types td:nth-child(2) code,
+.rl-api-enum td:nth-child(2),
+.rl-api-enum td:nth-child(2) code {
+  width: 1%;
+  white-space: nowrap;
+}
+
+/* Code blocks: clean line wrapping, no horizontal scrollbar */
+.vp-doc [class*='language-'] pre {
+  overflow-x: hidden;
+}
+
+.vp-doc [class*='language-'] pre code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* API Reference: Type metadata bar, compact signatures, member tables, and method cards */
+.rl-api-type-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin: -4px 0 14px;
+  font-size: 13px;
+  color: var(--vp-c-text-2);
+}
+
+.rl-api-kind-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--vp-c-divider);
+  background: var(--vp-c-bg-soft);
+  color: var(--vp-c-brand-1);
+  font-family: var(--vp-font-family-mono);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.rl-api-ns {
+  font-size: 12.5px !important;
+  color: var(--vp-c-text-2) !important;
+  background: transparent !important;
+  padding: 0 !important;
+}
+
+.rl-api-type-srcs {
+  margin-left: auto;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.rl-api-type-src {
+  font-family: var(--vp-font-family-mono);
+  font-size: 12px;
+  color: var(--vp-c-text-3) !important;
+  text-decoration: none !important;
+  transition: color 0.15s;
+}
+
+.rl-api-type-src:hover {
+  color: var(--vp-c-brand-1) !important;
+  text-decoration: underline !important;
+}
+
+.rl-api-dot {
+  color: var(--vp-c-text-3);
+}
+
+.rl-api-type-sig div[class*='language-'] {
+  margin: 12px 0 18px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 8px;
+}
+
+.rl-api-type-sig div[class*='language-'] .lang {
+  display: none;
+}
+
+.rl-api-type-sig div[class*='language-'] pre {
+  padding: 12px 16px;
+}
+
+.rl-api-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 4px;
+  border: 1px solid var(--vp-c-divider);
+  background: var(--vp-c-bg-mute);
+  color: var(--vp-c-text-2);
+  font-family: var(--vp-font-family-mono);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.55;
+  vertical-align: middle;
+}
+
+/* Simple member tables (Properties, Fields/Constants, Events) */
+.rl-api-members td {
+  vertical-align: top;
+}
+
+.rl-api-members td:nth-child(1) {
+  width: 26%;
+  min-width: 180px;
+}
+
+.rl-api-members td:nth-child(2) {
+  width: 24%;
+  min-width: 140px;
+}
+
+.rl-api-src-inline {
+  margin-left: 6px;
+  font-family: var(--vp-font-family-mono);
+  font-size: 11.5px;
+  color: var(--vp-c-text-3) !important;
+  text-decoration: none !important;
+  white-space: nowrap;
+}
+
+.rl-api-src-inline:hover {
+  color: var(--vp-c-brand-1) !important;
+  text-decoration: underline !important;
+}
+
+.rl-api-type-extra {
+  display: inline-block;
+  margin-top: 3px;
+  font-family: var(--vp-font-family-mono);
+  font-size: 11.5px;
+  color: var(--vp-c-text-3);
+}
+
+/* Structured cards for Constructors, Methods, Indexers, and Nested Types */
+.rl-api-member {
+  margin: 14px 0 18px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 8px;
+  background: var(--vp-c-bg);
+  overflow: hidden;
+}
+
+.rl-api-member-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 9px 14px;
+  background: var(--vp-c-bg-soft);
+  border-bottom: 1px solid var(--vp-c-divider);
+}
+
+.rl-api-member-title {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+}
+
+.rl-api-member-name {
+  font-size: 14px !important;
+  font-weight: 600;
+  color: var(--vp-c-text-1) !important;
+  background: transparent !important;
+  padding: 0 !important;
+}
+
+.rl-api-member-src {
+  font-family: var(--vp-font-family-mono);
+  font-size: 12px;
+  color: var(--vp-c-text-3) !important;
+  text-decoration: none !important;
+  white-space: nowrap;
+  transition: color 0.15s;
+}
+
+.rl-api-member-src:hover {
+  color: var(--vp-c-brand-1) !important;
+  text-decoration: underline !important;
+}
+
+.rl-api-member-sig div[class*='language-'] {
+  margin: 0 !important;
+  border-radius: 0 !important;
+  border-bottom: 1px solid var(--vp-c-divider);
+}
+
+.rl-api-member-sig:last-child div[class*='language-'] {
+  border-bottom: none;
+}
+
+.rl-api-member-sig div[class*='language-'] .lang {
+  display: none;
+}
+
+.rl-api-member-sig div[class*='language-'] pre {
+  padding: 11px 14px;
+}
+
+.rl-api-member-sig div[class*='language-'] button.copy {
+  top: 6px;
+  right: 6px;
+  width: 30px;
+  height: 30px;
+}
+
+.rl-api-member-body {
+  padding: 12px 16px;
+  font-size: 14px;
+}
+
+.rl-api-member-body > p:first-child {
+  margin-top: 0;
+}
+
+.rl-api-member-body > p:last-child {
+  margin-bottom: 0;
+}
+
+.rl-api-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--vp-c-divider);
+  font-size: 13.5px;
+}
+
+.rl-api-member-body > .rl-api-meta:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
+}
+
+.rl-api-meta-row {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 4px 12px;
+  align-items: baseline;
+}
+
+.rl-api-meta-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--vp-c-text-2);
+  letter-spacing: 0.01em;
+}
+
+.rl-api-meta-val {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.rl-api-meta-item p {
+  margin: 0 !important;
+  line-height: 1.6;
+}
+
+@media (max-width: 640px) {
+  .rl-api-type-srcs {
+    margin-left: 0;
+  }
+
+  .rl-api-meta-row {
+    grid-template-columns: 1fr;
+  }
+}
