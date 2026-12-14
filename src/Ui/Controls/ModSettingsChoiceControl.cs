@@ -190,6 +190,7 @@ namespace STS2RitsuLib.Settings
             _suppressCallbacks = true;
             try
             {
+                _currentValue = value;
                 _currentIndex = index;
                 RefreshCurrentLabel();
             }

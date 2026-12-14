@@ -16,6 +16,7 @@ namespace STS2RitsuLib.Settings
         private bool _pressedHandlerAttached;
         private bool _selected;
         private string? _text;
+        private readonly RitsuShellThemeScope? _themeScope;
         private RitsuShellThemeBinding? _themeBinding;
         private ModSettingsButtonTone _tone;
 
@@ -37,6 +38,14 @@ namespace STS2RitsuLib.Settings
         /// </param>
         public ModSettingsTextButton(string text, ModSettingsButtonTone tone, Action? action)
         {
+            Configure(text, tone, action);
+            EnsurePressedHandlerAttached();
+        }
+
+        internal ModSettingsTextButton(string text, ModSettingsButtonTone tone, Action? action,
+            RitsuShellThemeScope? themeScope)
+        {
+            _themeScope = themeScope;
             Configure(text, tone, action);
             EnsurePressedHandlerAttached();
         }
@@ -66,13 +75,16 @@ namespace STS2RitsuLib.Settings
             ClipText = true;
             if (_themeBinding == null)
             {
-                _themeBinding = RitsuShellThemeBinding.Attach(this, ApplyTheme, applyImmediately: true);
+                _themeBinding = _themeScope != null
+                    ? RitsuShellThemeBinding.Attach(this, _themeScope, ApplyTheme, applyImmediately: true)
+                    : RitsuShellThemeBinding.Attach(this, ApplyTheme, applyImmediately: true);
             }
             else
             {
+                var activeTheme = _themeScope?.Current ?? RitsuShellTheme.Current;
                 _themeBinding.RebindForPool();
-                ApplyTheme(RitsuShellTheme.Current);
-                _themeBinding.MarkApplied(RitsuShellTheme.Current);
+                ApplyTheme(activeTheme);
+                _themeBinding.MarkApplied(activeTheme);
             }
         }
 
@@ -84,14 +96,14 @@ namespace STS2RitsuLib.Settings
             Disabled = false;
             ProcessMode = ProcessModeEnum.Inherit;
             Modulate = Colors.White;
-            ApplyVisualState(RitsuShellTheme.Current);
+            ApplyVisualState(_themeScope?.Current ?? RitsuShellTheme.Current);
         }
 
         /// <inheritdoc />
         public override void _Ready()
         {
-            Text = _text ?? string.Empty;
-            Alignment = HorizontalAlignment.Center;
+            if (string.IsNullOrEmpty(Text) && !string.IsNullOrEmpty(_text))
+                Text = _text;
             ApplyVisualState();
         }
 
@@ -127,7 +139,7 @@ namespace STS2RitsuLib.Settings
 
         private void ApplyVisualState()
         {
-            ApplyVisualState(RitsuShellTheme.Current);
+            ApplyVisualState(_themeScope?.Current ?? RitsuShellTheme.Current);
         }
 
         private void ApplyTheme(RitsuShellTheme theme)
@@ -177,7 +189,7 @@ namespace STS2RitsuLib.Settings
             AddThemeStyleboxOverride("hover", CreateStyle(theme, _selected, true, false, _tone));
             AddThemeStyleboxOverride("pressed", CreateStyle(theme, true, true, true, _tone));
             AddThemeStyleboxOverride("focus",
-                RitsuShellChromeStyles.CreateFocusRingOverlayStyle(theme.State.ControlRadius));
+                RitsuShellChromeStyles.CreateFocusRingOverlayStyle(theme, theme.State.ControlRadius));
             AddThemeStyleboxOverride("disabled", CreateDisabledStyle(theme));
         }
 

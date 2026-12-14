@@ -144,7 +144,7 @@ namespace STS2RitsuLib.Diagnostics.Ui
                     "RitsuRuntimeDiagnosticsModal",
                     SafeLocalize("ritsulib.diagnostics.panel.title", "Runtime diagnostics"),
                     string.Empty,
-                    "modal.diagnostics",
+                    "components.diagnosticsModal.layout.panel",
                     new(760f, 0f),
                     12,
                     true,

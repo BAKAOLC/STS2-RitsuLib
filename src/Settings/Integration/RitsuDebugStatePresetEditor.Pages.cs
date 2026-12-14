@@ -521,8 +521,6 @@ namespace STS2RitsuLib.Settings
                 TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
                 MouseFilter = MouseFilterEnum.Ignore,
             };
-            titleLabel.AddThemeFontOverride("font", RitsuShellTheme.Current.Font.BodyBold);
-            titleLabel.AddThemeFontSizeOverride("font_size", RitsuShellTheme.Current.Metric.FontSize.Secondary);
             labels.AddChild(titleLabel);
             var subtitleLabel = new Label
             {
@@ -531,10 +529,16 @@ namespace STS2RitsuLib.Settings
                 TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
                 MouseFilter = MouseFilterEnum.Ignore,
             };
-            subtitleLabel.AddThemeFontOverride("font", RitsuShellTheme.Current.Font.Body);
-            subtitleLabel.AddThemeFontSizeOverride("font_size", RitsuShellTheme.Current.Metric.FontSize.HintSmall);
-            subtitleLabel.AddThemeColorOverride("font_color", RitsuShellTheme.Current.Text.LabelSecondary);
             labels.AddChild(subtitleLabel);
+            RitsuShellThemeBinding.Attach(button, theme =>
+            {
+                titleLabel.AddThemeFontOverride("font", theme.Font.BodyBold);
+                titleLabel.AddThemeFontSizeOverride("font_size", theme.Metric.FontSize.Secondary);
+                titleLabel.AddThemeColorOverride("font_color", theme.Text.LabelPrimary);
+                subtitleLabel.AddThemeFontOverride("font", theme.Font.Body);
+                subtitleLabel.AddThemeFontSizeOverride("font_size", theme.Metric.FontSize.HintSmall);
+                subtitleLabel.AddThemeColorOverride("font_color", theme.Text.LabelSecondary);
+            }, applyImmediately: true);
             row.AddChild(labels);
             var padding = new MarginContainer { MouseFilter = MouseFilterEnum.Ignore };
             padding.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);

@@ -33,7 +33,7 @@ namespace STS2RitsuLib.Ui.Toast
             var titleColor = ColorOr(theme, "components.toast.text.title", theme.Text.RichTitle);
             var bodyColor = ColorOr(theme, "components.toast.text.body", theme.Text.RichBody);
             var interactiveBadgeBackground = ColorOr(theme, "components.toast.interactive.bg",
-                new(0.26f, 0.39f, 0.56f, 0.75f));
+                theme.Component.SidebarCard.Selected.Bg);
             var interactiveBadgeForeground =
                 ColorOr(theme, "components.toast.interactive.fg", theme.Text.HoverHighlight);
             var closeButtonBackground =
@@ -53,9 +53,9 @@ namespace STS2RitsuLib.Ui.Toast
 
             var accentFallback = level switch
             {
-                RitsuToastLevel.Warning => new Color(0.95f, 0.72f, 0.22f),
-                RitsuToastLevel.Error => new Color(0.90f, 0.35f, 0.35f),
-                _ => new Color(0.45f, 0.72f, 0.93f),
+                RitsuToastLevel.Warning => theme.State.Warning,
+                RitsuToastLevel.Error => theme.State.Danger,
+                _ => theme.State.Info,
             };
 
             var accent = ColorOr(theme, $"components.toast.levels.{levelKey}.accent", accentFallback);
@@ -76,7 +76,7 @@ namespace STS2RitsuLib.Ui.Toast
                 accent,
                 progressTrack,
                 progressFill,
-                ColorOr(theme, "components.toast.surface.shadow", new(0f, 0f, 0f, 0.28f)),
+                ColorOr(theme, "components.toast.surface.shadow", theme.State.PopupShadowColor),
                 interactiveBadgeBackground,
                 interactiveBadgeForeground,
                 closeButtonBackground,
@@ -99,7 +99,7 @@ namespace STS2RitsuLib.Ui.Toast
                 FloatOr(theme, "components.toast.layout.rowSpacing", 10f),
                 FloatOr(theme, "components.toast.progress.height", 3f),
                 FloatOr(theme, "components.toast.progress.spacing", 8f),
-                FloatOr(theme, "components.toast.layout.imageSize", 44f),
+                FloatOr(theme, "components.toast.layout.imageSize", 56f),
                 FloatOr(theme, "components.toast.layout.closeButtonSize", 26f),
                 FloatOr(theme, "components.toast.closeButton.layout.paddingH", 2f),
                 FloatOr(theme, "components.toast.closeButton.layout.paddingV", 1f),

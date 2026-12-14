@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Godot;
 using STS2RitsuLib.Ui.Shell.Theme;
 
@@ -21,6 +22,8 @@ namespace STS2RitsuLib.Ui.Shell
     /// </remarks>
     public static class RitsuShellChromeStyles
     {
+        private static readonly ConditionalWeakTable<RitsuShellTheme, SeparatorStyles> SeparatorStyleCache = new();
+
         /// <summary>
         ///     <para xml:lang="en">
         ///         Creates a rounded flat panel with a background, border, and soft shadow for general content.
@@ -36,6 +39,11 @@ namespace STS2RitsuLib.Ui.Shell
         public static StyleBoxFlat CreateSurfaceStyle()
         {
             return RitsuShellStyleCache.GetOrBuild("chrome.surface", BuildSurfaceStyle);
+        }
+
+        internal static StyleBoxFlat CreateSurfaceStyle(RitsuShellTheme theme)
+        {
+            return RitsuShellStyleCache.GetOrBuild(theme, "chrome.surface", BuildSurfaceStyle);
         }
 
         private static StyleBoxFlat BuildSurfaceStyle(RitsuShellTheme t)
@@ -91,6 +99,13 @@ namespace STS2RitsuLib.Ui.Shell
             return emphasized
                 ? RitsuShellStyleCache.GetOrBuild("chrome.entryField.emph", BuildEntryFieldFrameEmphasizedStyle)
                 : RitsuShellStyleCache.GetOrBuild("chrome.entryField", BuildEntryFieldFrameNormalStyle);
+        }
+
+        internal static StyleBoxFlat CreateEntryFieldFrameStyle(RitsuShellTheme theme, bool emphasized)
+        {
+            return emphasized
+                ? RitsuShellStyleCache.GetOrBuild(theme, "chrome.entryField.emph", BuildEntryFieldFrameEmphasizedStyle)
+                : RitsuShellStyleCache.GetOrBuild(theme, "chrome.entryField", BuildEntryFieldFrameNormalStyle);
         }
 
         private static StyleBoxFlat BuildEntryFieldFrameNormalStyle(RitsuShellTheme t)
@@ -155,6 +170,11 @@ namespace STS2RitsuLib.Ui.Shell
             return RitsuShellStyleCache.GetOrBuild("chrome.colorSwatch", BuildColorPickerSwatchFrameStyle);
         }
 
+        internal static StyleBoxFlat CreateColorPickerSwatchFrameStyle(RitsuShellTheme theme)
+        {
+            return RitsuShellStyleCache.GetOrBuild(theme, "chrome.colorSwatch", BuildColorPickerSwatchFrameStyle);
+        }
+
         private static StyleBoxFlat BuildColorPickerSwatchFrameStyle(RitsuShellTheme t)
         {
             var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(t,
@@ -197,6 +217,11 @@ namespace STS2RitsuLib.Ui.Shell
         public static StyleBoxFlat CreateInsetSurfaceStyle()
         {
             return RitsuShellStyleCache.GetOrBuild("chrome.inset", BuildInsetSurfaceStyle);
+        }
+
+        internal static StyleBoxFlat CreateInsetSurfaceStyle(RitsuShellTheme theme)
+        {
+            return RitsuShellStyleCache.GetOrBuild(theme, "chrome.inset", BuildInsetSurfaceStyle);
         }
 
         private static StyleBoxFlat BuildInsetSurfaceStyle(RitsuShellTheme t)
@@ -253,6 +278,14 @@ namespace STS2RitsuLib.Ui.Shell
                 : RitsuShellStyleCache.GetOrBuild("chrome.actionsMenu", BuildChromeActionsMenuDefaultStyle);
         }
 
+        internal static StyleBoxFlat CreateChromeActionsMenuStyle(RitsuShellTheme theme, bool highlighted)
+        {
+            return highlighted
+                ? RitsuShellStyleCache.GetOrBuild(theme, "chrome.actionsMenu.hl",
+                    BuildChromeActionsMenuHighlightedStyle)
+                : RitsuShellStyleCache.GetOrBuild(theme, "chrome.actionsMenu", BuildChromeActionsMenuDefaultStyle);
+        }
+
         private static StyleBoxFlat BuildChromeActionsMenuDefaultStyle(RitsuShellTheme t)
         {
             return BuildChromeActionsMenuStyle(t, false);
@@ -307,6 +340,11 @@ namespace STS2RitsuLib.Ui.Shell
             return RitsuShellStyleCache.GetOrBuild("chrome.toolbarTray", BuildPageToolbarTrayStyle);
         }
 
+        internal static StyleBoxFlat CreatePageToolbarTrayStyle(RitsuShellTheme theme)
+        {
+            return RitsuShellStyleCache.GetOrBuild(theme, "chrome.toolbarTray", BuildPageToolbarTrayStyle);
+        }
+
         private static StyleBoxFlat BuildPageToolbarTrayStyle(RitsuShellTheme t)
         {
             var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(t,
@@ -350,6 +388,11 @@ namespace STS2RitsuLib.Ui.Shell
         public static StyleBoxFlat CreateListShellStyle()
         {
             return RitsuShellStyleCache.GetOrBuild("chrome.listShell", BuildListShellStyle);
+        }
+
+        internal static StyleBoxFlat CreateListShellStyle(RitsuShellTheme theme)
+        {
+            return RitsuShellStyleCache.GetOrBuild(theme, "chrome.listShell", BuildListShellStyle);
         }
 
         private static StyleBoxFlat BuildListShellStyle(RitsuShellTheme t)
@@ -601,7 +644,14 @@ namespace STS2RitsuLib.Ui.Shell
 
         internal static StyleBoxFlat CreateFocusRingOverlayStyle(int cornerRadius = -1, int borderWidth = 2)
         {
-            var t = RitsuShellTheme.Current;
+            return CreateFocusRingOverlayStyle(RitsuShellTheme.Current, cornerRadius, borderWidth);
+        }
+
+        internal static StyleBoxFlat CreateFocusRingOverlayStyle(
+            RitsuShellTheme t,
+            int cornerRadius = -1,
+            int borderWidth = 2)
+        {
             var radius = cornerRadius >= 0 ? cornerRadius : t.State.ControlRadius;
             var key = $"chrome.focusRing.{radius}.{borderWidth}";
             return RitsuShellStyleCache.GetOrBuild(t, key, theme => new()
@@ -623,6 +673,26 @@ namespace STS2RitsuLib.Ui.Shell
                 ExpandMarginBottom = 1f,
             });
         }
+
+        internal static StyleBoxLine CreateSeparatorStyle(RitsuShellTheme theme, bool vertical = false)
+        {
+            var pair = SeparatorStyleCache.GetValue(theme, static t => new(
+                new()
+                {
+                    Color = t.Color.Divider,
+                    Thickness = 1,
+                    Vertical = false,
+                },
+                new()
+                {
+                    Color = t.Color.Divider,
+                    Thickness = 1,
+                    Vertical = true,
+                }));
+            return vertical ? pair.Vertical : pair.Horizontal;
+        }
+
+        private sealed record SeparatorStyles(StyleBoxLine Horizontal, StyleBoxLine Vertical);
 
         private static StyleBoxFlat BuildTooltipPanelStyle(RitsuShellTheme t)
         {

@@ -185,7 +185,8 @@ namespace STS2RitsuLib.Settings
             if (_quickSearchBackdrop != null && IsInstanceValid(_quickSearchBackdrop))
                 _quickSearchBackdrop.Color = theme.Color.ModalBackdrop;
             if (_quickSearchEdit != null && IsInstanceValid(_quickSearchEdit))
-                ModSettingsUiControlTheming.ApplyEntryLineEditValueFieldTheme(_quickSearchEdit, theme.Font.Body, 18);
+                ModSettingsUiControlTheming.ApplyEntryLineEditValueFieldThemeCore(_quickSearchEdit, theme.Font.Body, 18,
+                    theme);
             if (_quickSearchHintLabel != null && IsInstanceValid(_quickSearchHintLabel))
             {
                 _quickSearchHintLabel.Text = ModSettingsLocalization.Get("search.hint",
@@ -196,7 +197,7 @@ namespace STS2RitsuLib.Settings
             }
 
             if (_quickSearchScroll != null && IsInstanceValid(_quickSearchScroll))
-                ModSettingsUiControlTheming.ApplySettingsScrollContainerTheme(_quickSearchScroll);
+                ModSettingsUiControlTheming.ApplySettingsScrollContainerTheme(_quickSearchScroll, theme);
             if (_quickSearchStatusLabel != null && IsInstanceValid(_quickSearchStatusLabel))
             {
                 _quickSearchStatusLabel.AddThemeFontOverride("font", theme.Font.Body);
@@ -840,13 +841,17 @@ namespace STS2RitsuLib.Settings
                 try
                 {
                     AddThemeStyleboxOverride("normal",
-                        ModSettingsSidebarButton.CreateStyle(_selected, false, ModSettingsSidebarItemKind.Utility));
+                        ModSettingsSidebarButton.CreateStyle(theme, _selected, false,
+                            ModSettingsSidebarItemKind.Utility));
                     AddThemeStyleboxOverride("hover",
-                        ModSettingsSidebarButton.CreateStyle(_selected, true, ModSettingsSidebarItemKind.Utility));
+                        ModSettingsSidebarButton.CreateStyle(theme, _selected, true,
+                            ModSettingsSidebarItemKind.Utility));
                     AddThemeStyleboxOverride("pressed",
-                        ModSettingsSidebarButton.CreateStyle(true, true, ModSettingsSidebarItemKind.Utility));
+                        ModSettingsSidebarButton.CreateStyle(theme, true, true, ModSettingsSidebarItemKind.Utility));
                     AddThemeStyleboxOverride("focus",
-                        RitsuShellChromeStyles.CreateFocusRingOverlayStyle(theme.State.ControlRadius));
+                        RitsuShellChromeStyles.CreateFocusRingOverlayStyle(theme, theme.State.ControlRadius));
+                    AddThemeStyleboxOverride("disabled",
+                        ModSettingsUiControlTheming.GetDisabledSurfaceStyle(theme));
                 }
                 finally
                 {

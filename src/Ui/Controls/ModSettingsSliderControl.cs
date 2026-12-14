@@ -12,7 +12,7 @@ namespace STS2RitsuLib.Settings
     /// </summary>
     public sealed partial class ModSettingsSliderControl : Control
     {
-        private readonly double _bindingValueAtConstruct;
+        private double _bindingValueAtConstruct;
         private readonly Func<double, string>? _formatter;
         private readonly Action<double>? _onChanged;
         private bool _editingRawValue;
@@ -260,6 +260,7 @@ namespace STS2RitsuLib.Settings
             var min = _slider.MinValue;
             var max = _slider.MaxValue;
             var normalized = NormalizeSliderValue(value, min, max, _slider.Step);
+            _bindingValueAtConstruct = normalized;
 
             _suppressCallbacks = true;
             try

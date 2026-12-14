@@ -373,12 +373,13 @@ namespace STS2RitsuLib.Settings
             RebuildBindingsList();
         }
 
-        private void RebuildBindingsList()
+        private void RebuildBindingsList(RitsuShellTheme? themeOverride = null)
         {
             if (_bindingsList == null)
                 return;
 
-            var theme = RitsuShellTheme.Current;
+            var theme = themeOverride ?? RitsuShellTheme.Current;
+            var disabled = IsEffectivelyDisabled();
             _rebuildingList = true;
             _activeCaptureButton = null;
             try
@@ -426,7 +427,8 @@ namespace STS2RitsuLib.Settings
                         isCapturingThisRow,
                         () => BeginCapture(bindingIndex),
                         RitsuModuleLocalization.Get("button.remove", "Remove"),
-                        () => RemoveBindingAt(bindingIndex)));
+                        () => RemoveBindingAt(bindingIndex),
+                        disabled));
                 }
 
                 var isCapturingAddRow = _capturing && _capturingNewBinding;
@@ -442,7 +444,8 @@ namespace STS2RitsuLib.Settings
                     isCapturingAddRow,
                     BeginAddCapture,
                     RitsuModuleLocalization.Get("button.clear", "Clear all"),
-                    ClearAllBindings));
+                    ClearAllBindings,
+                    disabled));
 
                 _bindingsList.UpdateMinimumSize();
                 _bindingsList.QueueSort();
@@ -492,7 +495,7 @@ namespace STS2RitsuLib.Settings
             }
 
             if (IsInsideTree())
-                RebuildBindingsList();
+                RebuildBindingsList(theme);
         }
 
         private HBoxContainer CreateBindingRow(
@@ -501,7 +504,8 @@ namespace STS2RitsuLib.Settings
             bool isCapturingRow,
             Action primaryAction,
             string secondaryText,
-            Action secondaryAction)
+            Action secondaryAction,
+            bool disabled)
         {
             var row = new HBoxContainer
             {
@@ -544,7 +548,7 @@ namespace STS2RitsuLib.Settings
                     primaryButton.AddThemeStyleboxOverride("hover", recording);
                     primaryButton.AddThemeStyleboxOverride("pressed", recording);
                     primaryButton.AddThemeStyleboxOverride("focus",
-                        RitsuShellChromeStyles.CreateFocusRingOverlayStyle(theme.State.ControlRadius));
+                        RitsuShellChromeStyles.CreateFocusRingOverlayStyle(theme, theme.State.ControlRadius));
                     primaryButton.AddThemeStyleboxOverride("disabled",
                         ModSettingsUiControlTheming.GetDisabledSurfaceStyle(theme));
                 }
@@ -559,19 +563,41 @@ namespace STS2RitsuLib.Settings
             }
 
             primaryButton.Pressed += primaryAction;
+            if (disabled)
+            {
+                primaryButton.Disabled = true;
+                primaryButton.FocusMode = FocusModeEnum.None;
+                primaryButton.MouseFilter = MouseFilterEnum.Ignore;
+                primaryButton.ProcessMode = ProcessModeEnum.Disabled;
+            }
+
             row.AddChild(primaryButton);
             if (isCapturingRow)
                 _activeCaptureButton = primaryButton;
 
-            row.AddChild(new ModSettingsMiniButton(secondaryText, secondaryAction)
+            var secondaryButton = new ModSettingsMiniButton(secondaryText, secondaryAction)
             {
                 CustomMinimumSize = RitsuShellThemeLayoutResolver.ResolveMinSize(theme,
                     "components.keybinding.layout.multi.secondaryButton.minSize",
                     new(86f, theme.Metric.Entry.ValueMinHeight)),
                 SizeFlagsVertical = SizeFlags.ShrinkCenter,
-            });
+            };
+            if (disabled)
+            {
+                secondaryButton.Disabled = true;
+                secondaryButton.FocusMode = FocusModeEnum.None;
+                secondaryButton.MouseFilter = MouseFilterEnum.Ignore;
+                secondaryButton.ProcessMode = ProcessModeEnum.Disabled;
+            }
+
+            row.AddChild(secondaryButton);
 
             return row;
+        }
+
+        private bool IsEffectivelyDisabled()
+        {
+            return ProcessMode == ProcessModeEnum.Disabled;
         }
 
         private static List<string> NormalizeBindings(IEnumerable<string>? values)

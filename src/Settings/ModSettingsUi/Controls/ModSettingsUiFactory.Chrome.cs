@@ -1024,9 +1024,13 @@ namespace STS2RitsuLib.Settings
             var label = CreateHeaderLabel(text, 24, HorizontalAlignment.Center, null,
                 RitsuShellTheme.Current.Text.RichTitle);
             label.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            label.CustomMinimumSize = RitsuShellThemeLayoutResolver.ResolveMinSize(
-                "components.pageToolbar.layout.title.minSize",
-                new(0f, 30f));
+            RitsuShellThemeBinding.Attach(label, theme =>
+            {
+                label.Modulate = theme.Text.RichTitle;
+                label.CustomMinimumSize = RitsuShellThemeLayoutResolver.ResolveMinSize(theme,
+                    "components.pageToolbar.layout.title.minSize",
+                    new(0f, 30f));
+            }, applyImmediately: true);
             return label;
         }
 
@@ -1052,8 +1056,7 @@ namespace STS2RitsuLib.Settings
                 initial.Length == 0 ? "\u200b" : initial,
                 16,
                 HorizontalAlignment.Left,
-                useCap ? maxViewportHeight : null,
-                RitsuShellTheme.Current.Text.RichBody);
+                useCap ? maxViewportHeight : null);
             label.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             wrap.AddChild(label);
 
@@ -1104,19 +1107,24 @@ namespace STS2RitsuLib.Settings
                 SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
                 MouseFilter = Control.MouseFilterEnum.Ignore,
             };
-            panel.AddThemeStyleboxOverride("panel", CreateChromeActionsMenuStyle(true));
 
             var stack = new VBoxContainer
             {
                 SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
                 MouseFilter = Control.MouseFilterEnum.Ignore,
             };
-            stack.AddThemeConstantOverride("separation",
-                RitsuShellThemeLayoutResolver.ResolveInt("components.errorPlaceholder.layout.separation", 4));
             panel.AddChild(stack);
 
             stack.AddChild(CreateSectionTitle(title));
             stack.AddChild(CreateInlineDescription(body));
+            RitsuShellThemeBinding.Attach(panel, theme =>
+            {
+                panel.AddThemeStyleboxOverride("panel",
+                    RitsuShellChromeStyles.CreateChromeActionsMenuStyle(theme, true));
+                stack.AddThemeConstantOverride("separation",
+                    RitsuShellThemeLayoutResolver.ResolveInt(theme, "components.errorPlaceholder.layout.separation",
+                        4));
+            }, applyImmediately: true);
             return panel;
         }
 
@@ -1291,19 +1299,27 @@ namespace STS2RitsuLib.Settings
             var pageDescription = CreateRefreshableDescriptionLabel(context, page.Description,
                 () => ModSettingsUiContext.ResolvePageDescription(page) ?? string.Empty);
             pageDescription.HorizontalAlignment = HorizontalAlignment.Center;
-            pageDescription.AddThemeFontSizeOverride("normal_font_size",
-                RitsuShellTheme.Current.Metric.FontSize.PageDescription);
-            pageDescription.AddThemeFontSizeOverride("bold_font_size",
-                RitsuShellTheme.Current.Metric.FontSize.PageDescription);
-            pageDescription.AddThemeFontSizeOverride("italics_font_size",
-                RitsuShellTheme.Current.Metric.FontSize.PageDescription);
-            pageDescription.AddThemeFontSizeOverride("bold_italics_font_size",
-                RitsuShellTheme.Current.Metric.FontSize.PageDescription);
-            pageDescription.AddThemeFontSizeOverride("mono_font_size",
-                RitsuShellTheme.Current.Metric.FontSize.PageDescription);
-            pageDescription.MinFontSize = 16;
-            pageDescription.MaxFontSize = RitsuShellTheme.Current.Metric.FontSize.PageDescription;
-            pageDescription.Modulate = RitsuShellTheme.Current.Text.RichSecondary;
+            RitsuShellThemeBinding.Attach(pageDescription, theme =>
+            {
+                var descSize = theme.Metric.FontSize.PageDescription;
+                pageDescription.BeginBulkThemeOverride();
+                try
+                {
+                    pageDescription.AddThemeFontSizeOverride("normal_font_size", descSize);
+                    pageDescription.AddThemeFontSizeOverride("bold_font_size", descSize);
+                    pageDescription.AddThemeFontSizeOverride("italics_font_size", descSize);
+                    pageDescription.AddThemeFontSizeOverride("bold_italics_font_size", descSize);
+                    pageDescription.AddThemeFontSizeOverride("mono_font_size", descSize);
+                }
+                finally
+                {
+                    pageDescription.EndBulkThemeOverride();
+                }
+
+                pageDescription.MinFontSize = 16;
+                pageDescription.MaxFontSize = descSize;
+                pageDescription.Modulate = theme.Text.RichSecondary;
+            }, applyImmediately: true);
             if (trailingMenu != null)
                 trailingMenu.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
 
@@ -1410,7 +1426,7 @@ namespace STS2RitsuLib.Settings
                     ContentMarginBottom = 3,
                 });
                 pill.AddThemeStyleboxOverride("panel", pillStyle);
-                var focusRing = RitsuShellChromeStyles.CreateFocusRingOverlayStyle(theme.State.ControlRadius);
+                var focusRing = RitsuShellChromeStyles.CreateFocusRingOverlayStyle(theme, theme.State.ControlRadius);
                 foreach (var crumb in crumbButtons)
                 {
                     crumb.BeginBulkThemeOverride();
@@ -1422,6 +1438,7 @@ namespace STS2RitsuLib.Settings
                         crumb.AddThemeColorOverride("font_hover_color", theme.Text.HoverHighlight);
                         crumb.AddThemeColorOverride("font_pressed_color", theme.Text.HoverHighlight);
                         crumb.AddThemeColorOverride("font_focus_color", theme.Text.HoverHighlight);
+                        crumb.AddThemeColorOverride("font_disabled_color", theme.State.DisabledText);
                         crumb.AddThemeStyleboxOverride("focus", focusRing);
                     }
                     finally

@@ -322,7 +322,11 @@ namespace STS2RitsuLib.Settings
             }
 
             var theme = explicitTheme ?? RitsuShellTheme.Current;
-            Editor.AddThemeStyleboxOverride("normal", GetValidationStyle(theme, ok));
+            var style = GetValidationStyle(theme, ok);
+            Editor.AddThemeStyleboxOverride("normal", style);
+            Editor.AddThemeStyleboxOverride("focus", ok
+                ? RitsuShellChromeStyles.CreateEntryFieldFrameStyle(theme, true)
+                : style);
         }
 
         private static StyleBoxFlat GetValidationStyle(RitsuShellTheme theme, bool valid)

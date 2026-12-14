@@ -50,8 +50,6 @@ namespace STS2RitsuLib.Settings
                     slider.AddThemeStyleboxOverride("slider", CreateTrackStyle(theme));
                     slider.AddThemeStyleboxOverride("grabber_area", CreateFillStyle(theme, false));
                     slider.AddThemeStyleboxOverride("grabber_area_highlight", CreateFillStyle(theme, true));
-                    slider.AddThemeStyleboxOverride("focus",
-                        RitsuShellChromeStyles.CreateFocusRingOverlayStyle(theme.State.ControlRadius));
                     slider.AddThemeIconOverride("grabber", grabbers.Normal);
                     slider.AddThemeIconOverride("grabber_highlight", grabbers.Highlight);
                     slider.AddThemeIconOverride("grabber_disabled", grabbers.Disabled);
@@ -70,7 +68,6 @@ namespace STS2RitsuLib.Settings
         {
             var invalidStyle = ModSettingsUiControlTheming.CreateInvalidEntryFieldStyle(theme);
             valueEdit.AddThemeStyleboxOverride("normal", invalidStyle);
-            valueEdit.AddThemeStyleboxOverride("hover", invalidStyle);
             valueEdit.AddThemeStyleboxOverride("focus", invalidStyle);
         }
 
@@ -153,7 +150,7 @@ namespace STS2RitsuLib.Settings
             {
                 var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(t,
                     "components.slider.layout.grabber.cornerRadius",
-                    Math.Max(t.State.ControlRadius, 4));
+                    t.State.ControlRadius);
                 var padding = RitsuShellThemeLayoutResolver.ResolveEdges(t,
                     "components.slider.layout.grabber.padding", 8, 5);
                 var bg = t.TryGetColor("components.slider.track.bg", out var trackBg)
@@ -189,16 +186,14 @@ namespace STS2RitsuLib.Settings
             {
                 var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(t,
                     "components.slider.layout.grabber.cornerRadius",
-                    Math.Max(t.State.ControlRadius, 4));
+                    t.State.ControlRadius);
                 var padding = RitsuShellThemeLayoutResolver.ResolveEdges(t,
                     "components.slider.layout.grabber.padding", 8, 5);
                 var bg = highlighted
                     ? t.TryGetColor("components.slider.track.highlight", out var hl)
                         ? hl
                         : t.State.SliderFillHoverBg
-                    : t.TryGetColor("components.slider.fill.bg", out var fill)
-                        ? fill
-                        : t.State.SliderFillBg;
+                    : t.State.SliderFillBg;
                 return new()
                 {
                     BgColor = bg,
@@ -216,37 +211,52 @@ namespace STS2RitsuLib.Settings
 
         private static SliderGrabberTextures GetGrabberTextures(RitsuShellTheme theme)
         {
-            return GrabberTextures.GetValue(theme, static t => new(
-                CreateCircularGrabberTexture(t.State.SliderFillBg, t.Surface.Content, 20, 15f),
-                CreateCircularGrabberTexture(t.State.SliderFillHoverBg, t.State.FocusRing, 20, 18f),
-                CreateCircularGrabberTexture(t.State.DisabledBorder, t.State.DisabledBg, 20, 15f)));
+            return GrabberTextures.GetValue(theme, static t =>
+            {
+                var cornerRadii = RitsuShellThemeLayoutResolver.ResolveCornerRadii(t,
+                    "components.slider.layout.grabber.cornerRadius",
+                    t.State.ControlRadius);
+                var grabberRadius = Math.Max(0,
+                    Math.Max(
+                        Math.Max(cornerRadii.TopLeft, cornerRadii.TopRight),
+                        Math.Max(cornerRadii.BottomRight, cornerRadii.BottomLeft)));
+                return new(
+                    CreateGrabberTexture(t.State.SliderFillBg, t.Surface.Content, 20, 14f, grabberRadius),
+                    CreateGrabberTexture(t.State.SliderFillHoverBg, t.State.FocusRing, 20, 18f, grabberRadius),
+                    CreateGrabberTexture(t.State.DisabledBorder, t.State.DisabledBg, 20, 14f, grabberRadius));
+            });
         }
 
-        private static ImageTexture CreateCircularGrabberTexture(
+        private static ImageTexture CreateGrabberTexture(
             Color fill,
             Color ring,
             int canvasSize,
-            float visualDiameter)
+            float visualSize,
+            float cornerRadius)
         {
             var image = Image.CreateEmpty(canvasSize, canvasSize, false, Image.Format.Rgba8);
             var center = (canvasSize - 1) * 0.5f;
-            var outerR = visualDiameter * 0.5f - 0.5f;
-            var innerR = outerR - 2.0f;
+            var half = visualSize * 0.5f;
+            var radius = Math.Clamp(cornerRadius, 0f, half);
+            var boxHalf = half - radius;
+            const float borderWidth = 2.0f;
 
             for (var y = 0; y < canvasSize; y++)
             for (var x = 0; x < canvasSize; x++)
             {
-                var dx = x - center;
-                var dy = y - center;
-                var dist = MathF.Sqrt(dx * dx + dy * dy);
-                if (dist > outerR + 0.5f)
+                var qx = MathF.Abs(x - center) - boxHalf;
+                var qy = MathF.Abs(y - center) - boxHalf;
+                var outX = MathF.Max(qx, 0f);
+                var outY = MathF.Max(qy, 0f);
+                var sdf = MathF.Sqrt(outX * outX + outY * outY) + MathF.Min(MathF.Max(qx, qy), 0f) - radius;
+                if (sdf >= 0.5f)
                 {
                     image.SetPixel(x, y, Colors.Transparent);
                     continue;
                 }
 
-                var aa = Math.Clamp(outerR + 0.5f - dist, 0f, 1f);
-                var baseColor = dist <= innerR ? fill : ring;
+                var aa = Math.Clamp(0.5f - sdf, 0f, 1f);
+                var baseColor = sdf <= -borderWidth ? fill : ring;
                 image.SetPixel(x, y, new(baseColor.R, baseColor.G, baseColor.B, baseColor.A * aa));
             }
 

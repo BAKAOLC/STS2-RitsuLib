@@ -855,7 +855,8 @@ namespace STS2RitsuLib.Ui.Shell.Theme
             var sliderTrackBg = ReadColorOr(tokens, "components.slider.track.bg",
                 p.IsLight ? p.Inset : p.Inset.Lerp(p.Track, 0.55f));
             var sliderTrackBorder = ReadColorOr(tokens, "components.slider.track.border", p.Border);
-            var sliderFillBg = ReadColorOr(tokens, "components.slider.track.fill", p.Accent);
+            var sliderFillBg = ReadColorOr(tokens, "components.slider.track.fill",
+                ReadColorOr(tokens, "components.slider.fill.bg", p.Accent));
             var sliderFillHoverBg = ReadColorOr(tokens, "components.slider.track.highlight", p.AccentHover);
 
             var defaultShadowColor = p.IsLight

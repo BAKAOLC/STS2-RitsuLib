@@ -206,18 +206,28 @@ namespace STS2RitsuLib.Ui.Overlay
         {
             Icon = icon;
             TooltipText = tooltip;
-            var normal = CreateStyle(tone, false, false);
-            var hovered = CreateStyle(tone, true, false);
-            AddThemeStyleboxOverride("normal", normal);
-            AddThemeStyleboxOverride("hover", hovered);
-            AddThemeStyleboxOverride("pressed", hovered);
-            AddThemeStyleboxOverride("focus", CreateStyle(tone, true, true));
-            AddThemeStyleboxOverride("disabled", normal);
+            var theme = RitsuShellTheme.Current;
+            var normal = CreateStyle(theme, tone, false, false);
+            var hovered = CreateStyle(theme, tone, true, false);
+            BeginBulkThemeOverride();
+            try
+            {
+                AddThemeStyleboxOverride("normal", normal);
+                AddThemeStyleboxOverride("hover", hovered);
+                AddThemeStyleboxOverride("pressed", hovered);
+                AddThemeStyleboxOverride("focus", CreateStyle(theme, tone, true, true));
+                AddThemeStyleboxOverride("disabled", ModSettingsUiControlTheming.GetDisabledSurfaceStyle(theme));
+                AddThemeColorOverride("icon_disabled_color", new(1f, 1f, 1f, theme.State.DisabledOpacity));
+            }
+            finally
+            {
+                EndBulkThemeOverride();
+            }
         }
 
-        private static StyleBoxFlat CreateStyle(ModSettingsButtonTone tone, bool hovered, bool focused)
+        private static StyleBoxFlat CreateStyle(RitsuShellTheme theme, ModSettingsButtonTone tone, bool hovered,
+            bool focused)
         {
-            var theme = RitsuShellTheme.Current;
             var key = $"debugTools.iconBtn.{(int)tone}.{(hovered ? 1 : 0)}.{(focused ? 1 : 0)}";
             return RitsuShellStyleCache.GetOrBuild(theme, key, t =>
             {

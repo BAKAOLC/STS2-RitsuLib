@@ -40,6 +40,11 @@ namespace STS2RitsuLib.Ui.Shell
             return BuildFramedSurface(RitsuShellTheme.Current, background, cornerRadius);
         }
 
+        internal static StyleBoxFlat CreateFramedSurface(RitsuShellTheme theme, Color background, int cornerRadius)
+        {
+            return BuildFramedSurface(theme, background, cornerRadius);
+        }
+
         /// <summary>
         ///     <para xml:lang="en">
         ///         Creates a nested sidebar card used to group a mod's entries.

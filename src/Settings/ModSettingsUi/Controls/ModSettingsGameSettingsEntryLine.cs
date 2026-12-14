@@ -153,15 +153,8 @@ namespace STS2RitsuLib.Settings
                     new(0f, 64f)),
             };
 
-            var lineMargins =
-                RitsuShellThemeLayoutResolver.ResolveEdges("components.gameSettingsEntry.layout.margin", 12);
-            lineMargins = new(
-                RitsuShellThemeLayoutResolver.ResolveInt("components.gameSettingsEntry.layout.margin.left",
-                    lineMargins.Left),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.gameSettingsEntry.layout.margin.top", 0),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.gameSettingsEntry.layout.margin.right",
-                    lineMargins.Right),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.gameSettingsEntry.layout.margin.bottom", 0));
+            var lineMargins = RitsuShellThemeLayoutResolver.ResolveEdges(
+                RitsuShellTheme.Current, "components.gameSettingsEntry.layout.margin", 12, 0);
             line.AddThemeConstantOverride("margin_left", lineMargins.Left);
             line.AddThemeConstantOverride("margin_right", lineMargins.Right);
             line.AddThemeConstantOverride("margin_top", lineMargins.Top);

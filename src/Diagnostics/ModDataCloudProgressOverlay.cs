@@ -20,7 +20,6 @@ namespace STS2RitsuLib.Diagnostics
 
             var dim = new ColorRect
             {
-                Color = new(0f, 0f, 0f, 0.55f),
                 MouseFilter = Control.MouseFilterEnum.Stop,
             };
             dim.SetAnchorsPreset(Control.LayoutPreset.FullRect);
@@ -38,7 +37,6 @@ namespace STS2RitsuLib.Diagnostics
                 CustomMinimumSize = new(440f, 0f),
             };
             center.AddChild(panel);
-            panel.AddThemeStyleboxOverride("panel", CreatePanelStyle());
 
             var v = new VBoxContainer();
             v.AddThemeConstantOverride("separation", 12);
@@ -49,7 +47,6 @@ namespace STS2RitsuLib.Diagnostics
                 AutowrapMode = TextServer.AutowrapMode.WordSmart,
                 Text = title,
             };
-            _titleLabel.AddThemeFontSizeOverride("font_size", RitsuShellTheme.Current.Metric.FontSize.OverlayTitle);
             v.AddChild(_titleLabel);
 
             _progressBar = new()
@@ -75,8 +72,6 @@ namespace STS2RitsuLib.Diagnostics
                 Text = string.Empty,
                 SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
             };
-            _countLabel.AddThemeFontSizeOverride("font_size", RitsuShellTheme.Current.Metric.FontSize.OverlayBody);
-            _countLabel.AddThemeColorOverride("font_color", new(0.85f, 0.88f, 0.92f));
             detailCol.AddChild(_countLabel);
 
             _pathLabel = new()
@@ -85,9 +80,24 @@ namespace STS2RitsuLib.Diagnostics
                 Text = string.Empty,
                 SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
             };
-            _pathLabel.AddThemeFontSizeOverride("font_size", RitsuShellTheme.Current.Metric.FontSize.OverlayPath);
-            _pathLabel.AddThemeColorOverride("font_color", new(0.72f, 0.78f, 0.86f));
             detailCol.AddChild(_pathLabel);
+
+            RitsuShellThemeBinding.Attach(panel, theme =>
+            {
+                RitsuShellTooltipTheme.ApplyToTreeRoot(panel, theme);
+                dim.Color = theme.Color.ModalBackdrop;
+                panel.AddThemeStyleboxOverride("panel", CreatePanelStyle(theme));
+                _titleLabel.AddThemeFontOverride("font", theme.Font.BodyBold);
+                _titleLabel.AddThemeFontSizeOverride("font_size", theme.Metric.FontSize.OverlayTitle);
+                _titleLabel.AddThemeColorOverride("font_color", theme.Text.RichTitle);
+                ModSettingsUiControlTheming.ApplyProgressBarTheme(_progressBar, theme);
+                _countLabel.AddThemeFontOverride("font", theme.Font.Body);
+                _countLabel.AddThemeFontSizeOverride("font_size", theme.Metric.FontSize.OverlayBody);
+                _countLabel.AddThemeColorOverride("font_color", theme.Text.RichBody);
+                _pathLabel.AddThemeFontOverride("font", theme.Font.Body);
+                _pathLabel.AddThemeFontSizeOverride("font_size", theme.Metric.FontSize.OverlayPath);
+                _pathLabel.AddThemeColorOverride("font_color", theme.Text.RichMuted);
+            }, applyImmediately: true);
         }
 
         public ModDataCloudProgressOverlay()
@@ -138,24 +148,26 @@ namespace STS2RitsuLib.Diagnostics
                 QueueFree();
         }
 
-        private static StyleBoxFlat CreatePanelStyle()
+        private static StyleBoxFlat CreatePanelStyle(RitsuShellTheme theme)
         {
             return new()
             {
-                BgColor = RitsuShellTheme.Current.Component.OverlayPanel.Bg,
-                BorderColor = RitsuShellTheme.Current.Component.OverlayPanel.Border,
-                BorderWidthLeft = RitsuShellTheme.Current.Metric.BorderWidth.Overlay,
-                BorderWidthTop = RitsuShellTheme.Current.Metric.BorderWidth.Overlay,
-                BorderWidthRight = RitsuShellTheme.Current.Metric.BorderWidth.Overlay,
-                BorderWidthBottom = RitsuShellTheme.Current.Metric.BorderWidth.Overlay,
-                CornerRadiusTopLeft = RitsuShellTheme.Current.Metric.Radius.Overlay,
-                CornerRadiusTopRight = RitsuShellTheme.Current.Metric.Radius.Overlay,
-                CornerRadiusBottomRight = RitsuShellTheme.Current.Metric.Radius.Overlay,
-                CornerRadiusBottomLeft = RitsuShellTheme.Current.Metric.Radius.Overlay,
-                ContentMarginLeft = RitsuShellTheme.Current.Metric.Overlay.PaddingH,
-                ContentMarginTop = RitsuShellTheme.Current.Metric.Overlay.PaddingV,
-                ContentMarginRight = RitsuShellTheme.Current.Metric.Overlay.PaddingH,
-                ContentMarginBottom = RitsuShellTheme.Current.Metric.Overlay.PaddingV,
+                BgColor = theme.Component.OverlayPanel.Bg,
+                BorderColor = theme.Component.OverlayPanel.Border,
+                BorderWidthLeft = theme.Metric.BorderWidth.Overlay,
+                BorderWidthTop = theme.Metric.BorderWidth.Overlay,
+                BorderWidthRight = theme.Metric.BorderWidth.Overlay,
+                BorderWidthBottom = theme.Metric.BorderWidth.Overlay,
+                CornerRadiusTopLeft = theme.Metric.Radius.Overlay,
+                CornerRadiusTopRight = theme.Metric.Radius.Overlay,
+                CornerRadiusBottomRight = theme.Metric.Radius.Overlay,
+                CornerRadiusBottomLeft = theme.Metric.Radius.Overlay,
+                ContentMarginLeft = theme.Metric.Overlay.PaddingH,
+                ContentMarginTop = theme.Metric.Overlay.PaddingV,
+                ContentMarginRight = theme.Metric.Overlay.PaddingH,
+                ContentMarginBottom = theme.Metric.Overlay.PaddingV,
+                ShadowColor = theme.State.PopupShadowColor,
+                ShadowSize = 14,
             };
         }
     }

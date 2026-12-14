@@ -2200,7 +2200,7 @@ namespace STS2RitsuLib.Settings
         private static void AddSectionTitle(VBoxContainer root, string text)
         {
             var divider = new HSeparator();
-            divider.AddThemeColorOverride("separator", RitsuShellTheme.Current.Color.Divider);
+            ModSettingsUiControlTheming.ApplySeparatorTheme(divider, RitsuShellTheme.Current);
             root.AddChild(divider);
             var label = new Label { Text = text };
             label.AddThemeFontOverride("font", RitsuShellTheme.Current.Font.BodyBold);

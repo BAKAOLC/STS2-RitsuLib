@@ -117,7 +117,7 @@ namespace STS2RitsuLib.Settings
                 margin.AddChild(bodyStack);
 
                 var titleLabel = ModSettingsUiFactory.CreateHeaderLabel(title, 22, HorizontalAlignment.Left, null,
-                    RitsuShellTheme.Current.Text.RichTitle);
+                    Colors.White);
                 titleLabel.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
                 bodyStack.AddChild(titleLabel);
 
@@ -153,7 +153,7 @@ namespace STS2RitsuLib.Settings
                     17,
                     HorizontalAlignment.Left,
                     null,
-                    RitsuShellTheme.Current.Text.RichBody);
+                    Colors.White);
                 bodyLabel.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
                 bodyLabel.FitContent = true;
                 bodyLabel.Visible = !string.IsNullOrWhiteSpace(body);
@@ -197,16 +197,12 @@ namespace STS2RitsuLib.Settings
 
                 void ApplyTheme(RitsuShellTheme theme)
                 {
+                    RitsuShellTooltipTheme.ApplyToTreeRoot(shield, theme);
                     dim.Color = theme.Color.ModalBackdrop;
-                    rootPanel.AddThemeStyleboxOverride("panel", ModSettingsUiFactory.CreateSurfaceStyle());
-                    ModSettingsUiControlTheming.ApplySettingsScrollContainerTheme(bodyScroll);
+                    rootPanel.AddThemeStyleboxOverride("panel", RitsuShellChromeStyles.CreateSurfaceStyle(theme));
+                    ModSettingsUiControlTheming.ApplySettingsScrollContainerTheme(bodyScroll, theme);
                     var margins = RitsuShellThemeLayoutResolver.ResolveEdges(theme,
-                        $"{layoutPrefix}.margin", 22);
-                    margins = new(
-                        RitsuShellThemeLayoutResolver.ResolveInt(theme, $"{layoutPrefix}.margin.left", margins.Left),
-                        RitsuShellThemeLayoutResolver.ResolveInt(theme, $"{layoutPrefix}.margin.top", 20),
-                        RitsuShellThemeLayoutResolver.ResolveInt(theme, $"{layoutPrefix}.margin.right", margins.Right),
-                        RitsuShellThemeLayoutResolver.ResolveInt(theme, $"{layoutPrefix}.margin.bottom", 20));
+                        $"{layoutPrefix}.margin", 22, 20);
                     margin.AddThemeConstantOverride("margin_left", margins.Left);
                     margin.AddThemeConstantOverride("margin_top", margins.Top);
                     margin.AddThemeConstantOverride("margin_right", margins.Right);

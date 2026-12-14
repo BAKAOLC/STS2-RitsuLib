@@ -1,4 +1,5 @@
 using Godot;
+using STS2RitsuLib.Ui.Shell;
 using STS2RitsuLib.Ui.Shell.Theme;
 
 namespace STS2RitsuLib.Settings
@@ -617,23 +618,12 @@ namespace STS2RitsuLib.Settings
                 SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
                 MouseFilter = Control.MouseFilterEnum.Ignore,
             };
-            var cardMargins = RitsuShellThemeLayoutResolver.ResolveEdges("components.infoCard.layout.margin", 8);
-            cardMargins = new(
-                RitsuShellThemeLayoutResolver.ResolveInt("components.infoCard.layout.margin.left", cardMargins.Left),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.infoCard.layout.margin.top", 6),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.infoCard.layout.margin.right", cardMargins.Right),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.infoCard.layout.margin.bottom", 6));
-            line.AddThemeConstantOverride("margin_left", cardMargins.Left);
-            line.AddThemeConstantOverride("margin_right", cardMargins.Right);
-            line.AddThemeConstantOverride("margin_top", cardMargins.Top);
-            line.AddThemeConstantOverride("margin_bottom", cardMargins.Bottom);
 
             var surface = new PanelContainer
             {
                 SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
                 MouseFilter = Control.MouseFilterEnum.Ignore,
             };
-            surface.AddThemeStyleboxOverride("panel", CreateInsetSurfaceStyle());
             line.AddChild(surface);
 
             var stack = new VBoxContainer
@@ -641,8 +631,6 @@ namespace STS2RitsuLib.Settings
                 SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
                 MouseFilter = Control.MouseFilterEnum.Ignore,
             };
-            stack.AddThemeConstantOverride("separation",
-                RitsuShellThemeLayoutResolver.ResolveInt("components.infoCard.layout.separation", 6));
             surface.AddChild(stack);
 
             stack.AddChild(CreateRefreshableSectionTitle(context, entry.Label,
@@ -655,6 +643,18 @@ namespace STS2RitsuLib.Settings
             stack.AddChild(CreateRefreshableParagraphBlock(context, entry.Body,
                 () => ModSettingsUiContext.Resolve(entry.Body),
                 ModSettingsUiPresentation.ParagraphMaxBodyHeight));
+            RitsuShellThemeBinding.Attach(line, theme =>
+            {
+                var cardMargins = RitsuShellThemeLayoutResolver.ResolveEdges(theme, "components.infoCard.layout.margin",
+                    8, 6);
+                line.AddThemeConstantOverride("margin_left", cardMargins.Left);
+                line.AddThemeConstantOverride("margin_right", cardMargins.Right);
+                line.AddThemeConstantOverride("margin_top", cardMargins.Top);
+                line.AddThemeConstantOverride("margin_bottom", cardMargins.Bottom);
+                surface.AddThemeStyleboxOverride("panel", RitsuShellChromeStyles.CreateInsetSurfaceStyle(theme));
+                stack.AddThemeConstantOverride("separation",
+                    RitsuShellThemeLayoutResolver.ResolveInt(theme, "components.infoCard.layout.separation", 6));
+            }, applyImmediately: true);
             return line;
         }
 
@@ -666,26 +666,12 @@ namespace STS2RitsuLib.Settings
                 SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
                 MouseFilter = Control.MouseFilterEnum.Ignore,
             };
-            var summaryMargins = RitsuShellThemeLayoutResolver.ResolveEdges(
-                "components.hotkeySummary.layout.margin", 8);
-            summaryMargins = new(
-                RitsuShellThemeLayoutResolver.ResolveInt("components.hotkeySummary.layout.margin.left",
-                    summaryMargins.Left),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.hotkeySummary.layout.margin.top", 3),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.hotkeySummary.layout.margin.right",
-                    summaryMargins.Right),
-                RitsuShellThemeLayoutResolver.ResolveInt("components.hotkeySummary.layout.margin.bottom", 3));
-            line.AddThemeConstantOverride("margin_left", summaryMargins.Left);
-            line.AddThemeConstantOverride("margin_right", summaryMargins.Right);
-            line.AddThemeConstantOverride("margin_top", summaryMargins.Top);
-            line.AddThemeConstantOverride("margin_bottom", summaryMargins.Bottom);
 
             var surface = new PanelContainer
             {
                 SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
                 MouseFilter = Control.MouseFilterEnum.Ignore,
             };
-            surface.AddThemeStyleboxOverride("panel", CreateEntrySurfaceStyle());
             line.AddChild(surface);
 
             var row = new HBoxContainer
@@ -695,21 +681,14 @@ namespace STS2RitsuLib.Settings
                 MouseFilter = Control.MouseFilterEnum.Ignore,
                 Alignment = BoxContainer.AlignmentMode.Center,
             };
-            row.AddThemeConstantOverride("separation",
-                RitsuShellThemeLayoutResolver.ResolveInt("components.hotkeySummary.layout.rowSeparation", 20));
             surface.AddChild(row);
 
             var left = new VBoxContainer
             {
-                CustomMinimumSize = RitsuShellThemeLayoutResolver.ResolveMinSize(
-                    "components.hotkeySummary.layout.leftMinSize",
-                    new(220f, 0f)),
                 SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
                 SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
                 MouseFilter = Control.MouseFilterEnum.Ignore,
             };
-            left.AddThemeConstantOverride("separation",
-                RitsuShellThemeLayoutResolver.ResolveInt("components.hotkeySummary.layout.leftSeparation", 6));
             row.AddChild(left);
 
             var titleRow = new HBoxContainer
@@ -718,8 +697,6 @@ namespace STS2RitsuLib.Settings
                 MouseFilter = Control.MouseFilterEnum.Ignore,
                 Alignment = BoxContainer.AlignmentMode.Begin,
             };
-            titleRow.AddThemeConstantOverride("separation",
-                RitsuShellThemeLayoutResolver.ResolveInt("components.hotkeySummary.layout.titleRowSeparation", 8));
             left.AddChild(titleRow);
 
             var title = CreateRefreshableHeaderLabel(context, entry.Label,
@@ -734,9 +711,6 @@ namespace STS2RitsuLib.Settings
                 VerticalAlignment = VerticalAlignment.Center,
                 Visible = entry.Description != null,
             };
-            idLabel.AddThemeFontOverride("font", RitsuShellTheme.Current.Font.Body);
-            idLabel.AddThemeFontSizeOverride("font_size", RitsuShellTheme.Current.Metric.FontSize.Secondary);
-            idLabel.AddThemeColorOverride("font_color", RitsuShellTheme.Current.Text.RichMuted);
             titleRow.AddChild(idLabel);
             var idLabelSpec = entry.Description?.GetUiRefreshSpec() ?? ModSettingsUiRefreshSpec.StaticDisplay;
             RefreshIdLabel();
@@ -747,20 +721,16 @@ namespace STS2RitsuLib.Settings
 
             var bindingsColumn = new VBoxContainer
             {
-                CustomMinimumSize = RitsuShellThemeLayoutResolver.ResolveMinSize(
-                    "components.hotkeySummary.layout.bindingsMinSize",
-                    new(240f, 0f)),
                 SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd,
                 SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
                 MouseFilter = Control.MouseFilterEnum.Ignore,
             };
-            bindingsColumn.AddThemeConstantOverride("separation",
-                RitsuShellThemeLayoutResolver.ResolveInt("components.hotkeySummary.layout.bindingsSeparation", 6));
             row.AddChild(bindingsColumn);
 
             var bindings = entry.Bindings.Count > 0
                 ? entry.Bindings
                 : [ModSettingsText.Literal(ModSettingsLocalization.Get("keybinding.unbound", "Unbound"))];
+            var chips = new List<(PanelContainer Chip, Label Label)>(bindings.Count);
             foreach (var binding in bindings)
             {
                 var chip = new PanelContainer
@@ -768,7 +738,6 @@ namespace STS2RitsuLib.Settings
                     MouseFilter = Control.MouseFilterEnum.Ignore,
                     SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
                 };
-                chip.AddThemeStyleboxOverride("panel", CreateInsetSurfaceStyle());
                 var chipLabel = new Label
                 {
                     Text = ResolveBindingText(binding),
@@ -777,11 +746,9 @@ namespace STS2RitsuLib.Settings
                     VerticalAlignment = VerticalAlignment.Center,
                     AutowrapMode = TextServer.AutowrapMode.WordSmart,
                 };
-                chipLabel.AddThemeFontOverride("font", RitsuShellTheme.Current.Font.BodyBold);
-                chipLabel.AddThemeFontSizeOverride("font_size", RitsuShellTheme.Current.Metric.FontSize.ValueLabel);
-                chipLabel.AddThemeColorOverride("font_color", RitsuShellTheme.Current.Text.LabelPrimary);
                 chip.AddChild(chipLabel);
                 bindingsColumn.AddChild(chip);
+                chips.Add((chip, chipLabel));
                 RegisterRefreshWhenAlive(context, chipLabel, () =>
                 {
                     chipLabel.Text = ResolveBindingText(binding);
@@ -789,6 +756,46 @@ namespace STS2RitsuLib.Settings
                 }, binding.GetUiRefreshSpec());
             }
 
+            RitsuShellThemeBinding.Attach(line, theme =>
+            {
+                var summaryMargins = RitsuShellThemeLayoutResolver.ResolveEdges(
+                    theme, "components.hotkeySummary.layout.margin", 8, 3);
+                line.AddThemeConstantOverride("margin_left", summaryMargins.Left);
+                line.AddThemeConstantOverride("margin_right", summaryMargins.Right);
+                line.AddThemeConstantOverride("margin_top", summaryMargins.Top);
+                line.AddThemeConstantOverride("margin_bottom", summaryMargins.Bottom);
+                surface.AddThemeStyleboxOverride("panel", RitsuShellChromeStyles.CreateSurfaceStyle(theme));
+                row.AddThemeConstantOverride("separation",
+                    RitsuShellThemeLayoutResolver.ResolveInt(theme, "components.hotkeySummary.layout.rowSeparation",
+                        20));
+                left.CustomMinimumSize = RitsuShellThemeLayoutResolver.ResolveMinSize(
+                    theme, "components.hotkeySummary.layout.leftMinSize", new(220f, 0f));
+                left.AddThemeConstantOverride("separation",
+                    RitsuShellThemeLayoutResolver.ResolveInt(theme, "components.hotkeySummary.layout.leftSeparation",
+                        6));
+                titleRow.AddThemeConstantOverride("separation",
+                    RitsuShellThemeLayoutResolver.ResolveInt(theme,
+                        "components.hotkeySummary.layout.titleRowSeparation",
+                        8));
+                title.Modulate = theme.Text.RichTitle;
+                idLabel.AddThemeFontOverride("font", theme.Font.Body);
+                idLabel.AddThemeFontSizeOverride("font_size", theme.Metric.FontSize.Secondary);
+                idLabel.AddThemeColorOverride("font_color", theme.Text.RichMuted);
+                bindingsColumn.CustomMinimumSize = RitsuShellThemeLayoutResolver.ResolveMinSize(
+                    theme, "components.hotkeySummary.layout.bindingsMinSize", new(240f, 0f));
+                bindingsColumn.AddThemeConstantOverride("separation",
+                    RitsuShellThemeLayoutResolver.ResolveInt(theme,
+                        "components.hotkeySummary.layout.bindingsSeparation",
+                        6));
+                var chipStyle = RitsuShellChromeStyles.CreateInsetSurfaceStyle(theme);
+                foreach (var (chip, chipLabel) in chips)
+                {
+                    chip.AddThemeStyleboxOverride("panel", chipStyle);
+                    chipLabel.AddThemeFontOverride("font", theme.Font.BodyBold);
+                    chipLabel.AddThemeFontSizeOverride("font_size", theme.Metric.FontSize.ValueLabel);
+                    chipLabel.AddThemeColorOverride("font_color", theme.Text.LabelPrimary);
+                }
+            }, applyImmediately: true);
             return line;
 
             void RefreshIdLabel()
@@ -814,8 +821,6 @@ namespace STS2RitsuLib.Settings
                 SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
                 MouseFilter = Control.MouseFilterEnum.Ignore,
             };
-            container.AddThemeConstantOverride("separation",
-                RitsuShellThemeLayoutResolver.ResolveInt("components.image.layout.separation", 8));
             container.AddChild(CreateRefreshableSectionTitle(context, entry.Label,
                 () => ResolveEntryLabelDisplay(entry.Label)));
 
@@ -829,7 +834,6 @@ namespace STS2RitsuLib.Settings
                 CustomMinimumSize = new(0f, entry.PreviewHeight),
                 MouseFilter = Control.MouseFilterEnum.Ignore,
             };
-            surface.AddThemeStyleboxOverride("panel", CreateEntrySurfaceStyle());
 
             var preview = new TextureRect
             {
@@ -844,6 +848,12 @@ namespace STS2RitsuLib.Settings
                 ModSettingsUiRefreshSpec.StaticDisplay);
             surface.AddChild(preview);
             container.AddChild(surface);
+            RitsuShellThemeBinding.Attach(container, theme =>
+            {
+                container.AddThemeConstantOverride("separation",
+                    RitsuShellThemeLayoutResolver.ResolveInt(theme, "components.image.layout.separation", 8));
+                surface.AddThemeStyleboxOverride("panel", RitsuShellChromeStyles.CreateSurfaceStyle(theme));
+            }, applyImmediately: true);
             return container;
         }
 

@@ -674,7 +674,10 @@ namespace STS2RitsuLib.Settings
 
             public override void _Draw()
             {
-                DrawRect(new(Vector2.Zero, Size), new(0f, 0f, 0f, 0.42f));
+                var theme = RitsuShellTheme.Current;
+                var backdrop = theme.Color.ModalBackdrop;
+                DrawRect(new(Vector2.Zero, Size),
+                    new(backdrop.R, backdrop.G, backdrop.B, Math.Clamp(backdrop.A * 0.65f, 0.22f, 0.52f)));
 
                 var minSide = Math.Min(Size.X, Size.Y);
                 if (minSide < 24f)
@@ -683,13 +686,15 @@ namespace STS2RitsuLib.Settings
                 var center = Size * 0.5f;
                 var radius = Mathf.Clamp(minSide * 0.045f, 18f, 38f);
                 var width = Mathf.Clamp(radius * 0.16f, 3.5f, 6f);
-                var trackColor = new Color(1f, 1f, 1f, 0.18f);
-                var accent = RitsuShellTheme.Current.Text.HoverHighlight;
+                var ink = theme.Text.LabelPrimary;
+                var trackColor = new Color(ink.R, ink.G, ink.B, theme.State.IsLightTheme ? 0.24f : 0.18f);
+                var accent = theme.State.IsLightTheme ? theme.State.Accent : theme.Text.HoverHighlight;
                 var arcColor = new Color(accent.R, accent.G, accent.B, 0.92f);
+                var dotColor = new Color(ink.R, ink.G, ink.B, 0.52f);
 
                 DrawArc(center, radius, 0f, FullCircleRadians, 72, trackColor, width, true);
                 DrawArc(center, radius, _spin, _spin + FullCircleRadians * 0.72f, 48, arcColor, width, true);
-                DrawCircle(center, Math.Max(2.5f, width * 0.55f), new(1f, 1f, 1f, 0.52f));
+                DrawCircle(center, Math.Max(2.5f, width * 0.55f), dotColor);
             }
         }
 

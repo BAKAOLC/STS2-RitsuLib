@@ -182,7 +182,7 @@ namespace STS2RitsuLib.Ui.Controls
                 ScrollActive = boundedScroll,
                 ClipContents = boundedScroll,
                 FocusMode = Control.FocusModeEnum.None,
-                MouseFilter = Control.MouseFilterEnum.Ignore,
+                MouseFilter = boundedScroll ? Control.MouseFilterEnum.Pass : Control.MouseFilterEnum.Ignore,
                 VerticalAlignment = VerticalAlignment.Top,
                 HorizontalAlignment = alignment,
                 Theme = ModSettingsUiResources.SettingsLineTheme,
@@ -215,6 +215,9 @@ namespace STS2RitsuLib.Ui.Controls
 
                 if (followBodyColor)
                     label.Modulate = theme.Text.RichBody;
+
+                if (boundedScroll)
+                    ModSettingsUiControlTheming.ApplySettingsVerticalScrollBarTheme(label.GetVScrollBar(), theme);
             }, applyImmediately: true);
             label.MinFontSize = Math.Max(14, fontSize - 3);
             label.MaxFontSize = fontSize;

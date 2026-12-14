@@ -217,7 +217,8 @@ namespace STS2RitsuLib.Settings
                 AddThemeStyleboxOverride("hover", CreateRailStyle(theme, true));
                 AddThemeStyleboxOverride("pressed", CreateRailStyle(theme, true));
                 AddThemeStyleboxOverride("focus",
-                    RitsuShellChromeStyles.CreateFocusRingOverlayStyle(theme.State.ControlRadius));
+                    RitsuShellChromeStyles.CreateFocusRingOverlayStyle(theme, theme.State.ControlRadius));
+                AddThemeStyleboxOverride("disabled", ModSettingsUiControlTheming.GetDisabledSurfaceStyle(theme));
             }
             finally
             {

@@ -638,6 +638,7 @@ namespace STS2RitsuLib.Diagnostics
             private readonly bool _queryIncomplete;
             private readonly IReadOnlyList<RuntimeDetourRiskMod> _riskMods;
             private ScrollContainer? _mainScroll;
+            private RitsuShellThemeBinding? _themeBinding;
 
             internal RuntimeDetourCompatibilityPanel(
                 IReadOnlyList<RuntimeDetourRiskMod> riskMods,
@@ -663,8 +664,28 @@ namespace STS2RitsuLib.Diagnostics
             {
                 SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
                 SetProcessUnhandledInput(true);
+                RitsuShellTooltipTheme.ApplyToTreeRoot(this);
                 Build();
+                _themeBinding ??= RitsuShellThemeBinding.Attach(this, OnThemeChanged);
+                _themeBinding.MarkApplied(RitsuShellTheme.Current);
                 Callable.From(() => DefaultFocusedControl?.GrabFocus()).CallDeferred();
+            }
+
+            private void OnThemeChanged(RitsuShellTheme theme)
+            {
+                if (!IsInstanceValid(this) || !IsInsideTree())
+                    return;
+                var scrollY = _mainScroll != null && IsInstanceValid(_mainScroll) ? _mainScroll.ScrollVertical : 0;
+                RitsuShellTooltipTheme.ApplyToTreeRoot(this, theme);
+                foreach (var child in GetChildren())
+                {
+                    RemoveChild(child);
+                    child.QueueFree();
+                }
+
+                Build();
+                if (_mainScroll != null && IsInstanceValid(_mainScroll))
+                    _mainScroll.ScrollVertical = scrollY;
             }
 
             public override void _UnhandledInput(InputEvent @event)

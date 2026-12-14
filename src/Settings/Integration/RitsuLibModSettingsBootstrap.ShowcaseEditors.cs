@@ -141,18 +141,16 @@ namespace STS2RitsuLib.Settings
 
         private static LineEdit CreateListField(string initialValue, Action<string> commit)
         {
-            var edit = new LineEdit
-            {
-                Text = initialValue,
-                SelectAllOnFocus = true,
-                Alignment = HorizontalAlignment.Left,
-                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-            };
-            edit.AddThemeFontOverride("font", RitsuShellTheme.Current.Font.Body);
-            edit.AddThemeFontSizeOverride("font_size", RitsuShellTheme.Current.Metric.FontSize.Button);
-            edit.AddThemeColorOverride("font_color", new(1f, 0.964706f, 0.886275f));
-            edit.AddThemeStyleboxOverride("normal", ModSettingsUiFactory.CreateInsetSurfaceStyle());
-            edit.AddThemeStyleboxOverride("focus", ModSettingsUiFactory.CreateInsetSurfaceStyle());
+            var edit = ModSettingsUiControlTheming.CreateStyledLineEdit(
+                initialValue,
+                string.Empty,
+                0f,
+                42f,
+                RitsuShellTheme.Current.Metric.FontSize.Button);
+            edit.SelectAllOnFocus = true;
+            edit.Alignment = HorizontalAlignment.Left;
+            edit.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            edit.CustomMinimumSize = Vector2.Zero;
             edit.TextSubmitted += value =>
             {
                 commit(value);
