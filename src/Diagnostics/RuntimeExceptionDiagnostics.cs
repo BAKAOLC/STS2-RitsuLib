@@ -433,11 +433,10 @@ namespace STS2RitsuLib.Diagnostics
             var seenNonWrapperMethods = new List<MethodBase>();
             string? primaryOriginalSignature = null;
             string? primaryFrameSignature = null;
-            string? suspectedModId = null;
-            string? suspectedModName = null;
-            string? suspectedAssemblyName = null;
-            string? suspectedHarmonyOwner = null;
-            var modCandidateCount = 0;
+            ModAttributionMatch? primaryAttribution = null;
+            ModAttributionMatch? wrapperFallback = null;
+            string? unknownAssemblyName = null;
+            string? firstRitsuLibAssembly = null;
 
             StackFrame[] frames;
             try
@@ -484,21 +483,42 @@ namespace STS2RitsuLib.Diagnostics
                         HarmonyPatchDiagnostics.AppendSixCollectionDetails(sb, patchSnapshot, "  ");
                     wrapperExpansions.Add(sb.ToString().TrimEnd());
 
-                    if (suspectedModId == null && suspectedHarmonyOwner == null)
+                    if (primaryAttribution == null)
                     {
                         var executingPatch = FindExecutingPatchEntry(patchSnapshot.Entries, seenNonWrapperMethods);
-                        var attributed = executingPatch != null
-                            ? CreatePatchEntryAttribution(executingPatch)
-                            : TryAttributeFromWrapperPatches(
-                                patchSnapshot.Entries,
-                                i == 0 && IsPriorityBinaryOrLoadException(exception));
-                        if (attributed is { } match)
+                        if (executingPatch != null)
                         {
-                            suspectedModId = match.ModId;
-                            suspectedModName = match.ModName;
-                            suspectedAssemblyName = match.AssemblyName;
-                            suspectedHarmonyOwner = match.HarmonyOwner;
-                            modCandidateCount = match.ModCandidateCount;
+                            primaryAttribution = CreatePatchEntryAttribution(executingPatch);
+                        }
+                        else if (TryAttributeMethodAssembly(
+                                     original,
+                                     modSnapshot,
+                                     ref firstRitsuLibAssembly,
+                                     out var originalAssemblyName) is { } originalMatch)
+                        {
+                            primaryAttribution = i == 0 &&
+                                                 (IsPriorityBinaryOrLoadException(exception) ||
+                                                  exception is InvalidProgramException) &&
+                                                 TryAttributeExternalTranspiler(patchSnapshot.Entries) is
+                                                     { } transpiler &&
+                                                 !string.Equals(
+                                                     transpiler.ModId,
+                                                     originalMatch.ModId,
+                                                     StringComparison.OrdinalIgnoreCase)
+                                ? transpiler
+                                : originalMatch;
+                        }
+                        else
+                        {
+                            if (!string.IsNullOrWhiteSpace(originalAssemblyName) && unknownAssemblyName == null)
+                                unknownAssemblyName = originalAssemblyName;
+
+                            if (i == 0)
+                                primaryAttribution = TryAttributeFromWrapperPatches(
+                                    patchSnapshot.Entries,
+                                    IsPriorityBinaryOrLoadException(exception));
+                            else
+                                wrapperFallback ??= TryAttributeExternalTranspiler(patchSnapshot.Entries);
                         }
                     }
 
@@ -507,47 +527,32 @@ namespace STS2RitsuLib.Diagnostics
 
                 seenNonWrapperMethods.Add(method);
 
-                if (suspectedModId != null || suspectedHarmonyOwner != null)
+                if (primaryAttribution != null)
                     continue;
 
-                var assembly = method.Module.Assembly;
-                if (assembly.IsCollectible)
-                    continue;
-
-                var asmName = SafeGetAssemblySimpleName(assembly);
-                if (IsInfrastructureAssemblyName(asmName))
-                    continue;
-
-                var candidates = modSnapshot.FindByAssemblyName(asmName);
-                switch (candidates.Count)
-                {
-                    case 1:
-                        suspectedModId = candidates[0].ModId;
-                        suspectedModName = candidates[0].ModName;
-                        suspectedAssemblyName = asmName;
-                        modCandidateCount = 1;
-                        break;
-                    case > 1:
-                        suspectedModId = string.Join(", ", candidates.Select(static c => c.ModId));
-                        suspectedModName = string.Join(", ", candidates.Select(static c => c.ModName));
-                        suspectedAssemblyName = asmName;
-                        modCandidateCount = candidates.Count;
-                        break;
-                    default:
-                        if (!string.IsNullOrWhiteSpace(asmName) && suspectedAssemblyName == null)
-                            suspectedAssemblyName = asmName;
-                        break;
-                }
+                var methodMatch = TryAttributeMethodAssembly(
+                    method,
+                    modSnapshot,
+                    ref firstRitsuLibAssembly,
+                    out var methodAssemblyName);
+                if (methodMatch != null)
+                    primaryAttribution = methodMatch;
+                else if (!string.IsNullOrWhiteSpace(methodAssemblyName) && unknownAssemblyName == null)
+                    unknownAssemblyName = methodAssemblyName;
             }
+
+            var resolved = primaryAttribution ?? wrapperFallback;
+            if (resolved == null && unknownAssemblyName == null && firstRitsuLibAssembly != null)
+                resolved = new("STS2-RitsuLib", "RitsuLib", firstRitsuLibAssembly, null, 1);
 
             return new(
                 primaryOriginalSignature,
                 primaryFrameSignature,
-                suspectedModId,
-                suspectedModName,
-                suspectedAssemblyName,
-                suspectedHarmonyOwner,
-                modCandidateCount,
+                resolved?.ModId,
+                resolved?.ModName,
+                resolved?.AssemblyName ?? unknownAssemblyName,
+                resolved?.HarmonyOwner,
+                resolved?.ModCandidateCount ?? 0,
                 wrapperExpansions);
         }
 
@@ -639,11 +644,7 @@ namespace STS2RitsuLib.Diagnostics
             IReadOnlyList<PatchEntrySnapshot> entries,
             bool allowNonTranspilerFallback)
         {
-            var externalTranspilers = entries
-                .Where(static e =>
-                    e.Kind == HarmonyPatchKind.Transpiler && !IsInfrastructureAssemblyName(e.AssemblyName))
-                .ToArray();
-            var transpilerMatch = TryAttributeSoleDistinctMod(externalTranspilers);
+            var transpilerMatch = TryAttributeExternalTranspiler(entries);
             if (transpilerMatch != null)
                 return transpilerMatch;
 
@@ -654,6 +655,55 @@ namespace STS2RitsuLib.Diagnostics
                 .Where(static e => !IsInfrastructureAssemblyName(e.AssemblyName))
                 .ToArray();
             return TryAttributeSoleDistinctMod(externalEntries);
+        }
+
+        private static ModAttributionMatch? TryAttributeExternalTranspiler(IReadOnlyList<PatchEntrySnapshot> entries)
+        {
+            var externalTranspilers = entries
+                .Where(static e =>
+                    e.Kind == HarmonyPatchKind.Transpiler && !IsInfrastructureAssemblyName(e.AssemblyName))
+                .ToArray();
+            return TryAttributeSoleDistinctMod(externalTranspilers);
+        }
+
+        private static ModAttributionMatch? TryAttributeMethodAssembly(
+            MethodBase method,
+            Sts2ModAttributionSnapshot modSnapshot,
+            ref string? firstRitsuLibAssembly,
+            out string? unknownAssemblyName)
+        {
+            unknownAssemblyName = null;
+            var assembly = method.Module.Assembly;
+            if (assembly.IsCollectible)
+                return null;
+
+            var asmName = SafeGetAssemblySimpleName(assembly);
+            if (RitsuDiagnosticStore.IsRitsuLibAssemblyName(asmName))
+            {
+                firstRitsuLibAssembly ??= asmName;
+                return null;
+            }
+
+            if (IsInfrastructureAssemblyName(asmName))
+                return null;
+
+            var candidates = modSnapshot.FindByAssemblyName(asmName);
+            switch (candidates.Count)
+            {
+                case 1:
+                    return new(candidates[0].ModId, candidates[0].ModName, asmName, null, 1);
+                case > 1:
+                    return new(
+                        string.Join(", ", candidates.Select(static c => c.ModId)),
+                        string.Join(", ", candidates.Select(static c => c.ModName)),
+                        asmName,
+                        null,
+                        candidates.Count);
+                default:
+                    if (!string.IsNullOrWhiteSpace(asmName))
+                        unknownAssemblyName = asmName;
+                    return null;
+            }
         }
 
         private static ModAttributionMatch? TryAttributeSoleDistinctMod(PatchEntrySnapshot[] entries)
