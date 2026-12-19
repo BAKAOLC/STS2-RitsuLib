@@ -218,17 +218,19 @@ namespace STS2RitsuLib.Networking.JoinDiagnostics
         }
 
         public static JoinPeerSnapshot CreateHostSnapshot(
-            InitialGameInfoMessage message,
+            InitialGameInfoMessage? message,
             JoinDiagnosticsPayload? payload,
             JoinHostVersionSnapshot? versionInfo)
         {
             var contentMods =
                 CreateHostContentModEntries(message, payload, versionInfo, out var hasProcessedContentMods);
             return new(
-                payload?.GameVersion ?? versionInfo?.GameVersion ?? GetGameVersion(message),
-                payload?.ModelDbHash ?? versionInfo?.ModelDbHash ?? GetModelDbHash(message),
-                payload?.GameMode ?? GetGameMode(message),
-                message.sessionState.ToString(),
+                payload?.GameVersion ?? versionInfo?.GameVersion ??
+                (message.HasValue ? GetGameVersion(message.Value) : "UNKNOWN"),
+                payload?.ModelDbHash ?? versionInfo?.ModelDbHash ??
+                (message.HasValue ? GetModelDbHash(message.Value) : 0U),
+                payload?.GameMode ?? (message.HasValue ? GetGameMode(message.Value) : "UNKNOWN"),
+                message.HasValue ? message.Value.sessionState.ToString() : string.Empty,
                 payload?.GameplayMods.Count > 0
                     ? payload.GameplayMods
                     : CreateFallbackModEntries(GetFallbackGameplayModKeys(message, versionInfo)),
@@ -271,7 +273,7 @@ namespace STS2RitsuLib.Networking.JoinDiagnostics
         }
 
         private static IReadOnlyList<ContentModInventoryEntry> CreateHostContentModEntries(
-            InitialGameInfoMessage message,
+            InitialGameInfoMessage? message,
             JoinDiagnosticsPayload? payload,
             JoinHostVersionSnapshot? versionInfo,
             out bool hasProcessedContentMods)
@@ -283,24 +285,26 @@ namespace STS2RitsuLib.Networking.JoinDiagnostics
         }
 
         private static IReadOnlyList<string>? GetFallbackGameplayModKeys(
-            InitialGameInfoMessage message,
+            InitialGameInfoMessage? message,
             JoinHostVersionSnapshot? versionInfo)
         {
 #if STS2_AT_LEAST_0_111_0
             return versionInfo?.GameplayMods;
 #else
-            return GetGameplayAffectingMods(message);
+            return message.HasValue ? GetGameplayAffectingMods(message.Value) : null;
 #endif
         }
 
         private static IReadOnlyList<string>? GetFallbackContentModKeys(
-            InitialGameInfoMessage message,
+            InitialGameInfoMessage? message,
             JoinHostVersionSnapshot? versionInfo)
         {
 #if STS2_AT_LEAST_0_111_0
             return MergeModKeys(versionInfo?.GameplayMods, versionInfo?.OtherMods);
 #else
-            return MergeModKeys(GetGameplayAffectingMods(message), GetOtherMods(message));
+            return message.HasValue
+                ? MergeModKeys(GetGameplayAffectingMods(message.Value), GetOtherMods(message.Value))
+                : null;
 #endif
         }
 

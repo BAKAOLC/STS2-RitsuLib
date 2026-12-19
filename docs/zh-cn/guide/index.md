@@ -36,6 +36,7 @@ description: "RitsuLib 专题指南与公开 API 参考导航。"
 - [生命周期事件](/zh-cn/guide/lifecycle-events) — 框架与游戏运行生命周期钩子。
 - [Harmony 补丁指南](/zh-cn/guide/patching-guide) — 类型化补丁注册、回滚与编写规范。
 - [数据持久化](/zh-cn/guide/persistence-guide) — 全局/存档作用域存储、局内数据与迁移。
+- [联机自定义校验和](/zh-cn/guide/net-checksums) — 确定性自定义联机校验和、对等协商与回放安全规则。
 - [本地化与关键词](/zh-cn/guide/localization-and-keywords) — 模组关键词、多语言表与标准图标令牌。
 - [SmartFormat 占位符](/zh-cn/guide/loc-string-placeholder-resolution) — 占位符解析与格式化规则。
 

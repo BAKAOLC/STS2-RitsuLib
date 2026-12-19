@@ -44,6 +44,8 @@ namespace STS2RitsuLib.Content.Patches
                 .Where(static field => !field.IsInitOnly && typeof(IEnumerable).IsAssignableFrom(field.FieldType)),
         ];
 
+        internal static bool IsStartupCacheOpen => ResolvedModelCache.Phase < ContentRegistryPhase.Resolved;
+
         internal static void InvalidatePool(AbstractModel pool)
         {
             var fields = pool switch
@@ -133,14 +135,14 @@ namespace STS2RitsuLib.Content.Patches
 
         public static void Prefix(AbstractModel __instance, out bool __state)
         {
-            __state = !ModContentRegistry.IsFrozen;
+            __state = StartupContentCache.IsStartupCacheOpen;
             if (__state)
                 StartupContentCache.InvalidatePool(__instance);
         }
 
         public static void Finalizer(AbstractModel __instance, bool __state)
         {
-            if (!__state || ModContentRegistry.IsFrozen)
+            if (!__state || !StartupContentCache.IsStartupCacheOpen)
                 return;
 
             StartupContentCache.InvalidatePool(__instance);
@@ -160,7 +162,7 @@ namespace STS2RitsuLib.Content.Patches
 
         public static void Prefix(Type poolType)
         {
-            if (!ModContentRegistry.IsFrozen)
+            if (StartupContentCache.IsStartupCacheOpen)
                 StartupContentCache.PrepareRegistration(poolType);
         }
     }

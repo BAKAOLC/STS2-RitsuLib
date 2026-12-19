@@ -174,8 +174,8 @@ const MODULE_META = {
   'STS2RitsuLib.Networking': {
     slug: 'networking',
     order: 27,
-    en: { title: 'Networking & Multiplayer', desc: 'Network message extensions, synchronization contracts, and multiplayer helpers.' },
-    zh: { title: '联机与网络消息', desc: '网络消息扩展、同步契约与多人联机辅助。' },
+    en: { title: 'Networking & Multiplayer', desc: 'Network message extensions, custom multiplayer checksums, synchronization contracts, and multiplayer helpers.' },
+    zh: { title: '联机与网络消息', desc: '网络消息扩展、自定义联机校验和、同步契约与多人联机辅助。' },
   },
   'STS2RitsuLib.Diagnostics': {
     slug: 'diagnostics',

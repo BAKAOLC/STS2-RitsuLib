@@ -17,18 +17,9 @@ namespace STS2RitsuLib.Content
         private static Dictionary<ContentCatalogId, ContentCatalogEntry> _catalogs = [];
         private static Dictionary<ContentCatalogId, object> _globalCache = [];
         private static Dictionary<ContentCatalogId, Dictionary<Type, object>> _scopedCache = [];
-        private static ContentRegistryPhase _phase = ContentRegistryPhase.Open;
+        private static volatile ContentRegistryPhase _phase = ContentRegistryPhase.Open;
 
-        internal static ContentRegistryPhase Phase
-        {
-            get
-            {
-                lock (Gate)
-                {
-                    return _phase;
-                }
-            }
-        }
+        internal static ContentRegistryPhase Phase => _phase;
 
         internal static void Configure(IReadOnlyList<ContentCatalogEntry> catalogs)
         {
@@ -122,8 +113,8 @@ namespace STS2RitsuLib.Content
             [
                 .. modelTypes
                     .OrderBy(static t => t.FullName ?? t.Name, StringComparer.Ordinal)
-                    .Select(ModelDb.GetId)
-                    .Select(ModelDb.GetById<TModel>),
+                    .Select(static t => ModelDb.GetByIdOrNull<AbstractModel>(ModelDb.GetId(t)))
+                    .OfType<TModel>(),
             ];
         }
 

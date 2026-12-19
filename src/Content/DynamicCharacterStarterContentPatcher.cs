@@ -135,7 +135,9 @@ namespace STS2RitsuLib.Content
             __result =
             [
                 .. __result,
-                .. extraTypes.Select(t => ModelDb.GetById<CardModel>(ModelDb.GetId(t))),
+                .. extraTypes
+                    .Select(static t => ModelDb.GetByIdOrNull<AbstractModel>(ModelDb.GetId(t)))
+                    .OfType<CardModel>(),
             ];
         }
 
@@ -148,7 +150,9 @@ namespace STS2RitsuLib.Content
             __result =
             [
                 .. __result,
-                .. extraTypes.Select(t => ModelDb.GetById<RelicModel>(ModelDb.GetId(t))),
+                .. extraTypes
+                    .Select(static t => ModelDb.GetByIdOrNull<AbstractModel>(ModelDb.GetId(t)))
+                    .OfType<RelicModel>(),
             ];
         }
 
@@ -161,7 +165,9 @@ namespace STS2RitsuLib.Content
             __result =
             [
                 .. __result,
-                .. extraTypes.Select(t => ModelDb.GetById<PotionModel>(ModelDb.GetId(t))),
+                .. extraTypes
+                    .Select(static t => ModelDb.GetByIdOrNull<AbstractModel>(ModelDb.GetId(t)))
+                    .OfType<PotionModel>(),
             ];
         }
     }

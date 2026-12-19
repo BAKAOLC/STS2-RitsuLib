@@ -736,6 +736,8 @@ namespace STS2RitsuLib.Networking.StateDivergence
                 report.RemotePeerId));
             if (report.IncludedRunSaveEntries is { Count: > 0 } runSaveEntries)
                 builder.AppendLine($"Included run saves: {string.Join(", ", runSaveEntries)}");
+            if (report.IncludedContextEntries is { Count: > 0 } contextEntries)
+                builder.AppendLine($"Included combat context artifacts: {string.Join(", ", contextEntries)}");
             builder.AppendLine();
             AppendRuntimeFrameworkVersions(builder);
             builder.AppendLine();

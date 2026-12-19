@@ -105,5 +105,17 @@
   "connection.NotInSaveGame": "Le joueur qui rejoint n'est pas dans cette partie sauvegardée",
   "connection.RunInProgress": "Partie déjà en cours",
   "connection.VersionMismatch": "Version incompatible",
-  "connection.ModMismatch": "Mods incompatibles"
+  "connection.ModMismatch": "Mods incompatibles",
+  "issue.netChecksumMismatch.title": "Incompatibilité de somme de contrôle personnalisée",
+  "issue.netChecksumMismatch.body.hostUnsupported": "Des mods de gameplay locaux ont enregistré des sommes de contrôle multijoueur personnalisées, mais l'hôte n'a pas annoncé de support RitsuLib compatible. Installez les mêmes versions des mods et de RitsuLib des deux côtés.",
+  "issue.netChecksumMismatch.body.localUnsupported": "L'hôte exige des contributions de somme de contrôle multijoueur personnalisées qui ne sont pas actives localement. Installez les mêmes mods de gameplay et versions de RitsuLib des deux côtés.",
+  "issue.netChecksumMismatch.body.protocolMismatch": "L'hôte et le jeu local utilisent des versions incompatibles du protocole de somme de contrôle personnalisée RitsuLib. Mettez à jour RitsuLib des deux côtés.",
+  "issue.netChecksumMismatch.body.invalidHost": "L'hôte a envoyé un manifeste de somme de contrôle personnalisée invalide ou corrompu.",
+  "issue.netChecksumMismatch.body.degraded": "La négociation locale des sommes de contrôle personnalisées est dégradée ; la connexion a été bloquée pour éviter une désynchronisation en combat.",
+  "issue.netChecksumMismatch.body.diff": "Les contributions ou versions de schéma de somme de contrôle personnalisée diffèrent entre l'hôte et le client local. Vérifiez que les deux côtés utilisent des versions identiques des mods de gameplay.",
+  "row.netChecksum.protocol": "Protocole de somme de contrôle",
+  "row.netChecksum.detail": "Détail de somme de contrôle",
+  "row.netChecksum.manifest": "Sommes de contrôle personnalisées",
+  "value.netChecksum.none": "Aucune / non prise en charge",
+  "value.netChecksum.count": "{0} contribution(s) (0x{1})"
 }

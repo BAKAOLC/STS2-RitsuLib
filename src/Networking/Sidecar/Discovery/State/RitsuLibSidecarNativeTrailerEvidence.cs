@@ -54,6 +54,13 @@ namespace STS2RitsuLib.Networking.Sidecar
             }
         }
 
+        internal static int GetEffectivePayloadByteLength(ReadOnlySpan<byte> packetBytes)
+        {
+            return TryReadTrailer(packetBytes, out _, out var trailerStart)
+                ? trailerStart
+                : packetBytes.Length;
+        }
+
         private static void WriteTrailer(Span<byte> destination, ReadOnlySpan<byte> payload)
         {
             RitsuLibSidecarNativeTrailerLayout.HeaderSignature.CopyTo(
@@ -88,11 +95,17 @@ namespace STS2RitsuLib.Networking.Sidecar
 
         private static bool TryReadTrailer(ReadOnlySpan<byte> packetBytes, out ushort flags)
         {
+            return TryReadTrailer(packetBytes, out flags, out _);
+        }
+
+        private static bool TryReadTrailer(ReadOnlySpan<byte> packetBytes, out ushort flags, out int trailerStart)
+        {
             flags = 0;
+            trailerStart = -1;
             if (packetBytes.Length < RitsuLibSidecarNativeTrailerLayout.TrailerSize)
                 return false;
 
-            if (!TryLocateTrailerStart(packetBytes, out var trailerStart))
+            if (!TryLocateTrailerStart(packetBytes, out trailerStart))
                 return false;
 
             var trailer = packetBytes.Slice(trailerStart, RitsuLibSidecarNativeTrailerLayout.TrailerSize);

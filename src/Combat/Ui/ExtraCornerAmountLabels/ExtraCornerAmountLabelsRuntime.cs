@@ -278,7 +278,8 @@ namespace STS2RitsuLib.Combat.Ui.ExtraCornerAmountLabels
                     entry,
                     slotNamePrefix,
                     writeIndex,
-                    slot.TextMode,
+                    hostKind,
+                    in slot,
                     applyHostStyle);
                 ClearSlotColorOverrides(live, slot.TextMode);
                 applyHostStyle(live);
@@ -301,9 +302,11 @@ namespace STS2RitsuLib.Combat.Ui.ExtraCornerAmountLabels
             AnchoredSlotHost entry,
             string slotNamePrefix,
             int slotIndex,
-            ExtraIconAmountLabelTextMode textMode,
+            ExtraCornerHostKind hostKind,
+            in ExtraIconAmountLabelSpec slot,
             Action<Control> applyHostStyle)
         {
+            var textMode = slot.TextMode;
             if (GodotObject.IsInstanceValid(entry.Label) && entry.TextMode == textMode &&
                 LabelMatchesTextMode(entry.Label, textMode))
                 return entry.Label!;
@@ -313,6 +316,8 @@ namespace STS2RitsuLib.Combat.Ui.ExtraCornerAmountLabels
 
             var label = CreateSlotLabel($"{slotNamePrefix}{slotIndex}", textMode);
             applyHostStyle(label);
+            ExtraCornerHostLayout.ApplySlotAlignment(label, hostKind, in slot);
+            ExtraCornerHostLayout.ApplySlotBounds(label, hostKind, in slot);
             host.AddChild(label);
             host.MoveChild(label, host.GetChildCount() - 1);
             entry.Label = label;

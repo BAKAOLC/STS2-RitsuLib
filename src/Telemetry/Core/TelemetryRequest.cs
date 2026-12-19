@@ -8,6 +8,19 @@ namespace STS2RitsuLib.Telemetry
     /// </summary>
     public sealed class TelemetryRequest
     {
+        internal const string RitsuLibDiagnosticsContributionId = "runtime_diagnostics";
+
+        /// <summary>
+        ///     <para xml:lang="en">
+        ///         Qualified shared contribution subscription identifier (<c>contributorModId/contributionId</c>) for
+        ///         RitsuLib's built-in runtime diagnostics system contribution.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         RitsuLib 内置运行时诊断系统共享数据贡献的完整订阅标识符（<c>contributorModId/contributionId</c>）。
+        ///     </para>
+        /// </summary>
+        public const string RitsuLibDiagnosticsContribution = Const.ModId + "/" + RitsuLibDiagnosticsContributionId;
+
         private readonly Func<TelemetryCaptureContext, bool>? _captureFilter;
 
         // ReSharper disable once FieldCanBeMadeReadOnly.Local
@@ -154,6 +167,63 @@ namespace STS2RitsuLib.Telemetry
                 DescriptionText = DescriptionText,
                 ContributionSubscriptions = ContributionSubscriptions,
                 CaptureFilter = captureFilter,
+            };
+        }
+
+        /// <summary>
+        ///     <para xml:lang="en">
+        ///         Creates a copy of this diagnostics request subscribed to RitsuLib's built-in runtime diagnostics
+        ///         shared contribution (<see cref="RitsuLibDiagnosticsContribution" />). When authorized by the player,
+        ///         captured diagnostics events additionally include a path-sanitized, bounded snapshot of RitsuLib's
+        ///         diagnostic store (framework state, rollback summary, and recorded issues) and, for .NET exceptions,
+        ///         synchronous Harmony wrapper and mod-attribution analysis under
+        ///         <c>payload.shared_contributions</c>.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         创建此诊断申请项的副本，并额外订阅 RitsuLib 内置的运行时诊断共享数据贡献
+        ///         （<see cref="RitsuLibDiagnosticsContribution" />）。在玩家授予该共享来源权限后，采集到的诊断事件
+        ///         会在 <c>payload.shared_contributions</c> 中附带经路径脱敏且有界的 RitsuLib 诊断系统快照（框架状态、
+        ///         回滚摘要与已记录问题）；对于 .NET 异常事件，还会同步附带 Harmony 包装器展开与模组归因分析。
+        ///     </para>
+        /// </summary>
+        /// <returns>
+        ///     <para xml:lang="en">
+        ///         A new diagnostics request subscribed to <see cref="RitsuLibDiagnosticsContribution" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         已订阅 <see cref="RitsuLibDiagnosticsContribution" /> 的新诊断申请项。
+        ///     </para>
+        /// </returns>
+        /// <exception cref="InvalidOperationException">
+        ///     <para xml:lang="en">
+        ///         This request's <see cref="Category" /> is not <see cref="TelemetryDataCategory.Diagnostics" />.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         当前申请项的 <see cref="Category" /> 不是 <see cref="TelemetryDataCategory.Diagnostics" />。
+        ///     </para>
+        /// </exception>
+        public TelemetryRequest WithRitsuLibDiagnostics()
+        {
+            if (Category != TelemetryDataCategory.Diagnostics)
+                throw new InvalidOperationException(
+                    $"RitsuLib's built-in diagnostics contribution requires category {TelemetryDataCategory.Diagnostics}, but request '{RequestId}' uses {Category}.");
+
+            var subscriptions = ContributionSubscriptions.Any(static subscription =>
+                string.Equals(
+                    subscription?.Trim(),
+                    RitsuLibDiagnosticsContribution,
+                    StringComparison.OrdinalIgnoreCase))
+                ? ContributionSubscriptions
+                : [.. ContributionSubscriptions, RitsuLibDiagnosticsContribution];
+
+            return new()
+            {
+                RequestId = RequestId,
+                Category = Category,
+                Description = Description,
+                DescriptionText = DescriptionText,
+                ContributionSubscriptions = subscriptions,
+                CaptureFilter = CaptureFilter,
             };
         }
 

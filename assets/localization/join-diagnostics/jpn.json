@@ -105,5 +105,17 @@
   "connection.NotInSaveGame": "参加プレイヤーはこのセーブデータのプレイに含まれていません",
   "connection.RunInProgress": "プレイがすでに進行中です",
   "connection.VersionMismatch": "バージョンの不一致",
-  "connection.ModMismatch": "Mod の不一致"
+  "connection.ModMismatch": "Mod の不一致",
+  "issue.netChecksumMismatch.title": "カスタムチェックサムの不一致",
+  "issue.netChecksumMismatch.body.hostUnsupported": "ローカルのゲームプレイ Mod がカスタムマルチプレイチェックサムを登録していますが、ホスト側が一致する RitsuLib チェックサム対応を通知していません。双方で同じ Mod と RitsuLib バージョンを導入してください。",
+  "issue.netChecksumMismatch.body.localUnsupported": "ホストはローカルで有効になっていないカスタムマルチプレイチェックサムを要求しています。双方で同じゲームプレイ Mod と RitsuLib バージョンを導入してください。",
+  "issue.netChecksumMismatch.body.protocolMismatch": "ホストとローカルの RitsuLib カスタムチェックサムプロトコルバージョンが互換していません。双方の RitsuLib を更新してください。",
+  "issue.netChecksumMismatch.body.invalidHost": "ホストから無効または破損したカスタムチェックサムマニフェストを受信しました。",
+  "issue.netChecksumMismatch.body.degraded": "ローカルのカスタムチェックサムネゴシエーション機能が低下しているため、戦闘中の非同期を防ぐため参加を中止しました。",
+  "issue.netChecksumMismatch.body.diff": "ホストとローカルでカスタムマルチプレイチェックサムの項目またはスキーマバージョンが一致しません。双方で同じゲームプレイ Mod バージョンを使用してください。",
+  "row.netChecksum.protocol": "チェックサムプロトコル",
+  "row.netChecksum.detail": "チェックサム詳細",
+  "row.netChecksum.manifest": "カスタムチェックサム",
+  "value.netChecksum.none": "なし / 非対応",
+  "value.netChecksum.count": "{0} 件 (0x{1})"
 }

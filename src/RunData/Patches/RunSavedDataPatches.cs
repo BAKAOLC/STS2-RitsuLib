@@ -27,6 +27,7 @@ using MegaCrit.Sts2.Core.Saves.Test;
 using MegaCrit.Sts2.Core.Unlocks;
 using STS2RitsuLib.CardPiles;
 using STS2RitsuLib.Diagnostics;
+using STS2RitsuLib.Networking.Checksums;
 using STS2RitsuLib.Networking.MessageExtensions;
 using STS2RitsuLib.Networking.Sidecar;
 using STS2RitsuLib.Patching.Core;
@@ -1663,8 +1664,7 @@ namespace STS2RitsuLib.RunData.Patches
             if (!RunSavedDataSyncCapabilityAudit.IsCombatReplayPairActive)
                 return;
 
-            var payload = RunSavedDataRegistry.BuildPayloadFromSerializable(__instance.serializableRun);
-            RunSavedDataPatchHelpers.WritePayload(writer, payload);
+            CombatReplayTailCoordinator.Serialize(__instance, writer);
         }
     }
 
@@ -1684,9 +1684,7 @@ namespace STS2RitsuLib.RunData.Patches
             if (!RunSavedDataSyncCapabilityAudit.IsCombatReplayPairActive)
                 return;
 
-            var payload = RunSavedDataPatchHelpers.TryReadPayload(reader);
-            if (!string.IsNullOrWhiteSpace(payload))
-                RunSavedDataRegistry.AttachDocumentFromJson(__instance.serializableRun, payload);
+            CombatReplayTailCoordinator.Deserialize(__instance, reader);
         }
     }
 }

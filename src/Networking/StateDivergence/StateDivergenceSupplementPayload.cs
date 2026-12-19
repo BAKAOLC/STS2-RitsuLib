@@ -4,13 +4,16 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Entities.Multiplayer;
+using MegaCrit.Sts2.Core.Multiplayer.Game;
 using MegaCrit.Sts2.Core.Multiplayer.Messages.Game.Checksums;
 using STS2RitsuLib.Compat;
 using STS2RitsuLib.Content.Patches;
 using STS2RitsuLib.Diagnostics.Logging;
 using STS2RitsuLib.Interop.Patches;
+using STS2RitsuLib.Networking.Checksums;
 using STS2RitsuLib.Networking.MessageExtensions;
 using STS2RitsuLib.Networking.Sidecar;
+using STS2RitsuLib.Utils;
 #if STS2_AT_LEAST_0_109_0
 using SavedPropertyCache = MegaCrit.Sts2.Core.Multiplayer.Serialization.ModelIdSerializationCache;
 
@@ -31,7 +34,10 @@ namespace STS2RitsuLib.Networking.StateDivergence
         string? LoadedMods,
         string? ContentMods,
         ProgressDiagnosticsSnapshot? Progress,
-        StateDivergenceRecentLogSnapshot? RecentLogs);
+        StateDivergenceRecentLogSnapshot? RecentLogs,
+        StateDivergenceOperationalContext? OperationalContext = null,
+        NetChecksumDiagnosticSnapshot? CustomChecksums = null,
+        bool? CustomChecksumsEvicted = null);
 
     internal sealed record StateDivergenceRecentLogSnapshot(
         DateTimeOffset CapturedAtUtc,
@@ -64,7 +70,10 @@ namespace STS2RitsuLib.Networking.StateDivergence
         IReadOnlyList<ContentModInventoryPayloadCodec.CompactEntry> LoadedMods,
         IReadOnlyList<ContentModInventoryPayloadCodec.CompactEntry> ContentMods,
         ProgressDiagnosticsSnapshot? Progress,
-        StateDivergenceRecentLogSnapshot? RecentLogs);
+        StateDivergenceRecentLogSnapshot? RecentLogs,
+        StateDivergenceOperationalContext? OperationalContext = null,
+        NetChecksumDiagnosticSnapshot? CustomChecksums = null,
+        bool? CustomChecksumsEvicted = null);
 
     internal static class StateDivergenceSupplementPayloadCodec
     {
@@ -78,6 +87,9 @@ namespace STS2RitsuLib.Networking.StateDivergence
 
         private static readonly Dictionary<(uint Id, uint Checksum), Queue<StateDivergenceSupplementPayload>>
             PreparedOutgoingPayloads = [];
+
+        private static readonly AttachedState<NetFullCombatState, StateDivergenceSupplementPayload>
+            PreparedOutgoingByState = new();
 
         private static readonly JsonSerializerOptions JsonOptions = new()
         {
@@ -105,10 +117,19 @@ namespace STS2RitsuLib.Networking.StateDivergence
             }
         }
 
-        public static StateDivergenceSupplementPayload CreateLocalSnapshot(NetChecksumData checksum)
+        public static StateDivergenceSupplementPayload CreateLocalSnapshot(
+            NetChecksumData checksum,
+            ChecksumTracker? tracker = null)
         {
             var propertyNames = GetSavedPropertyNames();
             var modelDbCacheStatus = ModelIdSerializationCacheDynamicContentPatch.GetDeterministicCacheStatus();
+            var operationalContext = StateDivergenceOperationalContextCapture.CaptureLocal(checksum.id, tracker);
+            var hasCustomSnapshot = NetChecksumRuntime.TryGetFrozenDiagnosticSnapshot(
+                tracker,
+                checksum.id,
+                checksum.checksum,
+                out var customChecksums,
+                out var wasEvicted);
             return new(
                 checksum.id,
                 checksum.checksum,
@@ -120,7 +141,10 @@ namespace STS2RitsuLib.Networking.StateDivergence
                 ContentModInventoryPayloadCodec.Encode(ContentModLoadOrderInventory.BuildRuntimeLoadedInventory()),
                 ContentModInventoryPayloadCodec.Encode(ContentModLoadOrderInventory.BuildRuntimeRelevantInventory()),
                 ProgressDiagnosticsSnapshot.CreateLocal(),
-                CreateRecentLogSnapshot(RitsuDebugLogPipeline.Snapshot(MaxRecentLogRecords), 0));
+                CreateRecentLogSnapshot(RitsuDebugLogPipeline.Snapshot(MaxRecentLogRecords), 0),
+                operationalContext,
+                hasCustomSnapshot ? customChecksums : null,
+                wasEvicted ? true : null);
         }
 
         public static void PrepareOutgoingSnapshot(StateDivergenceSupplementPayload payload)
@@ -138,13 +162,34 @@ namespace STS2RitsuLib.Networking.StateDivergence
             }
         }
 
+        public static void PrepareOutgoingSnapshotForState(
+            NetFullCombatState state,
+            StateDivergenceSupplementPayload payload)
+        {
+            ArgumentNullException.ThrowIfNull(state);
+            ArgumentNullException.ThrowIfNull(payload);
+            PreparedOutgoingByState.Remove(state);
+            PreparedOutgoingByState.Add(state, payload);
+        }
+
+        public static void ClearOutgoingSnapshotForState(NetFullCombatState state)
+        {
+            ArgumentNullException.ThrowIfNull(state);
+            PreparedOutgoingByState.Remove(state);
+        }
+
         private static byte[]? SerializePayload(StateDivergenceMessage message)
         {
             try
             {
-                var payload = TryTakePreparedOutgoingSnapshot(message.senderChecksum, out var prepared)
-                    ? prepared
-                    : CreateLocalSnapshot(message.senderChecksum);
+                StateDivergenceSupplementPayload payload;
+                if (message.senderCombatState != null &&
+                    TryTakePreparedOutgoingForState(message.senderCombatState, out var statePrepared))
+                    payload = statePrepared;
+                else if (TryTakePreparedOutgoingSnapshot(message.senderChecksum, out var prepared))
+                    payload = prepared;
+                else
+                    payload = CreateLocalSnapshot(message.senderChecksum);
                 return EncodeWithinBudget(payload);
             }
             catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
@@ -153,6 +198,21 @@ namespace STS2RitsuLib.Networking.StateDivergence
                     $"[State divergence diagnostics] Failed to create supplement payload: {ex.Message}");
                 return null;
             }
+        }
+
+        private static bool TryTakePreparedOutgoingForState(
+            NetFullCombatState state,
+            out StateDivergenceSupplementPayload payload)
+        {
+            if (!PreparedOutgoingByState.TryGetValue(state, out var existing))
+            {
+                payload = null!;
+                return false;
+            }
+
+            PreparedOutgoingByState.Remove(state);
+            payload = existing;
+            return true;
         }
 
         private static bool TryTakePreparedOutgoingSnapshot(
@@ -199,8 +259,34 @@ namespace STS2RitsuLib.Networking.StateDivergence
                         JsonSerializer.Deserialize<StateDivergenceSupplementPayloadV6>(json, JsonOptions)),
                     _ => JsonSerializer.Deserialize<StateDivergenceSupplementPayload>(json, JsonOptions),
                 };
-                if (payload != null)
-                    StateDivergenceSupplementStore.Store(payload);
+                if (payload == null)
+                    return;
+
+                if (payload.CustomChecksums != null)
+                    payload = payload with
+                    {
+                        CustomChecksums = SanitizeAndCapDecodedCustomChecksums(payload.CustomChecksums),
+                    };
+
+                if (RitsuNetMessageBusTailPatches.TryGetCurrentReadContext(out var readContext) &&
+                    readContext.BoxedMessage is StateDivergenceMessage divergenceMessage)
+                {
+                    if (payload.ChecksumId != divergenceMessage.senderChecksum.id ||
+                        payload.ChecksumValue != divergenceMessage.senderChecksum.checksum)
+                    {
+                        RitsuLibFramework.Logger.Warn(
+                            $"[State divergence diagnostics] Discarded supplement whose checksum ({payload.ChecksumId}, {payload.ChecksumValue}) did not match message ({divergenceMessage.senderChecksum.id}, {divergenceMessage.senderChecksum.checksum}).");
+                        return;
+                    }
+
+                    if (divergenceMessage.senderCombatState != null)
+                    {
+                        StateDivergenceSupplementStore.StoreForState(divergenceMessage.senderCombatState, payload);
+                        return;
+                    }
+                }
+
+                StateDivergenceSupplementStore.Store(payload);
             }
             catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
             {
@@ -237,39 +323,177 @@ namespace STS2RitsuLib.Networking.StateDivergence
             return output.ToArray();
         }
 
-        private static byte[]? EncodeWithinBudget(StateDivergenceSupplementPayload payload)
+        internal static byte[]? EncodeWithinBudget(StateDivergenceSupplementPayload payload)
         {
             if (TryEncode(payload, out var encoded, out _))
                 return encoded;
 
             var logs = payload.RecentLogs;
-            if (logs == null || logs.Records.Count == 0)
-                return null;
-
-            byte[]? best = null;
-            var low = 0;
-            var high = logs.Records.Count;
-            while (low <= high)
+            if (logs is { Records.Count: > 0 })
             {
-                var count = low + (high - low) / 2;
-                var candidate = payload with
+                byte[]? best = null;
+                var low = 0;
+                var high = logs.Records.Count;
+                while (low <= high)
                 {
-                    RecentLogs = CreateRecentLogSnapshot([.. logs.Records.TakeLast(count)],
-                        logs.TotalRecordCount - count),
-                };
+                    var count = low + (high - low) / 2;
+                    var candidate = payload with
+                    {
+                        RecentLogs = CreateRecentLogSnapshot([.. logs.Records.TakeLast(count)],
+                            logs.TotalRecordCount - count),
+                    };
 
-                if (TryEncode(candidate, out var candidateEncoded, out _))
-                {
-                    best = candidateEncoded;
-                    low = count + 1;
+                    if (TryEncode(candidate, out var candidateEncoded, out _))
+                    {
+                        best = candidateEncoded;
+                        low = count + 1;
+                    }
+                    else
+                    {
+                        high = count - 1;
+                    }
                 }
-                else
-                {
-                    high = count - 1;
-                }
+
+                if (best != null)
+                    return best;
             }
 
-            return best;
+            var noLogs = logs == null
+                ? payload
+                : payload with
+                {
+                    RecentLogs = CreateRecentLogSnapshot(Array.Empty<StateDivergenceLogRecord>(),
+                        logs.TotalRecordCount),
+                };
+            if (noLogs.OperationalContext != null)
+            {
+                var compactContext = noLogs with
+                {
+                    OperationalContext = noLogs.OperationalContext.ToWireSnapshot(16, 16, 12, 4),
+                };
+                if (TryEncode(compactContext, out encoded, out _))
+                    return encoded;
+
+                var minimalContext = noLogs with
+                {
+                    OperationalContext = noLogs.OperationalContext.ToWireSnapshot(0, 0, 12, 4),
+                };
+                if (TryEncode(minimalContext, out encoded, out _))
+                    return encoded;
+
+                noLogs = noLogs with { OperationalContext = null };
+                if (TryEncode(noLogs, out encoded, out _))
+                    return encoded;
+            }
+
+            if (noLogs.CustomChecksums != null)
+            {
+                var withoutFields = noLogs with
+                {
+                    CustomChecksums = noLogs.CustomChecksums.WithoutFields(),
+                };
+                if (TryEncode(withoutFields, out encoded, out _))
+                    return encoded;
+
+                var withoutCustom = noLogs with { CustomChecksums = null };
+                if (TryEncode(withoutCustom, out encoded, out _))
+                    return encoded;
+            }
+
+            return null;
+        }
+
+        internal static NetChecksumDiagnosticSnapshot SanitizeAndCapDecodedCustomChecksums(
+            NetChecksumDiagnosticSnapshot source)
+        {
+            var sanitizer = new StateDivergenceAnonymizationSession();
+            var remainingChars = NetChecksumWriter.MaxTotalDiagnosticChars;
+            var contributions = new List<NetChecksumContributionDiagnostic>(
+                Math.Min(source.Contributions.Count, RitsuLibNetChecksums.MaxContributions));
+            var anyTrimmed = source.FieldsTrimmed;
+
+            foreach (var entry in source.Contributions)
+            {
+                if (contributions.Count >= RitsuLibNetChecksums.MaxContributions)
+                {
+                    anyTrimmed = true;
+                    break;
+                }
+
+                var modId = SanitizeBounded(entry.ModId, RitsuLibNetChecksums.MaxIdentifierBytes, sanitizer);
+                var contributionId = SanitizeBounded(entry.ContributionId, RitsuLibNetChecksums.MaxIdentifierBytes,
+                    sanitizer);
+                var faultKind = string.IsNullOrWhiteSpace(entry.FaultKind)
+                    ? null
+                    : SanitizeBounded(entry.FaultKind, 64, sanitizer);
+                var exceptionType = string.IsNullOrWhiteSpace(entry.FailureExceptionType)
+                    ? null
+                    : SanitizeBounded(entry.FailureExceptionType, 128, sanitizer);
+
+                var fields = new List<NetChecksumFieldDiagnostic>(
+                    Math.Min(entry.Fields.Count, NetChecksumWriter.MaxDiagnosticFieldsPerContribution));
+                var entryTruncated = entry.FieldsTruncated;
+                foreach (var field in entry.Fields)
+                {
+                    if (fields.Count >= NetChecksumWriter.MaxDiagnosticFieldsPerContribution)
+                    {
+                        entryTruncated = true;
+                        break;
+                    }
+
+                    var key = SanitizeBounded(field.Key, RitsuLibNetChecksums.MaxIdentifierBytes, sanitizer);
+                    var kind = SanitizeBounded(field.Kind, 32, sanitizer);
+                    var value = SanitizeBounded(field.Value, NetChecksumWriter.MaxDiagnosticValueChars, sanitizer);
+                    var cost = key.Length + kind.Length + value.Length;
+                    if (cost > remainingChars)
+                    {
+                        entryTruncated = true;
+                        anyTrimmed = true;
+                        break;
+                    }
+
+                    remainingChars -= cost;
+                    fields.Add(new(key, kind, value));
+                }
+
+                contributions.Add(new(
+                    modId,
+                    contributionId,
+                    entry.SchemaVersion,
+                    entry.Digest,
+                    entry.Failed,
+                    faultKind,
+                    exceptionType,
+                    fields,
+                    entryTruncated));
+            }
+
+            return source with
+            {
+                Contributions = contributions,
+                FieldsTrimmed = anyTrimmed,
+            };
+        }
+
+        private static string SanitizeBounded(
+            string? value,
+            int maxChars,
+            StateDivergenceAnonymizationSession sanitizer)
+        {
+            if (string.IsNullOrEmpty(value))
+                return string.Empty;
+
+            var sanitized = StateDivergenceSanitizer.SanitizeText(value, sanitizer);
+            var builder = new StringBuilder(Math.Min(sanitized.Length, maxChars));
+            foreach (var ch in sanitized)
+            {
+                if (builder.Length >= maxChars)
+                    break;
+
+                builder.Append(char.IsControl(ch) ? ' ' : ch);
+            }
+
+            return builder.ToString();
         }
 
         private static bool TryEncode(
@@ -371,7 +595,10 @@ namespace STS2RitsuLib.Networking.StateDivergence
                 ContentModInventoryPayloadCodec.Compact(loadedMods),
                 ContentModInventoryPayloadCodec.Compact(contentMods),
                 payload.Progress,
-                payload.RecentLogs);
+                payload.RecentLogs,
+                payload.OperationalContext?.ToWireSnapshot(),
+                payload.CustomChecksums,
+                payload.CustomChecksumsEvicted);
         }
 
         private static StateDivergenceSupplementPayload? FromWirePayload(StateDivergenceSupplementPayloadV6? payload)
@@ -390,7 +617,10 @@ namespace STS2RitsuLib.Networking.StateDivergence
                 ContentModInventoryPayloadCodec.Encode(ContentModInventoryPayloadCodec.Expand(payload.LoadedMods)),
                 ContentModInventoryPayloadCodec.Encode(ContentModInventoryPayloadCodec.Expand(payload.ContentMods)),
                 payload.Progress,
-                payload.RecentLogs);
+                payload.RecentLogs,
+                payload.OperationalContext,
+                payload.CustomChecksums,
+                payload.CustomChecksumsEvicted);
         }
 
         private static uint StableHash(IEnumerable<string> values)
@@ -446,41 +676,68 @@ namespace STS2RitsuLib.Networking.StateDivergence
 
     internal static class StateDivergenceSupplementStore
     {
+        private const int MaxFallbackEntries = 16;
         private static readonly Lock SyncRoot = new();
 
-        private static readonly Dictionary<(uint Id, uint Checksum), Queue<StateDivergenceSupplementPayload>> Payloads =
-            [];
+        private static readonly AttachedState<NetFullCombatState, StateDivergenceSupplementPayload> PayloadsByState =
+            new();
+
+        private static readonly LinkedList<StateDivergenceSupplementPayload> FallbackPayloads = new();
+
+        public static void StoreForState(NetFullCombatState state, StateDivergenceSupplementPayload payload)
+        {
+            ArgumentNullException.ThrowIfNull(state);
+            ArgumentNullException.ThrowIfNull(payload);
+            PayloadsByState.Remove(state);
+            PayloadsByState.Add(state, payload);
+        }
 
         public static void Store(StateDivergenceSupplementPayload payload)
         {
+            ArgumentNullException.ThrowIfNull(payload);
             lock (SyncRoot)
             {
-                var key = (payload.ChecksumId, payload.ChecksumValue);
-                if (!Payloads.TryGetValue(key, out var queue))
-                {
-                    queue = new();
-                    Payloads[key] = queue;
-                }
+                while (FallbackPayloads.Count >= MaxFallbackEntries)
+                    FallbackPayloads.RemoveFirst();
 
-                queue.Enqueue(payload);
+                FallbackPayloads.AddLast(payload);
             }
+        }
+
+        public static bool TryTakeForState(
+            NetFullCombatState? state,
+            NetChecksumData checksum,
+            out StateDivergenceSupplementPayload payload)
+        {
+            if (state != null && PayloadsByState.TryGetValue(state, out var attached))
+            {
+                PayloadsByState.Remove(state);
+                if (attached.ChecksumId == checksum.id && attached.ChecksumValue == checksum.checksum)
+                {
+                    payload = attached;
+                    return true;
+                }
+            }
+
+            return TryTake(checksum, out payload);
         }
 
         public static bool TryTake(NetChecksumData checksum, out StateDivergenceSupplementPayload payload)
         {
             lock (SyncRoot)
             {
-                var key = (checksum.id, checksum.checksum);
-                if (!Payloads.TryGetValue(key, out var queue) || queue.Count == 0)
+                for (var node = FallbackPayloads.First; node != null; node = node.Next)
                 {
-                    payload = null!;
-                    return false;
+                    if (node.Value.ChecksumId != checksum.id || node.Value.ChecksumValue != checksum.checksum)
+                        continue;
+
+                    payload = node.Value;
+                    FallbackPayloads.Remove(node);
+                    return true;
                 }
 
-                payload = queue.Dequeue();
-                if (queue.Count == 0)
-                    Payloads.Remove(key);
-                return true;
+                payload = null!;
+                return false;
             }
         }
     }

@@ -42,6 +42,14 @@ RitsuLib 在游戏主菜单提供一个状态入口，实时反映当前运行�
 - **本地错误归因**：运行时异常归因在本地执行，不依赖遥测设置，可为成员/类型加载异常与未捕获异常提供模组归因提示。
 - **C# `init` 访问器兼容**：框架会自动保护 `init` 属性写入器（例如 `CardPlay.set_Card`）上的 `modreq(IsExternalInit)` 修饰符，避免混合模组环境下 Harmony 生成包装器时触发 `MissingMethodException`。
 
+## 联机入局失败与状态分歧诊断
+
+多人大厅加入失败或战斗中发生校验和状态分歧断线时，RitsuLib 会展示结构化诊断界面并生成脱敏诊断包，方便快速定位原因：
+
+- **入局失败诊断**：对比房主与客户端的游戏版本、已加载模组列表、内容模型哈希以及[自定义联机校验和清单](/zh-cn/guide/net-checksums)。若双方模组集合一致但加载顺序不同，界面会说明排序差异不一定是问题根因，同时建议保持两端顺序一致。
+- **状态分歧诊断**：除对比两端 `NetFullCombatState` 字段与协议映射外，还附带近期战斗历史、回放与同步上下文；若模组通过 `RitsuLibNetChecksums` 注册了自定义校验和，还会直接展示逐贡献项与逐字段差异。
+- **脱敏分歧诊断包**：导出 `.zip` 压缩包（`ritsulib_state_divergence_<timestamp>_checksum_<id>_<hash>.zip`），内含经本机路径与 Steam64 脱敏的状态转储、运行上下文及自定义校验和快照（`local-custom-checksums.json`、`remote-custom-checksums.json`）。使用[可选遥测](/zh-cn/guide/telemetry-backend)的模组可通过 `TelemetryRequest.StateDivergence(...)` 在玩家单独授权后接收这些脱敏分歧报告。
+
 ## 自检诊断包
 
 排查问题或发布模组前，可以一键导出自检压缩包（`ritsulib_self_check_<timestamp>_<id>.zip`）：

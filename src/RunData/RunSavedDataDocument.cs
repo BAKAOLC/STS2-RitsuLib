@@ -1,5 +1,8 @@
+using System.Globalization;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using STS2RitsuLib.Networking.StateDivergence;
 
 namespace STS2RitsuLib.RunData
 {
@@ -9,6 +12,9 @@ namespace STS2RitsuLib.RunData
         public const string RootPropertyName = "_ritsulib";
         private const string VersionPropertyName = "version";
         private const string RunSavedDataPropertyName = "run_saved_data";
+        private const string ModRunRngSaveKey = "mod_run_rng";
+        private const int SteamId64Length = 17;
+        private const int MaxAnonymizeDepth = 64;
 
         private readonly Dictionary<string, Dictionary<string, JsonObject>> _entries =
             new(StringComparer.OrdinalIgnoreCase);
@@ -79,6 +85,21 @@ namespace STS2RitsuLib.RunData
             foreach (var (key, entry) in entries)
                 clone.SetRaw(modId, key, entry.DeepClone().AsObject());
             return clone;
+        }
+
+        internal RunSavedDataDocument AnonymizeForReplay(
+            IReadOnlyDictionary<ulong, ulong> playerIdMap,
+            Func<ulong, ulong> anonymizeFallback)
+        {
+            ArgumentNullException.ThrowIfNull(playerIdMap);
+            ArgumentNullException.ThrowIfNull(anonymizeFallback);
+
+            var result = new RunSavedDataDocument();
+            foreach (var (modId, entries) in _entries)
+            foreach (var (key, entry) in entries)
+                result.SetRaw(modId, key, AnonymizeSlotEntry(modId, key, entry, playerIdMap, anonymizeFallback));
+
+            return result;
         }
 
         public bool TryGetRaw(string modId, string key, out JsonObject entry)
@@ -231,6 +252,218 @@ namespace STS2RitsuLib.RunData
         private static bool IsJsonWhitespace(byte value)
         {
             return value is (byte)' ' or (byte)'\t' or (byte)'\r' or (byte)'\n';
+        }
+
+        private static JsonObject AnonymizeSlotEntry(
+            string modId,
+            string key,
+            JsonObject entry,
+            IReadOnlyDictionary<ulong, ulong> playerIdMap,
+            Func<ulong, ulong> anonymizeFallback)
+        {
+            var kind = entry["kind"] is JsonValue kindValue && kindValue.TryGetValue<string>(out var kindText)
+                ? kindText
+                : null;
+            var isModRunRngSlot = string.Equals(modId, Const.ModId, StringComparison.OrdinalIgnoreCase) &&
+                                  string.Equals(key, ModRunRngSaveKey, StringComparison.OrdinalIgnoreCase);
+
+            var result = new JsonObject();
+            foreach (var (propertyName, propertyValue) in entry)
+            {
+                if (string.Equals(propertyName, "schema", StringComparison.Ordinal) ||
+                    string.Equals(propertyName, "kind", StringComparison.Ordinal))
+                {
+                    result[propertyName] = propertyValue?.DeepClone();
+                    continue;
+                }
+
+                if (string.Equals(kind, "player", StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(propertyName, "players", StringComparison.Ordinal) &&
+                    propertyValue is JsonObject playersObject)
+                {
+                    result[propertyName] = RemapPlayerKeyedObject(playersObject, playerIdMap, anonymizeFallback, 0);
+                    continue;
+                }
+
+                if (isModRunRngSlot &&
+                    string.Equals(propertyName, "data", StringComparison.Ordinal) &&
+                    propertyValue is JsonObject rngData)
+                {
+                    result[propertyName] = AnonymizeModRunRngData(rngData, playerIdMap, anonymizeFallback);
+                    continue;
+                }
+
+                result[propertyName] = AnonymizeJsonNode(propertyValue, playerIdMap, anonymizeFallback, 0);
+            }
+
+            return result;
+        }
+
+        private static JsonObject AnonymizeModRunRngData(
+            JsonObject rngData,
+            IReadOnlyDictionary<ulong, ulong> playerIdMap,
+            Func<ulong, ulong> anonymizeFallback)
+        {
+            var result = new JsonObject();
+            foreach (var (propertyName, propertyValue) in rngData)
+                if ((string.Equals(propertyName, "PlayerCounters", StringComparison.OrdinalIgnoreCase) ||
+                     string.Equals(propertyName, "PlayerRngStates", StringComparison.OrdinalIgnoreCase)) &&
+                    propertyValue is JsonObject playerMap)
+                    result[propertyName] = RemapPlayerKeyedObject(playerMap, playerIdMap, anonymizeFallback, 1);
+                else
+                    result[propertyName] = AnonymizeJsonNode(propertyValue, playerIdMap, anonymizeFallback, 1);
+
+            return result;
+        }
+
+        private static JsonObject RemapPlayerKeyedObject(
+            JsonObject source,
+            IReadOnlyDictionary<ulong, ulong> playerIdMap,
+            Func<ulong, ulong> anonymizeFallback,
+            int depth)
+        {
+            var result = new JsonObject();
+            foreach (var (rawKey, rawValue) in source)
+            {
+                var mappedKey = rawKey;
+                if (ulong.TryParse(rawKey, NumberStyles.None, CultureInfo.InvariantCulture, out var parsedId))
+                {
+                    if (playerIdMap.TryGetValue(parsedId, out var mappedId))
+                        mappedKey = mappedId.ToString(CultureInfo.InvariantCulture);
+                    else if (StateDivergenceAnonymizationSession.IsSteam64Id(parsedId))
+                        mappedKey = anonymizeFallback(parsedId).ToString(CultureInfo.InvariantCulture);
+                }
+
+                result[mappedKey] = AnonymizeJsonNode(rawValue, playerIdMap, anonymizeFallback, depth + 1);
+            }
+
+            return result;
+        }
+
+        private static JsonNode? AnonymizeJsonNode(
+            JsonNode? node,
+            IReadOnlyDictionary<ulong, ulong> playerIdMap,
+            Func<ulong, ulong> anonymizeFallback,
+            int depth)
+        {
+            if (node == null || depth >= MaxAnonymizeDepth)
+                return node?.DeepClone();
+
+            switch (node)
+            {
+                case JsonObject obj:
+                {
+                    var copy = new JsonObject();
+                    foreach (var (propName, propValue) in obj)
+                    {
+                        var mappedName = TryParseSteam64Token(propName, out var propSteamId)
+                            ? MapSteam64Id(propSteamId, playerIdMap, anonymizeFallback)
+                                .ToString(CultureInfo.InvariantCulture)
+                            : ReplaceSteam64Words(propName, playerIdMap, anonymizeFallback);
+                        copy[mappedName] = AnonymizeJsonNode(propValue, playerIdMap, anonymizeFallback, depth + 1);
+                    }
+
+                    return copy;
+                }
+
+                case JsonArray array:
+                {
+                    var copy = new JsonArray();
+                    foreach (var element in array)
+                        copy.Add(AnonymizeJsonNode(element, playerIdMap, anonymizeFallback, depth + 1));
+                    return copy;
+                }
+
+                case JsonValue value:
+                {
+                    switch (value.GetValueKind())
+                    {
+                        case JsonValueKind.Number when value.TryGetValue<ulong>(out var numericId) &&
+                                                       StateDivergenceAnonymizationSession.IsSteam64Id(numericId):
+                            return JsonValue.Create(MapSteam64Id(numericId, playerIdMap, anonymizeFallback));
+
+                        case JsonValueKind.String when value.TryGetValue<string>(out var text) &&
+                                                       !string.IsNullOrEmpty(text):
+                            if (TryParseSteam64Token(text, out var exactSteamId))
+                                return JsonValue.Create(
+                                    MapSteam64Id(exactSteamId, playerIdMap, anonymizeFallback)
+                                        .ToString(CultureInfo.InvariantCulture));
+
+                            var replaced = ReplaceSteam64Words(text, playerIdMap, anonymizeFallback);
+                            return ReferenceEquals(replaced, text) ? value.DeepClone() : JsonValue.Create(replaced);
+
+                        default:
+                            return value.DeepClone();
+                    }
+                }
+
+                default:
+                    return node.DeepClone();
+            }
+        }
+
+        private static ulong MapSteam64Id(
+            ulong steamId,
+            IReadOnlyDictionary<ulong, ulong> playerIdMap,
+            Func<ulong, ulong> anonymizeFallback)
+        {
+            return playerIdMap.TryGetValue(steamId, out var mapped) ? mapped : anonymizeFallback(steamId);
+        }
+
+        private static bool TryParseSteam64Token(ReadOnlySpan<char> value, out ulong steamId)
+        {
+            if (value.Length == SteamId64Length &&
+                value.StartsWith("76561", StringComparison.Ordinal) &&
+                ulong.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out steamId) &&
+                StateDivergenceAnonymizationSession.IsSteam64Id(steamId))
+                return true;
+
+            steamId = 0;
+            return false;
+        }
+
+        private static string ReplaceSteam64Words(
+            string text,
+            IReadOnlyDictionary<ulong, ulong> playerIdMap,
+            Func<ulong, ulong> anonymizeFallback)
+        {
+            var firstIndex = text.IndexOf("76561", StringComparison.Ordinal);
+            if (firstIndex < 0)
+                return text;
+
+            StringBuilder? builder = null;
+            var copiedUpTo = 0;
+            var searchIndex = firstIndex;
+            while (searchIndex >= 0 && searchIndex + SteamId64Length <= text.Length)
+            {
+                var candidate = text.AsSpan(searchIndex, SteamId64Length);
+                var leftBoundary = searchIndex == 0 || !IsWordChar(text[searchIndex - 1]);
+                var rightBoundary = searchIndex + SteamId64Length == text.Length ||
+                                    !IsWordChar(text[searchIndex + SteamId64Length]);
+                if (leftBoundary && rightBoundary && TryParseSteam64Token(candidate, out var steamId))
+                {
+                    builder ??= new(text.Length);
+                    builder.Append(text, copiedUpTo, searchIndex - copiedUpTo);
+                    builder.Append(MapSteam64Id(steamId, playerIdMap, anonymizeFallback)
+                        .ToString(CultureInfo.InvariantCulture));
+                    copiedUpTo = searchIndex + SteamId64Length;
+                    searchIndex = text.IndexOf("76561", copiedUpTo, StringComparison.Ordinal);
+                    continue;
+                }
+
+                searchIndex = text.IndexOf("76561", searchIndex + 1, StringComparison.Ordinal);
+            }
+
+            if (builder == null)
+                return text;
+
+            builder.Append(text, copiedUpTo, text.Length - copiedUpTo);
+            return builder.ToString();
+        }
+
+        private static bool IsWordChar(char c)
+        {
+            return char.IsLetterOrDigit(c) || c == '_';
         }
     }
 }

@@ -25,7 +25,8 @@ namespace STS2RitsuLib.Networking.StateDivergence
         string? BundleFileName = null,
         string? BundlePath = null,
         string? BundleError = null,
-        IReadOnlyList<string>? IncludedRunSaveEntries = null);
+        IReadOnlyList<string>? IncludedRunSaveEntries = null,
+        IReadOnlyList<string>? IncludedContextEntries = null);
 
     internal sealed record StateDivergenceChecksumInfo(
         uint Id,
@@ -53,7 +54,8 @@ namespace STS2RitsuLib.Networking.StateDivergence
         string RemoteValue,
         string Detail = "",
         StateDivergenceDiagnosticRowKind Kind = StateDivergenceDiagnosticRowKind.Normal,
-        IReadOnlyList<StateDivergenceDiagnosticModelListItem>? ModelItems = null);
+        IReadOnlyList<StateDivergenceDiagnosticModelListItem>? ModelItems = null,
+        bool ContributesToIssueCount = true);
 
     internal sealed record StateDivergenceDiagnosticModelListItem(
         string Index,

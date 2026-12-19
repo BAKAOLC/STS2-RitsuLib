@@ -42,17 +42,27 @@ namespace STS2RitsuLib.Combat.Ui.ExtraCornerAmountLabels
                 return;
             }
 
-            target.MinFontSize = amountOnRelic.MinFontSize;
-            target.MaxFontSize = amountOnRelic.MaxFontSize;
+            var size = amountOnRelic.GetThemeFontSize(ThemeConstants.Label.FontSize, LabelThemeType);
+            if (size <= 0)
+                size = amountOnRelic.GetThemeFontSize(ThemeConstants.Label.FontSize, MegaLabelThemeType);
+
+            var autoSize = amountOnRelic.AutoSizeEnabled;
+            var maxFontSize = autoSize
+                ? amountOnRelic.MaxFontSize
+                : size > 0
+                    ? size
+                    : amountOnRelic.MaxFontSize;
+            target.MaxFontSize = maxFontSize;
+            target.MinFontSize = Math.Min(amountOnRelic.MinFontSize, maxFontSize);
+            target.AutoSizeEnabled = autoSize;
+            if (!string.IsNullOrEmpty(amountOnRelic.ThemeTypeVariation))
+                target.ThemeTypeVariation = amountOnRelic.ThemeTypeVariation;
 
             var font = amountOnRelic.GetThemeFont(ThemeConstants.Label.Font, LabelThemeType)
                        ?? amountOnRelic.GetThemeFont(ThemeConstants.Label.Font, MegaLabelThemeType);
             if (font != null)
                 target.AddThemeFontOverride(ThemeConstants.Label.Font, font);
 
-            var size = amountOnRelic.GetThemeFontSize(ThemeConstants.Label.FontSize, LabelThemeType);
-            if (size <= 0)
-                size = amountOnRelic.GetThemeFontSize(ThemeConstants.Label.FontSize, MegaLabelThemeType);
             if (size > 0)
                 target.AddThemeFontSizeOverride(ThemeConstants.Label.FontSize, size);
 
@@ -63,7 +73,6 @@ namespace STS2RitsuLib.Combat.Ui.ExtraCornerAmountLabels
                 target.AddThemeColorOverride(ThemeConstants.Label.FontColor, color);
 
             CopyRelicAmountOutlineAndShadow(target, amountOnRelic);
-            target.AutoSizeEnabled = true;
         }
 
         internal static void Apply(MegaRichTextLabel target, MegaLabel? amountOnRelic)
@@ -74,19 +83,35 @@ namespace STS2RitsuLib.Combat.Ui.ExtraCornerAmountLabels
                 return;
             }
 
-            target.MinFontSize = amountOnRelic.MinFontSize;
-            target.MaxFontSize = amountOnRelic.MaxFontSize;
+            var size = amountOnRelic.GetThemeFontSize(ThemeConstants.Label.FontSize, LabelThemeType);
+            if (size <= 0)
+                size = amountOnRelic.GetThemeFontSize(ThemeConstants.Label.FontSize, MegaLabelThemeType);
+
+            var autoSize = amountOnRelic.AutoSizeEnabled;
+            var maxFontSize = autoSize
+                ? amountOnRelic.MaxFontSize
+                : size > 0
+                    ? size
+                    : amountOnRelic.MaxFontSize;
+            target.MaxFontSize = maxFontSize;
+            target.MinFontSize = Math.Min(amountOnRelic.MinFontSize, maxFontSize);
+            target.AutoSizeEnabled = autoSize;
+            if (!string.IsNullOrEmpty(amountOnRelic.ThemeTypeVariation))
+                target.ThemeTypeVariation = amountOnRelic.ThemeTypeVariation;
 
             var font = amountOnRelic.GetThemeFont(ThemeConstants.Label.Font, LabelThemeType)
                        ?? amountOnRelic.GetThemeFont(ThemeConstants.Label.Font, MegaLabelThemeType);
             if (font != null)
                 target.AddThemeFontOverride(ThemeConstants.RichTextLabel.NormalFont, font);
 
-            var size = amountOnRelic.GetThemeFontSize(ThemeConstants.Label.FontSize, LabelThemeType);
-            if (size <= 0)
-                size = amountOnRelic.GetThemeFontSize(ThemeConstants.Label.FontSize, MegaLabelThemeType);
             if (size > 0)
+            {
                 target.AddThemeFontSizeOverride(ThemeConstants.RichTextLabel.NormalFontSize, size);
+                target.AddThemeFontSizeOverride(ThemeConstants.RichTextLabel.BoldFontSize, size);
+                target.AddThemeFontSizeOverride(ThemeConstants.RichTextLabel.BoldItalicsFontSize, size);
+                target.AddThemeFontSizeOverride(ThemeConstants.RichTextLabel.ItalicsFontSize, size);
+                target.AddThemeFontSizeOverride(ThemeConstants.RichTextLabel.MonoFontSize, size);
+            }
 
             var color = amountOnRelic.GetThemeColor(ThemeConstants.Label.FontColor, LabelThemeType);
             if (color.A <= 0f)
@@ -95,7 +120,6 @@ namespace STS2RitsuLib.Combat.Ui.ExtraCornerAmountLabels
                 target.AddThemeColorOverride(ThemeConstants.RichTextLabel.DefaultColor, color);
 
             CopyRelicAmountOutlineAndShadow(target, amountOnRelic);
-            target.AutoSizeEnabled = true;
         }
 
         private static void CopyRelicAmountOutlineAndShadow(MegaLabel target, MegaLabel source)

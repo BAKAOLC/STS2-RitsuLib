@@ -3,11 +3,17 @@ using HarmonyLib;
 using MegaCrit.Sts2.Core.Multiplayer;
 using MegaCrit.Sts2.Core.Multiplayer.Serialization;
 using STS2RitsuLib.Diagnostics;
+using STS2RitsuLib.Networking.Sidecar;
 using STS2RitsuLib.Patching.Core;
 using STS2RitsuLib.Patching.Models;
 
 namespace STS2RitsuLib.Networking.MessageExtensions
 {
+    internal readonly record struct RitsuNetMessageTailReadContext(
+        NetMessageBus MessageBus,
+        INetMessage BoxedMessage,
+        ulong? OverrideSenderId);
+
     internal static class RitsuNetMessageBusTailPatches
     {
         private const int ByteBits = 8;
@@ -27,12 +33,29 @@ namespace STS2RitsuLib.Networking.MessageExtensions
         private static readonly Dictionary<Type, TailOwnerRegistration> Registrations = [];
         private static Dictionary<Type, TailOwnerRegistration> _activeRegistrations = [];
 
+        [ThreadStatic] private static Stack<RitsuNetMessageTailReadContext>? _readContextStack;
+
+        internal static bool TryGetCurrentReadContext(out RitsuNetMessageTailReadContext context)
+        {
+            if (_readContextStack is { Count: > 0 } stack)
+            {
+                context = stack.Peek();
+                return true;
+            }
+
+            context = default;
+            return false;
+        }
+
         internal static void Register<TMessage>(
             string patchId,
             string description,
             Action? beforeRead = null,
             bool isCritical = false,
-            Action? onRequiredWriteFailure = null)
+            Action? onRequiredWriteFailure = null,
+            bool omitEmptyTail = false,
+            int? maxTotalPacketBytes = null,
+            Action<INetMessage, ulong?, TailContainerReadStatus>? afterRead = null)
             where TMessage : INetMessage
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(patchId);
@@ -49,9 +72,13 @@ namespace STS2RitsuLib.Networking.MessageExtensions
                     patchId,
                     description,
                     isCritical,
+                    omitEmptyTail,
+                    maxTotalPacketBytes,
                     beforeRead,
+                    afterRead,
                     onRequiredWriteFailure,
-                    static reader => RitsuNetMessageTailExtensions.Read<TMessage>(reader)));
+                    static (reader, payloadBitLimit) =>
+                        RitsuNetMessageTailExtensions.ReadCore<TMessage>(reader, payloadBitLimit)));
             }
         }
 
@@ -190,7 +217,7 @@ namespace STS2RitsuLib.Networking.MessageExtensions
                 throw new MissingFieldException(typeof(NetMessageBus).FullName, "_reader");
         }
 
-        internal static void Read(NetMessageBus messageBus, INetMessage message)
+        internal static void Read(NetMessageBus messageBus, INetMessage message, ulong? overrideSenderId)
         {
             if (RitsuLibFramework.IsExecutionHalted)
                 return;
@@ -198,10 +225,24 @@ namespace STS2RitsuLib.Networking.MessageExtensions
             if (!Volatile.Read(ref _activeRegistrations).TryGetValue(message.GetType(), out var registration))
                 return;
 
-            registration.BeforeRead?.Invoke();
             var reader = ReaderRef?.Invoke(messageBus)
                          ?? throw new InvalidOperationException("NetMessageBus has no active packet reader.");
-            registration.ReadTail(reader);
+            var effectivePayloadBytes = RitsuLibSidecarNativeTrailerEvidence.GetEffectivePayloadByteLength(
+                reader.Buffer);
+            var payloadBitLimit = (long)effectivePayloadBytes * ByteBits;
+
+            var stack = _readContextStack ??= new();
+            stack.Push(new(messageBus, message, overrideSenderId));
+            try
+            {
+                registration.BeforeRead?.Invoke();
+                var status = registration.ReadTail(reader, payloadBitLimit);
+                registration.AfterRead?.Invoke(message, overrideSenderId, status);
+            }
+            finally
+            {
+                stack.Pop();
+            }
         }
 
         private static void RecordTailDegradation(string key, string message)
@@ -248,7 +289,15 @@ namespace STS2RitsuLib.Networking.MessageExtensions
                              ?? throw new InvalidOperationException("NetMessageBus has no active packet writer.");
                 try
                 {
-                    RitsuNetMessageTailExtensions.WriteWithRequiredEnforcement(writer, message);
+                    var effectiveMaxPacketBytes = registration.MaxTotalPacketBytes.HasValue
+                        ? Math.Max(0,
+                            registration.MaxTotalPacketBytes.Value - RitsuLibSidecarNativeTrailerLayout.TrailerSize)
+                        : (int?)null;
+                    RitsuNetMessageTailExtensions.WriteWithRequiredEnforcement(
+                        writer,
+                        message,
+                        registration.OmitEmptyTail,
+                        effectiveMaxPacketBytes);
                 }
                 catch (RequiredTailPayloadWriteException ex)
                 {
@@ -285,9 +334,12 @@ namespace STS2RitsuLib.Networking.MessageExtensions
             string PatchId,
             string Description,
             bool IsCritical,
+            bool OmitEmptyTail,
+            int? MaxTotalPacketBytes,
             Action? BeforeRead,
+            Action<INetMessage, ulong?, TailContainerReadStatus>? AfterRead,
             Action? OnRequiredWriteFailure,
-            Action<PacketReader> ReadTail);
+            Func<PacketReader, long?, TailContainerReadStatus> ReadTail);
     }
 
     internal sealed class RitsuNetMessageBusTailDeserializePatch : IPatchMethod
@@ -311,13 +363,17 @@ namespace STS2RitsuLib.Networking.MessageExtensions
         }
 
         [HarmonyPriority(Priority.First)]
-        private static void Postfix(NetMessageBus __instance, bool __result, INetMessage? message)
+        private static void Postfix(
+            NetMessageBus __instance,
+            bool __result,
+            INetMessage? message,
+            ulong? overrideSenderId)
         {
             if (RitsuLibFramework.IsExecutionHalted)
                 return;
 
             if (__result && message != null)
-                RitsuNetMessageBusTailPatches.Read(__instance, message);
+                RitsuNetMessageBusTailPatches.Read(__instance, message, overrideSenderId);
         }
     }
 }

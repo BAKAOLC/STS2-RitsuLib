@@ -23,6 +23,7 @@ RitsuLib organizes its public namespaces around what a mod author is building ra
 | **Authoring Scaffolding** | `STS2RitsuLib.Scaffolding.*`, `STS2RitsuLib.Interop.AutoRegistration` | Model templates (`ModCardTemplate`, `TypeListCardPoolModel`, `ModCharacterTemplate`), fluent `ModContentPackBuilder`, and `[Register*]` CLR attributes. |
 | **Per-Mod Registries** | `STS2RitsuLib.Content`, `Keywords`, `CardTags`, `CardPiles`, `Timeline`, `Unlocks`, `TopBar` | Deterministic, mod-owned registries that validate collisions and freeze cleanly before `ModelDb.Init`. |
 | **Persistence & Run Data** | `STS2RitsuLib.Data`, `STS2RitsuLib.Utils.Persistence`, `STS2RitsuLib.RunData`, `STS2RitsuLib.Saves` | Scoped JSON storage (`Global`, `Profile`, `InMemory`), schema migrations, `RunSavedData` multiplayer sync, and raw progress preservation. |
+| **Networking & Multiplayer** | `STS2RitsuLib.Networking.*` | Sidecar messaging, managed queued actions, message tail extensions, and `RitsuLibNetChecksums` custom combat checksums. |
 | **Patching & Compat** | `STS2RitsuLib.Patching.*`, `STS2RitsuLib.Compat` | `ModPatcher`, `IPatchMethod`, IL rewriters, critical vs. optional patch isolation, and cross-version game shims. |
 | **UI, Audio & Runtime Helpers** | `STS2RitsuLib.Settings`, `STS2RitsuLib.Ui.*`, `STS2RitsuLib.Audio`, `STS2RitsuLib.RuntimeInput`, `STS2RitsuLib.Updates` | Player settings pages (with BaseLib mirrors), shell theme, toasts/overlays, FMOD/audio helpers, hotkeys, and update checks. |
 
@@ -56,7 +57,7 @@ Understanding when RitsuLib initializes, applies patches, and freezes registries
    Refreshes the `ModManager` attribution snapshot, logs the startup audit summary, prewarms mirrored mod settings pages (including BaseLib integration), and triggers optional once-per-session Harmony patch dumps or self-check bundles.
 
 ::: warning Respect the Freeze Boundary
-Once `ModelDb.Init` begins, all content, keyword, tag, pile, timeline, and unlock registries reject further writes. Always register content inside `[ModInitializer]` (via attributes, `CreateContentPack`, or direct registry calls) rather than from UI callbacks or late lifecycle events.
+Once `ModelDb.Init` begins, all content, keyword, tag, pile, timeline, and unlock registries reject further writes. Always register content inside `[ModInitializer]` (via attributes, `CreateContentPack`, or direct registry calls) rather than from UI callbacks or late lifecycle events. Similarly, register custom multiplayer checksums via `RitsuLibNetChecksums.Register` during `[ModInitializer]` or `ModsLoadedEvent`, before multiplayer negotiation or run startup freezes the checksum manifest.
 :::
 
 ## Choosing an Entry Point: Scaffolding vs. Registries

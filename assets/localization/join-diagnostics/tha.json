@@ -105,5 +105,17 @@
   "connection.NotInSaveGame": "ผู้เล่นที่เข้าร่วมไม่ได้อยู่ในเซฟการเดินทางนี้",
   "connection.RunInProgress": "การเดินทางเริ่มไปแล้ว",
   "connection.VersionMismatch": "เวอร์ชันไม่ตรงกัน",
-  "connection.ModMismatch": "ม็อดไม่ตรงกัน"
+  "connection.ModMismatch": "ม็อดไม่ตรงกัน",
+  "issue.netChecksumMismatch.title": "เช็กซัมแบบกำหนดเองไม่ตรงกัน",
+  "issue.netChecksumMismatch.body.hostUnsupported": "ม็อดเกมเพลย์ในเครื่องลงทะเบียนเช็กซัมมัลติเพลเยอร์แบบกำหนดเองไว้ แต่โฮสต์ไม่ได้ประกาศการรองรับเช็กซัมของ RitsuLib ที่ตรงกัน โปรดติดตั้งม็อดและ RitsuLib เวอร์ชันเดียวกันทั้งสองฝั่ง",
+  "issue.netChecksumMismatch.body.localUnsupported": "โฮสต์ต้องการเช็กซัมมัลติเพลเยอร์แบบกำหนดเองที่ไม่ได้เปิดใช้งานในเครื่อง โปรดติดตั้งม็อดเกมเพลย์และ RitsuLib เวอร์ชันเดียวกันทั้งสองฝั่ง",
+  "issue.netChecksumMismatch.body.protocolMismatch": "โฮสต์และเกมในเครื่องใช้เวอร์ชันโปรโตคอลเช็กซัมแบบกำหนดเองของ RitsuLib ที่ไม่เข้ากัน โปรดอัปเดต RitsuLib ทั้งสองฝั่ง",
+  "issue.netChecksumMismatch.body.invalidHost": "โฮสต์ส่งรายการเช็กซัมแบบกำหนดเองที่ไม่ถูกต้องหรือเสียหาย",
+  "issue.netChecksumMismatch.body.degraded": "ความสามารถในการเจรจาเช็กซัมแบบกำหนดเองในเครื่องลดลง จึงบล็อกการเข้าร่วมเพื่อป้องกันอาการไม่ซิงก์ระหว่างการต่อสู้",
+  "issue.netChecksumMismatch.body.diff": "รายการหรือเวอร์ชันสคีมาของเช็กซัมมัลติเพลเยอร์แบบกำหนดเองระหว่างโฮสต์และในเครื่องไม่ตรงกัน โปรดตรวจสอบว่าทั้งสองฝั่งใช้ม็อดเกมเพลย์เวอร์ชันเดียวกัน",
+  "row.netChecksum.protocol": "โปรโตคอลเช็กซัม",
+  "row.netChecksum.detail": "รายละเอียดเช็กซัม",
+  "row.netChecksum.manifest": "เช็กซัมแบบกำหนดเอง",
+  "value.netChecksum.none": "ไม่มี / ไม่รองรับ",
+  "value.netChecksum.count": "{0} รายการ (0x{1})"
 }

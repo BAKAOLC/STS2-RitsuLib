@@ -36,6 +36,7 @@ using STS2RitsuLib.Localization;
 using STS2RitsuLib.Localization.SmartFormat;
 using STS2RitsuLib.Models;
 using STS2RitsuLib.Models.Capabilities;
+using STS2RitsuLib.Networking.Checksums;
 using STS2RitsuLib.Networking.MessageExtensions;
 using STS2RitsuLib.Patching.Compat;
 using STS2RitsuLib.Patching.Core;
@@ -659,6 +660,7 @@ namespace STS2RitsuLib
             {
                 RitsuNetMessageBusTailPatches.ClearActiveRegistrationsOnHalt();
                 RunSavedDataSyncCapabilityAudit.ClearOnHalt();
+                NetChecksumSyncCapabilityAudit.ClearOnHalt();
                 RunSavedDataLobbyBeginRunMessageState.ClearAllTransientPayloads();
             }
             catch (Exception cleanupEx) when (RitsuLibExceptionPolicy.IsRecoverable(cleanupEx))

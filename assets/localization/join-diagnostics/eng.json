@@ -105,5 +105,17 @@
   "connection.NotInSaveGame": "Joining player is not in the saved run",
   "connection.RunInProgress": "Run already in progress",
   "connection.VersionMismatch": "Version mismatch",
-  "connection.ModMismatch": "Mod mismatch"
+  "connection.ModMismatch": "Mod mismatch",
+  "issue.netChecksumMismatch.title": "Custom checksum mismatch",
+  "issue.netChecksumMismatch.body.hostUnsupported": "Local gameplay mods registered custom multiplayer checksums, but the host did not advertise matching RitsuLib checksum support. Install matching mod and RitsuLib versions on both sides.",
+  "issue.netChecksumMismatch.body.localUnsupported": "The host requires custom multiplayer checksum contributions that are not active locally. Install matching gameplay mods and RitsuLib versions on both sides.",
+  "issue.netChecksumMismatch.body.protocolMismatch": "The host and local game use incompatible RitsuLib custom checksum protocol versions. Update RitsuLib on both sides.",
+  "issue.netChecksumMismatch.body.invalidHost": "The host sent an invalid or corrupted custom checksum manifest.",
+  "issue.netChecksumMismatch.body.degraded": "Local custom checksum negotiation capability is degraded, so joining was blocked to prevent mid-combat desync.",
+  "issue.netChecksumMismatch.body.diff": "The host and local custom multiplayer checksum contribution sets or schema versions do not match. Make sure both sides use identical gameplay mod versions.",
+  "row.netChecksum.protocol": "Checksum protocol",
+  "row.netChecksum.detail": "Checksum detail",
+  "row.netChecksum.manifest": "Custom checksums",
+  "value.netChecksum.none": "None / unsupported",
+  "value.netChecksum.count": "{0} contribution(s) (0x{1})"
 }

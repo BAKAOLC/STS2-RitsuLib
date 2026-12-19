@@ -85,7 +85,8 @@ namespace STS2RitsuLib.Content
                         : r.ModifierListSortOrder >= 0)
                     .OrderBy(static r => r.ModifierListSortOrder)
                     .ThenBy(static r => r.ModifierType.FullName ?? r.ModifierType.Name, StringComparer.Ordinal)
-                    .Select(static r => ModelDb.GetById<ModifierModel>(ModelDb.GetId(r.ModifierType)))
+                    .Select(static r => ModelDb.GetByIdOrNull<AbstractModel>(ModelDb.GetId(r.ModifierType)))
+                    .OfType<ModifierModel>()
                     .DistinctBy(static model => model.Id),
             ];
         }
@@ -97,7 +98,8 @@ namespace STS2RitsuLib.Content
             {
                 var members = typeSet
                     .OrderBy(static t => t.FullName ?? t.Name, StringComparer.Ordinal)
-                    .Select(static t => ModelDb.GetById<ModifierModel>(ModelDb.GetId(t)))
+                    .Select(static t => ModelDb.GetByIdOrNull<AbstractModel>(ModelDb.GetId(t)))
+                    .OfType<ModifierModel>()
                     .ToHashSet();
                 if (members.Count < 2)
                     continue;

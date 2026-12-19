@@ -36,6 +36,7 @@ Start with [Getting Started](/guide/getting-started) if you are setting up a new
 - [Lifecycle Events](/guide/lifecycle-events) — Framework and game lifecycle hooks.
 - [Harmony Patching](/guide/patching-guide) — Typed patch registration, rollback, and safety rules.
 - [Scoped Persistence](/guide/persistence-guide) — Global/profile stores, run data, and schema migrations.
+- [Multiplayer Net Checksums](/guide/net-checksums) — Deterministic custom checksum contributions, peer negotiation, and replay safety.
 - [Localization & Keywords](/guide/localization-and-keywords) — Mod keywords, localization tables, and standard icon tokens.
 - [SmartFormat Placeholders](/guide/loc-string-placeholder-resolution) — Placeholder resolution and formatting rules.
 

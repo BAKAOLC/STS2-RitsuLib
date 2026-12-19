@@ -75,12 +75,24 @@ public static class MyModTelemetry
 | `TelemetryRequest.ModInventory(...)` | `mod_inventory` | `ModInventory` | 已加载模组列表与版本信息。 |
 | `TelemetryRequest.RunHistory(...)` / `RunHistoryFiltered(...)` | `run_history` | `RunHistory` | 对局结束时采集完整原版游戏历史记录（支持轻量同步 `CaptureFilter`）。 |
 | `TelemetryRequest.Diagnostics(...)` | `diagnostics` | `Diagnostics` | 异常、堆栈跟踪与运行时诊断快照（支持 `CaptureFilter`）。 |
-| `TelemetryRequest.StateDivergence(...)` | `state_divergence` | `Diagnostics` | 需单独授权的多人状态分歧（不同步）诊断包。 |
+| `TelemetryRequest.StateDivergence(...)` | `state_divergence` | `Diagnostics` | 需单独授权的多人状态分歧（不同步）诊断报告（含战斗历史、回放/同步上下文及自定义联机校验和快照）。 |
 | `TelemetryRequest.Custom(requestId, ...)` | 自定义 | `Custom` | 模组自定义的遥测请求项。 |
 
 模组还可以通过 `TelemetryRegistry.RegisterContributionProvider(...)` 注册 `ITelemetryContributionProvider`：
 - **`PrivateToApplicant`**：私有附加数据，仅附加给提供方自身所属的申请方，写入 `payload.private_contributions`。
 - **`SharedToAuthorizedSubscribers`**：共享附加数据，由其他申请方按 `contributorModId/contributionId` 订阅，**仅当** 玩家在对应申请方的遥测设置页中单独授予该来源权限后，才会写入 `payload.shared_contributions`。
+
+### 订阅 RitsuLib 内置运行时诊断共享贡献
+
+对于 `Diagnostics` 类别的申请项（如 `TelemetryRequest.Diagnostics(...)` 或 `TelemetryRequest.StateDivergence(...)`），模组可直接链式调用 `.WithRitsuLibDiagnostics()` 订阅 RitsuLib 内置的共享诊断贡献（`TelemetryRequest.RitsuLibDiagnosticsContribution` = `com.ritsukage.sts2-RitsuLib/runtime_diagnostics`）：
+
+```csharp
+TelemetryRequest.Diagnostics(
+        ModSettingsText.Literal("未捕获异常、堆栈跟踪与 RitsuLib 诊断上下文。"))
+    .WithRitsuLibDiagnostics()
+```
+
+与所有 `SharedToAuthorizedSubscribers` 数据源一致，该附加数据必须经玩家在遥测设置中显式授予共享来源权限后才会生效。授权后，采集到的诊断事件会在 `payload.shared_contributions` 中附带经路径脱敏且有界的 `RitsuDiagnosticStore` 快照（框架状态、回滚摘要与已记录问题）；对于 .NET 异常事件，还会同步附带 Harmony 包装器展开与模组归因分析。
 
 ## 自托管后端契约（`v1`）
 

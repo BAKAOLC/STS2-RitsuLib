@@ -31,22 +31,40 @@ namespace STS2RitsuLib.Combat.Ui.ExtraCornerAmountLabels
 
         internal static void Apply(MegaLabel target, RichTextLabel? valueOnIntent)
         {
-            switch (valueOnIntent)
+            if (valueOnIntent == null)
             {
-                case null:
-                    ExtraCornerCombatFallbackFonts.Apply(target);
-                    return;
-                case MegaRichTextLabel richSource:
-                    target.MinFontSize = richSource.MinFontSize;
-                    target.MaxFontSize = richSource.MaxFontSize;
-                    break;
+                ExtraCornerCombatFallbackFonts.Apply(target);
+                return;
             }
+
+            var size = valueOnIntent.GetThemeFontSize(ThemeConstants.RichTextLabel.NormalFontSize, RichTextThemeType);
+            if (valueOnIntent is MegaRichTextLabel richSource)
+            {
+                var autoSize = richSource.AutoSizeEnabled;
+                var maxFontSize = autoSize
+                    ? richSource.MaxFontSize
+                    : size > 0
+                        ? size
+                        : richSource.MaxFontSize;
+                target.MaxFontSize = maxFontSize;
+                target.MinFontSize = Math.Min(richSource.MinFontSize, maxFontSize);
+                target.AutoSizeEnabled = autoSize;
+            }
+            else
+            {
+                var maxFontSize = size > 0 ? size : target.MaxFontSize;
+                target.MaxFontSize = maxFontSize;
+                target.MinFontSize = Math.Min(target.MinFontSize, maxFontSize);
+                target.AutoSizeEnabled = false;
+            }
+
+            if (!string.IsNullOrEmpty(valueOnIntent.ThemeTypeVariation))
+                target.ThemeTypeVariation = valueOnIntent.ThemeTypeVariation;
 
             var font = valueOnIntent.GetThemeFont(ThemeConstants.RichTextLabel.NormalFont, RichTextThemeType);
             if (font != null)
                 target.AddThemeFontOverride(ThemeConstants.Label.Font, font);
 
-            var size = valueOnIntent.GetThemeFontSize(ThemeConstants.RichTextLabel.NormalFontSize, RichTextThemeType);
             if (size > 0)
                 target.AddThemeFontSizeOverride(ThemeConstants.Label.FontSize, size);
 
@@ -62,30 +80,52 @@ namespace STS2RitsuLib.Combat.Ui.ExtraCornerAmountLabels
             var outlineSize = valueOnIntent.GetThemeConstant(ThemeConstants.Label.OutlineSize, RichTextThemeType);
             if (outlineSize > 0)
                 target.AddThemeConstantOverride(ThemeConstants.Label.OutlineSize, outlineSize);
-
-            target.AutoSizeEnabled = true;
         }
 
         internal static void Apply(MegaRichTextLabel target, RichTextLabel? valueOnIntent)
         {
-            switch (valueOnIntent)
+            if (valueOnIntent == null)
             {
-                case null:
-                    ExtraCornerCombatFallbackFonts.Apply(target);
-                    return;
-                case MegaRichTextLabel richSource:
-                    target.MinFontSize = richSource.MinFontSize;
-                    target.MaxFontSize = richSource.MaxFontSize;
-                    break;
+                ExtraCornerCombatFallbackFonts.Apply(target);
+                return;
             }
+
+            var size = valueOnIntent.GetThemeFontSize(ThemeConstants.RichTextLabel.NormalFontSize, RichTextThemeType);
+            if (valueOnIntent is MegaRichTextLabel richSource)
+            {
+                var autoSize = richSource.AutoSizeEnabled;
+                var maxFontSize = autoSize
+                    ? richSource.MaxFontSize
+                    : size > 0
+                        ? size
+                        : richSource.MaxFontSize;
+                target.MaxFontSize = maxFontSize;
+                target.MinFontSize = Math.Min(richSource.MinFontSize, maxFontSize);
+                target.AutoSizeEnabled = autoSize;
+            }
+            else
+            {
+                var maxFontSize = size > 0 ? size : target.MaxFontSize;
+                target.MaxFontSize = maxFontSize;
+                target.MinFontSize = Math.Min(target.MinFontSize, maxFontSize);
+                target.AutoSizeEnabled = false;
+            }
+
+            if (!string.IsNullOrEmpty(valueOnIntent.ThemeTypeVariation))
+                target.ThemeTypeVariation = valueOnIntent.ThemeTypeVariation;
 
             var font = valueOnIntent.GetThemeFont(ThemeConstants.RichTextLabel.NormalFont, RichTextThemeType);
             if (font != null)
                 target.AddThemeFontOverride(ThemeConstants.RichTextLabel.NormalFont, font);
 
-            var size = valueOnIntent.GetThemeFontSize(ThemeConstants.RichTextLabel.NormalFontSize, RichTextThemeType);
             if (size > 0)
+            {
                 target.AddThemeFontSizeOverride(ThemeConstants.RichTextLabel.NormalFontSize, size);
+                target.AddThemeFontSizeOverride(ThemeConstants.RichTextLabel.BoldFontSize, size);
+                target.AddThemeFontSizeOverride(ThemeConstants.RichTextLabel.BoldItalicsFontSize, size);
+                target.AddThemeFontSizeOverride(ThemeConstants.RichTextLabel.ItalicsFontSize, size);
+                target.AddThemeFontSizeOverride(ThemeConstants.RichTextLabel.MonoFontSize, size);
+            }
 
             var color = valueOnIntent.GetThemeColor(ThemeConstants.RichTextLabel.DefaultColor, RichTextThemeType);
             if (color.A > 0f)
@@ -104,8 +144,6 @@ namespace STS2RitsuLib.Combat.Ui.ExtraCornerAmountLabels
             var outlineSize = valueOnIntent.GetThemeConstant(ThemeConstants.Label.OutlineSize, RichTextThemeType);
             if (outlineSize > 0)
                 target.AddThemeConstantOverride(ThemeConstants.Label.OutlineSize, outlineSize);
-
-            target.AutoSizeEnabled = true;
         }
     }
 }

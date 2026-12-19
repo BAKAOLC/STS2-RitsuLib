@@ -105,5 +105,17 @@
   "connection.NotInSaveGame": "اللاعب المنضم غير موجود في الجولة المحفوظة",
   "connection.RunInProgress": "الجولة قيد التقدم بالفعل",
   "connection.VersionMismatch": "عدم تطابق الإصدار",
-  "connection.ModMismatch": "عدم تطابق المودات"
+  "connection.ModMismatch": "عدم تطابق المودات",
+  "issue.netChecksumMismatch.title": "عدم تطابق المجموع الاختباري المخصص",
+  "issue.netChecksumMismatch.body.hostUnsupported": "سجلت مودات اللعب المحلية مجاميع اختبارية مخصصة للعب الجماعي، لكن المضيف لم يعلن عن دعم RitsuLib مطابق. ثبّت نفس إصدارات المودات وRitsuLib على كلا الطرفين.",
+  "issue.netChecksumMismatch.body.localUnsupported": "يتطلب المضيف مجاميع اختبارية مخصصة غير مفعّلة محلياً. ثبّت نفس إصدارات مودات اللعب وRitsuLib على كلا الطرفين.",
+  "issue.netChecksumMismatch.body.protocolMismatch": "يستخدم المضيف واللعبة المحلية إصدارين غير متوافقين من بروتوكول المجموع الاختباري في RitsuLib. حدّث RitsuLib على كلا الطرفين.",
+  "issue.netChecksumMismatch.body.invalidHost": "أرسل المضيف بيان مجموع اختباري مخصص غير صالح أو تالف.",
+  "issue.netChecksumMismatch.body.degraded": "تعطّلت قدرة التفاوض المحلية للمجموع الاختباري المخصص، لذا تم منع الانضمام لتجنب عدم التزامن أثناء القتال.",
+  "issue.netChecksumMismatch.body.diff": "تختلف مجموعة مساهمات المجموع الاختباري المخصص أو إصدارات المخطط بين المضيف والمحلي. تأكد من تطابق إصدارات مودات اللعب لدى الطرفين.",
+  "row.netChecksum.protocol": "بروتوكول المجموع الاختباري",
+  "row.netChecksum.detail": "تفاصيل المجموع الاختباري",
+  "row.netChecksum.manifest": "المجاميع الاختبارية المخصصة",
+  "value.netChecksum.none": "لا يوجد / غير مدعوم",
+  "value.netChecksum.count": "{0} مساهمة (0x{1})"
 }

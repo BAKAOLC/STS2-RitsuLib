@@ -105,5 +105,17 @@
   "connection.NotInSaveGame": "Beitretender Spieler ist nicht im gespeicherten Run",
   "connection.RunInProgress": "Run läuft bereits",
   "connection.VersionMismatch": "Versionsabweichung",
-  "connection.ModMismatch": "Mod-Abweichung"
+  "connection.ModMismatch": "Mod-Abweichung",
+  "issue.netChecksumMismatch.title": "Abweichung bei benutzerdefinierten Prüfsummen",
+  "issue.netChecksumMismatch.body.hostUnsupported": "Lokale Gameplay-Mods haben benutzerdefinierte Mehrspieler-Prüfsummen registriert, aber der Host hat keine passende RitsuLib-Prüfsummenunterstützung gemeldet. Installiere auf beiden Seiten identische Mod- und RitsuLib-Versionen.",
+  "issue.netChecksumMismatch.body.localUnsupported": "Der Host erfordert benutzerdefinierte Mehrspieler-Prüfsummen, die lokal nicht aktiv sind. Installiere auf beiden Seiten identische Gameplay-Mods und RitsuLib-Versionen.",
+  "issue.netChecksumMismatch.body.protocolMismatch": "Host und lokales Spiel verwenden inkompatible RitsuLib-Prüfsummenprotokoll-Versionen. Aktualisiere RitsuLib auf beiden Seiten.",
+  "issue.netChecksumMismatch.body.invalidHost": "Der Host hat ein ungültiges oder beschädigtes Prüfsummen-Manifest gesendet.",
+  "issue.netChecksumMismatch.body.degraded": "Die lokale Aushandlung benutzerdefinierter Prüfsummen ist beeinträchtigt, daher wurde der Beitritt blockiert, um Kampf-Desynchronisation zu verhindern.",
+  "issue.netChecksumMismatch.body.diff": "Die benutzerdefinierten Mehrspieler-Prüfsummenbeiträge oder Schemaversionen von Host und lokalem Spiel stimmen nicht überein. Verwende auf beiden Seiten identische Gameplay-Mod-Versionen.",
+  "row.netChecksum.protocol": "Prüfsummenprotokoll",
+  "row.netChecksum.detail": "Prüfsummendetails",
+  "row.netChecksum.manifest": "Benutzerdefinierte Prüfsummen",
+  "value.netChecksum.none": "Keine / nicht unterstützt",
+  "value.netChecksum.count": "{0} Beitrag/Beiträge (0x{1})"
 }

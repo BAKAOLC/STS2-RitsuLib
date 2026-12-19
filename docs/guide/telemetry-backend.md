@@ -75,12 +75,24 @@ public static class MyModTelemetry
 | `TelemetryRequest.ModInventory(...)` | `mod_inventory` | `ModInventory` | Loaded mod IDs and versions. |
 | `TelemetryRequest.RunHistory(...)` / `RunHistoryFiltered(...)` | `run_history` | `RunHistory` | Full vanilla run-history payloads on run completion (optional fast `CaptureFilter`). |
 | `TelemetryRequest.Diagnostics(...)` | `diagnostics` | `Diagnostics` | Exceptions, stack traces, and diagnostic snapshots (optional `CaptureFilter`). |
-| `TelemetryRequest.StateDivergence(...)` | `state_divergence` | `Diagnostics` | Separately consented multiplayer desync bundles. |
+| `TelemetryRequest.StateDivergence(...)` | `state_divergence` | `Diagnostics` | Separately consented multiplayer desync reports (including combat history, replay/sync context, and custom net checksum snapshots). |
 | `TelemetryRequest.Custom(requestId, ...)` | custom | `Custom` | Mod-defined custom telemetry requests. |
 
 Mods can also register `ITelemetryContributionProvider` instances via `TelemetryRegistry.RegisterContributionProvider(...)`:
 - **`PrivateToApplicant`**: Attached only to the contributing mod's own applicant under `payload.private_contributions`.
 - **`SharedToAuthorizedSubscribers`**: Subscribed by another applicant using `contributorModId/contributionId` and attached under `payload.shared_contributions` **only** after the player grants explicit per-source consent in the applicant's Telemetry settings page.
+
+### Subscribing to RitsuLib's Built-In Runtime Diagnostics
+
+For `Diagnostics` requests (such as `TelemetryRequest.Diagnostics(...)` or `TelemetryRequest.StateDivergence(...)`), mods can subscribe to RitsuLib's built-in shared diagnostics contribution (`TelemetryRequest.RitsuLibDiagnosticsContribution` = `com.ritsukage.sts2-RitsuLib/runtime_diagnostics`) using `.WithRitsuLibDiagnostics()`:
+
+```csharp
+TelemetryRequest.Diagnostics(
+        ModSettingsText.Literal("Unhandled exceptions, stack traces, and RitsuLib diagnostics."))
+    .WithRitsuLibDiagnostics()
+```
+
+Like any other `SharedToAuthorizedSubscribers` source, this attachment is strictly opt-in and requires explicit player authorization for the shared source. When authorized, captured diagnostics events include a bounded, path-sanitized `RitsuDiagnosticStore` snapshot (framework state, rollback summary, and recorded issues) and, for .NET exceptions, synchronous Harmony wrapper unfolding and mod-attribution analysis under `payload.shared_contributions`.
 
 ## Self-Hosted Backend Contract (`v1`)
 

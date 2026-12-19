@@ -42,6 +42,14 @@ Inside the **Diagnostics Panel**, you can:
 - **Runtime error attribution** runs locally (independent of telemetry settings) and surfaces high-confidence mod attribution for member/type load errors and unhandled exceptions.
 - **C# `init`-only setter compatibility**: RitsuLib automatically preserves `modreq(IsExternalInit)` metadata when Harmony compiles wrappers for `init`-only setters (such as `CardPlay.set_Card`), preventing runtime `MissingMethodException` failures under mixed mod setups.
 
+## Multiplayer Join Failure & State Divergence Diagnostics
+
+When a multiplayer lobby join fails or an in-combat checksum divergence disconnects a run, RitsuLib opens structured diagnostic views and exports sanitized archives for troubleshooting:
+
+- **Join Failure Diagnostics**: Compares game version, loaded mod lists, content-model hashes, and [custom net checksum manifests](/guide/net-checksums) between host and client. When mod load order differs without missing mods, the report notes that load-order differences are not necessarily the root cause, while still recommending matching order across peers.
+- **State Divergence Diagnostics**: Compares local and remote `NetFullCombatState` snapshots alongside recent combat history, replay/sync operational context, protocol maps, and per-contribution/per-field custom checksum diffs when mods register via `RitsuLibNetChecksums`.
+- **Sanitized Divergence Bundles**: Exports a `.zip` bundle (`ritsulib_state_divergence_<timestamp>_checksum_<id>_<hash>.zip`) containing path- and Steam64-sanitized state dumps, operational context, and custom checksum snapshots (`local-custom-checksums.json`, `remote-custom-checksums.json`). Mods using [opt-in telemetry](/guide/telemetry-backend) can request `TelemetryRequest.StateDivergence(...)` to receive these sanitized reports with separate player consent.
+
 ## Self-Check Bundles
 
 When troubleshooting or preparing a release, you can export a self-check archive (`ritsulib_self_check_<timestamp>_<id>.zip`):

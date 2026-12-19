@@ -19,7 +19,8 @@ namespace STS2RitsuLib.Telemetry
             TelemetryRequest request,
             string eventName,
             JsonNode? applicantPayload,
-            IReadOnlyDictionary<string, object?>? properties)
+            IReadOnlyDictionary<string, object?>? properties,
+            object? sourceData = null)
         {
             using var diagnosticsScope = new TelemetryDiagnosticsScope();
             var mergedProperties = properties == null
@@ -27,7 +28,7 @@ namespace STS2RitsuLib.Telemetry
                 : new(properties, StringComparer.OrdinalIgnoreCase);
             AddCommonProperties(mergedProperties, applicant);
 
-            var payload = BuildPayload(applicant, request, eventName, applicantPayload);
+            var payload = BuildPayload(applicant, request, eventName, applicantPayload, sourceData);
             return new()
             {
                 ApplicantId = applicant.ApplicantId,
@@ -132,7 +133,8 @@ namespace STS2RitsuLib.Telemetry
             TelemetryApplicant applicant,
             TelemetryRequest request,
             string eventName,
-            JsonNode? applicantPayload)
+            JsonNode? applicantPayload,
+            object? sourceData)
         {
             var root = new JsonObject();
             var payloadForEnvelope = applicantPayload?.DeepClone();
@@ -148,6 +150,7 @@ namespace STS2RitsuLib.Telemetry
                 request,
                 eventName,
                 basePayload,
+                sourceData,
                 "Private");
             if (privateContributions.Count > 0)
                 root["private_contributions"] = privateContributions;
@@ -158,6 +161,7 @@ namespace STS2RitsuLib.Telemetry
                 request,
                 eventName,
                 basePayload,
+                sourceData,
                 "Shared");
             if (shared.Count > 0)
                 root["shared_contributions"] = shared;
@@ -202,6 +206,7 @@ namespace STS2RitsuLib.Telemetry
             TelemetryRequest request,
             string eventName,
             JsonNode? basePayload,
+            object? sourceData,
             string logPrefix)
         {
             var root = new JsonObject();
@@ -216,6 +221,7 @@ namespace STS2RitsuLib.Telemetry
                         RequestId = request.RequestId,
                         EventName = eventName,
                         BasePayload = basePayload,
+                        SourceData = sourceData,
                     });
                 }
                 catch (Exception ex)
