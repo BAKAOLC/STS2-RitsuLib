@@ -80,5 +80,14 @@
   "value.sortModes.savedPropertyOnly": "SavedProperty {0}",
   "value.sortModes.stateDivergence": "ModelDb {0} / SavedProperty {1}",
   "value.cardCount": "{0} 枚のカード",
-  "value.cardIndex": "インデックス {0}"
+  "value.cardIndex": "インデックス {0}",
+  "section.customChecksums.title": "カスタム Mod チェックサム",
+  "section.customChecksums.description": "RitsuLibNetChecksums で登録されたカスタムチェックサムの凍結スナップショット（バニラ値・カスタムダイジェスト・フィールド差分）。",
+  "detail.customChecksums.unavailable": "少なくとも一方のピアでカスタムチェックサムのスナップショットが利用できません（履歴上限による押し出し、通信サイズ上限による省略、または未送信）。",
+  "detail.customChecksums.fault": "カスタムチェックサムのコールバックで例外が発生したか、ライター制限を超過しました。",
+  "detail.customChecksums.fieldsTrimmed": "診断ペイロードのサイズ上限内に収めるためフィールド詳細を省略しましたが、各コントリビューションのダイジェストは保持されています。",
+  "value.customChecksums.trimmed": "サイズ上限により省略",
+  "value.customChecksums.complete": "完全",
+  "value.customChecksums.present": "{0} 件 ({1})",
+  "value.customChecksums.evicted": "履歴バッファから押し出し済み"
 }

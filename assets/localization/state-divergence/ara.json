@@ -80,5 +80,14 @@
   "value.sortModes.savedPropertyOnly": "SavedProperty {0}",
   "value.sortModes.stateDivergence": "ModelDb {0} / SavedProperty {1}",
   "value.cardCount": "{0} بطاقة",
-  "value.cardIndex": "الفهرس {0}"
+  "value.cardIndex": "الفهرس {0}",
+  "section.customChecksums.title": "المجاميع الاختبارية المخصصة للمودات",
+  "section.customChecksums.description": "مساهمات المجموع الاختباري المخصص المسجلة عبر RitsuLibNetChecksums، وتعرض الفروقات بين المجموع الأصلي والمخصص وعلى مستوى الحقول.",
+  "detail.customChecksums.unavailable": "لقطة المجموع الاختباري المخصص غير متاحة لدى أحد الطرفين على الأقل (تم استبعادها من المخزن المحدود أو تقليصها بسبب حد الحجم أو لم تُرسل).",
+  "detail.customChecksums.fault": "فشل استدعاء دالة المجموع الاختباري المخصص أو تجاوز حدود الكاتب.",
+  "detail.customChecksums.fieldsTrimmed": "تم تقليص تفاصيل الحقول للالتزام بحد حجم حزمة التشخيص الشبكية، بينما بقيت ملخصات كل مساهمة سليمة.",
+  "value.customChecksums.trimmed": "مقلّص حسب الحد",
+  "value.customChecksums.complete": "كامل",
+  "value.customChecksums.present": "{0} مساهمة ({1})",
+  "value.customChecksums.evicted": "أُزيل من مخزن السجل"
 }

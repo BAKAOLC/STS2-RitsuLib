@@ -80,5 +80,14 @@
   "value.sortModes.savedPropertyOnly": "SavedProperty {0}",
   "value.sortModes.stateDivergence": "ModelDb {0} / SavedProperty {1}",
   "value.cardCount": "การ์ด {0} ใบ",
-  "value.cardIndex": "ดัชนี {0}"
+  "value.cardIndex": "ดัชนี {0}",
+  "section.customChecksums.title": "เช็กซัมม็อดแบบกำหนดเอง",
+  "section.customChecksums.description": "สแนปช็อตเช็กซัมมัลติเพลเยอร์แบบกำหนดเองที่ลงทะเบียนผ่าน RitsuLibNetChecksums แสดงค่าดั้งเดิมเทียบกับค่ากำหนดเองและฟิลด์ที่ต่างกัน",
+  "detail.customChecksums.unavailable": "ไม่พบสแนปช็อตเช็กซัมแบบกำหนดเองในอย่างน้อยหนึ่งฝั่ง (ถูกเลื่อนออกจากบัฟเฟอร์ประวัติ ถูกตัดทอนตามงบขนาดแพ็กเก็ต หรือไม่ได้ส่งมา)",
+  "detail.customChecksums.fault": "คอลแบ็กเช็กซัมแบบกำหนดเองเกิดข้อผิดพลาดหรือเกินขีดจำกัดของตัวเขียน",
+  "detail.customChecksums.fieldsTrimmed": "ตัดทอนรายละเอียดฟิลด์เพื่อให้พอดีกับขนาดแพ็กเก็ตวินิจฉัยเครือข่าย แต่ยังคงค่าไดเจสต์ของแต่ละรายการไว้ครบถ้วน",
+  "value.customChecksums.trimmed": "ถูกตัดทอนตามขีดจำกัด",
+  "value.customChecksums.complete": "ครบถ้วน",
+  "value.customChecksums.present": "{0} รายการ ({1})",
+  "value.customChecksums.evicted": "ถูกเลื่อนออกจากบัฟเฟอร์ประวัติ"
 }

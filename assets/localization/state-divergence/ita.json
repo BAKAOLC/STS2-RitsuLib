@@ -80,5 +80,14 @@
   "value.sortModes.savedPropertyOnly": "SavedProperty {0}",
   "value.sortModes.stateDivergence": "ModelDb {0} / SavedProperty {1}",
   "value.cardCount": "{0} carta/e",
-  "value.cardIndex": "indice {0}"
+  "value.cardIndex": "indice {0}",
+  "section.customChecksums.title": "Checksum personalizzati delle mod",
+  "section.customChecksums.description": "Contributi congelati registrati tramite RitsuLibNetChecksums, con digest vanilla vs personalizzati e differenze per campo.",
+  "detail.customChecksums.unavailable": "Lo snapshot dei checksum personalizzati non è disponibile su almeno un peer (rimosso dal buffer limitato, tagliato dal budget o omesso).",
+  "detail.customChecksums.fault": "Il callback del checksum personalizzato ha generato un errore o superato i limiti del writer.",
+  "detail.customChecksums.fieldsTrimmed": "I valori dettagliati dei campi sono stati tagliati per rientrare nel budget diagnostico di rete; i digest per contributo restano intatti.",
+  "value.customChecksums.trimmed": "Tagliato per budget",
+  "value.customChecksums.complete": "Completo",
+  "value.customChecksums.present": "{0} contributo/i ({1})",
+  "value.customChecksums.evicted": "Rimosso dal buffer cronologia"
 }

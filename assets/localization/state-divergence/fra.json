@@ -80,5 +80,14 @@
   "value.sortModes.savedPropertyOnly": "SavedProperty {0}",
   "value.sortModes.stateDivergence": "ModelDb {0} / SavedProperty {1}",
   "value.cardCount": "{0} carte(s)",
-  "value.cardIndex": "index {0}"
+  "value.cardIndex": "index {0}",
+  "section.customChecksums.title": "Sommes de contrôle personnalisées des mods",
+  "section.customChecksums.description": "Contributions figées enregistrées via RitsuLibNetChecksums, affichant les empreintes vanilla et personnalisées ainsi que les écarts par champ.",
+  "detail.customChecksums.unavailable": "L'instantané des sommes de contrôle personnalisées est indisponible sur au moins un pair (évincé du tampon borné, tronqué par le budget ou omis).",
+  "detail.customChecksums.fault": "Le rappel de somme de contrôle personnalisée a levé une erreur ou dépassé les limites du writer.",
+  "detail.customChecksums.fieldsTrimmed": "Les valeurs détaillées des champs ont été tronquées pour respecter le budget réseau ; les empreintes par contribution restent intactes.",
+  "value.customChecksums.trimmed": "Tronqué par le budget",
+  "value.customChecksums.complete": "Complet",
+  "value.customChecksums.present": "{0} contribution(s) ({1})",
+  "value.customChecksums.evicted": "Évincé du tampon d'historique"
 }

@@ -80,5 +80,14 @@
   "value.sortModes.savedPropertyOnly": "SavedProperty {0}",
   "value.sortModes.stateDivergence": "ModelDb {0} / SavedProperty {1}",
   "value.cardCount": "{0} carta(s)",
-  "value.cardIndex": "índice {0}"
+  "value.cardIndex": "índice {0}",
+  "section.customChecksums.title": "Checksums personalizados de mods",
+  "section.customChecksums.description": "Contribuições congeladas registradas via RitsuLibNetChecksums, exibindo resumos originais vs. personalizados e diferenças por campo.",
+  "detail.customChecksums.unavailable": "O snapshot de checksums personalizados está indisponível em pelo menos um lado (removido do buffer limitado de histórico, cortado pelo limite de tamanho ou omitido).",
+  "detail.customChecksums.fault": "O callback de checksum personalizado lançou um erro ou violou os limites do escritor.",
+  "detail.customChecksums.fieldsTrimmed": "Os valores detalhados dos campos foram removidos para caber no orçamento de diagnóstico de rede; os resumos por contribuição permanecem intactos.",
+  "value.customChecksums.trimmed": "Cortado pelo orçamento",
+  "value.customChecksums.complete": "Completo",
+  "value.customChecksums.present": "{0} contribuição(ões) ({1})",
+  "value.customChecksums.evicted": "Removido do buffer de histórico"
 }

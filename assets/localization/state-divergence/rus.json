@@ -80,5 +80,14 @@
   "value.sortModes.savedPropertyOnly": "SavedProperty {0}",
   "value.sortModes.stateDivergence": "ModelDb {0} / SavedProperty {1}",
   "value.cardCount": "{0} карт(ы)",
-  "value.cardIndex": "индекс {0}"
+  "value.cardIndex": "индекс {0}",
+  "section.customChecksums.title": "Пользовательские контрольные суммы модов",
+  "section.customChecksums.description": "Зафиксированные вклады контрольных сумм, зарегистрированные через RitsuLibNetChecksums, с ванильным и пользовательским дайджестами и расхождениями по полям.",
+  "detail.customChecksums.unavailable": "Снимок пользовательских контрольных сумм недоступен как минимум на одной стороне (вытеснен из ограниченного буфера истории, усечён лимитом размера или не передан).",
+  "detail.customChecksums.fault": "Обратный вызов пользовательской контрольной суммы выбросил ошибку или нарушил ограничения записи.",
+  "detail.customChecksums.fieldsTrimmed": "Подробные значения полей были усечены для соблюдения лимита сетевой диагностики; дайджесты каждого вклада сохранены.",
+  "value.customChecksums.trimmed": "Усечено лимитом",
+  "value.customChecksums.complete": "Полный",
+  "value.customChecksums.present": "{0} записей ({1})",
+  "value.customChecksums.evicted": "Вытеснено из буфера истории"
 }

@@ -80,5 +80,14 @@
   "value.sortModes.savedPropertyOnly": "SavedProperty {0}",
   "value.sortModes.stateDivergence": "ModelDb {0} / SavedProperty {1}",
   "value.cardCount": "{0} kartu",
-  "value.cardIndex": "indeks {0}"
+  "value.cardIndex": "indeks {0}",
+  "section.customChecksums.title": "Checksum mod kustom",
+  "section.customChecksums.description": "Kontribusi checksum multipemain kustom yang dibekukan melalui RitsuLibNetChecksums, menampilkan digest bawaan vs kustom serta perbedaan tiap bidang.",
+  "detail.customChecksums.unavailable": "Snapshot checksum mod kustom tidak tersedia di setidaknya satu peer (tergeser dari buffer riwayat terbatas, dipangkas karena batas ukuran, atau tidak dikirim).",
+  "detail.customChecksums.fault": "Callback checksum kustom memunculkan galat atau melanggar batas writer.",
+  "detail.customChecksums.fieldsTrimmed": "Nilai bidang mendetail dipangkas agar sesuai batas payload diagnostik jaringan; digest tiap kontribusi tetap utuh.",
+  "value.customChecksums.trimmed": "Dipangkas oleh batas",
+  "value.customChecksums.complete": "Lengkap",
+  "value.customChecksums.present": "{0} kontribusi ({1})",
+  "value.customChecksums.evicted": "Tergeser dari buffer riwayat"
 }

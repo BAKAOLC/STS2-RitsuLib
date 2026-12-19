@@ -80,5 +80,14 @@
   "value.sortModes.savedPropertyOnly": "SavedProperty {0}",
   "value.sortModes.stateDivergence": "ModelDb {0} / SavedProperty {1}",
   "value.cardCount": "{0} card(s)",
-  "value.cardIndex": "index {0}"
+  "value.cardIndex": "index {0}",
+  "section.customChecksums.title": "Custom mod checksums",
+  "section.customChecksums.description": "Frozen custom multiplayer checksum contributions registered via RitsuLibNetChecksums, showing vanilla vs custom digests and field-level differences.",
+  "detail.customChecksums.unavailable": "Custom mod checksum snapshot is unavailable on at least one peer (evicted from the bounded history buffer, trimmed by payload budget, or omitted by the remote peer).",
+  "detail.customChecksums.fault": "The custom checksum callback threw an error or violated writer limits.",
+  "detail.customChecksums.fieldsTrimmed": "Detailed field values were trimmed to fit within the network diagnostic payload budget; per-contribution digests remain intact.",
+  "value.customChecksums.trimmed": "Trimmed by budget",
+  "value.customChecksums.complete": "Complete",
+  "value.customChecksums.present": "{0} contribution(s) ({1})",
+  "value.customChecksums.evicted": "Evicted from history buffer"
 }

@@ -2,6 +2,7 @@ using System.IO.Compression;
 using System.Text;
 using System.Text.Json;
 using Godot;
+using STS2RitsuLib.Networking.Checksums;
 using STS2RitsuLib.Utils.Persistence;
 
 namespace STS2RitsuLib.Networking.StateDivergence
@@ -13,9 +14,11 @@ namespace STS2RitsuLib.Networking.StateDivergence
         private const int DefaultMaxSubmissionBundleBytes = 2_500_000;
         private const string LocalLogsEntryName = "local-debug-log.records.json";
         internal const string LocalCombatContextEntryName = "local-combat-context.json";
+        internal const string LocalCustomChecksumsEntryName = "local-custom-checksums.json";
         internal const string LocalPreviousStateEntryName = "local-previous-state.txt";
         private const string MetadataEntryName = "metadata.json";
         internal const string RemoteCombatContextEntryName = "remote-combat-context.json";
+        internal const string RemoteCustomChecksumsEntryName = "remote-custom-checksums.json";
         private const string RemoteLogsEntryName = "remote-debug-log.records.json";
         private const string ReportEntryName = "state-divergence-report.txt";
         private static readonly Lock BundleWriteLock = new();
@@ -33,6 +36,8 @@ namespace STS2RitsuLib.Networking.StateDivergence
             RemoteLogsEntryName,
             LocalCombatContextEntryName,
             RemoteCombatContextEntryName,
+            LocalCustomChecksumsEntryName,
+            RemoteCustomChecksumsEntryName,
             LocalPreviousStateEntryName,
             StateDivergenceRunSaveCapture.LiveSaveEntryName,
             StateDivergenceRunSaveCapture.RoomStartSaveEntryName,
@@ -47,6 +52,8 @@ namespace STS2RitsuLib.Networking.StateDivergence
             LocalPreviousStateEntryName,
             RemoteCombatContextEntryName,
             LocalCombatContextEntryName,
+            RemoteCustomChecksumsEntryName,
+            LocalCustomChecksumsEntryName,
         ];
 
         private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
@@ -64,7 +71,9 @@ namespace STS2RitsuLib.Networking.StateDivergence
             out string? errorMessage,
             StateDivergenceRunSaveCaptureResult? runSaves = null,
             StateDivergenceOperationalContext? localContext = null,
-            StateDivergenceOperationalContext? remoteContext = null)
+            StateDivergenceOperationalContext? remoteContext = null,
+            NetChecksumDiagnosticSnapshot? localCustomChecksums = null,
+            NetChecksumDiagnosticSnapshot? remoteCustomChecksums = null)
         {
             zipPath = null;
             zipFileName = null;
@@ -89,7 +98,8 @@ namespace STS2RitsuLib.Networking.StateDivergence
                         StateDivergenceDiagnosticsPanel.BuildExportReport(report),
                         Utf8NoBom);
                     WriteJson(Path.Combine(payloadDir, MetadataEntryName),
-                        BuildMetadata(report, localLogs, remoteLogs, runSaves, localContext, remoteContext, trigger));
+                        BuildMetadata(report, localLogs, remoteLogs, runSaves, localContext, remoteContext,
+                            localCustomChecksums, remoteCustomChecksums, trigger));
                     WriteJson(Path.Combine(payloadDir, LocalLogsEntryName), localLogs?.Records ?? []);
                     if (remoteLogs != null)
                         WriteJson(Path.Combine(payloadDir, RemoteLogsEntryName), remoteLogs.Records);
@@ -97,6 +107,10 @@ namespace STS2RitsuLib.Networking.StateDivergence
                         WriteJson(Path.Combine(payloadDir, LocalCombatContextEntryName), localContext);
                     if (remoteContext != null)
                         WriteJson(Path.Combine(payloadDir, RemoteCombatContextEntryName), remoteContext);
+                    if (localCustomChecksums != null)
+                        WriteJson(Path.Combine(payloadDir, LocalCustomChecksumsEntryName), localCustomChecksums);
+                    if (remoteCustomChecksums != null)
+                        WriteJson(Path.Combine(payloadDir, RemoteCustomChecksumsEntryName), remoteCustomChecksums);
                     if (!string.IsNullOrWhiteSpace(localContext?.PreviousStateDump))
                         File.WriteAllText(
                             Path.Combine(payloadDir, LocalPreviousStateEntryName),
@@ -248,6 +262,8 @@ namespace STS2RitsuLib.Networking.StateDivergence
             StateDivergenceRunSaveCaptureResult? runSaves,
             StateDivergenceOperationalContext? localContext,
             StateDivergenceOperationalContext? remoteContext,
+            NetChecksumDiagnosticSnapshot? localCustomChecksums,
+            NetChecksumDiagnosticSnapshot? remoteCustomChecksums,
             string trigger)
         {
             return new
@@ -264,6 +280,30 @@ namespace STS2RitsuLib.Networking.StateDivergence
                 runSaves = SummarizeRunSaves(runSaves),
                 localCombatContext = SummarizeOperationalContext(localContext),
                 remoteCombatContext = SummarizeOperationalContext(remoteContext),
+                localCustomChecksums = SummarizeCustomChecksums(localCustomChecksums),
+                remoteCustomChecksums = SummarizeCustomChecksums(remoteCustomChecksums),
+            };
+        }
+
+        private static object SummarizeCustomChecksums(NetChecksumDiagnosticSnapshot? snapshot)
+        {
+            if (snapshot == null)
+                return new
+                {
+                    available = false,
+                };
+
+            return new
+            {
+                available = true,
+                protocolVersion = snapshot.ProtocolVersion,
+                vanillaChecksum = snapshot.VanillaChecksum,
+                foldedChecksum = snapshot.FoldedChecksum,
+                manifestDigest = $"0x{snapshot.ManifestDigest:x16}",
+                combinedDigest = $"0x{snapshot.CombinedDigest:x16}",
+                contributionCount = snapshot.Contributions.Count,
+                failedContributionCount = snapshot.Contributions.Count(static c => c.Failed),
+                fieldsTrimmed = snapshot.FieldsTrimmed,
             };
         }
 

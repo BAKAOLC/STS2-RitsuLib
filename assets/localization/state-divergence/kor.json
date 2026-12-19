@@ -80,5 +80,14 @@
   "value.sortModes.savedPropertyOnly": "SavedProperty {0}",
   "value.sortModes.stateDivergence": "ModelDb {0} / SavedProperty {1}",
   "value.cardCount": "카드 {0}장",
-  "value.cardIndex": "인덱스 {0}"
+  "value.cardIndex": "인덱스 {0}",
+  "section.customChecksums.title": "사용자 지정 모드 체크섬",
+  "section.customChecksums.description": "RitsuLibNetChecksums에 등록된 사용자 지정 체크섬 스냅샷으로, 기본 체크섬 대비 사용자 지정 다이제스트 및 필드 차이를 표시합니다.",
+  "detail.customChecksums.unavailable": "최소 한쪽 피어에서 사용자 지정 체크섬 스냅샷을 사용할 수 없습니다(제한된 기록 버퍼에서 밀려남, 페이로드 예산으로 축소됨 또는 미전송).",
+  "detail.customChecksums.fault": "사용자 지정 체크섬 콜백이 오류를 발생시켰거나 라이터 제한을 위반했습니다.",
+  "detail.customChecksums.fieldsTrimmed": "네트워크 진단 페이로드 예산에 맞추기 위해 상세 필드 값이 축소되었으며, 항목별 다이제스트는 유지됩니다.",
+  "value.customChecksums.trimmed": "예산으로 축소됨",
+  "value.customChecksums.complete": "완전함",
+  "value.customChecksums.present": "{0}개 항목 ({1})",
+  "value.customChecksums.evicted": "기록 버퍼에서 제거됨"
 }

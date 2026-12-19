@@ -8,6 +8,7 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Multiplayer.Messages.Game.Checksums;
 using MegaCrit.Sts2.Core.Saves.Runs;
 using STS2RitsuLib.Compat;
+using STS2RitsuLib.Networking.Checksums;
 #if STS2_AT_LEAST_0_109_0
 using MegaCrit.Sts2.Core.Saves;
 #endif
@@ -63,7 +64,9 @@ namespace STS2RitsuLib.Networking.StateDivergence
             var exportSections = BuildSections(local, remote, remotePeerId, role, localSupplement,
                 remoteSupplement, hasLocalLoadedMods ? localLoadedMods : [], remoteLoadedMods,
                 hasLocalLoadedMods, hasRemoteLoadedMods, true);
-            var issueCount = sections.Where(s => s.ContributesToIssueCount).Sum(s => s.Rows.Count);
+            var issueCount = sections
+                .Where(static s => s.ContributesToIssueCount)
+                .Sum(static s => s.Rows.Count(static r => r.ContributesToIssueCount));
             if (issueCount == 0)
                 sections.Add(new(
                     L("section.hiddenState.title", "No visible state fields differ"),
@@ -110,7 +113,7 @@ namespace STS2RitsuLib.Networking.StateDivergence
             bool hasRemoteLoadedMods,
             bool includeMatching)
         {
-            return
+            List<StateDivergenceDiagnosticSection> sections =
             [
                 BuildOverview(local, remote, remotePeerId, role, includeMatching),
                 BuildLoadedMods(localLoadedMods, remoteLoadedMods, hasLocalLoadedMods, hasRemoteLoadedMods,
@@ -121,13 +124,242 @@ namespace STS2RitsuLib.Networking.StateDivergence
                 BuildPlayers(local.FullState, remote.FullState, includeMatching),
                 BuildRng(local.FullState, remote.FullState, includeMatching),
                 BuildRelicGrabBags(local.FullState, remote.FullState, includeMatching),
-                BuildChecksumTimeline(local, localSupplement.OperationalContext, remoteSupplement?.OperationalContext,
+                BuildChecksumTimeline(local, localSupplement.OperationalContext,
+                    remoteSupplement?.OperationalContext,
                     includeMatching),
                 BuildCombatHistory(localSupplement.OperationalContext?.CombatHistory,
                     remoteSupplement?.OperationalContext?.CombatHistory, includeMatching),
                 BuildCombatReplayAndSync(localSupplement.OperationalContext, remoteSupplement?.OperationalContext,
                     includeMatching),
             ];
+            var customChecksumsSection = BuildCustomChecksums(localSupplement, remoteSupplement, includeMatching);
+            if (customChecksumsSection != null)
+                sections.Insert(3, customChecksumsSection);
+            return sections;
+        }
+
+        private static StateDivergenceDiagnosticSection? BuildCustomChecksums(
+            StateDivergenceSupplementPayload localSupplement,
+            StateDivergenceSupplementPayload? remoteSupplement,
+            bool includeMatching)
+        {
+            var local = localSupplement.CustomChecksums;
+            var remote = remoteSupplement?.CustomChecksums;
+            var localEvicted = localSupplement.CustomChecksumsEvicted == true;
+            var remoteEvicted = remoteSupplement?.CustomChecksumsEvicted == true;
+            if (local == null && remote == null && !localEvicted && !remoteEvicted)
+                return null;
+
+            var rows = new List<StateDivergenceDiagnosticRow>();
+            if (local == null || remote == null)
+            {
+                var localStatus = FormatCustomChecksumAvailability(local, localEvicted, true);
+                var remoteStatus = FormatCustomChecksumAvailability(remote, remoteEvicted, remoteSupplement != null);
+                rows.Add(new(
+                    "customChecksums.availability",
+                    localStatus,
+                    remoteStatus,
+                    L("detail.customChecksums.unavailable",
+                        "Custom mod checksum snapshot is unavailable on at least one peer (evicted from the bounded history buffer, trimmed by payload budget, or omitted by the remote peer)."),
+                    ContributesToIssueCount: false));
+
+                var available = local ?? remote;
+                var isLocalAvailable = local != null;
+                if (available != null)
+                {
+                    foreach (var entry in available.Contributions)
+                    {
+                        var prefix = $"customChecksums.{entry.ModId}.{entry.ContributionId}";
+                        if (entry.Failed)
+                            rows.Add(new(
+                                prefix + ".status",
+                                isLocalAvailable
+                                    ? FormatContributionStatus(entry)
+                                    : L("value.unavailable", "<unavailable>"),
+                                isLocalAvailable
+                                    ? L("value.unavailable", "<unavailable>")
+                                    : FormatContributionStatus(entry),
+                                L("detail.customChecksums.fault",
+                                    "The custom checksum callback threw an error or violated writer limits."),
+                                ContributesToIssueCount: true));
+                        else if (includeMatching)
+                            rows.Add(new(
+                                prefix + ".digest",
+                                isLocalAvailable
+                                    ? FormatDigest64(entry.Digest)
+                                    : L("value.unavailable", "<unavailable>"),
+                                isLocalAvailable
+                                    ? L("value.unavailable", "<unavailable>")
+                                    : FormatDigest64(entry.Digest),
+                                ContributesToIssueCount: false));
+                    }
+                }
+            }
+            else
+            {
+                AddIfDifferent(rows, "customChecksums.vanillaChecksum",
+                    FormatHash(local.VanillaChecksum), FormatHash(remote.VanillaChecksum), includeMatching);
+                AddIfDifferent(rows, "customChecksums.combinedDigest",
+                    FormatDigest64(local.CombinedDigest), FormatDigest64(remote.CombinedDigest), includeMatching);
+                AddIfDifferent(rows, "customChecksums.manifestDigest",
+                    FormatDigest64(local.ManifestDigest), FormatDigest64(remote.ManifestDigest), includeMatching);
+
+                if (local.FieldsTrimmed || remote.FieldsTrimmed)
+                    rows.Add(new(
+                        "customChecksums.fieldsBudget",
+                        local.FieldsTrimmed
+                            ? L("value.customChecksums.trimmed", "Trimmed by budget")
+                            : L("value.customChecksums.complete", "Complete"),
+                        remote.FieldsTrimmed
+                            ? L("value.customChecksums.trimmed", "Trimmed by budget")
+                            : L("value.customChecksums.complete", "Complete"),
+                        L("detail.customChecksums.fieldsTrimmed",
+                            "Detailed field values were trimmed to fit within the network diagnostic payload budget; per-contribution digests remain intact."),
+                        ContributesToIssueCount: false));
+
+                var localByKey = local.Contributions.ToDictionary(
+                    static c => $"{c.ModId}/{c.ContributionId}",
+                    StringComparer.Ordinal);
+                var remoteByKey = remote.Contributions.ToDictionary(
+                    static c => $"{c.ModId}/{c.ContributionId}",
+                    StringComparer.Ordinal);
+
+                foreach (var key in localByKey.Keys.Union(remoteByKey.Keys, StringComparer.Ordinal)
+                             .OrderBy(static k => k, StringComparer.Ordinal))
+                {
+                    var hasLocal = localByKey.TryGetValue(key, out var localEntry);
+                    var hasRemote = remoteByKey.TryGetValue(key, out var remoteEntry);
+                    var prefix = "customChecksums." + key.Replace('/', '.');
+
+                    if (!hasLocal || !hasRemote || localEntry == null || remoteEntry == null)
+                    {
+                        rows.Add(new(
+                            prefix,
+                            hasLocal && localEntry != null
+                                ? FormatContributionSummary(localEntry)
+                                : L("value.missing", "Missing"),
+                            hasRemote && remoteEntry != null
+                                ? FormatContributionSummary(remoteEntry)
+                                : L("value.missing", "Missing")));
+                        continue;
+                    }
+
+                    if (localEntry.Failed || remoteEntry.Failed)
+                        rows.Add(new(
+                            prefix + ".status",
+                            FormatContributionStatus(localEntry),
+                            FormatContributionStatus(remoteEntry),
+                            L("detail.customChecksums.fault",
+                                "The custom checksum callback threw an error or violated writer limits.")));
+
+                    AddIfDifferent(rows, prefix + ".schemaVersion",
+                        localEntry.SchemaVersion, remoteEntry.SchemaVersion, includeMatching);
+                    AddIfDifferent(rows, prefix + ".digest",
+                        FormatDigest64(localEntry.Digest), FormatDigest64(remoteEntry.Digest), includeMatching);
+
+                    var contributionDiffers = localEntry.Digest != remoteEntry.Digest ||
+                                              localEntry.Failed != remoteEntry.Failed;
+                    if (!contributionDiffers && !includeMatching)
+                        continue;
+
+                    if (localEntry.FieldsTruncated || remoteEntry.FieldsTruncated)
+                        rows.Add(new(
+                            prefix + ".fieldsTruncated",
+                            localEntry.FieldsTruncated
+                                ? L("value.customChecksums.trimmed", "Trimmed by budget")
+                                : L("value.customChecksums.complete", "Complete"),
+                            remoteEntry.FieldsTruncated
+                                ? L("value.customChecksums.trimmed", "Trimmed by budget")
+                                : L("value.customChecksums.complete", "Complete"),
+                            ContributesToIssueCount: false));
+
+                    var localFields = localEntry.Fields.ToDictionary(static f => f.Key, StringComparer.Ordinal);
+                    var remoteFields = remoteEntry.Fields.ToDictionary(static f => f.Key, StringComparer.Ordinal);
+                    foreach (var fieldKey in localFields.Keys.Union(remoteFields.Keys, StringComparer.Ordinal)
+                                 .OrderBy(static k => k, StringComparer.Ordinal))
+                    {
+                        var hasLocalField = localFields.TryGetValue(fieldKey, out var localField);
+                        var hasRemoteField = remoteFields.TryGetValue(fieldKey, out var remoteField);
+                        var localValue = hasLocalField
+                            ? FormatFieldDiagnostic(localField!)
+                            : localEntry.FieldsTruncated
+                                ? L("value.unavailable", "<unavailable>")
+                                : L("value.missing", "Missing");
+                        var remoteValue = hasRemoteField
+                            ? FormatFieldDiagnostic(remoteField!)
+                            : remoteEntry.FieldsTruncated
+                                ? L("value.unavailable", "<unavailable>")
+                                : L("value.missing", "Missing");
+
+                        var uncertainBecauseTruncated = (!hasLocalField && localEntry.FieldsTruncated) ||
+                                                        (!hasRemoteField && remoteEntry.FieldsTruncated);
+                        if (!includeMatching && string.Equals(localValue, remoteValue, StringComparison.Ordinal))
+                            continue;
+
+                        rows.Add(new(
+                            $"{prefix}.{fieldKey}",
+                            localValue,
+                            remoteValue,
+                            ContributesToIssueCount: !uncertainBecauseTruncated &&
+                                                     !string.Equals(localValue, remoteValue,
+                                                         StringComparison.Ordinal)));
+                    }
+                }
+            }
+
+            var hasCountingRows = rows.Any(static r => r.ContributesToIssueCount);
+            return new(
+                L("section.customChecksums.title", "Custom mod checksums"),
+                L("section.customChecksums.description",
+                    "Frozen custom multiplayer checksum contributions registered via RitsuLibNetChecksums, showing vanilla vs custom digests and field-level differences."),
+                !hasCountingRows,
+                rows);
+        }
+
+        private static string FormatCustomChecksumAvailability(
+            NetChecksumDiagnosticSnapshot? snapshot,
+            bool evicted,
+            bool hasSupplement)
+        {
+            if (snapshot != null)
+                return F("value.customChecksums.present", "{0} contribution(s) ({1})",
+                    snapshot.Contributions.Count,
+                    FormatDigest64(snapshot.CombinedDigest));
+            if (evicted)
+                return L("value.customChecksums.evicted", "Evicted from history buffer");
+            return hasSupplement
+                ? L("value.unavailable", "<unavailable>")
+                : L("value.missing", "Missing");
+        }
+
+        private static string FormatContributionSummary(NetChecksumContributionDiagnostic entry)
+        {
+            return entry.Failed
+                ? FormatContributionStatus(entry)
+                : $"v{entry.SchemaVersion} ({FormatDigest64(entry.Digest)})";
+        }
+
+        private static string FormatContributionStatus(NetChecksumContributionDiagnostic entry)
+        {
+            if (!entry.Failed)
+                return "OK";
+
+            var kind = string.IsNullOrWhiteSpace(entry.FaultKind) ? "Fault" : entry.FaultKind;
+            return string.IsNullOrWhiteSpace(entry.FailureExceptionType)
+                ? $"Fault ({kind})"
+                : $"Fault ({kind}: {entry.FailureExceptionType})";
+        }
+
+        private static string FormatFieldDiagnostic(NetChecksumFieldDiagnostic field)
+        {
+            return string.IsNullOrWhiteSpace(field.Kind)
+                ? field.Value
+                : $"{field.Kind}: {field.Value}";
+        }
+
+        private static string FormatDigest64(ulong digest)
+        {
+            return $"0x{digest:x16}";
         }
 
         private static StateDivergenceDiagnosticSection BuildProtocolMaps(

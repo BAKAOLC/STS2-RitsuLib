@@ -3,6 +3,7 @@ using MegaCrit.Sts2.Core.Entities.Multiplayer;
 using MegaCrit.Sts2.Core.Multiplayer.Game;
 using MegaCrit.Sts2.Core.Multiplayer.Messages.Game.Checksums;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
+using STS2RitsuLib.Networking.Checksums;
 using STS2RitsuLib.Patching.Models;
 using STS2RitsuLib.Telemetry.Diagnostics;
 using STS2RitsuLib.Utils;
@@ -83,8 +84,10 @@ namespace STS2RitsuLib.Networking.StateDivergence.Patches
             ChecksumTracker __instance,
             object localChecksum,
             StateDivergenceMessage message,
-            ulong remoteId)
+            ulong remoteId,
+            out NetFullCombatState? __state)
         {
+            __state = null;
             try
             {
                 if (!TryReadTrackedState(localChecksum, out var local))
@@ -95,10 +98,17 @@ namespace STS2RitsuLib.Networking.StateDivergence.Patches
                     local.Checksum,
                     __instance);
                 var hasRemoteSupplement =
-                    StateDivergenceSupplementStore.TryTake(message.senderChecksum, out var remoteSupplement);
+                    StateDivergenceSupplementStore.TryTakeForState(
+                        message.senderCombatState,
+                        message.senderChecksum,
+                        out var remoteSupplement);
                 var activeRemoteSupplement = hasRemoteSupplement ? remoteSupplement : null;
                 if (string.Equals(role, "Client", StringComparison.Ordinal))
-                    StateDivergenceSupplementPayloadCodec.PrepareOutgoingSnapshot(localSupplement);
+                {
+                    StateDivergenceSupplementPayloadCodec.PrepareOutgoingSnapshotForState(local.FullState,
+                        localSupplement);
+                    __state = local.FullState;
+                }
 
                 var report = StateDivergenceDiagnosticReportBuilder.Build(local, message, remoteId, role,
                     localSupplement, activeRemoteSupplement);
@@ -109,7 +119,9 @@ namespace STS2RitsuLib.Networking.StateDivergence.Patches
                 var includedRunSaveEntries = runSaves.IncludedEntryNames;
                 var includedContextEntries = BuildIncludedContextEntries(
                     localSupplement.OperationalContext,
-                    activeRemoteSupplement?.OperationalContext);
+                    activeRemoteSupplement?.OperationalContext,
+                    localSupplement.CustomChecksums,
+                    activeRemoteSupplement?.CustomChecksums);
                 report = report with
                 {
                     IncludedRunSaveEntries = includedRunSaveEntries,
@@ -130,7 +142,9 @@ namespace STS2RitsuLib.Networking.StateDivergence.Patches
                     out var bundleError,
                     runSaves,
                     localSupplement.OperationalContext,
-                    activeRemoteSupplement?.OperationalContext);
+                    activeRemoteSupplement?.OperationalContext,
+                    localSupplement.CustomChecksums,
+                    activeRemoteSupplement?.CustomChecksums);
                 report = report with
                 {
                     BundleFileName = bundleFileName,
@@ -153,6 +167,12 @@ namespace STS2RitsuLib.Networking.StateDivergence.Patches
             {
                 RitsuLibFramework.Logger.Warn($"[State divergence diagnostics] failed: {ex.Message}");
             }
+        }
+
+        public static void Finalizer(NetFullCombatState? __state)
+        {
+            if (__state != null)
+                StateDivergenceSupplementPayloadCodec.ClearOutgoingSnapshotForState(__state);
         }
 
         private static bool TryReadTrackedState(object source, out StateDivergenceTrackedState tracked)
@@ -181,13 +201,19 @@ namespace STS2RitsuLib.Networking.StateDivergence.Patches
 
         private static IReadOnlyList<string> BuildIncludedContextEntries(
             StateDivergenceOperationalContext? localContext,
-            StateDivergenceOperationalContext? remoteContext)
+            StateDivergenceOperationalContext? remoteContext,
+            NetChecksumDiagnosticSnapshot? localCustomChecksums,
+            NetChecksumDiagnosticSnapshot? remoteCustomChecksums)
         {
-            var entries = new List<string>(3);
+            var entries = new List<string>(5);
             if (localContext != null)
                 entries.Add(StateDivergenceLogBundleWriter.LocalCombatContextEntryName);
             if (remoteContext != null)
                 entries.Add(StateDivergenceLogBundleWriter.RemoteCombatContextEntryName);
+            if (localCustomChecksums != null)
+                entries.Add(StateDivergenceLogBundleWriter.LocalCustomChecksumsEntryName);
+            if (remoteCustomChecksums != null)
+                entries.Add(StateDivergenceLogBundleWriter.RemoteCustomChecksumsEntryName);
             if (!string.IsNullOrWhiteSpace(localContext?.PreviousStateDump))
                 entries.Add(StateDivergenceLogBundleWriter.LocalPreviousStateEntryName);
             return entries;

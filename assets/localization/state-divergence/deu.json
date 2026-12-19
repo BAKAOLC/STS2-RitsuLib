@@ -80,5 +80,14 @@
   "value.sortModes.savedPropertyOnly": "SavedProperty {0}",
   "value.sortModes.stateDivergence": "ModelDb {0} / SavedProperty {1}",
   "value.cardCount": "{0} Karte(n)",
-  "value.cardIndex": "Index {0}"
+  "value.cardIndex": "Index {0}",
+  "section.customChecksums.title": "Benutzerdefinierte Mod-Prüfsummen",
+  "section.customChecksums.description": "Eingefrorene benutzerdefinierte Mehrspieler-Prüfsummenbeiträge über RitsuLibNetChecksums mit Vanilla- vs. benutzerdefinierten Digests und Felddifferenzen.",
+  "detail.customChecksums.unavailable": "Der benutzerdefinierte Prüfsumme-Schnappschuss ist auf mindestens einer Seite nicht verfügbar (aus dem begrenzten Verlauf verdrängt, wegen Budget gekürzt oder nicht mitgesendet).",
+  "detail.customChecksums.fault": "Der Callback für die benutzerdefinierte Prüfsumme hat einen Fehler ausgelöst oder die Writer-Grenzwerte überschritten.",
+  "detail.customChecksums.fieldsTrimmed": "Detaillierte Feldwerte wurden wegen des Netzwerk-Diagnosebudgets gekürzt; die Digests pro Beitrag bleiben vollständig erhalten.",
+  "value.customChecksums.trimmed": "Durch Budget gekürzt",
+  "value.customChecksums.complete": "Vollständig",
+  "value.customChecksums.present": "{0} Beitrag/Beiträge ({1})",
+  "value.customChecksums.evicted": "Aus dem Verlauf verdrängt"
 }

@@ -80,5 +80,14 @@
   "value.sortModes.savedPropertyOnly": "SavedProperty {0}",
   "value.sortModes.stateDivergence": "ModelDb {0} / SavedProperty {1}",
   "value.cardCount": "{0} 张牌",
-  "value.cardIndex": "索引 {0}"
+  "value.cardIndex": "索引 {0}",
+  "section.customChecksums.title": "自定义模组校验和",
+  "section.customChecksums.description": "通过 RitsuLibNetChecksums 注册的自定义联机校验和冻结快照，展示原版与自定义摘要以及字段级差异。",
+  "detail.customChecksums.unavailable": "至少有一端的自定义模组校验和快照不可用（已从有限历史缓冲淘汰、因载荷预算被裁剪或远端未携带）。",
+  "detail.customChecksums.fault": "自定义校验和回调抛出异常或超出写入器限制。",
+  "detail.customChecksums.fieldsTrimmed": "为满足网络诊断载荷大小预算，已裁剪详细字段值；各贡献项的摘要仍完整保留。",
+  "value.customChecksums.trimmed": "已按预算裁剪",
+  "value.customChecksums.complete": "完整",
+  "value.customChecksums.present": "{0} 项 ({1})",
+  "value.customChecksums.evicted": "已从历史缓冲淘汰"
 }

@@ -80,5 +80,14 @@
   "value.sortModes.savedPropertyOnly": "SavedProperty {0}",
   "value.sortModes.stateDivergence": "ModelDb {0} / SavedProperty {1}",
   "value.cardCount": "{0} kart",
-  "value.cardIndex": "dizin {0}"
+  "value.cardIndex": "dizin {0}",
+  "section.customChecksums.title": "Özel mod sağlama toplamları",
+  "section.customChecksums.description": "RitsuLibNetChecksums üzerinden kaydedilen dondurulmuş özel çok oyunculu sağlama toplamı katkıları; temel ve özel özetleri ile alan farklarını gösterir.",
+  "detail.customChecksums.unavailable": "Özel mod sağlama toplamı anlık görüntüsü en az bir tarafta kullanılamıyor (sınırlı geçmiş arabelleğinden çıkarıldı, paket bütçesiyle kırpıldı veya gönderilmedi).",
+  "detail.customChecksums.fault": "Özel sağlama toplamı geri çağrısı hata fırlattı veya yazıcı sınırlarını aştı.",
+  "detail.customChecksums.fieldsTrimmed": "Ayrıntılı alan değerleri ağ tanılama paket bütçesine sığması için kırpıldı; katkı bazlı özetler korundu.",
+  "value.customChecksums.trimmed": "Bütçeyle kırpıldı",
+  "value.customChecksums.complete": "Tam",
+  "value.customChecksums.present": "{0} katkı ({1})",
+  "value.customChecksums.evicted": "Geçmiş arabelleğinden çıkarıldı"
 }

@@ -80,5 +80,14 @@
   "value.sortModes.savedPropertyOnly": "SavedProperty {0}",
   "value.sortModes.stateDivergence": "ModelDb {0} / SavedProperty {1}",
   "value.cardCount": "{0} carta(s)",
-  "value.cardIndex": "índice {0}"
+  "value.cardIndex": "índice {0}",
+  "section.customChecksums.title": "Checksums personalizados de mods",
+  "section.customChecksums.description": "Contribuciones congeladas de checksum multijugador registradas mediante RitsuLibNetChecksums, mostrando resúmenes base frente a personalizados y diferencias por campo.",
+  "detail.customChecksums.unavailable": "La instantánea de checksums personalizados no está disponible en al menos un extremo (expulsada del búfer acotado, recortada por presupuesto u omitida).",
+  "detail.customChecksums.fault": "El callback de checksum personalizado lanzó un error o superó los límites del escritor.",
+  "detail.customChecksums.fieldsTrimmed": "Los valores detallados de los campos se recortaron para ajustarse al presupuesto de diagnóstico en red; los resúmenes por contribución siguen intactos.",
+  "value.customChecksums.trimmed": "Recortado por presupuesto",
+  "value.customChecksums.complete": "Completo",
+  "value.customChecksums.present": "{0} contribución(es) ({1})",
+  "value.customChecksums.evicted": "Expulsado del búfer de historial"
 }

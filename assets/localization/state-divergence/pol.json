@@ -80,5 +80,14 @@
   "value.sortModes.savedPropertyOnly": "SavedProperty {0}",
   "value.sortModes.stateDivergence": "ModelDb {0} / SavedProperty {1}",
   "value.cardCount": "{0} kart(y)",
-  "value.cardIndex": "indeks {0}"
+  "value.cardIndex": "indeks {0}",
+  "section.customChecksums.title": "Niestandardowe sumy kontrolne modów",
+  "section.customChecksums.description": "Zamrożone niestandardowe wpisy sum kontrolnych zarejestrowane przez RitsuLibNetChecksums, pokazujące skróty bazowe i niestandardowe oraz różnice pól.",
+  "detail.customChecksums.unavailable": "Migawka niestandardowych sum kontrolnych jest niedostępna po co najmniej jednej stronie (usunięta z ograniczonego bufora historii, przycięta limitem rozmiaru lub pominięta).",
+  "detail.customChecksums.fault": "Wywołanie zwrotne niestandardowej sumy kontrolnej zgłosiło błąd lub przekroczyło limity zapisu.",
+  "detail.customChecksums.fieldsTrimmed": "Szczegółowe wartości pól zostały przycięte, aby zmieścić się w budżecie pakietu diagnostycznego; skróty poszczególnych wpisów pozostały zachowane.",
+  "value.customChecksums.trimmed": "Przycięte limitem",
+  "value.customChecksums.complete": "Kompletne",
+  "value.customChecksums.present": "{0} wpis(ów) ({1})",
+  "value.customChecksums.evicted": "Usunięte z bufora historii"
 }
