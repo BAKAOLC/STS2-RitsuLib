@@ -1,4 +1,5 @@
 using MegaCrit.Sts2.Core.Models;
+using STS2RitsuLib.Content.Patches;
 
 namespace STS2RitsuLib.Content
 {
@@ -54,6 +55,9 @@ namespace STS2RitsuLib.Content
         /// </summary>
         internal static void WarmResolvedModelCaches()
         {
+            if (ResolvedModelCache.Phase < ContentRegistryPhase.Resolved)
+                StartupContentCache.FinishRegistration();
+
             ResolvedModelCache.Warm();
         }
 
