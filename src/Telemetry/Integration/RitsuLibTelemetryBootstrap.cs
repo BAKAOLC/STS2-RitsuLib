@@ -33,6 +33,7 @@ namespace STS2RitsuLib.Telemetry
                 return;
 
             TelemetryConsentStore.EnsureSnapshotLoaded();
+            TelemetryRegistry.RegisterContributionProvider(new RitsuLibDiagnosticsContributionProvider());
             DiagnosticsTelemetryCollector.InitializeGlobalExceptionHandlers();
             IDisposable? runEndedSubscription = null;
             IDisposable? mainMenuSubscription = null;

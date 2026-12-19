@@ -81,7 +81,8 @@ namespace STS2RitsuLib.Telemetry
                     request,
                     eventName,
                     payload,
-                    properties);
+                    properties,
+                    captureContext.Value.SourceData);
                 TelemetryQueue.Enqueue(envelope);
                 if (scheduleDelivery)
                     TelemetryQueue.ScheduleFlushApplicant(applicant.ApplicantId);
@@ -140,7 +141,8 @@ namespace STS2RitsuLib.Telemetry
                             request,
                             eventName,
                             payload,
-                            properties),
+                            properties,
+                            captureContext.Value.SourceData),
                         cancellationToken)
                     .ConfigureAwait(false);
                 await TelemetryQueue.EnqueueAsync(envelope!, cancellationToken).ConfigureAwait(false);

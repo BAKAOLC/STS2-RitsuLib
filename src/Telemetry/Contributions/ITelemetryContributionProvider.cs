@@ -102,5 +102,7 @@ namespace STS2RitsuLib.Telemetry
         ///     </para>
         /// </summary>
         public JsonNode? BasePayload { get; init; }
+
+        internal object? SourceData { get; init; }
     }
 }

@@ -82,6 +82,36 @@ namespace STS2RitsuLib.Diagnostics
             Volatile.Write(ref _modAttributionSnapshot, snapshot ?? Sts2ModAttributionSnapshot.Empty);
         }
 
+        internal static IReadOnlyList<RuntimeExceptionAttributionReport> AnalyzeExceptionForContribution(
+            Exception exception)
+        {
+            ArgumentNullException.ThrowIfNull(exception);
+
+            var roots = UnpackRootExceptions(exception);
+            var modSnapshot = Volatile.Read(ref _modAttributionSnapshot);
+            return
+            [
+                .. roots.Select(root =>
+                {
+                    var isPriorityRoot = IsPriorityBinaryOrLoadException(root);
+                    var analysis = AnalyzeStackAndWrappers(root, modSnapshot);
+                    var confidence = DetermineConfidence(isPriorityRoot, analysis);
+                    var primaryTarget = analysis.PrimaryOriginalSignature ?? analysis.PrimaryFrameSignature;
+                    return new RuntimeExceptionAttributionReport(
+                        root.GetType().FullName ?? root.GetType().Name,
+                        string.IsNullOrWhiteSpace(root.Message) ? root.GetType().Name : root.Message.Trim(),
+                        confidence,
+                        isPriorityRoot,
+                        analysis.SuspectedModId,
+                        analysis.SuspectedModName,
+                        analysis.SuspectedAssemblyName,
+                        analysis.SuspectedHarmonyOwner,
+                        primaryTarget,
+                        analysis.WrapperExpansions);
+                }),
+            ];
+        }
+
         internal static void ObserveException(Exception? exception, string source)
         {
             if (exception == null || string.IsNullOrWhiteSpace(source) || _inObserve)
@@ -922,4 +952,16 @@ namespace STS2RitsuLib.Diagnostics
             string? HarmonyOwner,
             int ModCandidateCount);
     }
+
+    internal sealed record RuntimeExceptionAttributionReport(
+        string ExceptionType,
+        string Message,
+        RitsuDiagnosticConfidence Confidence,
+        bool IsPriorityRootError,
+        string? SuspectedModId,
+        string? SuspectedModName,
+        string? SuspectedAssemblyName,
+        string? SuspectedHarmonyOwner,
+        string? PrimaryTarget,
+        IReadOnlyList<string> WrapperExpansions);
 }
