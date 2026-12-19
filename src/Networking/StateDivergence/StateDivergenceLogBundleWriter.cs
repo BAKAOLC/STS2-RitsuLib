@@ -12,7 +12,10 @@ namespace STS2RitsuLib.Networking.StateDivergence
         private const string BundlePrefix = "ritsulib_state_divergence_";
         private const int DefaultMaxSubmissionBundleBytes = 2_500_000;
         private const string LocalLogsEntryName = "local-debug-log.records.json";
+        internal const string LocalCombatContextEntryName = "local-combat-context.json";
+        internal const string LocalPreviousStateEntryName = "local-previous-state.txt";
         private const string MetadataEntryName = "metadata.json";
+        internal const string RemoteCombatContextEntryName = "remote-combat-context.json";
         private const string RemoteLogsEntryName = "remote-debug-log.records.json";
         private const string ReportEntryName = "state-divergence-report.txt";
         private static readonly Lock BundleWriteLock = new();
@@ -28,6 +31,9 @@ namespace STS2RitsuLib.Networking.StateDivergence
         private static readonly HashSet<string> OptionalBundleEntries = new(StringComparer.Ordinal)
         {
             RemoteLogsEntryName,
+            LocalCombatContextEntryName,
+            RemoteCombatContextEntryName,
+            LocalPreviousStateEntryName,
             StateDivergenceRunSaveCapture.LiveSaveEntryName,
             StateDivergenceRunSaveCapture.RoomStartSaveEntryName,
             StateDivergenceRunSaveCapture.DiskSaveEntryName,
@@ -38,6 +44,9 @@ namespace STS2RitsuLib.Networking.StateDivergence
             StateDivergenceRunSaveCapture.DiskSaveEntryName,
             StateDivergenceRunSaveCapture.RoomStartSaveEntryName,
             StateDivergenceRunSaveCapture.LiveSaveEntryName,
+            LocalPreviousStateEntryName,
+            RemoteCombatContextEntryName,
+            LocalCombatContextEntryName,
         ];
 
         private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
@@ -53,7 +62,9 @@ namespace STS2RitsuLib.Networking.StateDivergence
             out string? zipPath,
             out string? zipFileName,
             out string? errorMessage,
-            StateDivergenceRunSaveCaptureResult? runSaves = null)
+            StateDivergenceRunSaveCaptureResult? runSaves = null,
+            StateDivergenceOperationalContext? localContext = null,
+            StateDivergenceOperationalContext? remoteContext = null)
         {
             zipPath = null;
             zipFileName = null;
@@ -78,10 +89,19 @@ namespace STS2RitsuLib.Networking.StateDivergence
                         StateDivergenceDiagnosticsPanel.BuildExportReport(report),
                         Utf8NoBom);
                     WriteJson(Path.Combine(payloadDir, MetadataEntryName),
-                        BuildMetadata(report, localLogs, remoteLogs, runSaves, trigger));
+                        BuildMetadata(report, localLogs, remoteLogs, runSaves, localContext, remoteContext, trigger));
                     WriteJson(Path.Combine(payloadDir, LocalLogsEntryName), localLogs?.Records ?? []);
                     if (remoteLogs != null)
                         WriteJson(Path.Combine(payloadDir, RemoteLogsEntryName), remoteLogs.Records);
+                    if (localContext != null)
+                        WriteJson(Path.Combine(payloadDir, LocalCombatContextEntryName), localContext);
+                    if (remoteContext != null)
+                        WriteJson(Path.Combine(payloadDir, RemoteCombatContextEntryName), remoteContext);
+                    if (!string.IsNullOrWhiteSpace(localContext?.PreviousStateDump))
+                        File.WriteAllText(
+                            Path.Combine(payloadDir, LocalPreviousStateEntryName),
+                            localContext.PreviousStateDump,
+                            Utf8NoBom);
                     WriteRunSaveArtifact(payloadDir, runSaves?.LiveSave);
                     WriteRunSaveArtifact(payloadDir, runSaves?.RoomStartSave);
                     WriteRunSaveArtifact(payloadDir, runSaves?.DiskSave);
@@ -226,6 +246,8 @@ namespace STS2RitsuLib.Networking.StateDivergence
             StateDivergenceRecentLogSnapshot? localLogs,
             StateDivergenceRecentLogSnapshot? remoteLogs,
             StateDivergenceRunSaveCaptureResult? runSaves,
+            StateDivergenceOperationalContext? localContext,
+            StateDivergenceOperationalContext? remoteContext,
             string trigger)
         {
             return new
@@ -240,6 +262,35 @@ namespace STS2RitsuLib.Networking.StateDivergence
                 localLogs = Summarize(localLogs),
                 remoteLogs = Summarize(remoteLogs),
                 runSaves = SummarizeRunSaves(runSaves),
+                localCombatContext = SummarizeOperationalContext(localContext),
+                remoteCombatContext = SummarizeOperationalContext(remoteContext),
+            };
+        }
+
+        private static object SummarizeOperationalContext(StateDivergenceOperationalContext? context)
+        {
+            if (context == null)
+                return new
+                {
+                    available = false,
+                };
+
+            return new
+            {
+                available = true,
+                capturedAtUtc = context.CapturedAtUtc,
+                actionTypeCount = context.ActionTypes?.Count,
+                actionTypesMapHash = context.ActionTypes?.MapHash,
+                combatHistoryTotalCount = context.CombatHistory?.TotalEntryCount,
+                combatHistoryIncludedCount = context.CombatHistory?.IncludedEntryCount,
+                combatReplayRecording = context.CombatReplay?.IsRecording,
+                combatReplayEventCount = context.CombatReplay?.TotalEventCount,
+                combatReplayIncludedEventCount = context.CombatReplay?.IncludedEventCount,
+                trackedChecksumCount = context.ChecksumTracker?.RecentChecksums.Count,
+                previousChecksumId = context.ChecksumTracker?.PreviousChecksum?.Id,
+                hasPreviousStateDump = context.ChecksumTracker?.HasPreviousStateDump ?? false,
+                ritsuDiagnosticIssueCount = context.RitsuDiagnostics?.TotalIssueCount,
+                ritsuDiagnosticErrorCount = context.RitsuDiagnostics?.ErrorCount,
             };
         }
 

@@ -121,6 +121,12 @@ namespace STS2RitsuLib.Networking.StateDivergence
                 BuildPlayers(local.FullState, remote.FullState, includeMatching),
                 BuildRng(local.FullState, remote.FullState, includeMatching),
                 BuildRelicGrabBags(local.FullState, remote.FullState, includeMatching),
+                BuildChecksumTimeline(local, localSupplement.OperationalContext, remoteSupplement?.OperationalContext,
+                    includeMatching),
+                BuildCombatHistory(localSupplement.OperationalContext?.CombatHistory,
+                    remoteSupplement?.OperationalContext?.CombatHistory, includeMatching),
+                BuildCombatReplayAndSync(localSupplement.OperationalContext, remoteSupplement?.OperationalContext,
+                    includeMatching),
             ];
         }
 
@@ -157,12 +163,14 @@ namespace STS2RitsuLib.Networking.StateDivergence
                 AddIfDifferent(rows, "savedProperties.mapHash",
                     FormatHash(local.SavedPropertyMapHash), FormatHash(remote.SavedPropertyMapHash), includeMatching);
                 AddSavedPropertyMapRows(rows, local.SavedPropertyNames, remote.SavedPropertyNames, includeMatching);
+                AddActionTypeMapRows(rows, local.OperationalContext?.ActionTypes,
+                    remote.OperationalContext?.ActionTypes, includeMatching);
             }
 
             return new(
                 L("section.protocolMaps.title", "Protocol maps"),
                 L("section.protocolMaps.description",
-                    "RitsuLib divergence supplement data that affects packet decoding, including SavedProperty net-id maps."),
+                    "RitsuLib divergence supplement data that affects packet decoding, including SavedProperty and ActionTypes net-id maps."),
                 rows.Count == 0,
                 rows);
         }
@@ -290,7 +298,8 @@ namespace STS2RitsuLib.Networking.StateDivergence
 
             var detail = differentPositions == 0
                 ? L("detail.loadedModOrderMatches", "Both sides report the same loaded-mod order.")
-                : F("detail.loadedModOrderMismatch", "{0} loaded-mod position(s) differ; first mismatch at #{1}.",
+                : F("detail.loadedModOrderMismatch",
+                    "{0} loaded-mod position(s) differ; first mismatch at #{1}. Load-order differences do not necessarily cause state divergence, but keeping the same order is recommended.",
                     differentPositions, firstDifferentIndex + 1);
             rows.Add(new(
                 "loadedMods.order",
@@ -411,6 +420,469 @@ namespace STS2RitsuLib.Networking.StateDivergence
                 string.Join(Environment.NewLine, remoteLines),
                 F("detail.savedPropertyMapMismatch", "{0} SavedProperty net-id slot(s) differ.",
                     localLines.Count)));
+        }
+
+        private static void AddActionTypeMapRows(
+            ICollection<StateDivergenceDiagnosticRow> rows,
+            StateDivergenceActionTypesSnapshot? local,
+            StateDivergenceActionTypesSnapshot? remote,
+            bool includeMatching)
+        {
+            if (local == null && remote == null)
+                return;
+
+            if (local == null || remote == null)
+            {
+                if (includeMatching)
+                    rows.Add(new(
+                        "actionTypes.supplement",
+                        local != null ? L("value.present", "Present") : L("value.missing", "Missing"),
+                        remote != null ? L("value.present", "Present") : L("value.missing", "Missing"),
+                        L("detail.missingActionTypes",
+                            "One peer did not include an ActionTypes net-id table snapshot.")));
+                return;
+            }
+
+            AddIfDifferent(rows, "actionTypes.count", local.Count, remote.Count, includeMatching);
+            AddIfDifferent(rows, "actionTypes.mapHash", FormatHash(local.MapHash), FormatHash(remote.MapHash),
+                includeMatching);
+
+            var count = Math.Max(local.TypeNames.Count, remote.TypeNames.Count);
+            var localLines = new List<string>();
+            var remoteLines = new List<string>();
+            for (var i = 0; i < count; i++)
+            {
+                var l = i < local.TypeNames.Count ? local.TypeNames[i] : L("value.missing", "Missing");
+                var r = i < remote.TypeNames.Count ? remote.TypeNames[i] : L("value.missing", "Missing");
+                if (!includeMatching && string.Equals(l, r, StringComparison.Ordinal))
+                    continue;
+
+                localLines.Add($"{i:0000}  {l}");
+                remoteLines.Add($"{i:0000}  {r}");
+            }
+
+            if (localLines.Count == 0)
+                return;
+
+            rows.Add(new(
+                "actionTypes.netIdMap",
+                string.Join(Environment.NewLine, localLines),
+                string.Join(Environment.NewLine, remoteLines),
+                F("detail.actionTypesMapMismatch", "{0} ActionTypes net-id slot(s) differ.", localLines.Count)));
+        }
+
+        private static StateDivergenceDiagnosticSection BuildChecksumTimeline(
+            StateDivergenceTrackedState local,
+            StateDivergenceOperationalContext? localContext,
+            StateDivergenceOperationalContext? remoteContext,
+            bool includeMatching)
+        {
+            var rows = new List<StateDivergenceDiagnosticRow>();
+            var localTracker = localContext?.ChecksumTracker;
+            var remoteTracker = remoteContext?.ChecksumTracker;
+            var hasMismatch = false;
+
+            if (localTracker != null || remoteTracker != null)
+            {
+                var localById = (localTracker?.RecentChecksums ?? [])
+                    .GroupBy(static entry => entry.Id)
+                    .ToDictionary(static group => group.Key, static group => group.Last());
+                var remoteById = (remoteTracker?.RecentChecksums ?? [])
+                    .GroupBy(static entry => entry.Id)
+                    .ToDictionary(static group => group.Key, static group => group.Last());
+                var allIds = localById.Keys.Union(remoteById.Keys).OrderBy(static id => id).ToArray();
+                var localLines = new List<string>(allIds.Length);
+                var remoteLines = new List<string>(allIds.Length);
+                uint? firstDifferentId = null;
+
+                foreach (var id in allIds)
+                {
+                    var hasL = localById.TryGetValue(id, out var lEntry);
+                    var hasR = remoteById.TryGetValue(id, out var rEntry);
+                    var differs = !hasL || !hasR || lEntry!.Checksum != rEntry!.Checksum;
+                    if (differs && firstDifferentId == null)
+                        firstDifferentId = id;
+
+                    if (!includeMatching && !differs)
+                        continue;
+
+                    localLines.Add(hasL ? FormatChecksumTraceLine(lEntry!) : $"#{id}  {L("value.missing", "Missing")}");
+                    remoteLines.Add(hasR
+                        ? FormatChecksumTraceLine(rEntry!)
+                        : $"#{id}  {L("value.missing", "Missing")}");
+                }
+
+                if (firstDifferentId.HasValue)
+                    hasMismatch = true;
+
+                if (localLines.Count > 0)
+                {
+                    var detail = firstDifferentId.HasValue
+                        ? F("detail.checksumTimelineMismatch", "First differing tracked checksum at #{0}.",
+                            firstDifferentId.Value)
+                        : L("detail.checksumTimelineSummary", "Recent tracked checksum history on both peers.");
+                    rows.Add(new(
+                        "checksums.recentTimeline",
+                        string.Join(Environment.NewLine, localLines),
+                        string.Join(Environment.NewLine, remoteLines),
+                        detail));
+                }
+
+                if (localTracker?.PreviousChecksum != null || remoteTracker?.PreviousChecksum != null)
+                {
+                    var lPrev = localTracker?.PreviousChecksum is { } lp
+                        ? FormatChecksumTraceLine(lp)
+                        : L("value.unavailable", "<unavailable>");
+                    var rPrev = remoteTracker?.PreviousChecksum is { } rp
+                        ? FormatChecksumTraceLine(rp)
+                        : L("value.unavailable", "<unavailable>");
+                    if (includeMatching || !string.Equals(lPrev, rPrev, StringComparison.Ordinal))
+                        rows.Add(new("checksums.previousTracked", lPrev, rPrev));
+                }
+            }
+
+            if (localContext?.PreviousFullState is { } previousState)
+            {
+                var localDeltaLines = BuildLocalStateDeltaLines(previousState, local.FullState);
+                if (localDeltaLines.Count > 0)
+                    rows.Add(new(
+                        "checksums.localPreviousToCurrentDelta",
+                        string.Join(Environment.NewLine, localDeltaLines),
+                        L("value.unavailable", "<unavailable>"),
+                        F("detail.localPreviousDelta",
+                            "{0} local state field(s) changed between the previous tracked checksum and this checksum.",
+                            localDeltaLines.Count)));
+            }
+
+            return new(
+                L("section.checksumTimeline.title", "Recent checksums & previous state"),
+                L("section.checksumTimeline.description",
+                    "Tracked checksum trajectory and local state changes since the previous consistent checksum."),
+                !hasMismatch,
+                rows,
+                false);
+        }
+
+        private static StateDivergenceDiagnosticSection BuildCombatHistory(
+            StateDivergenceCombatHistorySnapshot? local,
+            StateDivergenceCombatHistorySnapshot? remote,
+            bool includeMatching)
+        {
+            var rows = new List<StateDivergenceDiagnosticRow>();
+            var hasMismatch = false;
+
+            if (local != null || remote != null)
+            {
+                var localCount = local?.TotalEntryCount.ToString() ?? L("value.unavailable", "<unavailable>");
+                var remoteCount = remote?.TotalEntryCount.ToString() ?? L("value.unavailable", "<unavailable>");
+                if (includeMatching || !string.Equals(localCount, remoteCount, StringComparison.Ordinal))
+                {
+                    if (local != null && remote != null && local.TotalEntryCount != remote.TotalEntryCount)
+                        hasMismatch = true;
+                    rows.Add(new("combatHistory.totalCount", localCount, remoteCount));
+                }
+
+                if (local != null && remote != null)
+                {
+                    var localByIndex = local.Entries.ToDictionary(static entry => entry.Index);
+                    var remoteByIndex = remote.Entries.ToDictionary(static entry => entry.Index);
+                    var overlapStart = Math.Max(local.DroppedOldEntryCount, remote.DroppedOldEntryCount);
+                    var overlapIndices = localByIndex.Keys
+                        .Union(remoteByIndex.Keys)
+                        .Where(index => index >= overlapStart)
+                        .OrderBy(static index => index)
+                        .ToArray();
+                    var localDiffLines = new List<string>();
+                    var remoteDiffLines = new List<string>();
+                    int? firstMismatch = null;
+                    foreach (var index in overlapIndices)
+                    {
+                        var hasL = localByIndex.TryGetValue(index, out var lEntry);
+                        var hasR = remoteByIndex.TryGetValue(index, out var rEntry);
+                        var lText = hasL
+                            ? FormatCombatHistoryLine(lEntry!)
+                            : $"#{index:000}  {L("value.missing", "Missing")}";
+                        var rText = hasR
+                            ? FormatCombatHistoryLine(rEntry!)
+                            : $"#{index:000}  {L("value.missing", "Missing")}";
+                        if (string.Equals(lText, rText, StringComparison.Ordinal))
+                            continue;
+
+                        firstMismatch ??= index;
+                        localDiffLines.Add(lText);
+                        remoteDiffLines.Add(rText);
+                        if (localDiffLines.Count >= 32)
+                            break;
+                    }
+
+                    if (firstMismatch.HasValue)
+                    {
+                        hasMismatch = true;
+                        rows.Add(new(
+                            "combatHistory.diff",
+                            string.Join(Environment.NewLine, localDiffLines),
+                            string.Join(Environment.NewLine, remoteDiffLines),
+                            F("detail.combatHistoryMismatch",
+                                "CombatHistory diverges starting at entry #{0} (showing up to 32 differing entries).",
+                                firstMismatch.Value)));
+                    }
+                }
+
+                if (includeMatching)
+                    rows.Add(new(
+                        "combatHistory.recentTail",
+                        FormatCombatHistoryTail(local),
+                        FormatCombatHistoryTail(remote),
+                        L("detail.combatHistoryTail",
+                            "Most recent CombatHistory entries (full history is written to local-combat-context.json).")));
+            }
+
+            return new(
+                L("section.combatHistory.title", "Combat history"),
+                L("section.combatHistory.description",
+                    "Recent combat events (card plays, draws, damage, block, powers, monster moves) on each peer."),
+                !hasMismatch,
+                rows,
+                false);
+        }
+
+        private static StateDivergenceDiagnosticSection BuildCombatReplayAndSync(
+            StateDivergenceOperationalContext? localContext,
+            StateDivergenceOperationalContext? remoteContext,
+            bool includeMatching)
+        {
+            var rows = new List<StateDivergenceDiagnosticRow>();
+            var hasMismatch = false;
+            var localReplay = localContext?.CombatReplay;
+            var remoteReplay = remoteContext?.CombatReplay;
+
+            if (localReplay != null || remoteReplay != null)
+            {
+                var lCount = localReplay?.TotalEventCount.ToString() ?? L("value.unavailable", "<unavailable>");
+                var rCount = remoteReplay?.TotalEventCount.ToString() ?? L("value.unavailable", "<unavailable>");
+                if (includeMatching || !string.Equals(lCount, rCount, StringComparison.Ordinal))
+                {
+                    if (localReplay != null && remoteReplay != null &&
+                        localReplay.TotalEventCount != remoteReplay.TotalEventCount)
+                        hasMismatch = true;
+                    rows.Add(new("combatReplay.eventCount", lCount, rCount));
+                }
+
+                if (localReplay?.ModelIdHash != null || remoteReplay?.ModelIdHash != null)
+                {
+                    var lHash = localReplay?.ModelIdHash is { } lh
+                        ? FormatHash(lh)
+                        : L("value.unavailable", "<unavailable>");
+                    var rHash = remoteReplay?.ModelIdHash is { } rh
+                        ? FormatHash(rh)
+                        : L("value.unavailable", "<unavailable>");
+                    if (includeMatching || !string.Equals(lHash, rHash, StringComparison.Ordinal))
+                    {
+                        if (localReplay?.ModelIdHash != null && remoteReplay?.ModelIdHash != null &&
+                            localReplay.ModelIdHash != remoteReplay.ModelIdHash)
+                            hasMismatch = true;
+                        rows.Add(new("combatReplay.modelIdHash", lHash, rHash));
+                    }
+                }
+
+                if (localReplay != null && remoteReplay != null)
+                {
+                    var localByIndex = localReplay.Events.ToDictionary(static entry => entry.Index);
+                    var remoteByIndex = remoteReplay.Events.ToDictionary(static entry => entry.Index);
+                    var overlapStart = Math.Max(localReplay.DroppedOldEventCount, remoteReplay.DroppedOldEventCount);
+                    var overlapIndices = localByIndex.Keys
+                        .Union(remoteByIndex.Keys)
+                        .Where(index => index >= overlapStart)
+                        .OrderBy(static index => index)
+                        .ToArray();
+                    var localDiffLines = new List<string>();
+                    var remoteDiffLines = new List<string>();
+                    int? firstMismatch = null;
+                    foreach (var index in overlapIndices)
+                    {
+                        var hasL = localByIndex.TryGetValue(index, out var lEvent);
+                        var hasR = remoteByIndex.TryGetValue(index, out var rEvent);
+                        var lText = hasL
+                            ? FormatReplayEventLine(lEvent!)
+                            : $"#{index:000}  {L("value.missing", "Missing")}";
+                        var rText = hasR
+                            ? FormatReplayEventLine(rEvent!)
+                            : $"#{index:000}  {L("value.missing", "Missing")}";
+                        if (string.Equals(lText, rText, StringComparison.Ordinal))
+                            continue;
+
+                        firstMismatch ??= index;
+                        localDiffLines.Add(lText);
+                        remoteDiffLines.Add(rText);
+                        if (localDiffLines.Count >= 32)
+                            break;
+                    }
+
+                    if (firstMismatch.HasValue)
+                    {
+                        hasMismatch = true;
+                        rows.Add(new(
+                            "combatReplay.eventsDiff",
+                            string.Join(Environment.NewLine, localDiffLines),
+                            string.Join(Environment.NewLine, remoteDiffLines),
+                            F("detail.combatReplayMismatch",
+                                "CombatReplay events diverge starting at index #{0} (showing up to 32 differing events).",
+                                firstMismatch.Value)));
+                    }
+                }
+
+                if (includeMatching)
+                    rows.Add(new(
+                        "combatReplay.recentEvents",
+                        FormatReplayEventsTail(localReplay),
+                        FormatReplayEventsTail(remoteReplay),
+                        L("detail.combatReplayTail",
+                            "Most recent CombatReplay actions, hooks, and player choices.")));
+            }
+
+            var localSync = localContext?.Synchronizers;
+            var remoteSync = remoteContext?.Synchronizers;
+            if (localSync != null || remoteSync != null)
+            {
+                var lSyncText = FormatSynchronizerSummary(localSync);
+                var rSyncText = FormatSynchronizerSummary(remoteSync);
+                if (includeMatching ||
+                    (localSync != null && remoteSync != null &&
+                     !string.Equals(lSyncText, rSyncText, StringComparison.Ordinal)))
+                    rows.Add(new("synchronizers.runtime", lSyncText, rSyncText));
+            }
+
+            var localDiag = localContext?.RitsuDiagnostics;
+            var remoteDiag = remoteContext?.RitsuDiagnostics;
+            if (includeMatching ||
+                (localDiag != null && (localDiag.IsFrameworkHalted || localDiag.TotalIssueCount > 0)) ||
+                (remoteDiag != null && (remoteDiag.IsFrameworkHalted || remoteDiag.TotalIssueCount > 0)))
+                rows.Add(new(
+                    "ritsuDiagnostics.summary",
+                    FormatRitsuDiagnosticsSummary(localDiag),
+                    FormatRitsuDiagnosticsSummary(remoteDiag)));
+
+            return new(
+                L("section.combatReplay.title", "Combat replay, queues & runtime diagnostics"),
+                L("section.combatReplay.description",
+                    "Deterministic replay events (actions, hooks, player choices), live synchronizer queues, and RitsuLib diagnostic issues."),
+                !hasMismatch,
+                rows,
+                false);
+        }
+
+        private static List<string> BuildLocalStateDeltaLines(
+            NetFullCombatState previousState,
+            NetFullCombatState currentState)
+        {
+            StateDivergenceDiagnosticSection[] deltaSections =
+            [
+                BuildSynchronizers(previousState, currentState, false),
+                BuildCreatures(previousState, currentState, false),
+                BuildPlayers(previousState, currentState, false),
+                BuildRng(previousState, currentState, false),
+                BuildRelicGrabBags(previousState, currentState, false),
+            ];
+            var lines = new List<string>();
+            foreach (var section in deltaSections)
+            foreach (var row in section.Rows)
+            {
+                var before = row.LocalValue.ReplaceLineEndings(" | ");
+                var after = row.RemoteValue.ReplaceLineEndings(" | ");
+                lines.Add($"{row.Path}: {before} -> {after}");
+                if (lines.Count >= 40)
+                    return lines;
+            }
+
+            return lines;
+        }
+
+        private static string FormatChecksumTraceLine(StateDivergenceChecksumTraceEntry entry)
+        {
+            var context = string.IsNullOrWhiteSpace(entry.Context) ? "<no context>" : entry.Context;
+            return $"#{entry.Id}  {entry.ChecksumHex}  {context}";
+        }
+
+        private static string FormatCombatHistoryLine(StateDivergenceCombatHistoryEntry entry)
+        {
+            return $"#{entry.Index:000}  [{entry.EntryType}] {entry.Text}";
+        }
+
+        private static string FormatCombatHistoryTail(StateDivergenceCombatHistorySnapshot? snapshot)
+        {
+            if (snapshot == null)
+                return L("value.unavailable", "<unavailable>");
+
+            if (snapshot.Entries.Count == 0)
+                return L("value.empty", "<empty>");
+
+            return string.Join(Environment.NewLine, snapshot.Entries.TakeLast(48).Select(FormatCombatHistoryLine));
+        }
+
+        private static string FormatReplayEventLine(StateDivergenceReplayEventEntry entry)
+        {
+            var parts = new List<string> { $"#{entry.Index:000}", entry.EventType };
+            if (entry.PlayerId.HasValue)
+                parts.Add($"player={entry.PlayerId.Value}");
+            if (!string.IsNullOrWhiteSpace(entry.ActionSummary))
+                parts.Add(entry.ActionSummary);
+            else if (!string.IsNullOrWhiteSpace(entry.ActionType))
+                parts.Add(entry.ActionType);
+            if (entry.HookId.HasValue)
+                parts.Add($"hookId={entry.HookId.Value}");
+            if (!string.IsNullOrWhiteSpace(entry.GameActionType))
+                parts.Add($"actionType={entry.GameActionType}");
+            if (entry.ActionId.HasValue)
+                parts.Add($"actionId={entry.ActionId.Value}");
+            if (entry.ChoiceId.HasValue)
+                parts.Add($"choiceId={entry.ChoiceId.Value}");
+            if (!string.IsNullOrWhiteSpace(entry.ChoiceSummary))
+                parts.Add(entry.ChoiceSummary);
+            return string.Join("  ", parts);
+        }
+
+        private static string FormatReplayEventsTail(StateDivergenceCombatReplaySnapshot? snapshot)
+        {
+            if (snapshot == null)
+                return L("value.unavailable", "<unavailable>");
+
+            if (snapshot.Events.Count == 0)
+                return L("value.empty", "<empty>");
+
+            return string.Join(Environment.NewLine, snapshot.Events.TakeLast(48).Select(FormatReplayEventLine));
+        }
+
+        private static string FormatSynchronizerSummary(StateDivergenceSynchronizerSnapshot? snapshot)
+        {
+            if (snapshot == null)
+                return L("value.unavailable", "<unavailable>");
+
+            var lines = new List<string>
+            {
+                $"combatState={snapshot.SynchronizerCombatState ?? "<null>"} nextActionId={snapshot.NextActionId?.ToString() ?? "<null>"} nextHookId={snapshot.NextHookId?.ToString() ?? "<null>"}",
+                $"executor: paused={snapshot.ActionExecutorIsPaused} running={snapshot.ActionExecutorIsRunning} current={snapshot.CurrentlyRunningAction ?? "<none>"}",
+                $"queueSet: empty={snapshot.ActionQueueIsEmpty} inCombat={snapshot.ActionQueueIsInCombat} holdingHooks={snapshot.ActionQueueIsHoldingHookActions} wasReset={snapshot.ActionQueueWasReset}",
+                $"hookActions={snapshot.HookActions.Count} waitingTurn={snapshot.WaitingForPlayerTurn.Count} waitingCombatEnd={snapshot.WaitingForCombatEnd.Count} waitingResume={snapshot.WaitingForResumption.Count} pendingChoices={snapshot.PendingReceivedChoices.Count}",
+            };
+            foreach (var queue in snapshot.PlayerQueues)
+                lines.Add(
+                    $"queue[{queue.OwnerId}]: paused={queue.IsPaused} cancelCombat={queue.IsCancellingCombatActions} cancelPlayer={queue.IsCancellingPlayerDrivenCombatActions} cancelPlayCard={queue.IsCancellingPlayCardActions} actions=[{string.Join(", ", queue.Actions)}]");
+            return string.Join(Environment.NewLine, lines);
+        }
+
+        private static string FormatRitsuDiagnosticsSummary(StateDivergenceRitsuDiagnosticsSnapshot? snapshot)
+        {
+            if (snapshot == null)
+                return L("value.unavailable", "<unavailable>");
+
+            var lines = new List<string>
+            {
+                $"halted={snapshot.IsFrameworkHalted} total={snapshot.TotalIssueCount} errors={snapshot.ErrorCount} warnings={snapshot.WarningCount} frameworkErrors={snapshot.FrameworkErrorCount} droppedExceptions={snapshot.DroppedExceptionEvents}",
+            };
+            foreach (var issue in snapshot.Issues.TakeLast(8))
+                lines.Add(
+                    $"#{issue.Sequence} [{issue.Severity}/{issue.Category}] {issue.Title} (x{issue.Count}) {issue.Summary}");
+            return string.Join(Environment.NewLine, lines);
         }
 
         private static StateDivergenceDiagnosticSection BuildOverview(

@@ -91,7 +91,9 @@ namespace STS2RitsuLib.Networking.StateDivergence.Patches
                     return;
 
                 var role = TryReadRole(__instance);
-                var localSupplement = StateDivergenceSupplementPayloadCodec.CreateLocalSnapshot(local.Checksum);
+                var localSupplement = StateDivergenceSupplementPayloadCodec.CreateLocalSnapshot(
+                    local.Checksum,
+                    __instance);
                 var hasRemoteSupplement =
                     StateDivergenceSupplementStore.TryTake(message.senderChecksum, out var remoteSupplement);
                 var activeRemoteSupplement = hasRemoteSupplement ? remoteSupplement : null;
@@ -105,8 +107,19 @@ namespace STS2RitsuLib.Networking.StateDivergence.Patches
                     localSupplement, activeRemoteSupplement);
                 var runSaves = StateDivergenceRunSaveCapture.CaptureCurrentRun();
                 var includedRunSaveEntries = runSaves.IncludedEntryNames;
-                report = report with { IncludedRunSaveEntries = includedRunSaveEntries };
-                logReport = logReport with { IncludedRunSaveEntries = includedRunSaveEntries };
+                var includedContextEntries = BuildIncludedContextEntries(
+                    localSupplement.OperationalContext,
+                    activeRemoteSupplement?.OperationalContext);
+                report = report with
+                {
+                    IncludedRunSaveEntries = includedRunSaveEntries,
+                    IncludedContextEntries = includedContextEntries,
+                };
+                logReport = logReport with
+                {
+                    IncludedRunSaveEntries = includedRunSaveEntries,
+                    IncludedContextEntries = includedContextEntries,
+                };
                 StateDivergenceLogBundleWriter.TryWrite(
                     logReport,
                     localSupplement.RecentLogs,
@@ -115,7 +128,9 @@ namespace STS2RitsuLib.Networking.StateDivergence.Patches
                     out var bundlePath,
                     out var bundleFileName,
                     out var bundleError,
-                    runSaves);
+                    runSaves,
+                    localSupplement.OperationalContext,
+                    activeRemoteSupplement?.OperationalContext);
                 report = report with
                 {
                     BundleFileName = bundleFileName,
@@ -162,6 +177,20 @@ namespace STS2RitsuLib.Networking.StateDivergence.Patches
                 is not INetGameService service
                 ? "Unknown"
                 : service.Type.ToString();
+        }
+
+        private static IReadOnlyList<string> BuildIncludedContextEntries(
+            StateDivergenceOperationalContext? localContext,
+            StateDivergenceOperationalContext? remoteContext)
+        {
+            var entries = new List<string>(3);
+            if (localContext != null)
+                entries.Add(StateDivergenceLogBundleWriter.LocalCombatContextEntryName);
+            if (remoteContext != null)
+                entries.Add(StateDivergenceLogBundleWriter.RemoteCombatContextEntryName);
+            if (!string.IsNullOrWhiteSpace(localContext?.PreviousStateDump))
+                entries.Add(StateDivergenceLogBundleWriter.LocalPreviousStateEntryName);
+            return entries;
         }
     }
 

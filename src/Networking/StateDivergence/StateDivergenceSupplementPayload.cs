@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Entities.Multiplayer;
+using MegaCrit.Sts2.Core.Multiplayer.Game;
 using MegaCrit.Sts2.Core.Multiplayer.Messages.Game.Checksums;
 using STS2RitsuLib.Compat;
 using STS2RitsuLib.Content.Patches;
@@ -31,7 +32,8 @@ namespace STS2RitsuLib.Networking.StateDivergence
         string? LoadedMods,
         string? ContentMods,
         ProgressDiagnosticsSnapshot? Progress,
-        StateDivergenceRecentLogSnapshot? RecentLogs);
+        StateDivergenceRecentLogSnapshot? RecentLogs,
+        StateDivergenceOperationalContext? OperationalContext = null);
 
     internal sealed record StateDivergenceRecentLogSnapshot(
         DateTimeOffset CapturedAtUtc,
@@ -64,7 +66,8 @@ namespace STS2RitsuLib.Networking.StateDivergence
         IReadOnlyList<ContentModInventoryPayloadCodec.CompactEntry> LoadedMods,
         IReadOnlyList<ContentModInventoryPayloadCodec.CompactEntry> ContentMods,
         ProgressDiagnosticsSnapshot? Progress,
-        StateDivergenceRecentLogSnapshot? RecentLogs);
+        StateDivergenceRecentLogSnapshot? RecentLogs,
+        StateDivergenceOperationalContext? OperationalContext = null);
 
     internal static class StateDivergenceSupplementPayloadCodec
     {
@@ -105,10 +108,13 @@ namespace STS2RitsuLib.Networking.StateDivergence
             }
         }
 
-        public static StateDivergenceSupplementPayload CreateLocalSnapshot(NetChecksumData checksum)
+        public static StateDivergenceSupplementPayload CreateLocalSnapshot(
+            NetChecksumData checksum,
+            ChecksumTracker? tracker = null)
         {
             var propertyNames = GetSavedPropertyNames();
             var modelDbCacheStatus = ModelIdSerializationCacheDynamicContentPatch.GetDeterministicCacheStatus();
+            var operationalContext = StateDivergenceOperationalContextCapture.CaptureLocal(checksum.id, tracker);
             return new(
                 checksum.id,
                 checksum.checksum,
@@ -120,7 +126,8 @@ namespace STS2RitsuLib.Networking.StateDivergence
                 ContentModInventoryPayloadCodec.Encode(ContentModLoadOrderInventory.BuildRuntimeLoadedInventory()),
                 ContentModInventoryPayloadCodec.Encode(ContentModLoadOrderInventory.BuildRuntimeRelevantInventory()),
                 ProgressDiagnosticsSnapshot.CreateLocal(),
-                CreateRecentLogSnapshot(RitsuDebugLogPipeline.Snapshot(MaxRecentLogRecords), 0));
+                CreateRecentLogSnapshot(RitsuDebugLogPipeline.Snapshot(MaxRecentLogRecords), 0),
+                operationalContext);
         }
 
         public static void PrepareOutgoingSnapshot(StateDivergenceSupplementPayload payload)
@@ -243,33 +250,61 @@ namespace STS2RitsuLib.Networking.StateDivergence
                 return encoded;
 
             var logs = payload.RecentLogs;
-            if (logs == null || logs.Records.Count == 0)
-                return null;
-
-            byte[]? best = null;
-            var low = 0;
-            var high = logs.Records.Count;
-            while (low <= high)
+            if (logs is { Records.Count: > 0 })
             {
-                var count = low + (high - low) / 2;
-                var candidate = payload with
+                byte[]? best = null;
+                var low = 0;
+                var high = logs.Records.Count;
+                while (low <= high)
                 {
-                    RecentLogs = CreateRecentLogSnapshot([.. logs.Records.TakeLast(count)],
-                        logs.TotalRecordCount - count),
-                };
+                    var count = low + (high - low) / 2;
+                    var candidate = payload with
+                    {
+                        RecentLogs = CreateRecentLogSnapshot([.. logs.Records.TakeLast(count)],
+                            logs.TotalRecordCount - count),
+                    };
 
-                if (TryEncode(candidate, out var candidateEncoded, out _))
-                {
-                    best = candidateEncoded;
-                    low = count + 1;
+                    if (TryEncode(candidate, out var candidateEncoded, out _))
+                    {
+                        best = candidateEncoded;
+                        low = count + 1;
+                    }
+                    else
+                    {
+                        high = count - 1;
+                    }
                 }
-                else
-                {
-                    high = count - 1;
-                }
+
+                if (best != null)
+                    return best;
             }
 
-            return best;
+            if (payload.OperationalContext == null)
+                return null;
+
+            var noLogs = logs == null
+                ? payload
+                : payload with
+                {
+                    RecentLogs = CreateRecentLogSnapshot(Array.Empty<StateDivergenceLogRecord>(),
+                        logs.TotalRecordCount),
+                };
+            var compactContext = noLogs with
+            {
+                OperationalContext = payload.OperationalContext.ToWireSnapshot(16, 16, 12, 4),
+            };
+            if (TryEncode(compactContext, out encoded, out _))
+                return encoded;
+
+            var minimalContext = noLogs with
+            {
+                OperationalContext = payload.OperationalContext.ToWireSnapshot(0, 0, 12, 4),
+            };
+            if (TryEncode(minimalContext, out encoded, out _))
+                return encoded;
+
+            var withoutContext = noLogs with { OperationalContext = null };
+            return TryEncode(withoutContext, out encoded, out _) ? encoded : null;
         }
 
         private static bool TryEncode(
@@ -371,7 +406,8 @@ namespace STS2RitsuLib.Networking.StateDivergence
                 ContentModInventoryPayloadCodec.Compact(loadedMods),
                 ContentModInventoryPayloadCodec.Compact(contentMods),
                 payload.Progress,
-                payload.RecentLogs);
+                payload.RecentLogs,
+                payload.OperationalContext?.ToWireSnapshot());
         }
 
         private static StateDivergenceSupplementPayload? FromWirePayload(StateDivergenceSupplementPayloadV6? payload)
@@ -390,7 +426,8 @@ namespace STS2RitsuLib.Networking.StateDivergence
                 ContentModInventoryPayloadCodec.Encode(ContentModInventoryPayloadCodec.Expand(payload.LoadedMods)),
                 ContentModInventoryPayloadCodec.Encode(ContentModInventoryPayloadCodec.Expand(payload.ContentMods)),
                 payload.Progress,
-                payload.RecentLogs);
+                payload.RecentLogs,
+                payload.OperationalContext);
         }
 
         private static uint StableHash(IEnumerable<string> values)

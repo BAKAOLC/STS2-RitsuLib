@@ -25,7 +25,8 @@ namespace STS2RitsuLib.Networking.StateDivergence
         string? BundleFileName = null,
         string? BundlePath = null,
         string? BundleError = null,
-        IReadOnlyList<string>? IncludedRunSaveEntries = null);
+        IReadOnlyList<string>? IncludedRunSaveEntries = null,
+        IReadOnlyList<string>? IncludedContextEntries = null);
 
     internal sealed record StateDivergenceChecksumInfo(
         uint Id,
