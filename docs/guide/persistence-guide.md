@@ -281,6 +281,8 @@ RitsuLibFramework.SubscribeLifecycle<RunSavedDataPreparingEvent>(evt =>
 
 `RunSavedDataOptions.Migrations` also accepts the same `IMigration` implementations as `ModDataStore` for evolving run-snapshot payloads across versions.
 
+When Slay the Spire 2 writes `.mcr` combat replays via `CombatReplay.Anonymized()`, RitsuLib also propagates an anonymized copy of the run's `RunSavedData` snapshot (remapping per-player `PlayerRunSavedData<T>` keys and scrubbing Steam64 IDs) so combat replays restore run-embedded state accurately without leaking player Steam IDs.
+
 ## Per-Model & Attached State
 
 ### `AttachedState<TKey, TValue>` (Runtime Only)

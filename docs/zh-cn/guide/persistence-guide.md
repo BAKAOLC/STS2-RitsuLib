@@ -280,6 +280,8 @@ RitsuLibFramework.SubscribeLifecycle<RunSavedDataPreparingEvent>(evt =>
 
 `RunSavedDataOptions.Migrations` 同样复用 `IMigration` 接口，支持单局存档载荷的跨版本演进。
 
+当《杀戮尖塔 2》通过 `CombatReplay.Anonymized()` 写入 `.mcr` 战斗回放时，RitsuLib 也会随回放传播匿名化后的 `RunSavedData` 快照（自动重映射 `PlayerRunSavedData<T>` 玩家键并对 Steam64 ID 脱敏），使战斗回放能够在不泄露玩家 Steam ID 的前提下正确恢复单局嵌入数据。
+
 ## 模型级与附加状态
 
 ### `AttachedState<TKey, TValue>`（纯运行时）

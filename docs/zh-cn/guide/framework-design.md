@@ -23,6 +23,7 @@ RitsuLib 的公开命名空间按照模组作者的实际开发任务划分，�
 | **编写脚手架** | `STS2RitsuLib.Scaffolding.*`、`STS2RitsuLib.Interop.AutoRegistration` | 模型模板基类（`ModCardTemplate`、`TypeListCardPoolModel`、`ModCharacterTemplate`）、流式 `ModContentPackBuilder` 与 `[Register*]` 声明式特性。 |
 | **模组级注册表** | `STS2RitsuLib.Content`、`Keywords`、`CardTags`、`CardPiles`、`Timeline`、`Unlocks`、`TopBar` | 归属隔离的确定性注册表，负责冲突校验并在 `ModelDb.Init` 前统一冻结。 |
 | **持久化与对局数据** | `STS2RitsuLib.Data`、`STS2RitsuLib.Utils.Persistence`、`STS2RitsuLib.RunData`、`STS2RitsuLib.Saves` | 分作用域 JSON 存储（`Global`、`Profile`、`InMemory`）、数据迁移、`RunSavedData` 联机同步与原始进度保护。 |
+| **联机与网络扩展** | `STS2RitsuLib.Networking.*` | Sidecar 消息通道、托管联机动作队列、消息尾随扩展以及 `RitsuLibNetChecksums` 自定义战斗校验和。 |
 | **补丁与版本兼容** | `STS2RitsuLib.Patching.*`、`STS2RitsuLib.Compat` | `ModPatcher`、`IPatchMethod`、IL 重写工具、关键/可选补丁隔离及跨版本游戏适配层。 |
 | **界面、音频与运行辅助** | `STS2RitsuLib.Settings`、`STS2RitsuLib.Ui.*`、`STS2RitsuLib.Audio`、`STS2RitsuLib.RuntimeInput`、`STS2RitsuLib.Updates` | 模组设置页（含 BaseLib 镜像）、壳层主题、轻提示与浮层、FMOD/散装音频、快捷键与更新检查。 |
 
@@ -56,7 +57,7 @@ RitsuLib 的公开命名空间按照模组作者的实际开发任务划分，�
    刷新 `ModManager` 模组归因快照、输出启动耗时审计报告、延迟预热镜像设置页（含 BaseLib 菜单），并按设置执行每会话一次的自动 Harmony 补丁转储或自检包导出。
 
 ::: warning 严格遵守冻结边界
-一旦进入 `ModelDb.Init`，全部内容、关键词、卡牌标签、牌堆、时间线与解锁注册表都会拒绝后续写入。请始终在 `[ModInitializer]` 阶段通过特性标注、`CreateContentPack` 或直接调用注册表完成注册，不要在界面回调或较晚的生命周期事件中补注册模型。
+一旦进入 `ModelDb.Init`，全部内容、关键词、卡牌标签、牌堆、时间线与解锁注册表都会拒绝后续写入。请始终在 `[ModInitializer]` 阶段通过特性标注、`CreateContentPack` 或直接调用注册表完成注册，不要在界面回调或较晚的生命周期事件中补注册模型。同理，`RitsuLibNetChecksums.Register` 也应在 `[ModInitializer]` 或 `ModsLoadedEvent` 期间完成注册，避免在联机握手或开局冻结清单后再注册。
 :::
 
 ## 入口选型：脚手架 vs. 注册表
