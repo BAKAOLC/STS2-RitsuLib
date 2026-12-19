@@ -105,6 +105,9 @@ namespace STS2RitsuLib.Lifecycle.Patches
     internal static class ModsLoadedLifecycleCoordinator
     {
         private static int _published;
+        private static int _dispatchCompleted;
+
+        internal static bool IsDispatchCompleted => Volatile.Read(ref _dispatchCompleted) != 0;
 
         internal static void EnsurePublished()
         {
@@ -114,11 +117,18 @@ namespace STS2RitsuLib.Lifecycle.Patches
             if (Interlocked.Exchange(ref _published, 1) != 0)
                 return;
 
-            var mods = ModManager.Mods;
-            var loadedCount = mods.Count(static mod => mod.state == ModLoadState.Loaded);
-            RitsuLibFramework.PublishLifecycleEvent(
-                new ModsLoadedEvent(loadedCount, mods.Count, DateTimeOffset.UtcNow),
-                nameof(ModsLoadedEvent));
+            try
+            {
+                var mods = ModManager.Mods;
+                var loadedCount = mods.Count(static mod => mod.state == ModLoadState.Loaded);
+                RitsuLibFramework.PublishLifecycleEvent(
+                    new ModsLoadedEvent(loadedCount, mods.Count, DateTimeOffset.UtcNow),
+                    nameof(ModsLoadedEvent));
+            }
+            finally
+            {
+                Volatile.Write(ref _dispatchCompleted, 1);
+            }
         }
     }
 
