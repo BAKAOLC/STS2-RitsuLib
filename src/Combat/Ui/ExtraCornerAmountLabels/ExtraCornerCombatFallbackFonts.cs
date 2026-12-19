@@ -11,6 +11,7 @@ namespace STS2RitsuLib.Combat.Ui.ExtraCornerAmountLabels
     /// </summary>
     internal static class ExtraCornerCombatFallbackFonts
     {
+        private const int DefaultFallbackFontSize = 22;
         private static readonly StringName MegaLabelThemeType = new("MegaLabel");
 
         internal static void Apply(MegaLabel target)
@@ -19,18 +20,26 @@ namespace STS2RitsuLib.Combat.Ui.ExtraCornerAmountLabels
             var font = vanilla?.GetThemeFont(ThemeConstants.Label.Font, MegaLabelThemeType);
             if (font != null)
             {
+                var fallbackSize = vanilla?.GetThemeFontSize(ThemeConstants.Label.FontSize, MegaLabelThemeType) ?? 0;
+                if (fallbackSize <= 0)
+                    fallbackSize = DefaultFallbackFontSize;
+
+                var autoSize = vanilla?.AutoSizeEnabled ?? false;
+                var maxFontSize = autoSize && vanilla != null ? vanilla.MaxFontSize : fallbackSize;
+                target.MaxFontSize = maxFontSize;
+                target.MinFontSize = Math.Min(vanilla?.MinFontSize ?? target.MinFontSize, maxFontSize);
+                target.AutoSizeEnabled = autoSize;
                 target.AddThemeFontOverride(ThemeConstants.Label.Font, font);
-                if (vanilla != null)
-                    target.AddThemeFontSizeOverride(ThemeConstants.Label.FontSize,
-                        vanilla.GetThemeFontSize(ThemeConstants.Label.FontSize, MegaLabelThemeType));
-                target.AutoSizeEnabled = true;
+                target.AddThemeFontSizeOverride(ThemeConstants.Label.FontSize, fallbackSize);
                 return;
             }
 
+            target.MaxFontSize = DefaultFallbackFontSize;
+            target.MinFontSize = Math.Min(target.MinFontSize, DefaultFallbackFontSize);
+            target.AutoSizeEnabled = false;
             target.AddThemeFontOverride(ThemeConstants.Label.Font,
                 RitsuShellThemeValueCoerce.AsFont(null));
-            target.AddThemeFontSizeOverride(ThemeConstants.Label.FontSize, 22);
-            target.AutoSizeEnabled = true;
+            target.AddThemeFontSizeOverride(ThemeConstants.Label.FontSize, DefaultFallbackFontSize);
         }
 
         internal static void Apply(MegaRichTextLabel target)
@@ -39,18 +48,35 @@ namespace STS2RitsuLib.Combat.Ui.ExtraCornerAmountLabels
             var font = vanilla?.GetThemeFont(ThemeConstants.Label.Font, MegaLabelThemeType);
             if (font != null)
             {
+                var fallbackSize = vanilla?.GetThemeFontSize(ThemeConstants.Label.FontSize, MegaLabelThemeType) ?? 0;
+                if (fallbackSize <= 0)
+                    fallbackSize = DefaultFallbackFontSize;
+
+                var autoSize = vanilla?.AutoSizeEnabled ?? false;
+                var maxFontSize = autoSize && vanilla != null ? vanilla.MaxFontSize : fallbackSize;
+                target.MaxFontSize = maxFontSize;
+                target.MinFontSize = Math.Min(vanilla?.MinFontSize ?? target.MinFontSize, maxFontSize);
+                target.AutoSizeEnabled = autoSize;
                 target.AddThemeFontOverride(ThemeConstants.RichTextLabel.NormalFont, font);
-                if (vanilla != null)
-                    target.AddThemeFontSizeOverride(ThemeConstants.RichTextLabel.NormalFontSize,
-                        vanilla.GetThemeFontSize(ThemeConstants.Label.FontSize, MegaLabelThemeType));
-                target.AutoSizeEnabled = true;
+                ApplyRichTextFontSize(target, fallbackSize);
                 return;
             }
 
+            target.MaxFontSize = DefaultFallbackFontSize;
+            target.MinFontSize = Math.Min(target.MinFontSize, DefaultFallbackFontSize);
+            target.AutoSizeEnabled = false;
             target.AddThemeFontOverride(ThemeConstants.RichTextLabel.NormalFont,
                 RitsuShellThemeValueCoerce.AsFont(null));
-            target.AddThemeFontSizeOverride(ThemeConstants.RichTextLabel.NormalFontSize, 22);
-            target.AutoSizeEnabled = true;
+            ApplyRichTextFontSize(target, DefaultFallbackFontSize);
+        }
+
+        private static void ApplyRichTextFontSize(MegaRichTextLabel target, int size)
+        {
+            target.AddThemeFontSizeOverride(ThemeConstants.RichTextLabel.NormalFontSize, size);
+            target.AddThemeFontSizeOverride(ThemeConstants.RichTextLabel.BoldFontSize, size);
+            target.AddThemeFontSizeOverride(ThemeConstants.RichTextLabel.BoldItalicsFontSize, size);
+            target.AddThemeFontSizeOverride(ThemeConstants.RichTextLabel.ItalicsFontSize, size);
+            target.AddThemeFontSizeOverride(ThemeConstants.RichTextLabel.MonoFontSize, size);
         }
     }
 }
