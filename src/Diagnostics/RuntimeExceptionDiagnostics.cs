@@ -1,5 +1,6 @@
 ﻿using System.Diagnostics;
 using System.Reflection;
+using System.Reflection.Emit;
 using System.Text;
 using System.Threading.Channels;
 using HarmonyLib;
@@ -50,12 +51,15 @@ namespace STS2RitsuLib.Diagnostics
         private static int _consumerStarted;
         private static int _queuedWorkCount;
         private static int _hasRecordedFailedMods;
+        private static int _modsLoadedSubscribed;
 
         [ThreadStatic] private static bool _inObserve;
 
         internal static void Initialize()
         {
             RefreshModAttributionSnapshot();
+            if (Interlocked.CompareExchange(ref _modsLoadedSubscribed, 1, 0) == 0)
+                RitsuLibFramework.SubscribeLifecycleOnce<ModsLoadedEvent>(_ => RefreshModAttributionSnapshot());
             EnsureConsumerStarted();
         }
 
@@ -396,6 +400,7 @@ namespace STS2RitsuLib.Diagnostics
             Sts2ModAttributionSnapshot modSnapshot)
         {
             var wrapperExpansions = new List<string>();
+            var seenNonWrapperMethods = new List<MethodBase>();
             string? primaryOriginalSignature = null;
             string? primaryFrameSignature = null;
             string? suspectedModId = null;
@@ -434,18 +439,7 @@ namespace STS2RitsuLib.Diagnostics
                 var frameSignature = HarmonyPatchDiagnostics.FormatMethodSignature(method);
                 primaryFrameSignature ??= frameSignature;
 
-                MethodBase? original = null;
-                try
-                {
-                    original = Harmony.GetOriginalMethodFromStackframe(frame);
-                    if (original == null && method is MethodInfo mi)
-                        original = Harmony.GetOriginalMethod(mi);
-                }
-                catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
-                {
-                    _ = ex;
-                }
-
+                var original = TryResolveHarmonyWrapperOriginal(frame, method);
                 if (original != null)
                 {
                     var origSig = HarmonyPatchDiagnostics.FormatMethodSignature(original);
@@ -460,35 +454,30 @@ namespace STS2RitsuLib.Diagnostics
                         HarmonyPatchDiagnostics.AppendSixCollectionDetails(sb, patchSnapshot, "  ");
                     wrapperExpansions.Add(sb.ToString().TrimEnd());
 
-                    if (suspectedModId == null)
+                    if (suspectedModId == null && suspectedHarmonyOwner == null)
                     {
-                        var externalEntries = patchSnapshot.Entries
-                            .Where(static e => !IsInfrastructureAssemblyName(e.AssemblyName))
-                            .ToArray();
-                        var distinctMods = externalEntries
-                            .SelectMany(static e => e.ModCandidates)
-                            .Select(static c => c.ModId)
-                            .Distinct(StringComparer.OrdinalIgnoreCase)
-                            .ToArray();
-                        if (distinctMods.Length == 1)
+                        var executingPatch = FindExecutingPatchEntry(patchSnapshot.Entries, seenNonWrapperMethods);
+                        var attributed = executingPatch != null
+                            ? CreatePatchEntryAttribution(executingPatch)
+                            : TryAttributeFromWrapperPatches(
+                                patchSnapshot.Entries,
+                                i == 0 && IsPriorityBinaryOrLoadException(exception));
+                        if (attributed is { } match)
                         {
-                            var matched = externalEntries.First(e =>
-                                e.ModCandidates.Any(c =>
-                                    string.Equals(c.ModId, distinctMods[0], StringComparison.OrdinalIgnoreCase)));
-                            var candidate = matched.ModCandidates.First(c =>
-                                string.Equals(c.ModId, distinctMods[0], StringComparison.OrdinalIgnoreCase));
-                            suspectedModId = candidate.ModId;
-                            suspectedModName = candidate.ModName;
-                            suspectedAssemblyName = matched.AssemblyName;
-                            suspectedHarmonyOwner = matched.Owner;
-                            modCandidateCount = 1;
+                            suspectedModId = match.ModId;
+                            suspectedModName = match.ModName;
+                            suspectedAssemblyName = match.AssemblyName;
+                            suspectedHarmonyOwner = match.HarmonyOwner;
+                            modCandidateCount = match.ModCandidateCount;
                         }
                     }
 
                     continue;
                 }
 
-                if (suspectedModId != null)
+                seenNonWrapperMethods.Add(method);
+
+                if (suspectedModId != null || suspectedHarmonyOwner != null)
                     continue;
 
                 var assembly = method.Module.Assembly;
@@ -530,6 +519,134 @@ namespace STS2RitsuLib.Diagnostics
                 suspectedHarmonyOwner,
                 modCandidateCount,
                 wrapperExpansions);
+        }
+
+        private static MethodBase? TryResolveHarmonyWrapperOriginal(StackFrame frame, MethodBase method)
+        {
+            try
+            {
+                MethodBase? original = null;
+                if (method is MethodInfo mi)
+                    original = Harmony.GetOriginalMethod(mi);
+
+                original ??= Harmony.GetOriginalMethodFromStackframe(frame);
+                if (original == null || IsSameMethod(original, method))
+                    return null;
+
+                return original;
+            }
+            catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+            {
+                return null;
+            }
+        }
+
+        private static bool IsSameMethod(MethodBase left, MethodBase right)
+        {
+            if (ReferenceEquals(left, right) || left.Equals(right))
+                return true;
+
+            if (left is DynamicMethod || right is DynamicMethod ||
+                left.DeclaringType == null || right.DeclaringType == null)
+                return false;
+
+            try
+            {
+                return left.HasSameMetadataDefinitionAs(right);
+            }
+            catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+            {
+                return false;
+            }
+        }
+
+        private static PatchEntrySnapshot? FindExecutingPatchEntry(
+            IReadOnlyList<PatchEntrySnapshot> entries,
+            List<MethodBase> seenNonWrapperMethods)
+        {
+            if (entries.Count == 0 || seenNonWrapperMethods.Count == 0)
+                return null;
+
+            for (var i = seenNonWrapperMethods.Count - 1; i >= 0; i--)
+            {
+                var seen = seenNonWrapperMethods[i];
+                foreach (var entry in entries)
+                {
+                    if (entry.Kind == HarmonyPatchKind.Transpiler || entry.PatchMethod == null)
+                        continue;
+
+                    if (IsSameMethod(entry.PatchMethod, seen))
+                        return entry;
+                }
+            }
+
+            return null;
+        }
+
+        private static ModAttributionMatch CreatePatchEntryAttribution(PatchEntrySnapshot entry)
+        {
+            return entry.ModCandidates.Count switch
+            {
+                1 => new(
+                    entry.ModCandidates[0].ModId,
+                    entry.ModCandidates[0].ModName,
+                    entry.AssemblyName,
+                    entry.Owner,
+                    1),
+                > 1 => new(
+                    string.Join(", ", entry.ModCandidates.Select(static c => c.ModId)),
+                    string.Join(", ", entry.ModCandidates.Select(static c => c.ModName)),
+                    entry.AssemblyName,
+                    entry.Owner,
+                    entry.ModCandidates.Count),
+                _ => RitsuDiagnosticStore.IsRitsuLibAssemblyName(entry.AssemblyName)
+                    ? new("STS2-RitsuLib", "RitsuLib", entry.AssemblyName, entry.Owner, 1)
+                    : new(null, null, entry.AssemblyName, entry.Owner, 0),
+            };
+        }
+
+        private static ModAttributionMatch? TryAttributeFromWrapperPatches(
+            IReadOnlyList<PatchEntrySnapshot> entries,
+            bool allowNonTranspilerFallback)
+        {
+            var externalTranspilers = entries
+                .Where(static e =>
+                    e.Kind == HarmonyPatchKind.Transpiler && !IsInfrastructureAssemblyName(e.AssemblyName))
+                .ToArray();
+            var transpilerMatch = TryAttributeSoleDistinctMod(externalTranspilers);
+            if (transpilerMatch != null)
+                return transpilerMatch;
+
+            if (!allowNonTranspilerFallback)
+                return null;
+
+            var externalEntries = entries
+                .Where(static e => !IsInfrastructureAssemblyName(e.AssemblyName))
+                .ToArray();
+            return TryAttributeSoleDistinctMod(externalEntries);
+        }
+
+        private static ModAttributionMatch? TryAttributeSoleDistinctMod(PatchEntrySnapshot[] entries)
+        {
+            var distinctMods = entries
+                .SelectMany(static e => e.ModCandidates)
+                .Select(static c => c.ModId)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+            if (distinctMods.Length != 1)
+                return null;
+
+            var matched = entries.First(e =>
+                e.ModCandidates.Any(c =>
+                    string.Equals(c.ModId, distinctMods[0], StringComparison.OrdinalIgnoreCase)));
+            var candidate = matched.ModCandidates.First(c =>
+                string.Equals(c.ModId, distinctMods[0], StringComparison.OrdinalIgnoreCase));
+            return new(
+                candidate.ModId,
+                candidate.ModName,
+                matched.AssemblyName,
+                matched.Owner,
+                1);
         }
 
         private static RitsuDiagnosticConfidence DetermineConfidence(
@@ -797,5 +914,12 @@ namespace STS2RitsuLib.Diagnostics
             string? ModId,
             string? AssemblyName,
             string? TargetSignature);
+
+        private readonly record struct ModAttributionMatch(
+            string? ModId,
+            string? ModName,
+            string? AssemblyName,
+            string? HarmonyOwner,
+            int ModCandidateCount);
     }
 }
