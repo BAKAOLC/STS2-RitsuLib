@@ -105,5 +105,17 @@
   "connection.NotInSaveGame": "Подключающийся игрок отсутствует в сохранённой вылазке",
   "connection.RunInProgress": "Вылазка уже началась",
   "connection.VersionMismatch": "Несовпадение версий",
-  "connection.ModMismatch": "Несовпадение модов"
+  "connection.ModMismatch": "Несовпадение модов",
+  "issue.netChecksumMismatch.title": "Несовпадение пользовательских контрольных сумм",
+  "issue.netChecksumMismatch.body.hostUnsupported": "Локальные геймплейные моды зарегистрировали пользовательские контрольные суммы мультиплеера, но хост не сообщил о совместимой поддержке RitsuLib. Установите одинаковые версии модов и RitsuLib на обеих сторонах.",
+  "issue.netChecksumMismatch.body.localUnsupported": "Хост требует пользовательские контрольные суммы мультиплеера, которые не активны локально. Установите одинаковые геймплейные моды и версии RitsuLib на обеих сторонах.",
+  "issue.netChecksumMismatch.body.protocolMismatch": "Хост и локальная игра используют несовместимые версии протокола пользовательских контрольных сумм RitsuLib. Обновите RitsuLib на обеих сторонах.",
+  "issue.netChecksumMismatch.body.invalidHost": "Хост отправил некорректный или повреждённый манифест пользовательских контрольных сумм.",
+  "issue.netChecksumMismatch.body.degraded": "Локальное согласование пользовательских контрольных сумм нарушено, поэтому подключение заблокировано для предотвращения рассинхронизации в бою.",
+  "issue.netChecksumMismatch.body.diff": "Наборы или версии схем пользовательских контрольных сумм хоста и клиента не совпадают. Убедитесь, что обе стороны используют одинаковые версии геймплейных модов.",
+  "row.netChecksum.protocol": "Протокол контрольных сумм",
+  "row.netChecksum.detail": "Подробности контрольной суммы",
+  "row.netChecksum.manifest": "Пользовательские контрольные суммы",
+  "value.netChecksum.none": "Нет / не поддерживается",
+  "value.netChecksum.count": "{0} записей (0x{1})"
 }

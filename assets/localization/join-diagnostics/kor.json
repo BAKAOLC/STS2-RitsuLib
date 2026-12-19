@@ -105,5 +105,17 @@
   "connection.NotInSaveGame": "참가하려는 플레이어가 이 저장된 게임에 속해 있지 않습니다",
   "connection.RunInProgress": "이미 진행 중인 게임",
   "connection.VersionMismatch": "버전 불일치",
-  "connection.ModMismatch": "모드 불일치"
+  "connection.ModMismatch": "모드 불일치",
+  "issue.netChecksumMismatch.title": "사용자 지정 체크섬 불일치",
+  "issue.netChecksumMismatch.body.hostUnsupported": "로컬 게임플레이 모드가 사용자 지정 멀티플레이 체크섬을 등록했지만, 호스트가 일치하는 RitsuLib 체크섬 지원을 알리지 않았습니다. 양쪽 모두 동일한 모드와 RitsuLib 버전을 설치하세요.",
+  "issue.netChecksumMismatch.body.localUnsupported": "호스트가 로컬에 활성화되지 않은 사용자 지정 멀티플레이 체크섬을 요구합니다. 양쪽 모두 동일한 게임플레이 모드와 RitsuLib 버전을 설치하세요.",
+  "issue.netChecksumMismatch.body.protocolMismatch": "호스트와 로컬의 RitsuLib 사용자 지정 체크섬 프로토콜 버전이 호환되지 않습니다. 양쪽 모두 RitsuLib를 업데이트하세요.",
+  "issue.netChecksumMismatch.body.invalidHost": "호스트가 잘못되었거나 손상된 사용자 지정 체크섬 매니페스트를 보냈습니다.",
+  "issue.netChecksumMismatch.body.degraded": "로컬 사용자 지정 체크섬 협상 기능이 저하되어 전투 중 비동기화를 방지하기 위해 참가가 차단되었습니다.",
+  "issue.netChecksumMismatch.body.diff": "호스트와 로컬의 사용자 지정 멀티플레이 체크섬 항목 또는 스키마 버전이 일치하지 않습니다. 양쪽 모두 동일한 게임플레이 모드 버전을 사용하세요.",
+  "row.netChecksum.protocol": "체크섬 프로토콜",
+  "row.netChecksum.detail": "체크섬 세부 정보",
+  "row.netChecksum.manifest": "사용자 지정 체크섬",
+  "value.netChecksum.none": "없음 / 미지원",
+  "value.netChecksum.count": "{0}개 항목 (0x{1})"
 }

@@ -105,5 +105,17 @@
   "connection.NotInSaveGame": "Pemain yang bergabung tidak ada dalam perjalanan tersimpan",
   "connection.RunInProgress": "Perjalanan sudah berlangsung",
   "connection.VersionMismatch": "Versi tidak cocok",
-  "connection.ModMismatch": "Mod tidak cocok"
+  "connection.ModMismatch": "Mod tidak cocok",
+  "issue.netChecksumMismatch.title": "Ketidakcocokan checksum kustom",
+  "issue.netChecksumMismatch.body.hostUnsupported": "Mod gameplay lokal mendaftarkan checksum multipemain kustom, tetapi host tidak mengumumkan dukungan checksum RitsuLib yang cocok. Pasang versi mod dan RitsuLib yang sama di kedua sisi.",
+  "issue.netChecksumMismatch.body.localUnsupported": "Host memerlukan kontribusi checksum multipemain kustom yang tidak aktif secara lokal. Pasang mod gameplay dan versi RitsuLib yang sama di kedua sisi.",
+  "issue.netChecksumMismatch.body.protocolMismatch": "Host dan gim lokal menggunakan versi protokol checksum kustom RitsuLib yang tidak kompatibel. Perbarui RitsuLib di kedua sisi.",
+  "issue.netChecksumMismatch.body.invalidHost": "Host mengirim manifes checksum kustom yang tidak valid atau rusak.",
+  "issue.netChecksumMismatch.body.degraded": "Kemampuan negosiasi checksum kustom lokal terdegradasi, sehingga bergabung diblokir untuk mencegah desinkronisasi saat pertarungan.",
+  "issue.netChecksumMismatch.body.diff": "Daftar kontribusi atau versi skema checksum multipemain kustom antara host dan lokal tidak cocok. Pastikan kedua sisi memakai versi mod gameplay yang identik.",
+  "row.netChecksum.protocol": "Protokol checksum",
+  "row.netChecksum.detail": "Detail checksum",
+  "row.netChecksum.manifest": "Checksum kustom",
+  "value.netChecksum.none": "Tidak ada / tidak didukung",
+  "value.netChecksum.count": "{0} kontribusi (0x{1})"
 }

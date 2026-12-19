@@ -44,6 +44,7 @@ namespace STS2RitsuLib.Networking.JoinDiagnostics
         ModOrder,
         ModelDbHashMode,
         ModelDb,
+        NetChecksumMismatch,
         Network,
     }
 }

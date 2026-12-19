@@ -105,5 +105,17 @@
   "connection.NotInSaveGame": "Katılan oyuncu bu kayıtlı oyunda değil",
   "connection.RunInProgress": "Oyun zaten devam ediyor",
   "connection.VersionMismatch": "Sürüm uyuşmazlığı",
-  "connection.ModMismatch": "Mod uyuşmazlığı"
+  "connection.ModMismatch": "Mod uyuşmazlığı",
+  "issue.netChecksumMismatch.title": "Özel sağlama toplamı uyuşmazlığı",
+  "issue.netChecksumMismatch.body.hostUnsupported": "Yerel oynanış modları özel çok oyunculu sağlama toplamları kaydetti ancak sunucu uyumlu RitsuLib sağlama toplamı desteği bildirmedi. Her iki tarafta aynı mod ve RitsuLib sürümlerini kullanın.",
+  "issue.netChecksumMismatch.body.localUnsupported": "Sunucu, yerelde etkin olmayan özel çok oyunculu sağlama toplamı katkıları gerektiriyor. Her iki tarafta aynı oynanış modlarını ve RitsuLib sürümlerini yükleyin.",
+  "issue.netChecksumMismatch.body.protocolMismatch": "Sunucu ve yerel oyun uyumsuz RitsuLib özel sağlama toplamı protokol sürümleri kullanıyor. Her iki tarafta RitsuLib'i güncelleyin.",
+  "issue.netChecksumMismatch.body.invalidHost": "Sunucu geçersiz veya bozuk bir özel sağlama toplamı bildirimi gönderdi.",
+  "issue.netChecksumMismatch.body.degraded": "Yerel özel sağlama toplamı anlaşma özelliği kısıtlı olduğundan savaş sırasında senkronizasyon kopmasını önlemek için katılım engellendi.",
+  "issue.netChecksumMismatch.body.diff": "Sunucu ve yerel özel çok oyunculu sağlama toplamı katkıları veya şema sürümleri eşleşmiyor. Her iki tarafın aynı oynanış mod sürümlerini kullandığından emin olun.",
+  "row.netChecksum.protocol": "Sağlama toplamı protokolü",
+  "row.netChecksum.detail": "Sağlama toplamı detayı",
+  "row.netChecksum.manifest": "Özel sağlama toplamları",
+  "value.netChecksum.none": "Yok / desteklenmiyor",
+  "value.netChecksum.count": "{0} katkı (0x{1})"
 }

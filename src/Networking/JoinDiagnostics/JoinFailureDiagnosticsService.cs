@@ -1,6 +1,7 @@
 using MegaCrit.Sts2.Core.Entities.Multiplayer;
 using MegaCrit.Sts2.Core.Multiplayer.Messages.Lobby;
 using STS2RitsuLib.Compat;
+using STS2RitsuLib.Networking.Checksums;
 
 namespace STS2RitsuLib.Networking.JoinDiagnostics
 {
@@ -10,6 +11,7 @@ namespace STS2RitsuLib.Networking.JoinDiagnostics
         private static DateTimeOffset? _joinAttemptStartedAt;
         private static InitialGameInfoMessage? _lastInitialMessage;
         private static JoinDiagnosticsPayload? _lastHostPayload;
+        private static NetChecksumManifestMismatch? _lastChecksumMismatch;
 
         public static void BeginJoinAttempt()
         {
@@ -18,6 +20,7 @@ namespace STS2RitsuLib.Networking.JoinDiagnostics
                 _joinAttemptStartedAt = DateTimeOffset.UtcNow;
                 _lastInitialMessage = null;
                 _lastHostPayload = null;
+                _lastChecksumMismatch = null;
             }
         }
 
@@ -28,6 +31,7 @@ namespace STS2RitsuLib.Networking.JoinDiagnostics
                 _joinAttemptStartedAt = null;
                 _lastInitialMessage = null;
                 _lastHostPayload = null;
+                _lastChecksumMismatch = null;
             }
         }
 
@@ -47,10 +51,27 @@ namespace STS2RitsuLib.Networking.JoinDiagnostics
             }
         }
 
+        public static void ObserveNetChecksumMismatch(NetChecksumManifestMismatch? mismatch)
+        {
+            lock (SyncRoot)
+            {
+                _lastChecksumMismatch = mismatch;
+            }
+        }
+
+        public static void ClearNetChecksumMismatch()
+        {
+            lock (SyncRoot)
+            {
+                _lastChecksumMismatch = null;
+            }
+        }
+
         public static bool TryCreateReport(NetErrorInfo info, out JoinFailureDiagnosticReport report)
         {
             InitialGameInfoMessage? initialMessage;
             JoinDiagnosticsPayload? hostPayload;
+            NetChecksumManifestMismatch? checksumMismatch;
             lock (SyncRoot)
             {
                 var recentJoinAttempt = _joinAttemptStartedAt.HasValue
@@ -64,29 +85,33 @@ namespace STS2RitsuLib.Networking.JoinDiagnostics
 
                 initialMessage = _lastInitialMessage;
                 hostPayload = _lastHostPayload;
+                checksumMismatch = _lastChecksumMismatch;
                 _joinAttemptStartedAt = null;
+                _lastChecksumMismatch = null;
             }
 
-            report = BuildReport(info, initialMessage, hostPayload);
+            report = BuildReport(info, initialMessage, hostPayload, checksumMismatch);
             return true;
         }
 
         private static JoinFailureDiagnosticReport BuildReport(
             NetErrorInfo info,
             InitialGameInfoMessage? initialMessage,
-            JoinDiagnosticsPayload? hostPayload)
+            JoinDiagnosticsPayload? hostPayload,
+            NetChecksumManifestMismatch? checksumMismatch)
         {
             var local = JoinDiagnosticsPayloadCodec.CreateLocalSnapshot();
-            var host = initialMessage.HasValue
+            var hostVersionInfo = CreateHostVersionSnapshot(info);
+            var host = initialMessage.HasValue || hostVersionInfo != null
                 ? JoinDiagnosticsPayloadCodec.CreateHostSnapshot(
-                    initialMessage.Value,
+                    initialMessage,
                     hostPayload,
-                    CreateHostVersionSnapshot(info))
+                    hostVersionInfo)
                 : null;
             var issues = new List<JoinFailureIssue>();
             var reason = info.GetReason();
 
-            if (host == null)
+            if (host == null && checksumMismatch == null)
             {
                 issues.Add(new(
                     JoinFailureIssueKind.Transport,
@@ -107,18 +132,24 @@ namespace STS2RitsuLib.Networking.JoinDiagnostics
             }
             else
             {
-                var modelDbMismatch = host.ModelDbHash != local.ModelDbHash;
-                var modelDbHashModeMismatch =
-                    host.ModelDbHashUsesDeterministicCache != local.ModelDbHashUsesDeterministicCache;
-                var deterministicModelDbHash =
-                    host.ModelDbHashUsesDeterministicCache && local.ModelDbHashUsesDeterministicCache;
-                AddModIssues(issues, host, local, modelDbMismatch && deterministicModelDbHash,
-                    deterministicModelDbHash);
-                AddVersionIssue(issues, host, local);
-                if (!modelDbMismatch && modelDbHashModeMismatch)
-                    AddModelDbHashModeIssue(issues, host, local);
-                AddModelDbIssue(issues, host, local, deterministicModelDbHash, modelDbHashModeMismatch,
-                    IsOnlyVisibleModelDbHashDifferent(issues, host, local));
+                if (host != null)
+                {
+                    var modelDbMismatch = host.ModelDbHash != local.ModelDbHash;
+                    var modelDbHashModeMismatch =
+                        host.ModelDbHashUsesDeterministicCache != local.ModelDbHashUsesDeterministicCache;
+                    var deterministicModelDbHash =
+                        host.ModelDbHashUsesDeterministicCache && local.ModelDbHashUsesDeterministicCache;
+                    AddModIssues(issues, host, local, modelDbMismatch && deterministicModelDbHash,
+                        deterministicModelDbHash);
+                    AddVersionIssue(issues, host, local);
+                    if (!modelDbMismatch && modelDbHashModeMismatch)
+                        AddModelDbHashModeIssue(issues, host, local);
+                    AddModelDbIssue(issues, host, local, deterministicModelDbHash, modelDbHashModeMismatch,
+                        IsOnlyVisibleModelDbHashDifferent(issues, host, local));
+                }
+
+                if (checksumMismatch != null)
+                    AddNetChecksumMismatchIssue(issues, checksumMismatch);
             }
 
             if (issues.Count == 0)
@@ -386,6 +417,114 @@ namespace STS2RitsuLib.Networking.JoinDiagnostics
                     .. BuildModelDbHashModeDetailRows(host, local),
                     .. BuildSavedPropertyNetIdSortRows(host, local),
                 ]));
+        }
+
+        private static void AddNetChecksumMismatchIssue(
+            ICollection<JoinFailureIssue> issues,
+            NetChecksumManifestMismatch mismatch)
+        {
+            var rows = new List<JoinFailureDetailRow>();
+            var missingLabel = T("value.missing", "Missing");
+            var noneLabel = T("value.netChecksum.none", "None / unsupported");
+
+            switch (mismatch.Kind)
+            {
+                case NetChecksumManifestMismatchKind.ProtocolMismatch:
+                    rows.Add(new(
+                        T("row.netChecksum.protocol", "Checksum protocol"),
+                        mismatch.HostProtocolVersion?.ToString() ?? missingLabel,
+                        RitsuLibNetChecksums.ProtocolVersion.ToString()));
+                    break;
+                case NetChecksumManifestMismatchKind.InvalidHostPayload
+                    when !string.IsNullOrWhiteSpace(mismatch.Detail):
+                    rows.Add(new(
+                        T("row.netChecksum.detail", "Checksum detail"),
+                        mismatch.Detail,
+                        FormatManifestSummary(mismatch.LocalManifest, noneLabel)));
+                    break;
+                case NetChecksumManifestMismatchKind.LocalCapabilityDegraded
+                    when !string.IsNullOrWhiteSpace(mismatch.Detail):
+                    rows.Add(new(
+                        T("row.netChecksum.detail", "Checksum detail"),
+                        FormatManifestSummary(mismatch.HostManifest, noneLabel),
+                        mismatch.Detail));
+                    break;
+            }
+
+            var hostEntries = mismatch.HostManifest?.Contributions ?? [];
+            var localEntries = mismatch.LocalManifest?.Contributions ?? [];
+            if (hostEntries.Count > 0 || localEntries.Count > 0)
+            {
+                var hostByKey = hostEntries.ToDictionary(
+                    static e => $"{e.ModId}/{e.ContributionId}",
+                    StringComparer.Ordinal);
+                var localByKey = localEntries.ToDictionary(
+                    static e => $"{e.ModId}/{e.ContributionId}",
+                    StringComparer.Ordinal);
+
+                foreach (var key in hostByKey.Keys.Union(localByKey.Keys, StringComparer.Ordinal)
+                             .OrderBy(static k => k, StringComparer.Ordinal))
+                {
+                    var hasHost = hostByKey.TryGetValue(key, out var hostEntry);
+                    var hasLocal = localByKey.TryGetValue(key, out var localEntry);
+                    if (hasHost && hasLocal && hostEntry!.SchemaVersion == localEntry!.SchemaVersion)
+                        continue;
+
+                    rows.Add(new(
+                        key,
+                        hasHost ? $"v{hostEntry!.SchemaVersion}" : missingLabel,
+                        hasLocal ? $"v{localEntry!.SchemaVersion}" : missingLabel));
+                }
+            }
+
+            if (rows.Count == 0)
+                rows.Add(new(
+                    T("row.netChecksum.manifest", "Custom checksums"),
+                    FormatManifestSummary(mismatch.HostManifest, noneLabel),
+                    FormatManifestSummary(mismatch.LocalManifest, noneLabel)));
+
+            var (title, body) = mismatch.Kind switch
+            {
+                NetChecksumManifestMismatchKind.HostUnsupported => (
+                    T("issue.netChecksumMismatch.title", "Custom checksum mismatch"),
+                    T("issue.netChecksumMismatch.body.hostUnsupported",
+                        "Local gameplay mods registered custom multiplayer checksums, but the host did not advertise matching RitsuLib checksum support. Install matching mod and RitsuLib versions on both sides.")),
+                NetChecksumManifestMismatchKind.LocalUnsupported => (
+                    T("issue.netChecksumMismatch.title", "Custom checksum mismatch"),
+                    T("issue.netChecksumMismatch.body.localUnsupported",
+                        "The host requires custom multiplayer checksum contributions that are not active locally. Install matching gameplay mods and RitsuLib versions on both sides.")),
+                NetChecksumManifestMismatchKind.ProtocolMismatch => (
+                    T("issue.netChecksumMismatch.title", "Custom checksum protocol mismatch"),
+                    T("issue.netChecksumMismatch.body.protocolMismatch",
+                        "The host and local game use incompatible RitsuLib custom checksum protocol versions. Update RitsuLib on both sides.")),
+                NetChecksumManifestMismatchKind.InvalidHostPayload => (
+                    T("issue.netChecksumMismatch.title", "Invalid host checksum manifest"),
+                    T("issue.netChecksumMismatch.body.invalidHost",
+                        "The host sent an invalid or corrupted custom checksum manifest.")),
+                NetChecksumManifestMismatchKind.LocalCapabilityDegraded => (
+                    T("issue.netChecksumMismatch.title", "Custom checksum support degraded"),
+                    T("issue.netChecksumMismatch.body.degraded",
+                        "Local custom checksum negotiation capability is degraded, so joining was blocked to prevent mid-combat desync.")),
+                _ => (
+                    T("issue.netChecksumMismatch.title", "Custom checksum mismatch"),
+                    T("issue.netChecksumMismatch.body.diff",
+                        "The host and local custom multiplayer checksum contribution sets or schema versions do not match. Make sure both sides use identical gameplay mod versions.")),
+            };
+
+            issues.Add(new(
+                JoinFailureIssueKind.NetChecksumMismatch,
+                title,
+                body,
+                LimitRows(rows)));
+        }
+
+        private static string FormatManifestSummary(NetChecksumManifest? manifest, string noneLabel)
+        {
+            return manifest == null || manifest.IsEmpty
+                ? noneLabel
+                : F("value.netChecksum.count", "{0} contribution(s) (0x{1})",
+                    manifest.Contributions.Count,
+                    manifest.ManifestDigest.ToString("x16"));
         }
 
         private static bool IsOnlyVisibleModelDbHashDifferent(

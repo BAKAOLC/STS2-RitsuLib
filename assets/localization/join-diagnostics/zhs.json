@@ -105,5 +105,17 @@
   "connection.NotInSaveGame": "加入者不在该存档对局中",
   "connection.RunInProgress": "对局已经开始",
   "connection.VersionMismatch": "版本不匹配",
-  "connection.ModMismatch": "Mod 不匹配"
+  "connection.ModMismatch": "Mod 不匹配",
+  "issue.netChecksumMismatch.title": "自定义校验和不匹配",
+  "issue.netChecksumMismatch.body.hostUnsupported": "本地影响玩法的模组注册了自定义联机校验和，但主机未声明匹配的 RitsuLib 校验和支持。请在双方安装一致的模组与 RitsuLib 版本。",
+  "issue.netChecksumMismatch.body.localUnsupported": "主机要求使用自定义联机校验和贡献项，但本地未启用对应项。请在双方安装一致的影响玩法模组与 RitsuLib 版本。",
+  "issue.netChecksumMismatch.body.protocolMismatch": "主机与本地使用了不兼容的 RitsuLib 自定义校验和协议版本。请在双方更新 RitsuLib。",
+  "issue.netChecksumMismatch.body.invalidHost": "主机发送了无效或损坏的自定义校验和清单。",
+  "issue.netChecksumMismatch.body.degraded": "本地自定义校验和协商能力已降级，为避免战斗中途不同步，已阻止加入。",
+  "issue.netChecksumMismatch.body.diff": "主机与本地的自定义联机校验和贡献项集合或结构版本不一致。请确保双方使用完全一致的影响玩法模组版本。",
+  "row.netChecksum.protocol": "校验和协议",
+  "row.netChecksum.detail": "校验和详情",
+  "row.netChecksum.manifest": "自定义校验和",
+  "value.netChecksum.none": "无 / 不支持",
+  "value.netChecksum.count": "{0} 项 (0x{1})"
 }

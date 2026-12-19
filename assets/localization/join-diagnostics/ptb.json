@@ -105,5 +105,17 @@
   "connection.NotInSaveGame": "O jogador que está entrando não está na partida salva",
   "connection.RunInProgress": "Partida já em andamento",
   "connection.VersionMismatch": "Incompatibilidade de versão",
-  "connection.ModMismatch": "Incompatibilidade de mods"
+  "connection.ModMismatch": "Incompatibilidade de mods",
+  "issue.netChecksumMismatch.title": "Incompatibilidade de checksum personalizado",
+  "issue.netChecksumMismatch.body.hostUnsupported": "Mods de jogabilidade locais registraram checksums multijogador personalizados, mas o anfitrião não anunciou suporte compatível no RitsuLib. Instale as mesmas versões dos mods e do RitsuLib em ambos os lados.",
+  "issue.netChecksumMismatch.body.localUnsupported": "O anfitrião exige contribuições de checksum multijogador personalizadas que não estão ativas localmente. Instale os mesmos mods de jogabilidade e versões do RitsuLib em ambos os lados.",
+  "issue.netChecksumMismatch.body.protocolMismatch": "O anfitrião e o jogo local usam versões incompatíveis do protocolo de checksum personalizado do RitsuLib. Atualize o RitsuLib em ambos os lados.",
+  "issue.netChecksumMismatch.body.invalidHost": "O anfitrião enviou um manifesto de checksum personalizado inválido ou corrompido.",
+  "issue.netChecksumMismatch.body.degraded": "A negociação local de checksums personalizados está degradada, então a entrada foi bloqueada para evitar dessincronização durante o combate.",
+  "issue.netChecksumMismatch.body.diff": "As contribuições ou versões de esquema de checksum personalizado não coincidem entre o anfitrião e o cliente local. Verifique se ambos os lados usam versões idênticas dos mods de jogabilidade.",
+  "row.netChecksum.protocol": "Protocolo de checksum",
+  "row.netChecksum.detail": "Detalhe do checksum",
+  "row.netChecksum.manifest": "Checksums personalizados",
+  "value.netChecksum.none": "Nenhum / sem suporte",
+  "value.netChecksum.count": "{0} contribuição(ões) (0x{1})"
 }

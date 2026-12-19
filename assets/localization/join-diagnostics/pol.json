@@ -105,5 +105,17 @@
   "connection.NotInSaveGame": "Dołączający gracz nie należy do tej zapisanej wyprawy",
   "connection.RunInProgress": "Wyprawa już trwa",
   "connection.VersionMismatch": "Niezgodność wersji",
-  "connection.ModMismatch": "Niezgodność modów"
+  "connection.ModMismatch": "Niezgodność modów",
+  "issue.netChecksumMismatch.title": "Niezgodność niestandardowych sum kontrolnych",
+  "issue.netChecksumMismatch.body.hostUnsupported": "Lokalne mody rozgrywki zarejestrowały niestandardowe sumy kontrolne trybu wieloosobowego, ale host nie zgłosił zgodnej obsługi sum kontrolnych RitsuLib. Zainstaluj zgodne wersje modów i RitsuLib po obu stronach.",
+  "issue.netChecksumMismatch.body.localUnsupported": "Host wymaga niestandardowych sum kontrolnych trybu wieloosobowego, które nie są aktywne lokalnie. Zainstaluj zgodne mody rozgrywki i wersje RitsuLib po obu stronach.",
+  "issue.netChecksumMismatch.body.protocolMismatch": "Host i gra lokalna używają niezgodnych wersji protokołu niestandardowych sum kontrolnych RitsuLib. Zaktualizuj RitsuLib po obu stronach.",
+  "issue.netChecksumMismatch.body.invalidHost": "Host wysłał nieprawidłowy lub uszkodzony manifest niestandardowych sum kontrolnych.",
+  "issue.netChecksumMismatch.body.degraded": "Lokalna negocjacja niestandardowych sum kontrolnych jest ograniczona, więc dołączenie zostało zablokowane, aby zapobiec desynchronizacji w walce.",
+  "issue.netChecksumMismatch.body.diff": "Zestawy lub wersje schematu niestandardowych sum kontrolnych nie zgadzają się między hostem a klientem. Upewnij się, że obie strony używają identycznych wersji modów rozgrywki.",
+  "row.netChecksum.protocol": "Protokół sumy kontrolnej",
+  "row.netChecksum.detail": "Szczegóły sumy kontrolnej",
+  "row.netChecksum.manifest": "Niestandardowe sumy kontrolne",
+  "value.netChecksum.none": "Brak / nieobsługiwane",
+  "value.netChecksum.count": "{0} wpis(ów) (0x{1})"
 }
