@@ -24,6 +24,8 @@ using STS2RitsuLib.Localization.Patches;
 using STS2RitsuLib.Models.Capabilities.Patches;
 using STS2RitsuLib.Models.Identity.Patches;
 using STS2RitsuLib.Models.Patches;
+using STS2RitsuLib.Networking.Checksums;
+using STS2RitsuLib.Networking.Checksums.Patches;
 using STS2RitsuLib.Networking.JoinDiagnostics;
 using STS2RitsuLib.Networking.JoinDiagnostics.Patches;
 using STS2RitsuLib.Networking.ManagedActions.Patches;
@@ -105,6 +107,7 @@ namespace STS2RitsuLib
                 "patchAll.messageTailBus",
                 () => RitsuNetMessageBusTailPatches.ApplySerializePatches(corePatcher));
             RunSavedDataSyncCapabilityAudit.RefreshFromPatcher(corePatcher);
+            NetChecksumSyncCapabilityAudit.RefreshFromPatcher(corePatcher);
             return tailResult;
         }
 
@@ -180,10 +183,36 @@ namespace STS2RitsuLib
             JoinDiagnosticsPayloadCodec.EnsureRegistered();
             StateDivergenceSupplementPayloadCodec.EnsureRegistered();
             RunSavedDataLobbyBeginRunMessageTail.EnsureRegistered();
+            NetChecksumHandshakeService.EnsureRegistered();
+            CombatReplayTailCoordinator.EnsureRegistered();
 
             RitsuNetMessageBusTailPatches.Register<InitialGameInfoMessage>(
-                "join_failure_diagnostics_initial_game_info_bus_serialize",
-                "Append registered RitsuLib join diagnostics at the non-inlined message-bus boundary");
+                NetChecksumPatchIds.InitialGameInfoSerialize,
+                "Append registered RitsuLib join diagnostics and checksum manifest at the non-inlined message-bus boundary",
+                beforeRead: NetChecksumHandshakeService.OnBeforeMessageTailRead,
+                maxTotalPacketBytes: NetChecksumHandshakeService.MaxHandshakePacketBytes,
+                afterRead: NetChecksumHandshakeService.OnAfterMessageTailRead);
+            RitsuNetMessageBusTailPatches.Register<ClientLobbyJoinRequestMessage>(
+                NetChecksumPatchIds.ClientLobbyJoinRequestSerialize,
+                "Append registered RitsuLib checksum manifest to lobby join requests at the non-inlined message-bus boundary",
+                beforeRead: NetChecksumHandshakeService.OnBeforeMessageTailRead,
+                omitEmptyTail: true,
+                maxTotalPacketBytes: NetChecksumHandshakeService.MaxHandshakePacketBytes,
+                afterRead: NetChecksumHandshakeService.OnAfterMessageTailRead);
+            RitsuNetMessageBusTailPatches.Register<ClientLoadJoinRequestMessage>(
+                NetChecksumPatchIds.ClientLoadJoinRequestSerialize,
+                "Append registered RitsuLib checksum manifest to loaded-run join requests at the non-inlined message-bus boundary",
+                beforeRead: NetChecksumHandshakeService.OnBeforeMessageTailRead,
+                omitEmptyTail: true,
+                maxTotalPacketBytes: NetChecksumHandshakeService.MaxHandshakePacketBytes,
+                afterRead: NetChecksumHandshakeService.OnAfterMessageTailRead);
+            RitsuNetMessageBusTailPatches.Register<ClientRejoinRequestMessage>(
+                NetChecksumPatchIds.ClientRejoinRequestSerialize,
+                "Append registered RitsuLib checksum manifest to rejoin requests at the non-inlined message-bus boundary",
+                beforeRead: NetChecksumHandshakeService.OnBeforeMessageTailRead,
+                omitEmptyTail: true,
+                maxTotalPacketBytes: NetChecksumHandshakeService.MaxHandshakePacketBytes,
+                afterRead: NetChecksumHandshakeService.OnAfterMessageTailRead);
             RitsuNetMessageBusTailPatches.Register<StateDivergenceMessage>(
                 "state_divergence_supplement_bus_serialize",
                 "Append registered RitsuLib divergence diagnostics at the non-inlined message-bus boundary");
@@ -365,6 +394,31 @@ namespace STS2RitsuLib
             patcher.RegisterPatch<StateDivergenceDiagnosticsLogPatch>();
             patcher.RegisterPatch<StateDivergenceDiagnosticsPopupCreatePatch>();
             patcher.RegisterPatch<StateDivergenceDiagnosticsPopupReadyPatch>();
+            patcher.RegisterPatch<NetChecksumHostOnPacketReceivedPatch>();
+            patcher.RegisterPatch<NetChecksumClientOnPacketReceivedPatch>();
+            patcher.RegisterPatch<NetChecksumHostOnPeerConnectedPatch>();
+            patcher.RegisterPatch<NetChecksumHostOnPeerDisconnectedPatch>();
+            patcher.RegisterPatch<NetChecksumClientLifecycleResetPatch>();
+            patcher.RegisterPatch<NetChecksumBusSendMessageToAllHandlersPatch>();
+            patcher.RegisterPatch<NetChecksumJoinFlowInitialGameInfoPatch>();
+            patcher.RegisterPatch<NetChecksumJoinFlowLifecycleTimeoutPatch>();
+            patcher.RegisterPatch<NetChecksumJoinFlowCancelPatch>();
+            patcher.RegisterPatch<NetChecksumStartRunLobbyJoinRequestPatch>();
+            patcher.RegisterPatch<NetChecksumLoadRunLobbyJoinRequestPatch>();
+            patcher.RegisterPatch<NetChecksumRunLobbyRejoinRequestPatch>();
+            patcher.RegisterPatch<NetChecksumHostInitialInfoFailClosedPatch>();
+            patcher.RegisterPatch<NetChecksumLoadRunLobbyEarlyDisconnectPatch>();
+            patcher.RegisterPatch<NetChecksumStartRunLobbyEarlyDisconnectPatch>();
+            patcher.RegisterPatch<NetChecksumTrackerCtorPatch>();
+            patcher.RegisterPatch<NetChecksumTrackerPublicReentrancyPatch>();
+            patcher.RegisterPatch<NetChecksumTrackerObtainPatch>();
+            patcher.RegisterPatch<NetChecksumFullStateFromRunPatch>();
+            patcher.RegisterPatch<NetChecksumTrackerGeneratePatch>();
+            patcher.RegisterPatch<NetChecksumFullStateAnonymizedPatch>();
+            patcher.RegisterPatch<NetChecksumCombatReplayAnonymizedPatch>();
+            patcher.RegisterPatch<NetChecksumTrackerLoadReplayPatch>();
+            patcher.RegisterPatch<NetChecksumTrackerCheckReplayPatch>();
+            patcher.RegisterPatch<NetChecksumCompareChecksumsSupplementPatch>();
             patcher.RegisterPatch<RunEndedLifecyclePatch>();
             patcher.RegisterPatch<CombatSetUpLifecyclePatch>();
             patcher.RegisterPatch<BeforeCombatStartLifecyclePatch>();

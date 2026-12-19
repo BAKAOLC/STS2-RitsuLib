@@ -8,11 +8,13 @@ using MegaCrit.Sts2.Core.Multiplayer.Messages.Game.Checksums;
 using MegaCrit.Sts2.Core.Multiplayer.Messages.Lobby;
 using MegaCrit.Sts2.Core.Multiplayer.Serialization;
 using STS2RitsuLib.Diagnostics;
+using STS2RitsuLib.Networking.Checksums.Patches;
 using STS2RitsuLib.Networking.JoinDiagnostics;
 using STS2RitsuLib.Networking.MessageExtensions;
 using STS2RitsuLib.Networking.Sidecar;
 using STS2RitsuLib.Networking.StateDivergence.Patches;
 using STS2RitsuLib.Patching.Core;
+using STS2RitsuLib.Patching.Models;
 using STS2RitsuLib.RunData.Patches;
 using STS2RitsuLib.Utils;
 
@@ -79,16 +81,16 @@ namespace STS2RitsuLib.Networking.Checksums
             ArgumentNullException.ThrowIfNull(corePatcher);
 
             var missingCapture = new List<string>();
-            CheckStatic(corePatcher, NetChecksumPatchIds.ChecksumTrackerCtor, missingCapture);
-            CheckStatic(corePatcher, NetChecksumPatchIds.ChecksumTrackerPublicReentrancy, missingCapture);
-            CheckStatic(corePatcher, NetChecksumPatchIds.ChecksumTrackerObtain, missingCapture);
-            CheckStatic(corePatcher, NetChecksumPatchIds.ChecksumTrackerGenerate, missingCapture);
-            CheckStatic(corePatcher, NetChecksumPatchIds.NetFullCombatStateFromRun, missingCapture);
+            CheckStatic<NetChecksumTrackerCtorPatch>(corePatcher, missingCapture);
+            CheckStatic<NetChecksumTrackerPublicReentrancyPatch>(corePatcher, missingCapture);
+            CheckStatic<NetChecksumTrackerObtainPatch>(corePatcher, missingCapture);
+            CheckStatic<NetChecksumTrackerGeneratePatch>(corePatcher, missingCapture);
+            CheckStatic<NetChecksumFullStateFromRunPatch>(corePatcher, missingCapture);
 
             var missingMultiplayer = new List<string>(missingCapture);
             if (!NetChecksumHandshakeService.AreManifestExtensionsRegistered)
                 missingMultiplayer.Add("net_checksum_manifest_tail_registrations");
-            CheckStatic(corePatcher, RitsuNetMessageBusTailDeserializePatch.PatchId, missingMultiplayer);
+            CheckStatic<RitsuNetMessageBusTailDeserializePatch>(corePatcher, missingMultiplayer);
             if (!RitsuNetMessageBusTailPatches.IsMessageTailActive<InitialGameInfoMessage>())
                 missingMultiplayer.Add(NetChecksumPatchIds.InitialGameInfoSerialize);
             if (!RitsuNetMessageBusTailPatches.IsMessageTailActive<ClientLobbyJoinRequestMessage>())
@@ -98,35 +100,35 @@ namespace STS2RitsuLib.Networking.Checksums
             if (!RitsuNetMessageBusTailPatches.IsMessageTailActive<ClientRejoinRequestMessage>())
                 missingMultiplayer.Add(NetChecksumPatchIds.ClientRejoinRequestSerialize);
 
-            CheckStatic(corePatcher, NetChecksumPatchIds.HostOnPacketReceived, missingMultiplayer);
-            CheckStatic(corePatcher, NetChecksumPatchIds.ClientOnPacketReceived, missingMultiplayer);
-            CheckStatic(corePatcher, NetChecksumPatchIds.HostOnPeerConnected, missingMultiplayer);
-            CheckStatic(corePatcher, NetChecksumPatchIds.HostOnPeerDisconnected, missingMultiplayer);
-            CheckStatic(corePatcher, NetChecksumPatchIds.ClientLifecycleReset, missingMultiplayer);
-            CheckStatic(corePatcher, NetChecksumPatchIds.BusSendMessageToAllHandlers, missingMultiplayer);
-            CheckStatic(corePatcher, NetChecksumPatchIds.JoinFlowHandleInitialGameInfo, missingMultiplayer);
-            CheckStatic(corePatcher, NetChecksumPatchIds.StartRunLobbyJoinRequest, missingMultiplayer);
-            CheckStatic(corePatcher, NetChecksumPatchIds.LoadRunLobbyJoinRequest, missingMultiplayer);
-            CheckStatic(corePatcher, NetChecksumPatchIds.RunLobbyRejoinRequest, missingMultiplayer);
-            CheckStatic(corePatcher, NetChecksumPatchIds.HostInitialInfoFailClosed, missingMultiplayer);
-            CheckStatic(corePatcher, NetChecksumPatchIds.LoadRunLobbyEarlyDisconnect, missingMultiplayer);
-            CheckStatic(corePatcher, NetChecksumPatchIds.StartRunLobbyEarlyDisconnect, missingMultiplayer);
+            CheckStatic<NetChecksumHostOnPacketReceivedPatch>(corePatcher, missingMultiplayer);
+            CheckStatic<NetChecksumClientOnPacketReceivedPatch>(corePatcher, missingMultiplayer);
+            CheckStatic<NetChecksumHostOnPeerConnectedPatch>(corePatcher, missingMultiplayer);
+            CheckStatic<NetChecksumHostOnPeerDisconnectedPatch>(corePatcher, missingMultiplayer);
+            CheckStatic<NetChecksumClientLifecycleResetPatch>(corePatcher, missingMultiplayer);
+            CheckStatic<NetChecksumBusSendMessageToAllHandlersPatch>(corePatcher, missingMultiplayer);
+            CheckStatic<NetChecksumJoinFlowInitialGameInfoPatch>(corePatcher, missingMultiplayer);
+            CheckStatic<NetChecksumStartRunLobbyJoinRequestPatch>(corePatcher, missingMultiplayer);
+            CheckStatic<NetChecksumLoadRunLobbyJoinRequestPatch>(corePatcher, missingMultiplayer);
+            CheckStatic<NetChecksumRunLobbyRejoinRequestPatch>(corePatcher, missingMultiplayer);
+            CheckStatic<NetChecksumHostInitialInfoFailClosedPatch>(corePatcher, missingMultiplayer);
+            CheckStatic<NetChecksumLoadRunLobbyEarlyDisconnectPatch>(corePatcher, missingMultiplayer);
+            CheckStatic<NetChecksumStartRunLobbyEarlyDisconnectPatch>(corePatcher, missingMultiplayer);
 
             var missingReplay = new List<string>(missingCapture);
             if (!CombatReplayTailCoordinator.AreBuiltInReplayExtensionsRegistered)
                 missingReplay.Add("combat_replay_tail_registrations");
             if (!RunSavedDataSyncCapabilityAudit.IsCombatReplayPairActive)
                 missingReplay.Add("combat_replay_serialize_deserialize_pair");
-            CheckStatic(corePatcher, NetChecksumPatchIds.NetFullCombatStateAnonymized, missingReplay);
-            CheckStatic(corePatcher, NetChecksumPatchIds.CombatReplayAnonymized, missingReplay);
-            CheckStatic(corePatcher, NetChecksumPatchIds.ChecksumTrackerLoadReplay, missingReplay);
-            CheckStatic(corePatcher, NetChecksumPatchIds.ChecksumTrackerCheckReplay, missingReplay);
+            CheckStatic<NetChecksumFullStateAnonymizedPatch>(corePatcher, missingReplay);
+            CheckStatic<NetChecksumCombatReplayAnonymizedPatch>(corePatcher, missingReplay);
+            CheckStatic<NetChecksumTrackerLoadReplayPatch>(corePatcher, missingReplay);
+            CheckStatic<NetChecksumTrackerCheckReplayPatch>(corePatcher, missingReplay);
 
             var missingDiagnostics = new List<string>();
             if (!RitsuNetMessageBusTailPatches.IsMessageTailActive<StateDivergenceMessage>())
                 missingDiagnostics.Add("state_divergence_supplement_bus_serialize");
-            CheckStatic(corePatcher, NetChecksumPatchIds.ChecksumTrackerCompareChecksums, missingDiagnostics);
-            CheckStatic(corePatcher, StateDivergenceDiagnosticsLogPatch.PatchId, missingDiagnostics);
+            CheckStatic<NetChecksumCompareChecksumsSupplementPatch>(corePatcher, missingDiagnostics);
+            CheckStatic<StateDivergenceDiagnosticsLogPatch>(corePatcher, missingDiagnostics);
 
             var next = new CapabilitySnapshot(
                 missingMultiplayer.Count == 0,
@@ -177,11 +179,25 @@ namespace STS2RitsuLib.Networking.Checksums
                 reason));
         }
 
-        private static void CheckStatic(ModPatcher patcher, string patchId, ICollection<string> missing)
+        private static void CheckStatic<TPatch>(ModPatcher patcher, ICollection<string> missing)
+            where TPatch : IPatchMethod
         {
-            if (!patcher.TryGetPatchApplyState(new(PatchRegistrationKind.Static, patchId), out var state) ||
-                state != PatchApplyState.Applied)
-                missing.Add(patchId);
+            var patchInfos = IPatchMethod.CreatePatchInfos<TPatch>();
+            if (patchInfos.Length == 0)
+            {
+                missing.Add(TPatch.PatchId);
+                return;
+            }
+
+            foreach (var patchInfo in patchInfos)
+            {
+                if (patchInfo.IgnoreIfTargetMissing)
+                    continue;
+
+                if (!patcher.TryGetPatchApplyState(new(PatchRegistrationKind.Static, patchInfo.Id), out var state) ||
+                    state != PatchApplyState.Applied)
+                    missing.Add(patchInfo.Id);
+            }
         }
 
         private static void ReportDegradedOnce(string key, string reason)
