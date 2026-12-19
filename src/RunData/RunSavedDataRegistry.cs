@@ -1,3 +1,4 @@
+using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Multiplayer.Game.Lobby;
 using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.Saves;
@@ -98,6 +99,30 @@ namespace STS2RitsuLib.RunData
         {
             if (RunSavedDataRuntime.TryGetDocument(source, out var document))
                 RunSavedDataRuntime.AttachDocument(target, document.Clone());
+        }
+
+        internal static void PropagateAnonymizedReplayDocument(
+            SerializableRun original,
+            SerializableRun anonymized,
+            Func<ulong, ulong>? anonymizeFallback = null)
+        {
+            ArgumentNullException.ThrowIfNull(original);
+            ArgumentNullException.ThrowIfNull(anonymized);
+
+            if (!RunSavedDataRuntime.TryGetDocument(original, out var document) || document.IsEmpty)
+                return;
+
+            var playerIdMap = new Dictionary<ulong, ulong>();
+            if (original.Players != null &&
+                anonymized.Players != null &&
+                original.Players.Count == anonymized.Players.Count)
+                for (var i = 0; i < original.Players.Count; i++)
+                    playerIdMap[original.Players[i].NetId] = anonymized.Players[i].NetId;
+
+            var anonymizedDocument = document.AnonymizeForReplay(
+                playerIdMap,
+                anonymizeFallback ?? IdAnonymizer.Anonymize);
+            RunSavedDataRuntime.AttachDocument(anonymized, anonymizedDocument);
         }
 
         public static void ImportPayloadIntoRun(RunState runState, string? payload)

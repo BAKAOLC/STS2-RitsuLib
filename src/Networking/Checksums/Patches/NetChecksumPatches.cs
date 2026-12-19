@@ -702,7 +702,7 @@ namespace STS2RitsuLib.Networking.Checksums.Patches
         public static bool IsCritical => false;
 
         public static string Description =>
-            "Propagate custom checksum replay metadata across CombatReplay.Anonymized";
+            "Propagate anonymized RunSavedData and custom checksum replay metadata across CombatReplay.Anonymized";
 
         public static ModPatchTarget[] GetTargets()
         {
@@ -711,6 +711,9 @@ namespace STS2RitsuLib.Networking.Checksums.Patches
 
         public static void Postfix(CombatReplay __instance, CombatReplay? __result)
         {
+            if (RitsuLibFramework.IsExecutionHalted)
+                return;
+
             if (__result != null)
                 CombatReplayTailCoordinator.PropagateAnonymizedMetadata(__instance, __result);
         }

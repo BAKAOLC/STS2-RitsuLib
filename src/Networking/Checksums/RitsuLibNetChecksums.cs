@@ -175,12 +175,13 @@ namespace STS2RitsuLib.Networking.Checksums
         /// <param name="isReplaySafe">
         ///     <para xml:lang="en">
         ///         Set to <see langword="true" /> only if this contribution reproduces identically when replaying an
-        ///         anonymized <c>.mcr</c> combat replay file (e.g. does not rely on raw player network IDs or
-        ///         un-propagated <c>RunSavedData</c>). Defaults to <see langword="false" />.
+        ///         anonymized <c>.mcr</c> combat replay file (e.g. uses player slot indices instead of raw player
+        ///         network IDs and avoids wall-clock or process-local state; RitsuLib propagates anonymized
+        ///         <c>RunSavedData</c> into combat replays). Defaults to <see langword="false" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         仅当该贡献项在回放匿名化 <c>.mcr</c> 战斗回放文件时可完全一致复现（例如不依赖原始玩家网络 ID 或未随匿名化传播的
-        ///         <c>RunSavedData</c>）时设为 <see langword="true" />。默认为 <see langword="false" />。
+        ///         仅当该贡献项在回放匿名化 <c>.mcr</c> 战斗回放文件时可完全一致复现（例如使用玩家槽位索引而非原始玩家网络 ID，且不依赖系统时间或进程本地状态；
+        ///         RitsuLib 会将匿名化后的 <c>RunSavedData</c> 传播进战斗回放）时设为 <see langword="true" />。默认为 <see langword="false" />。
         ///     </para>
         /// </param>
         /// <returns>

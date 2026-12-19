@@ -118,6 +118,11 @@ namespace STS2RitsuLib.Networking.Checksums
 
         internal static void PropagateAnonymizedMetadata(CombatReplay original, CombatReplay anonymized)
         {
+            if (original.serializableRun != null && anonymized.serializableRun != null)
+                RunSavedDataRegistry.PropagateAnonymizedReplayDocument(
+                    original.serializableRun,
+                    anonymized.serializableRun);
+
             if (original.checksumData != null &&
                 anonymized.checksumData != null &&
                 ReplayMetadataByChecksumList.TryGetValue(original.checksumData, out var metadata))
