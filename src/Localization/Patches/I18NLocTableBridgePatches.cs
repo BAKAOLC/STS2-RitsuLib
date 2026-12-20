@@ -6,6 +6,27 @@ using STS2RitsuLib.Patching.Models;
 namespace STS2RitsuLib.Localization.Patches
 {
     /// <summary>
+    ///     <para xml:lang="en">Connects early I18N registrations to the initialized game locale.</para>
+    ///     <para xml:lang="zh-CN">游戏本地化初始化完成后，让提前注册的 I18N 翻译源跟随游戏语言。</para>
+    /// </summary>
+    internal sealed class LocManagerInitializeI18NBridgePatch : IPatchMethod
+    {
+        public static string PatchId => "loc_manager_initialize_i18n_bridge";
+        public static string Description => "Synchronize registered I18N sources after LocManager initialization";
+        public static bool IsCritical => true;
+
+        public static ModPatchTarget[] GetTargets()
+        {
+            return [new(typeof(LocManager), nameof(LocManager.Initialize))];
+        }
+
+        public static void Postfix()
+        {
+            I18NLocTableBridge.SyncRegisteredSources();
+        }
+    }
+
+    /// <summary>
     ///     <para xml:lang="en">Resolves registered virtual I18N tables through <c>LocManager.GetTable</c>.</para>
     ///     <para xml:lang="zh-CN">使 <c>LocManager.GetTable</c> 能够解析已注册的虚拟 I18N 表。</para>
     /// </summary>

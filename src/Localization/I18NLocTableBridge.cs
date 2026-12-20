@@ -158,6 +158,28 @@ namespace STS2RitsuLib.Localization
             return true;
         }
 
+        internal static void SyncRegisteredSources()
+        {
+            // LocString reads snapshots directly, so early sources never retry their locale subscription on lookup.
+            // EnsureLoaded can raise Changed and run mod callbacks. Process a snapshot outside RegistrationLock.
+            var seen = new HashSet<I18N>(ReferenceEqualityComparer.Instance);
+            foreach (var (tableId, registration) in LocTables.ToArray())
+            {
+                var source = registration.I18N;
+                if (source.IsDisposed || !seen.Add(source))
+                    continue;
+
+                try
+                {
+                    source.EnsureLoaded();
+                }
+                catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+                {
+                    RitsuLibFramework.Logger.ErrorNoTrace($"[I18N] Failed to synchronize table '{tableId}': {ex}");
+                }
+            }
+        }
+
         internal static bool TryGetLocTable(string tableId, out LocTable locTable)
         {
             lock (RegistrationLock)

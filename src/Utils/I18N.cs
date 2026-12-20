@@ -584,7 +584,7 @@ namespace STS2RitsuLib.Utils
             return Volatile.Read(ref _loaded);
         }
 
-        private void EnsureLoaded()
+        internal void EnsureLoaded()
         {
             if (!_subscribed) TrySubscribe();
 
