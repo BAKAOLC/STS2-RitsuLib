@@ -160,10 +160,14 @@ namespace STS2RitsuLib.Localization
 
         internal static void SyncRegisteredSources()
         {
+            // EnsureLoaded can raise Changed and run mod callbacks, so release the lock before syncing.
+            KeyValuePair<string, I18NLocTableRegistration>[] registrations;
+            lock (RegistrationLock)
+                registrations = LocTables.ToArray();
+
             // LocString reads snapshots directly, so early sources never retry their locale subscription on lookup.
-            // EnsureLoaded can raise Changed and run mod callbacks. Process a snapshot outside RegistrationLock.
             var seen = new HashSet<I18N>(ReferenceEqualityComparer.Instance);
-            foreach (var (tableId, registration) in LocTables.ToArray())
+            foreach (var (tableId, registration) in registrations)
             {
                 var source = registration.I18N;
                 if (source.IsDisposed || !seen.Add(source))
