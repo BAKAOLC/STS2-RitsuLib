@@ -1,0 +1,1812 @@
+﻿using System.Collections.Concurrent;
+using System.Globalization;
+using System.Reflection;
+using System.Reflection.Emit;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using System.Text;
+using HarmonyLib;
+using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Multiplayer.Serialization;
+using MegaCrit.Sts2.Core.Nodes;
+using STS2RitsuLib.Diagnostics;
+using STS2RitsuLib.Networking.MessageExtensions;
+using STS2RitsuLib.Patching.Core;
+using STS2RitsuLib.Patching.Diagnostics;
+using STS2RitsuLib.Utils.HarmonyIl;
+
+namespace STS2RitsuLib.Patching.Inlining
+{
+    /// <summary>
+    ///     <para xml:lang="en">
+    ///         Observes Harmony wrapper compilation and patch commits to automatically guard small game call targets
+    ///         against early FullOpts DynamicMethod inlining, detect struct constrained interface dispatch risks,
+    ///         perform strictly bounded self-healing on RitsuLib-owned wrappers, and report unresolved risks.
+    ///     </para>
+    ///     <para xml:lang="zh-CN">
+    ///         观察 Harmony 包装器编译与补丁提交生命周期，在编译前自动保护小型原版调用目标以避免早期 FullOpts
+    ///         DynamicMethod 内联，检测值类型受限接口分发风险，对完全由 RitsuLib 控制的包装器执行严格受控的自愈重建，
+    ///         并将无法自动消除的风险上报给诊断与自检系统。
+    ///     </para>
+    /// </summary>
+    internal static class HarmonyInliningProtectionService
+    {
+        private const int AutoProtectMaxIlBytes = 64;
+        private const int MaxAutoProtectedPerWrapper = 48;
+        private const int MaxTrackedWrappers = 4096;
+        private const int MaxAuditEntries = 256;
+
+        private static readonly Assembly TargetGameAssembly = typeof(AbstractModel).Assembly;
+        private static readonly Assembly HarmonyAssembly = typeof(Harmony).Assembly;
+        private static readonly Assembly RitsuLibAssembly = typeof(HarmonyInliningProtectionService).Assembly;
+        private static readonly Lock InstallLock = new();
+        private static readonly Lock DrainLock = new();
+        private static readonly Lock StateGate = new();
+
+        private static readonly ConcurrentDictionary<string, byte> RegisteredInternalOwners =
+            new(StringComparer.Ordinal);
+
+        private static readonly Dictionary<MethodBase, WrapperBuildSnapshot> ActiveWrappers = [];
+        private static readonly Dictionary<MethodBase, HashSet<MethodBase>> ReverseCallersByCallee = [];
+        private static readonly Dictionary<MethodBase, PatchedTargetState> PatchedTargets = [];
+        private static readonly Dictionary<string, InliningAuditEntry> AuditEntries = new(StringComparer.Ordinal);
+        private static readonly HashSet<MethodBase> PendingRepairs = [];
+        private static readonly HashSet<MethodPairKey> AttemptedRepairs = [];
+        private static readonly HashSet<MethodBase> UncertainCallers = [];
+        private static readonly Dictionary<MethodBase, long> WrapperGenerations = [];
+        private static readonly HashSet<string> RetiredDiagnosticDedupKeys = new(StringComparer.Ordinal);
+        private static HashSet<MethodBase>? _baselineObservedCommitTargets;
+
+        private static readonly MethodInfo ObserveFinalInstructionsMethod =
+            AccessTools.DeclaredMethod(typeof(HarmonyInliningProtectionService), nameof(ObserveFinalInstructions))
+            ?? throw new MissingMethodException(typeof(HarmonyInliningProtectionService).FullName,
+                nameof(ObserveFinalInstructions));
+
+        private static readonly MethodInfo? EmitCodesMethod = ResolveEmitCodesMethod();
+
+        private static readonly MethodInfo? PacketSerializeContractMethod =
+            AccessTools.DeclaredMethod(typeof(IPacketSerializable), nameof(IPacketSerializable.Serialize),
+                [typeof(PacketWriter)]);
+
+        [ThreadStatic] private static Stack<WrapperBuildFrame>? _buildFrames;
+        [ThreadStatic] private static WrapperBuildFrame? _lastCompletedFrame;
+        [ThreadStatic] private static bool _rebuildingInService;
+
+        private static volatile bool _installed;
+        private static volatile bool _installingHooks;
+        private static int _deferredDrainScheduled;
+        private static long _totalAutoProtectedCount;
+        private static long _budgetSkippedCount;
+        private static long _droppedAuditEntryCount;
+        private static long _droppedTrackedWrapperCount;
+        private static int _repairedWrapperCount;
+
+        internal static HarmonyInliningCapabilities Capabilities { get; private set; } = new(
+            false, false, false, false, false, false, false, false, ["Not installed."]);
+
+        internal static void RegisterInternalOwner(string ownerId)
+        {
+            if (!string.IsNullOrWhiteSpace(ownerId))
+                RegisteredInternalOwners.TryAdd(ownerId, 0);
+        }
+
+        internal static void Install(Harmony harmony, Action<string> warn)
+        {
+            ArgumentNullException.ThrowIfNull(harmony);
+            ArgumentNullException.ThrowIfNull(warn);
+            RegisterInternalOwner(harmony.Id);
+
+            lock (InstallLock)
+            {
+                if (_installed)
+                    return;
+
+                var notes = new List<string>();
+                var disablerBound = PatchInliningGuard.IsDisablerBound;
+                var runtimeDisableInliningSupported = PatchInliningGuard.IsRuntimeFeatureSupported;
+                var earlyProtectionAvailable = PatchInliningGuard.IsSupported;
+                if (!earlyProtectionAvailable)
+                    notes.Add(
+                        PatchInliningGuard.UnavailableReason ??
+                        "MonoMod TryDisableInlining is unavailable; automatic pre-compilation protection disabled.");
+
+                var finalIlAvailable = false;
+                var commitTrackingAvailable = false;
+                var wrapperTrackingAvailable = false;
+
+                _installingHooks = true;
+                try
+                {
+                    var methodCreatorType = HarmonyAssembly.GetType("HarmonyLib.MethodCreator");
+                    var createReplacement = methodCreatorType == null
+                        ? null
+                        : AccessTools.DeclaredMethod(methodCreatorType, "CreateReplacement", Type.EmptyTypes);
+                    if (createReplacement != null && EmitCodesMethod != null)
+                        finalIlAvailable = TryInstallHook(
+                            harmony,
+                            createReplacement,
+                            null,
+                            null,
+                            null,
+                            nameof(CreateReplacementTranspiler),
+                            "MethodCreator.CreateReplacement",
+                            notes,
+                            warn);
+                    else
+                        notes.Add(
+                            "Harmony MethodCreator.CreateReplacement or expected MethodCreatorTools.EmitCodes signature not found.");
+
+                    var sharedStateType = HarmonyAssembly.GetType("HarmonyLib.HarmonySharedState");
+                    var updatePatchInfo = sharedStateType == null
+                        ? null
+                        : AccessTools.DeclaredMethod(sharedStateType, "UpdatePatchInfo",
+                            [typeof(MethodBase), typeof(MethodInfo), typeof(PatchInfo)]);
+                    if (updatePatchInfo != null)
+                        commitTrackingAvailable = TryInstallHook(
+                            harmony,
+                            updatePatchInfo,
+                            null,
+                            nameof(UpdatePatchInfoPostfix),
+                            null,
+                            null,
+                            "HarmonySharedState.UpdatePatchInfo",
+                            notes,
+                            warn);
+                    else
+                        notes.Add("HarmonySharedState.UpdatePatchInfo not found.");
+
+                    var patchFunctionsType = HarmonyAssembly.GetType("HarmonyLib.PatchFunctions");
+                    var updateWrapper = patchFunctionsType == null
+                        ? null
+                        : AccessTools.DeclaredMethod(patchFunctionsType, "UpdateWrapper",
+                            [typeof(MethodBase), typeof(PatchInfo)]);
+                    if (updateWrapper != null)
+                        wrapperTrackingAvailable = TryInstallHook(
+                            harmony,
+                            updateWrapper,
+                            nameof(UpdateWrapperPrefix),
+                            nameof(UpdateWrapperPostfix),
+                            nameof(UpdateWrapperFinalizer),
+                            null,
+                            "PatchFunctions.UpdateWrapper",
+                            notes,
+                            warn);
+                    else
+                        notes.Add("PatchFunctions.UpdateWrapper not found.");
+                }
+                finally
+                {
+                    _installingHooks = false;
+                }
+
+                var structAnalysisAvailable = finalIlAvailable && wrapperTrackingAvailable && commitTrackingAvailable;
+                var controlledRebuildAvailable = wrapperTrackingAvailable && commitTrackingAvailable &&
+                                                 earlyProtectionAvailable;
+
+                Capabilities = new(
+                    wrapperTrackingAvailable,
+                    finalIlAvailable,
+                    disablerBound,
+                    runtimeDisableInliningSupported,
+                    earlyProtectionAvailable && finalIlAvailable && wrapperTrackingAvailable,
+                    commitTrackingAvailable,
+                    structAnalysisAvailable,
+                    controlledRebuildAvailable,
+                    notes);
+                _installed = true;
+            }
+
+            SeedPreexistingPatchedMethodsBaseline();
+            if (Capabilities.DegradationNotes.Count > 0)
+                warn("[HarmonyInliningProtection] Installed with partial capabilities: " +
+                     string.Join(" | ", Capabilities.DegradationNotes));
+        }
+
+        internal static InliningAuditSummary GetSummary()
+        {
+            lock (StateGate)
+            {
+                var preexisting = ActiveWrappers.Values.Count(static wrapper => wrapper.IsPreexisting);
+
+                var activeRisks = 0;
+                var resolvedRisks = 0;
+                foreach (var entry in AuditEntries.Values)
+                    if (IsActiveRisk(entry))
+                        activeRisks++;
+                    else
+                        resolvedRisks++;
+
+                return new(
+                    Capabilities,
+                    ActiveWrappers.Count,
+                    preexisting,
+                    Interlocked.Read(ref _totalAutoProtectedCount),
+                    Interlocked.Read(ref _budgetSkippedCount),
+                    Volatile.Read(ref _repairedWrapperCount),
+                    UncertainCallers.Count,
+                    activeRisks,
+                    resolvedRisks,
+                    PendingRepairs.Count,
+                    Interlocked.Read(ref _droppedAuditEntryCount),
+                    Interlocked.Read(ref _droppedTrackedWrapperCount));
+            }
+        }
+
+        internal static IReadOnlyList<InliningAuditEntry> GetAuditEntriesSnapshot()
+        {
+            lock (StateGate)
+            {
+                return
+                [
+                    .. AuditEntries.Values
+                        .OrderByDescending(static e => IsActiveRisk(e))
+                        .ThenByDescending(static e =>
+                            e.DispatchKind == InlineDispatchKind.ConstrainedStructInterfaceCall)
+                        .ThenByDescending(static e => e.IsInsideLoop)
+                        .ThenBy(static e => e.Key, StringComparer.Ordinal),
+                ];
+            }
+        }
+
+        internal static void DrainPendingRepairs(string stage)
+        {
+            if (!_installed)
+                return;
+
+            bool needsFollowUp;
+            lock (DrainLock)
+            {
+                if (Capabilities.ControlledRebuildAvailable)
+                    for (var pass = 0; pass < 4; pass++)
+                    {
+                        MethodBase[] queued;
+                        lock (StateGate)
+                        {
+                            if (PendingRepairs.Count == 0)
+                                break;
+
+                            queued = [.. PendingRepairs];
+                            PendingRepairs.Clear();
+                        }
+
+                        foreach (var caller in queued)
+                            TryRepairSingleCaller(caller, stage);
+                    }
+
+                PublishActiveAuditDiagnosticsLockedByDrain();
+                lock (StateGate)
+                {
+                    needsFollowUp = Capabilities.ControlledRebuildAvailable && PendingRepairs.Count > 0;
+                }
+            }
+
+            if (needsFollowUp)
+                ScheduleDeferredDrain();
+        }
+
+        internal static void PublishActiveAuditDiagnostics()
+        {
+            if (!_installed)
+                return;
+
+            lock (DrainLock)
+            {
+                PublishActiveAuditDiagnosticsLockedByDrain();
+            }
+        }
+
+        private static void PublishActiveAuditDiagnosticsLockedByDrain()
+        {
+            InliningAuditEntry[] entries;
+            string[] retiredKeys;
+            lock (StateGate)
+            {
+                entries =
+                [
+                    .. AuditEntries.Values
+                        .OrderByDescending(static e => IsActiveRisk(e))
+                        .ThenByDescending(static e =>
+                            e.DispatchKind == InlineDispatchKind.ConstrainedStructInterfaceCall)
+                        .ThenByDescending(static e => e.IsInsideLoop)
+                        .ThenBy(static e => e.Key, StringComparer.Ordinal),
+                ];
+                if (RetiredDiagnosticDedupKeys.Count == 0)
+                {
+                    retiredKeys = [];
+                }
+                else
+                {
+                    retiredKeys = [.. RetiredDiagnosticDedupKeys];
+                    RetiredDiagnosticDedupKeys.Clear();
+                }
+            }
+
+            foreach (var retiredKey in retiredKeys)
+                RitsuDiagnosticStore.RemoveIssue(retiredKey);
+
+            foreach (var entry in entries)
+            {
+                if (!ShouldSurfaceToDiagnosticStore(entry))
+                {
+                    RitsuDiagnosticStore.RemoveIssue(entry.DiagnosticDedupKey);
+                    continue;
+                }
+
+                RitsuDiagnosticStore.UpsertLiveIssue(BuildDiagnosticRequest(entry));
+            }
+        }
+
+        internal static string[] BuildSummaryLines()
+        {
+            var summary = GetSummary();
+            var lines = new List<string>
+            {
+                "Harmony Inlining Protection & Audit:",
+                $"- capabilities: wrapperTracking={summary.Capabilities.WrapperTrackingAvailable}, finalIl={summary.Capabilities.FinalIlInspectionAvailable}, disablerBound={summary.Capabilities.DisablerBound}, runtimeDisableInlining={summary.Capabilities.RuntimeDisableInliningSupported}, earlyProtect={summary.Capabilities.EarlyProtectionAvailable}, commitTracking={summary.Capabilities.PatchCommitTrackingAvailable}, structAnalysis={summary.Capabilities.StructAnalysisAvailable}, controlledRebuild={summary.Capabilities.ControlledRebuildAvailable}",
+                $"- stats: trackedWrappers={summary.TrackedWrapperCount}, preexisting={summary.PreexistingWrapperCount}, autoProtected={summary.TotalAutoProtectedCount}, budgetSkipped={summary.BudgetSkippedCount}, repaired={summary.RepairedWrapperCount}, uncertain={summary.UncertainWrapperCount}, activeRisks={summary.ActiveRiskCount}, resolvedRisks={summary.ResolvedRiskCount}, pendingRepairs={summary.PendingRepairCount}, droppedAudit={summary.DroppedAuditEntryCount}, droppedWrappers={summary.DroppedTrackedWrapperCount}",
+            };
+            foreach (var note in summary.Capabilities.DegradationNotes)
+                lines.Add($"- degradation: {note}");
+
+            var activeEntries = GetAuditEntriesSnapshot().Where(IsActiveRisk).Take(16).ToArray();
+            if (activeEntries.Length == 0)
+            {
+                lines.Add("- active risks: none");
+            }
+            else
+            {
+                lines.Add($"- active risks (showing {activeEntries.Length} of {summary.ActiveRiskCount}):");
+                foreach (var entry in activeEntries)
+                    lines.Add(
+                        $"  - [{entry.Resolution}] [{entry.DispatchKind}] caller={entry.CallerSignature} -> callee={entry.CalleeSignature} (il={entry.CalleeIlSize?.ToString(CultureInfo.InvariantCulture) ?? "?"}, loop={entry.IsInsideLoop}, boundary={entry.BoundaryState})");
+            }
+
+            return [.. lines];
+        }
+
+        internal static bool TryWriteAuditLog(string outputPath, out string? errorMessage)
+        {
+            errorMessage = null;
+            try
+            {
+                var entries = GetAuditEntriesSnapshot();
+                var sb = new StringBuilder(4096);
+                sb.AppendLine("=== RitsuLib Harmony Inlining Audit Report ===");
+                sb.AppendLine(
+                    $"Generated (UTC): {DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture)}");
+                sb.AppendLine($"RitsuLib Version: {Const.Version}");
+                sb.AppendLine(
+                    $"Runtime: {RuntimeInformation.FrameworkDescription} ({RuntimeInformation.OSDescription}, {RuntimeInformation.ProcessArchitecture})");
+                sb.AppendLine(
+                    $"Harmony Assembly: {HarmonyAssembly.FullName} (MVID={HarmonyAssembly.ManifestModule.ModuleVersionId})");
+                sb.AppendLine(
+                    $"Game Assembly: {TargetGameAssembly.FullName} (MVID={TargetGameAssembly.ManifestModule.ModuleVersionId})");
+                sb.AppendLine();
+                foreach (var line in BuildSummaryLines())
+                    sb.AppendLine(line);
+                sb.AppendLine();
+                sb.AppendLine($"[Audit Entries: {entries.Count}]");
+                if (entries.Count == 0)
+                {
+                    sb.AppendLine("- none");
+                }
+                else
+                {
+                    var index = 1;
+                    foreach (var entry in entries)
+                    {
+                        sb.AppendLine($"[INLINE-{index:000}] {entry.DispatchKind} | {entry.Resolution}");
+                        sb.AppendLine($"  Evidence:       {entry.Evidence}");
+                        sb.AppendLine($"  BoundaryState:  {entry.BoundaryState}");
+                        sb.AppendLine($"  Caller:         {entry.CallerSignature}");
+                        sb.AppendLine($"  CallerOwners:   {FormatOwners(entry.CallerOwners)}");
+                        sb.AppendLine(
+                            $"  CallerGen/Seq:  gen={entry.CallerGeneration}, buildSeq={entry.CallerBuildSequence}");
+                        sb.AppendLine($"  Callee:         {entry.CalleeSignature}");
+                        if (!string.IsNullOrWhiteSpace(entry.InterfaceSignature))
+                            sb.AppendLine($"  Interface:      {entry.InterfaceSignature}");
+                        sb.AppendLine($"  CalleeOwners:   {FormatOwners(entry.CalleeOwners)}");
+                        sb.AppendLine($"  CalleePatchSeq: {entry.CalleePatchSequence}");
+                        sb.AppendLine(
+                            $"  CalleeIlSize:   {entry.CalleeIlSize?.ToString(CultureInfo.InvariantCulture) ?? "unknown"}");
+                        sb.AppendLine($"  InLoop:         {entry.IsInsideLoop}");
+                        if (!string.IsNullOrWhiteSpace(entry.RepairBlockedReason))
+                            sb.AppendLine($"  RepairNote:     {entry.RepairBlockedReason}");
+                        sb.AppendLine();
+                        index++;
+                    }
+                }
+
+                File.WriteAllText(outputPath, sb.ToString(), new UTF8Encoding(false));
+                return true;
+            }
+            catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+            {
+                errorMessage = ex.Message;
+                return false;
+            }
+        }
+
+        private static bool TryInstallHook(
+            Harmony harmony,
+            MethodInfo target,
+            string? prefix,
+            string? postfix,
+            string? finalizer,
+            string? transpiler,
+            string label,
+            List<string> notes,
+            Action<string> warn)
+        {
+            try
+            {
+                if (Harmony.GetPatchInfo(target)?.Owners.Contains(harmony.Id) == true)
+                    return true;
+
+                // Best-effort prepare: observer hooks should still install in audit-only mode when
+                // MonoMod cannot disable inlining on the current runtime.
+                PatchInliningGuard.TryPrepareCandidate(target, InliningProtectionOrigin.Explicit, out _);
+                harmony.Patch(
+                    target,
+                    prefix: Resolve(prefix),
+                    postfix: Resolve(postfix),
+                    transpiler: Resolve(transpiler),
+                    finalizer: Resolve(finalizer));
+                return true;
+            }
+            catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+            {
+                var note = $"Could not hook {label}: {ex.GetBaseException().Message}";
+                notes.Add(note);
+                warn($"[HarmonyInliningProtection] {note}");
+                return false;
+            }
+
+            static HarmonyMethod? Resolve(string? name)
+            {
+                return name == null ? null : new(typeof(HarmonyInliningProtectionService), name);
+            }
+        }
+
+        private static IEnumerable<CodeInstruction> CreateReplacementTranspiler(
+            IEnumerable<CodeInstruction> instructions)
+        {
+            var emitCodes = EmitCodesMethod
+                            ?? throw new MissingMethodException("HarmonyLib.MethodCreatorTools", "EmitCodes");
+            var rewriter = HarmonyIlRewriter.From(instructions);
+            if (rewriter.Code.Count(instruction => instruction.Calls(emitCodes)) != 1)
+                throw new InvalidOperationException(
+                    "Expected exactly one MethodCreatorTools.EmitCodes call in MethodCreator.CreateReplacement.");
+
+            rewriter.InsertBeforeCall(
+                    "Observe final wrapper IL before EmitCodes",
+                    emitCodes,
+                    [
+                        new(OpCodes.Dup),
+                        HarmonyIl.Call(ObserveFinalInstructionsMethod),
+                    ],
+                    moveLabelsAndBlocksToInserted: true)
+                .RequireApplied();
+            return rewriter.Instructions();
+        }
+
+        private static void UpdateWrapperPrefix(MethodBase? original)
+        {
+            if (_installingHooks || original == null || IsIgnoredTarget(original))
+                return;
+
+            var frames = _buildFrames ??= new();
+            frames.Push(new(original, PatchInliningGuard.NextSequence()));
+        }
+
+        private static void UpdateWrapperPostfix(MethodBase? original)
+        {
+            if (_installingHooks || original == null || _buildFrames is not { Count: > 0 } frames)
+                return;
+
+            var top = frames.Peek();
+            if (!ReferenceEquals(top.Original, original))
+                return;
+
+            top.DetourSucceeded = true;
+            _lastCompletedFrame = top;
+        }
+
+        private static void UpdateWrapperFinalizer(MethodBase? original, Exception? __exception)
+        {
+            if (_installingHooks || original == null || _buildFrames is not { Count: > 0 } frames)
+                return;
+
+            var top = frames.Peek();
+            if (!ReferenceEquals(top.Original, original))
+                return;
+
+            frames.Pop();
+            if (__exception == null)
+                return;
+
+            if (ReferenceEquals(_lastCompletedFrame, top))
+                _lastCompletedFrame = null;
+        }
+
+        private static void UpdatePatchInfoPostfix(MethodBase? original, PatchInfo? patchInfo)
+        {
+            if (_installingHooks || original == null || IsIgnoredTarget(original))
+                return;
+
+            try
+            {
+                var frame = _lastCompletedFrame;
+                if (frame is { DetourSucceeded: true } && ReferenceEquals(frame.Original, original))
+                    _lastCompletedFrame = null;
+                else
+                    frame = null;
+
+                var commitSequence = PatchInliningGuard.NextSequence();
+                var owners = ExtractOwners(patchInfo);
+                var hasAnyPatches = HasAnyPatches(patchInfo);
+
+                // Record MonoMod's DisableInlining boundary for newly patched non-struct/static callees
+                // so future wrapper builds and controlled rebuilds observe the exact protection state.
+                if (hasAnyPatches &&
+                    (original.IsStatic || original.DeclaringType is { IsValueType: false }) &&
+                    !PatchInliningGuard.TryGetProtectionRecord(original, out _))
+                    PatchInliningGuard.TryPrepareCandidate(original, InliningProtectionOrigin.ObservedHarmonyPatch,
+                        out _);
+
+                var shouldScheduleDrain = false;
+                lock (StateGate)
+                {
+                    _baselineObservedCommitTargets?.Add(original);
+                    if (!hasAnyPatches)
+                    {
+                        PatchedTargets.Remove(original);
+                        RemoveWrapperFromIndexLocked(original);
+                        PendingRepairs.Remove(original);
+                        UncertainCallers.Remove(original);
+                        WrapperGenerations.Remove(original);
+                        RemoveAttemptedRepairsForMethodLocked(original);
+                        var retiredCallee = RetireEntriesForUnpatchedCalleeLocked(original);
+                        var retiredCaller = RetireEntriesForCallerLocked(original, InliningResolution.Superseded);
+                        shouldScheduleDrain = retiredCallee || retiredCaller;
+                    }
+                    else
+                    {
+                        PatchedTargets[original] = new(commitSequence, owners, patchInfo);
+
+                        var nextGeneration = WrapperGenerations.TryGetValue(original, out var prevGen)
+                            ? prevGen + 1
+                            : 1;
+                        WrapperGenerations[original] = nextGeneration;
+
+                        var callSites = frame != null
+                            ? frame.CallSites.Select(site => site with { WrapperGeneration = nextGeneration }).ToArray()
+                            : [];
+
+                        if (ActiveWrappers.Count < MaxTrackedWrappers || ActiveWrappers.ContainsKey(original))
+                        {
+                            var snapshot = new WrapperBuildSnapshot(
+                                original,
+                                nextGeneration,
+                                frame?.BuildSequence ?? commitSequence,
+                                false,
+                                callSites,
+                                owners);
+                            PublishWrapperSnapshotLocked(snapshot);
+                        }
+                        else
+                        {
+                            Interlocked.Increment(ref _droppedTrackedWrapperCount);
+                        }
+
+                        // Direction 1: evaluate call sites in the caller that was just compiled.
+                        if (ActiveWrappers.TryGetValue(original, out var currentCaller))
+                            shouldScheduleDrain |= EvaluateCallerSnapshotLocked(currentCaller);
+
+                        // Direction 2: evaluate existing active callers that invoke this newly patched callee.
+                        shouldScheduleDrain |= EvaluatePatchedCalleeLocked(original, commitSequence, owners);
+                    }
+                }
+
+                if (shouldScheduleDrain && !_rebuildingInService)
+                    ScheduleDeferredDrain();
+            }
+            catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+            {
+                RitsuLibFramework.Logger.Debug($"[HarmonyInliningProtection] Commit observation failed: {ex.Message}");
+            }
+        }
+
+        private static void ObserveFinalInstructions(List<CodeInstruction>? instructions)
+        {
+            if (_installingHooks || instructions == null || _buildFrames is not { Count: > 0 } frames)
+                return;
+
+            var frame = frames.Peek();
+            try
+            {
+                AnalyzeFinalInstructions(frame, instructions);
+            }
+            catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+            {
+                RitsuLibFramework.Logger.Debug(
+                    $"[HarmonyInliningProtection] Final IL inspection skipped for {frame.Original}: {ex.Message}");
+            }
+        }
+
+        private static void AnalyzeFinalInstructions(WrapperBuildFrame frame, List<CodeInstruction> instructions)
+        {
+            var loopRanges = ComputeLoopRanges(instructions);
+            var autoProtectedInWrapper = 0;
+
+            for (var i = 0; i < instructions.Count; i++)
+            {
+                var instruction = instructions[i];
+
+                // 1. Constrained struct interface dispatch: constrained. T; callvirt I::M
+                if (instruction.opcode == OpCodes.Constrained &&
+                    instruction.operand is Type rawConstrainedType &&
+                    i + 1 < instructions.Count &&
+                    instructions[i + 1].opcode == OpCodes.Callvirt &&
+                    instructions[i + 1].operand is MethodInfo interfaceMethod)
+                {
+                    var resolvedType = ResolveGenericType(rawConstrainedType, frame.Original);
+                    if (resolvedType is { IsValueType: true, ContainsGenericParameters: false } &&
+                        interfaceMethod.DeclaringType is { IsInterface: true } interfaceType &&
+                        TryResolveInterfaceImplementation(resolvedType, interfaceType, interfaceMethod,
+                            out var implementation))
+                    {
+                        frame.CallSites.Add(new(
+                            frame.Original,
+                            implementation,
+                            interfaceMethod,
+                            0,
+                            i,
+                            InlineDispatchKind.ConstrainedStructInterfaceCall,
+                            TryGetIlSize(implementation),
+                            IsIndexInLoop(i, loopRanges),
+                            InliningBoundaryState.StructImplementationUnverified,
+                            null));
+                        i++;
+                        continue;
+                    }
+                }
+
+                if (instruction.opcode != OpCodes.Call && instruction.opcode != OpCodes.Callvirt)
+                    continue;
+
+                if (instruction.operand is not MethodInfo callee)
+                    continue;
+
+                // 2. Recognized guarded struct serialize forwarder (e.g. RitsuNetMessageBusTailPatches.InvokeSerialize)
+                if (instruction.opcode == OpCodes.Call &&
+                    RitsuNetMessageBusTailPatches.IsGuardedSerializeForwarder(callee) &&
+                    TryResolveGuardedSerializeImplementation(callee, out var guardedImpl, out var guardedInterface))
+                {
+                    frame.CallSites.Add(new(
+                        frame.Original,
+                        guardedImpl,
+                        guardedInterface,
+                        0,
+                        i,
+                        InlineDispatchKind.ConstrainedStructInterfaceCall,
+                        TryGetIlSize(guardedImpl),
+                        IsIndexInLoop(i, loopRanges),
+                        InliningBoundaryState.GuardedForwarder,
+                        PatchInliningGuard.NextSequence()));
+                    continue;
+                }
+
+                // 3. Direct sts2.dll call targets
+                if (callee.DeclaringType?.Assembly != TargetGameAssembly)
+                    continue;
+
+                if (callee.ContainsGenericParameters || callee.IsAbstract ||
+                    HasImplFlag(callee, MethodImplAttributes.InternalCall) ||
+                    HasImplFlag(callee, MethodImplAttributes.Runtime) ||
+                    (callee.Attributes & MethodAttributes.PinvokeImpl) != 0)
+                    continue;
+
+                var dispatchKind = instruction.opcode == OpCodes.Callvirt && callee.IsVirtual
+                    ? InlineDispatchKind.VirtualOrInterfaceCall
+                    : callee.IsStatic
+                        ? InlineDispatchKind.StaticCall
+                        : InlineDispatchKind.NonVirtualInstanceCall;
+
+                var ilSize = TryGetIlSize(callee);
+                var inLoop = IsIndexInLoop(i, loopRanges);
+                var boundaryState = InliningBoundaryState.Unknown;
+                long? protectionSequence = null;
+
+                if (PatchInliningGuard.TryGetProtectionRecord(callee, out var existingRecord))
+                {
+                    boundaryState = existingRecord.State;
+                    protectionSequence = existingRecord.Sequence;
+                }
+                else if (ShouldAutoProtectCandidate(callee, dispatchKind, ilSize))
+                {
+                    if (autoProtectedInWrapper < MaxAutoProtectedPerWrapper)
+                    {
+                        PatchInliningGuard.TryPrepareCandidate(
+                            callee,
+                            InliningProtectionOrigin.AutomaticPreCompilation,
+                            out var prepared);
+                        boundaryState = prepared.State;
+                        protectionSequence = prepared.Sequence;
+                        if (prepared.State is InliningBoundaryState.DisabledBeforeCompilation
+                            or InliningBoundaryState.NoInliningMetadata)
+                        {
+                            autoProtectedInWrapper++;
+                            Interlocked.Increment(ref _totalAutoProtectedCount);
+                        }
+                    }
+                    else
+                    {
+                        Interlocked.Increment(ref _budgetSkippedCount);
+                    }
+                }
+
+                frame.CallSites.Add(new(
+                    frame.Original,
+                    callee,
+                    null,
+                    0,
+                    i,
+                    dispatchKind,
+                    ilSize,
+                    inLoop,
+                    boundaryState,
+                    protectionSequence));
+            }
+        }
+
+        private static bool ShouldAutoProtectCandidate(MethodInfo callee, InlineDispatchKind dispatchKind, int? ilSize)
+        {
+            if (!Capabilities.EarlyProtectionAvailable)
+                return false;
+
+            if (dispatchKind is not (InlineDispatchKind.StaticCall or InlineDispatchKind.NonVirtualInstanceCall))
+                return false;
+
+            if (callee.IsGenericMethod || callee.DeclaringType is not { IsGenericType: false })
+                return false;
+
+            // Struct instance methods are subject to dual-MethodDesc semantics and are handled separately.
+            if (!callee.IsStatic && callee.DeclaringType.IsValueType)
+                return false;
+
+            if (HasImplFlag(callee, MethodImplAttributes.AggressiveInlining))
+                return true;
+
+            return ilSize is <= AutoProtectMaxIlBytes;
+        }
+
+        private static void SeedPreexistingPatchedMethodsBaseline()
+        {
+            lock (StateGate)
+            {
+                _baselineObservedCommitTargets = [];
+            }
+
+            var seededTargets = new List<MethodBase>();
+            try
+            {
+                var patchedMethods = Harmony.GetAllPatchedMethods().ToArray();
+                foreach (var original in patchedMethods)
+                {
+                    if (IsIgnoredTarget(original))
+                        continue;
+
+                    var info = Harmony.GetPatchInfo(original);
+                    if (info == null || info.Owners.Count == 0)
+                        continue;
+
+                    var owners = info.Owners.ToArray();
+                    var seq = PatchInliningGuard.NextSequence();
+                    var staticSites = ExtractStaticOriginalCallSites(original);
+
+                    if ((original.IsStatic || original.DeclaringType is { IsValueType: false }) &&
+                        !PatchInliningGuard.TryGetProtectionRecord(original, out _))
+                        PatchInliningGuard.TryPrepareCandidate(original, InliningProtectionOrigin.ObservedHarmonyPatch,
+                            out _);
+
+                    lock (StateGate)
+                    {
+                        if (_baselineObservedCommitTargets?.Contains(original) == true ||
+                            PatchedTargets.ContainsKey(original) ||
+                            ActiveWrappers.ContainsKey(original))
+                            continue;
+
+                        PatchedTargets[original] = new(seq, owners, null);
+                        if (ActiveWrappers.Count >= MaxTrackedWrappers)
+                        {
+                            Interlocked.Increment(ref _droppedTrackedWrapperCount);
+                            continue;
+                        }
+
+                        WrapperGenerations[original] = 1;
+                        var snapshot = new WrapperBuildSnapshot(original, 1, seq, true, staticSites, owners);
+                        PublishWrapperSnapshotLocked(snapshot);
+                        seededTargets.Add(original);
+                    }
+                }
+
+                var shouldScheduleDrain = false;
+                lock (StateGate)
+                {
+                    foreach (var target in seededTargets)
+                    {
+                        if (ActiveWrappers.TryGetValue(target, out var callerSnapshot))
+                            shouldScheduleDrain |= EvaluateCallerSnapshotLocked(callerSnapshot);
+                        if (PatchedTargets.TryGetValue(target, out var patched))
+                            shouldScheduleDrain |= EvaluatePatchedCalleeLocked(target, patched.PatchSequence,
+                                patched.Owners);
+                    }
+                }
+
+                if (shouldScheduleDrain)
+                    ScheduleDeferredDrain();
+            }
+            catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+            {
+                RitsuLibFramework.Logger.Debug(
+                    $"[HarmonyInliningProtection] Could not seed preexisting wrappers: {ex.Message}");
+            }
+            finally
+            {
+                lock (StateGate)
+                {
+                    _baselineObservedCommitTargets = null;
+                }
+            }
+        }
+
+        private static InlineCallSite[] ExtractStaticOriginalCallSites(MethodBase original)
+        {
+            // Never call PatchProcessor.GetCurrentInstructions() here — that re-runs third-party transpilers.
+            // Inspect only original metadata IL to seed low-confidence preexisting baseline edges.
+            try
+            {
+                if (original.GetMethodBody() == null)
+                    return [];
+
+                var instructions = HarmonyIlMethodReader.Read(original);
+                var sites = new List<InlineCallSite>();
+                for (var i = 0; i < instructions.Count; i++)
+                {
+                    var instr = instructions[i];
+                    if (instr.opcode == OpCodes.Constrained &&
+                        instr.operand is Type rawType &&
+                        i + 1 < instructions.Count &&
+                        instructions[i + 1].opcode == OpCodes.Callvirt &&
+                        instructions[i + 1].operand is MethodInfo ifaceMethod)
+                    {
+                        var resolvedType = ResolveGenericType(rawType, original);
+                        if (resolvedType is { IsValueType: true, ContainsGenericParameters: false } &&
+                            ifaceMethod.DeclaringType is { IsInterface: true } ifaceType &&
+                            TryResolveInterfaceImplementation(resolvedType, ifaceType, ifaceMethod, out var impl))
+                        {
+                            sites.Add(new(
+                                original,
+                                impl,
+                                ifaceMethod,
+                                1,
+                                i,
+                                InlineDispatchKind.ConstrainedStructInterfaceCall,
+                                TryGetIlSize(impl),
+                                false,
+                                InliningBoundaryState.StructImplementationUnverified,
+                                null));
+                            i++;
+                            continue;
+                        }
+                    }
+
+                    if ((instr.opcode != OpCodes.Call && instr.opcode != OpCodes.Callvirt) ||
+                        instr.operand is not MethodInfo callee ||
+                        callee.DeclaringType?.Assembly != TargetGameAssembly)
+                        continue;
+
+                    var dispatchKind = instr.opcode == OpCodes.Callvirt && callee.IsVirtual
+                        ? InlineDispatchKind.VirtualOrInterfaceCall
+                        : callee.IsStatic
+                            ? InlineDispatchKind.StaticCall
+                            : InlineDispatchKind.NonVirtualInstanceCall;
+                    sites.Add(new(
+                        original,
+                        callee,
+                        null,
+                        1,
+                        i,
+                        dispatchKind,
+                        TryGetIlSize(callee),
+                        false,
+                        InliningBoundaryState.Unknown,
+                        null));
+                }
+
+                return [.. sites];
+            }
+            catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+            {
+                return [];
+            }
+        }
+
+        private static void PublishWrapperSnapshotLocked(WrapperBuildSnapshot snapshot)
+        {
+            RemoveWrapperFromIndexLocked(snapshot.Caller);
+            ActiveWrappers[snapshot.Caller] = snapshot;
+
+            foreach (var site in snapshot.CallSites)
+            {
+                if (!ReverseCallersByCallee.TryGetValue(site.Callee, out var callers))
+                {
+                    callers = [];
+                    ReverseCallersByCallee[site.Callee] = callers;
+                }
+
+                callers.Add(snapshot.Caller);
+            }
+        }
+
+        private static void RemoveWrapperFromIndexLocked(MethodBase caller)
+        {
+            if (!ActiveWrappers.Remove(caller, out var previous))
+                return;
+
+            foreach (var site in previous.CallSites)
+                if (ReverseCallersByCallee.TryGetValue(site.Callee, out var callers))
+                {
+                    callers.Remove(caller);
+                    if (callers.Count == 0)
+                        ReverseCallersByCallee.Remove(site.Callee);
+                }
+        }
+
+        private static bool EvaluateCallerSnapshotLocked(WrapperBuildSnapshot callerSnapshot)
+        {
+            var auditChanged = false;
+            var currentCallees = new Dictionary<MethodBase, InlineCallSite>();
+            foreach (var site in callerSnapshot.CallSites)
+                if (!currentCallees.TryGetValue(site.Callee, out var existing) ||
+                    IsRiskierBoundary(site.BoundaryState, existing.BoundaryState))
+                    currentCallees[site.Callee] = site;
+
+            var resolvedResolution = _rebuildingInService
+                ? InliningResolution.Rebuilt
+                : InliningResolution.Superseded;
+
+            var keysToUpdate = new List<(string Key, InliningAuditEntry Updated)>();
+            foreach (var (key, entry) in AuditEntries)
+            {
+                if (!ReferenceEquals(entry.Caller, callerSnapshot.Caller) ||
+                    entry.Callee == null ||
+                    !IsActiveRisk(entry))
+                    continue;
+
+                if (!currentCallees.TryGetValue(entry.Callee, out var updatedSite) ||
+                    IsBoundarySafeForSite(updatedSite))
+                    keysToUpdate.Add((key, entry with
+                    {
+                        Caller = null,
+                        Callee = null,
+                        InterfaceMethod = null,
+                        CallerGeneration = callerSnapshot.Generation,
+                        BoundaryState = updatedSite?.BoundaryState ?? InliningBoundaryState.Unknown,
+                        Resolution = updatedSite?.BoundaryState == InliningBoundaryState.GuardedForwarder
+                            ? InliningResolution.Forwarded
+                            : resolvedResolution,
+                    }));
+            }
+
+            foreach (var (key, updated) in keysToUpdate)
+            {
+                AuditEntries[key] = updated;
+                RetiredDiagnosticDedupKeys.Add(updated.DiagnosticDedupKey);
+                auditChanged = true;
+            }
+
+            // Direction 1 struct check: caller compiled with an unguarded constrained struct call whose
+            // concrete implementation already has active Harmony patches (e.g. Issue #135 load order C -> M).
+            foreach (var site in currentCallees.Values)
+            {
+                if (site.DispatchKind != InlineDispatchKind.ConstrainedStructInterfaceCall ||
+                    site.BoundaryState == InliningBoundaryState.GuardedForwarder)
+                    continue;
+
+                if (!PatchedTargets.TryGetValue(site.Callee, out var patchedCallee))
+                    continue;
+
+                UpsertAuditEntryLocked(
+                    callerSnapshot,
+                    site,
+                    patchedCallee.PatchSequence,
+                    patchedCallee.Owners,
+                    InliningEvidence.StructDispatchUnverified,
+                    InliningResolution.AuditOnly,
+                    "Struct constrained interface dispatch requires a non-optimized call forwarder.");
+                auditChanged = true;
+            }
+
+            return auditChanged;
+        }
+
+        private static bool EvaluatePatchedCalleeLocked(
+            MethodBase callee,
+            long calleePatchSequence,
+            IReadOnlyList<string> calleeOwners)
+        {
+            if (!ReverseCallersByCallee.TryGetValue(callee, out var callers) || callers.Count == 0)
+                return false;
+
+            var auditChanged = false;
+            foreach (var caller in callers)
+            {
+                if (!ActiveWrappers.TryGetValue(caller, out var callerSnapshot))
+                    continue;
+
+                InlineCallSite? matchingSite = null;
+                foreach (var site in callerSnapshot.CallSites)
+                {
+                    if (!Equals(site.Callee, callee))
+                        continue;
+
+                    if (matchingSite == null || IsRiskierBoundary(site.BoundaryState, matchingSite.BoundaryState))
+                        matchingSite = site;
+                }
+
+                if (matchingSite == null || IsBoundarySafeForSite(matchingSite))
+                    continue;
+
+                switch (matchingSite.DispatchKind)
+                {
+                    case InlineDispatchKind.ConstrainedStructInterfaceCall:
+                        UpsertAuditEntryLocked(
+                            callerSnapshot,
+                            matchingSite,
+                            calleePatchSequence,
+                            calleeOwners,
+                            InliningEvidence.StructDispatchUnverified,
+                            InliningResolution.AuditOnly,
+                            "Struct constrained interface dispatch requires a non-optimized call forwarder.");
+                        auditChanged = true;
+                        continue;
+                    case InlineDispatchKind.VirtualOrInterfaceCall:
+                        continue;
+                }
+
+                var isCandidateRisk = callerSnapshot.IsPreexisting ||
+                                      matchingSite.IsInsideLoop ||
+                                      matchingSite.CalleeIlSize is null or <= AutoProtectMaxIlBytes ||
+                                      HasImplFlag(callee, MethodImplAttributes.AggressiveInlining);
+                if (!isCandidateRisk)
+                    continue;
+
+                var evidence = callerSnapshot.IsPreexisting
+                    ? InliningEvidence.PreexistingWrapper
+                    : InliningEvidence.UnprotectedCompilation;
+
+                var pairKey = new MethodPairKey(caller, callee);
+                if (TryEvaluateControlledRebuildEligibilityLocked(caller, pairKey, out var blockedReason))
+                {
+                    PendingRepairs.Add(caller);
+                    UpsertAuditEntryLocked(
+                        callerSnapshot,
+                        matchingSite,
+                        calleePatchSequence,
+                        calleeOwners,
+                        evidence,
+                        InliningResolution.AuditOnly,
+                        "Queued for controlled RitsuLib wrapper rebuild.");
+                    auditChanged = true;
+                }
+                else
+                {
+                    var resolution = matchingSite.BoundaryState == InliningBoundaryState.Unsupported
+                        ? InliningResolution.Unsupported
+                        : UncertainCallers.Contains(caller)
+                            ? InliningResolution.Uncertain
+                            : InliningResolution.AuditOnly;
+                    UpsertAuditEntryLocked(
+                        callerSnapshot,
+                        matchingSite,
+                        calleePatchSequence,
+                        calleeOwners,
+                        evidence,
+                        resolution,
+                        blockedReason);
+                    auditChanged = true;
+                }
+            }
+
+            return auditChanged;
+        }
+
+        private static bool TryEvaluateControlledRebuildEligibilityLocked(
+            MethodBase caller,
+            MethodPairKey pairKey,
+            out string? blockedReason)
+        {
+            if (!Capabilities.ControlledRebuildAvailable)
+            {
+                blockedReason = "Controlled wrapper rebuild is unavailable on this Harmony runtime.";
+                return false;
+            }
+
+            if (UncertainCallers.Contains(caller))
+            {
+                blockedReason = "Caller wrapper is marked uncertain after an earlier rebuild failure.";
+                return false;
+            }
+
+            if (AttemptedRepairs.Contains(pairKey))
+            {
+                blockedReason = "Controlled rebuild was already attempted for this caller/callee pair.";
+                return false;
+            }
+
+            if (!PatchedTargets.TryGetValue(caller, out var callerState) || callerState.PatchInfo == null)
+            {
+                blockedReason = "Caller patch metadata is incomplete or preexisting.";
+                return false;
+            }
+
+            return CheckPatchInfoEligibleForControlledRebuild(callerState.PatchInfo, out blockedReason);
+        }
+
+        private static bool CheckPatchInfoEligibleForControlledRebuild(PatchInfo info, out string? blockedReason)
+        {
+            if (info.innerprefixes.Length > 0 || info.innerpostfixes.Length > 0)
+            {
+                blockedReason = "Caller wrapper contains Harmony inner patches.";
+                return false;
+            }
+
+            var totalPatches = info.prefixes.Length + info.postfixes.Length +
+                               info.transpilers.Length + info.finalizers.Length;
+            if (totalPatches == 0)
+            {
+                blockedReason = "Caller has no active patches.";
+                return false;
+            }
+
+            if (TryFindDisqualifiedPatch(info.transpilers, "transpiler", out blockedReason) ||
+                TryFindDisqualifiedPatch(info.prefixes, "prefix", out blockedReason) ||
+                TryFindDisqualifiedPatch(info.postfixes, "postfix", out blockedReason) ||
+                TryFindDisqualifiedPatch(info.finalizers, "finalizer", out blockedReason))
+                return false;
+
+            blockedReason = null;
+            return true;
+        }
+
+        private static bool TryFindDisqualifiedPatch(Patch[] patches, string patchKind, out string? reason)
+        {
+            foreach (var patch in patches)
+            {
+                var owner = patch.owner ?? "<unknown>";
+                var patchMethod = patch.PatchMethod;
+                if (HarmonyPatchDiagnostics.LooksLikeFactoryPatchMethod(patchMethod))
+                {
+                    reason = $"Caller wrapper contains a {patchKind} factory method (owner: '{owner}').";
+                    return true;
+                }
+
+                if (string.IsNullOrWhiteSpace(patch.owner) || !RegisteredInternalOwners.ContainsKey(patch.owner))
+                {
+                    reason = $"Caller wrapper contains external {patchKind} owner '{owner}'.";
+                    return true;
+                }
+
+                if (patchMethod == null || patchMethod.DeclaringType?.Assembly != RitsuLibAssembly)
+                {
+                    reason =
+                        $"Caller wrapper contains {patchKind} outside the RitsuLib assembly (owner: '{owner}').";
+                    return true;
+                }
+            }
+
+            reason = null;
+            return false;
+        }
+
+        private static void TryRepairSingleCaller(MethodBase caller, string stage)
+        {
+            List<(string Key, MethodPairKey Pair)> pairKeys;
+            lock (StateGate)
+            {
+                if (UncertainCallers.Contains(caller))
+                    return;
+
+                pairKeys =
+                [
+                    .. AuditEntries.Values
+                        .Where(e => ReferenceEquals(e.Caller, caller) &&
+                                    e.Callee != null &&
+                                    IsActiveRisk(e) &&
+                                    e.DispatchKind != InlineDispatchKind.ConstrainedStructInterfaceCall)
+                        .Select(static e => (e.Key, new MethodPairKey(e.Caller!, e.Callee!))),
+                ];
+
+                if (pairKeys.Count == 0)
+                    return;
+
+                foreach (var (_, pair) in pairKeys)
+                    AttemptedRepairs.Add(pair);
+            }
+
+            var enteredMutation = false;
+            var previousRebuilding = _rebuildingInService;
+            _rebuildingInService = true;
+            try
+            {
+                string? blockedReason = null;
+                var rebuilt = HarmonyPatchBatch.TryRebuildWrapper(
+                    caller,
+                    info => CheckPatchInfoEligibleForControlledRebuild(info, out blockedReason),
+                    out enteredMutation);
+
+                if (rebuilt)
+                {
+                    Interlocked.Increment(ref _repairedWrapperCount);
+                    RitsuLibFramework.Logger.Info(
+                        $"[HarmonyInliningProtection] Rebuilt RitsuLib-owned wrapper {HarmonyPatchDiagnostics.FormatMethodSignature(caller)} at stage '{stage}' to clear late callee inlining risk.");
+                }
+                else if (!string.IsNullOrWhiteSpace(blockedReason))
+                {
+                    lock (StateGate)
+                    {
+                        foreach (var (key, _) in pairKeys)
+                            if (AuditEntries.TryGetValue(key, out var entry) && IsActiveRisk(entry))
+                                AuditEntries[key] = entry with { RepairBlockedReason = blockedReason };
+                    }
+                }
+            }
+            catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+            {
+                if (enteredMutation)
+                    lock (StateGate)
+                    {
+                        UncertainCallers.Add(caller);
+                        foreach (var (key, _) in pairKeys)
+                            if (AuditEntries.TryGetValue(key, out var entry))
+                                AuditEntries[key] = entry with
+                                {
+                                    Resolution = InliningResolution.Uncertain,
+                                    RepairBlockedReason =
+                                    $"Controlled rebuild failed after entering detour mutation: {ex.GetBaseException().Message}",
+                                };
+                    }
+
+                RitsuLibFramework.Logger.ErrorNoTrace(
+                    $"[HarmonyInliningProtection] Failed to rebuild {HarmonyPatchDiagnostics.FormatMethodSignature(caller)} at stage '{stage}': {ex}");
+            }
+            finally
+            {
+                _rebuildingInService = previousRebuilding;
+            }
+        }
+
+        private static bool RetireEntriesForUnpatchedCalleeLocked(MethodBase callee)
+        {
+            var keys = new List<string>();
+            foreach (var (key, entry) in AuditEntries)
+                if (Equals(entry.Callee, callee) && IsActiveRisk(entry))
+                    keys.Add(key);
+
+            foreach (var key in keys)
+            {
+                var updated = AuditEntries[key] with
+                {
+                    Caller = null,
+                    Callee = null,
+                    InterfaceMethod = null,
+                    Resolution = InliningResolution.Superseded,
+                };
+                AuditEntries[key] = updated;
+                RetiredDiagnosticDedupKeys.Add(updated.DiagnosticDedupKey);
+            }
+
+            return keys.Count > 0;
+        }
+
+        private static bool RetireEntriesForCallerLocked(MethodBase caller, InliningResolution resolution)
+        {
+            var keys = new List<string>();
+            foreach (var (key, entry) in AuditEntries)
+                if (Equals(entry.Caller, caller) && IsActiveRisk(entry))
+                    keys.Add(key);
+
+            foreach (var key in keys)
+            {
+                var updated = AuditEntries[key] with
+                {
+                    Caller = null,
+                    Callee = null,
+                    InterfaceMethod = null,
+                    Resolution = resolution,
+                };
+                AuditEntries[key] = updated;
+                RetiredDiagnosticDedupKeys.Add(updated.DiagnosticDedupKey);
+            }
+
+            return keys.Count > 0;
+        }
+
+        private static void UpsertAuditEntryLocked(
+            WrapperBuildSnapshot callerSnapshot,
+            InlineCallSite site,
+            long calleePatchSequence,
+            IReadOnlyList<string> calleeOwners,
+            InliningEvidence evidence,
+            InliningResolution resolution,
+            string? repairBlockedReason)
+        {
+            var key = BuildAuditKey(callerSnapshot.Caller, site.Callee);
+            if (!AuditEntries.ContainsKey(key) && AuditEntries.Count >= MaxAuditEntries)
+                if (!TryEvictResolvedAuditEntryLocked())
+                {
+                    Interlocked.Increment(ref _droppedAuditEntryCount);
+                    return;
+                }
+
+            var dedupKey = BuildDiagnosticDedupKey(key);
+            RetiredDiagnosticDedupKeys.Remove(dedupKey);
+            var callerSig = HarmonyPatchDiagnostics.FormatMethodSignature(callerSnapshot.Caller);
+            var calleeSig = HarmonyPatchDiagnostics.FormatMethodSignature(site.Callee);
+            var ifaceSig = site.InterfaceMethod != null
+                ? HarmonyPatchDiagnostics.FormatMethodSignature(site.InterfaceMethod)
+                : null;
+            var calleeShortName = $"{site.Callee.DeclaringType?.Name}.{site.Callee.Name}";
+            AuditEntries[key] = new(
+                key,
+                dedupKey,
+                callerSnapshot.Caller,
+                site.Callee,
+                site.InterfaceMethod,
+                callerSig,
+                calleeSig,
+                ifaceSig,
+                calleeShortName,
+                site.DispatchKind,
+                callerSnapshot.Generation,
+                callerSnapshot.BuildSequence,
+                calleePatchSequence,
+                site.CalleeIlSize,
+                site.IsInsideLoop,
+                evidence,
+                resolution,
+                site.BoundaryState,
+                repairBlockedReason,
+                callerSnapshot.Owners,
+                calleeOwners);
+        }
+
+        private static bool TryEvictResolvedAuditEntryLocked()
+        {
+            string? victimKey = null;
+            InliningAuditEntry? victimEntry = null;
+            foreach (var (candidateKey, candidate) in AuditEntries)
+            {
+                if (IsActiveRisk(candidate))
+                    continue;
+
+                if (victimEntry == null ||
+                    candidate.CallerBuildSequence < victimEntry.CallerBuildSequence ||
+                    (candidate.CallerBuildSequence == victimEntry.CallerBuildSequence &&
+                     candidate.CalleePatchSequence < victimEntry.CalleePatchSequence))
+                {
+                    victimKey = candidateKey;
+                    victimEntry = candidate;
+                }
+            }
+
+            if (victimKey == null || victimEntry == null)
+                return false;
+
+            AuditEntries.Remove(victimKey);
+            RetiredDiagnosticDedupKeys.Add(victimEntry.DiagnosticDedupKey);
+            return true;
+        }
+
+        private static void RemoveAttemptedRepairsForMethodLocked(MethodBase method)
+        {
+            if (AttemptedRepairs.Count == 0)
+                return;
+
+            AttemptedRepairs.RemoveWhere(pair => Equals(pair.Caller, method) || Equals(pair.Callee, method));
+        }
+
+        private static void ScheduleDeferredDrain()
+        {
+            if (Interlocked.CompareExchange(ref _deferredDrainScheduled, 1, 0) != 0)
+                return;
+
+            try
+            {
+                if (NGame.Instance != null)
+                {
+                    Godot.Callable.From(RunDeferredDrain).CallDeferred();
+                    return;
+                }
+            }
+            catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+            {
+                _ = ex;
+            }
+
+            ThreadPool.QueueUserWorkItem(static _ => RunDeferredDrain());
+        }
+
+        private static void RunDeferredDrain()
+        {
+            Interlocked.Exchange(ref _deferredDrainScheduled, 0);
+            DrainPendingRepairs("deferred");
+        }
+
+        private static RitsuDiagnosticRecordRequest BuildDiagnosticRequest(InliningAuditEntry entry)
+        {
+            var callerSig = entry.CallerSignature;
+            var calleeSig = entry.CalleeSignature;
+            var callerOwners = FormatOwners(entry.CallerOwners);
+            var calleeOwners = FormatOwners(entry.CalleeOwners);
+
+            var isStructRisk = entry.DispatchKind == InlineDispatchKind.ConstrainedStructInterfaceCall;
+            var severity = entry.Resolution == InliningResolution.Uncertain
+                ? RitsuDiagnosticSeverity.Error
+                : RitsuDiagnosticSeverity.Warning;
+            var confidence = isStructRisk ||
+                             entry.Resolution == InliningResolution.Uncertain ||
+                             (entry.Evidence == InliningEvidence.UnprotectedCompilation &&
+                              (entry.IsInsideLoop || entry.CalleeIlSize is <= AutoProtectMaxIlBytes))
+                ? RitsuDiagnosticConfidence.High
+                : RitsuDiagnosticConfidence.Medium;
+
+            var title = isStructRisk
+                ? $"Struct interface patch may be bypassed ({entry.CalleeShortName})"
+                : $"Mod patch may be bypassed by JIT inlining ({entry.CalleeShortName})";
+
+            var summary = isStructRisk
+                ? $"Wrapper {callerSig} (owners: {callerOwners}) invokes struct interface implementation {calleeSig} (patched by {calleeOwners}) via constrained callvirt without a non-optimized forwarder. Changing mod load order usually cannot resolve this; share a self-check bundle with the involved mod authors."
+                : $"Wrapper {callerSig} (owners: {callerOwners}) was compiled before {calleeSig} (patched by {calleeOwners}) had inlining disabled ({entry.RepairBlockedReason ?? "not automatically rebuilt"}). If dependency order permits, try loading the callee mod earlier or share a self-check bundle with the involved mod authors.";
+
+            var details = new StringBuilder(512)
+                .AppendLine(
+                    $"Evidence: {entry.Evidence} | Resolution: {entry.Resolution} | Boundary: {entry.BoundaryState}")
+                .AppendLine(
+                    $"Caller: {callerSig} (gen={entry.CallerGeneration}, seq={entry.CallerBuildSequence}, owners={callerOwners})")
+                .AppendLine(
+                    $"Callee: {calleeSig} (seq={entry.CalleePatchSequence}, ilBytes={entry.CalleeIlSize?.ToString(CultureInfo.InvariantCulture) ?? "?"}, inLoop={entry.IsInsideLoop}, owners={calleeOwners})");
+            if (!string.IsNullOrWhiteSpace(entry.InterfaceSignature))
+                details.AppendLine($"Interface: {entry.InterfaceSignature}");
+            if (!string.IsNullOrWhiteSpace(entry.RepairBlockedReason))
+                details.AppendLine($"Repair: {entry.RepairBlockedReason}");
+
+            return new(
+                severity,
+                RitsuDiagnosticCategory.CompatibilityWarning,
+                confidence,
+                false,
+                entry.DiagnosticDedupKey,
+                "HarmonyInliningAudit",
+                title,
+                summary,
+                HarmonyOwner: calleeOwners,
+                TargetSignature: calleeSig,
+                TechnicalDetails: details.ToString());
+        }
+
+        private static bool ShouldSurfaceToDiagnosticStore(InliningAuditEntry entry)
+        {
+            if (!IsActiveRisk(entry))
+                return false;
+
+            // Keep low-confidence preexisting unknown-order observations in the self-check audit log only,
+            // unless it is a concrete unverified struct constrained dispatch or an uncertain rebuild.
+            if (entry.Evidence == InliningEvidence.PreexistingWrapper &&
+                entry.DispatchKind != InlineDispatchKind.ConstrainedStructInterfaceCall &&
+                entry.Resolution != InliningResolution.Uncertain)
+                return false;
+
+            return true;
+        }
+
+        private static bool IsActiveRisk(InliningAuditEntry entry)
+        {
+            return entry.Resolution is InliningResolution.AuditOnly
+                or InliningResolution.Unsupported
+                or InliningResolution.Uncertain;
+        }
+
+        private static bool IsBoundarySafeForSite(InlineCallSite site)
+        {
+            return site.DispatchKind == InlineDispatchKind.ConstrainedStructInterfaceCall
+                ? site.BoundaryState == InliningBoundaryState.GuardedForwarder
+                : site.BoundaryState is InliningBoundaryState.NoInliningMetadata
+                    or InliningBoundaryState.DisabledBeforeCompilation
+                    or InliningBoundaryState.GuardedForwarder;
+        }
+
+        private static bool IsRiskierBoundary(InliningBoundaryState candidate, InliningBoundaryState existing)
+        {
+            return RankBoundaryRisk(candidate) > RankBoundaryRisk(existing);
+
+            static int RankBoundaryRisk(InliningBoundaryState state)
+            {
+                return state switch
+                {
+                    InliningBoundaryState.StructImplementationUnverified => 5,
+                    InliningBoundaryState.Unsupported => 4,
+                    InliningBoundaryState.DisabledAfterCompilation => 3,
+                    InliningBoundaryState.Unknown => 2,
+                    InliningBoundaryState.DisabledBeforeCompilation => 1,
+                    InliningBoundaryState.NoInliningMetadata => 0,
+                    InliningBoundaryState.GuardedForwarder => 0,
+                    _ => 2,
+                };
+            }
+        }
+
+        private static bool IsIgnoredTarget(MethodBase target)
+        {
+            var assembly = target.DeclaringType?.Assembly;
+            return assembly == HarmonyAssembly ||
+                   target.DeclaringType == typeof(HarmonyInliningProtectionService);
+        }
+
+        private static bool HasAnyPatches(PatchInfo? info)
+        {
+            return info != null &&
+                   (info.prefixes.Length > 0 ||
+                    info.postfixes.Length > 0 ||
+                    info.transpilers.Length > 0 ||
+                    info.finalizers.Length > 0 ||
+                    info.innerprefixes.Length > 0 ||
+                    info.innerpostfixes.Length > 0);
+        }
+
+        private static string[] ExtractOwners(PatchInfo? info)
+        {
+            if (info == null)
+                return [];
+
+            var owners = new HashSet<string>(StringComparer.Ordinal);
+            AddOwners(info.prefixes, owners);
+            AddOwners(info.postfixes, owners);
+            AddOwners(info.transpilers, owners);
+            AddOwners(info.finalizers, owners);
+            AddOwners(info.innerprefixes, owners);
+            AddOwners(info.innerpostfixes, owners);
+            return [.. owners.OrderBy(static o => o, StringComparer.Ordinal)];
+
+            static void AddOwners(Patch[] patches, HashSet<string> set)
+            {
+                foreach (var patch in patches)
+                    if (!string.IsNullOrWhiteSpace(patch.owner))
+                        set.Add(patch.owner);
+            }
+        }
+
+        private static string FormatOwners(IReadOnlyList<string> owners)
+        {
+            return owners.Count == 0 ? "<unknown>" : string.Join(", ", owners);
+        }
+
+        private static string BuildAuditKey(MethodBase caller, MethodBase callee)
+        {
+            return
+                $"{HarmonyPatchDiagnostics.FormatMethodSignature(caller)}=>{HarmonyPatchDiagnostics.FormatMethodSignature(callee)}";
+        }
+
+        private static string BuildDiagnosticDedupKey(string pairKey)
+        {
+            var hash = SHA256.HashData(Encoding.UTF8.GetBytes(pairKey));
+            return $"inlining_audit|{Convert.ToHexString(hash.AsSpan(0, 16))}";
+        }
+
+        private static MethodInfo? ResolveEmitCodesMethod()
+        {
+            var creatorType = HarmonyAssembly.GetType("HarmonyLib.MethodCreator");
+            var emitterType = HarmonyAssembly.GetType("HarmonyLib.Emitter");
+            var creatorToolsType = HarmonyAssembly.GetType("HarmonyLib.MethodCreatorTools");
+            if (creatorType == null || emitterType == null || creatorToolsType == null)
+                return null;
+
+            var method = AccessTools.DeclaredMethod(
+                creatorToolsType,
+                "EmitCodes",
+                [creatorType, emitterType, typeof(List<CodeInstruction>)]);
+            if (method is not { IsStatic: true } || method.ReturnType != typeof(void))
+                return null;
+
+            var parameters = method.GetParameters();
+            return parameters.Length == 3 &&
+                   parameters[0].ParameterType == creatorType &&
+                   parameters[1].ParameterType == emitterType &&
+                   parameters[2].ParameterType == typeof(List<CodeInstruction>)
+                ? method
+                : null;
+        }
+
+        private static List<(int Start, int End)>? ComputeLoopRanges(List<CodeInstruction> instructions)
+        {
+            Dictionary<Label, int>? labelToIndex = null;
+            for (var i = 0; i < instructions.Count; i++)
+            {
+                var labels = instructions[i].labels;
+                if (labels.Count == 0)
+                    continue;
+
+                labelToIndex ??= [];
+                foreach (var label in labels)
+                    labelToIndex[label] = i;
+            }
+
+            if (labelToIndex == null)
+                return null;
+
+            List<(int Start, int End)>? ranges = null;
+            for (var i = 0; i < instructions.Count; i++)
+                switch (instructions[i].operand)
+                {
+                    case Label target when labelToIndex.TryGetValue(target, out var targetIndex) && targetIndex <= i:
+                        ranges ??= [];
+                        ranges.Add((targetIndex, i));
+                        break;
+                    case Label[] targets:
+                        foreach (var target in targets)
+                            if (labelToIndex.TryGetValue(target, out var targetIndex) && targetIndex <= i)
+                            {
+                                ranges ??= [];
+                                ranges.Add((targetIndex, i));
+                            }
+
+                        break;
+                }
+
+            return ranges;
+        }
+
+        private static bool IsIndexInLoop(int index, List<(int Start, int End)>? ranges)
+        {
+            if (ranges == null)
+                return false;
+
+            foreach (var (start, end) in ranges)
+                if (index >= start && index <= end)
+                    return true;
+
+            return false;
+        }
+
+        private static Type? ResolveGenericType(Type type, MethodBase caller)
+        {
+            try
+            {
+                if (type.IsGenericMethodParameter)
+                {
+                    if (caller is MethodInfo { IsGenericMethod: true, ContainsGenericParameters: false } methodInfo)
+                    {
+                        var args = methodInfo.GetGenericArguments();
+                        if (type.GenericParameterPosition < args.Length)
+                            return args[type.GenericParameterPosition];
+                    }
+
+                    return null;
+                }
+
+                if (type.IsGenericTypeParameter)
+                {
+                    if (caller.DeclaringType is
+                        {
+                            IsGenericType: true, ContainsGenericParameters: false,
+                        } declaringType)
+                    {
+                        var args = declaringType.GetGenericArguments();
+                        if (type.GenericParameterPosition < args.Length)
+                            return args[type.GenericParameterPosition];
+                    }
+
+                    return null;
+                }
+
+                return type;
+            }
+            catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+            {
+                return null;
+            }
+        }
+
+        private static bool TryResolveInterfaceImplementation(
+            Type structType,
+            Type interfaceType,
+            MethodInfo interfaceMethod,
+            out MethodInfo implementation)
+        {
+            implementation = null!;
+            try
+            {
+                if (!interfaceType.IsAssignableFrom(structType))
+                    return false;
+
+                var map = structType.GetInterfaceMap(interfaceType);
+                for (var i = 0; i < map.InterfaceMethods.Length; i++)
+                {
+                    var candidate = map.InterfaceMethods[i];
+                    if (candidate == interfaceMethod ||
+                        (candidate.MetadataToken == interfaceMethod.MetadataToken &&
+                         candidate.Module == interfaceMethod.Module))
+                    {
+                        implementation = map.TargetMethods[i];
+                        return true;
+                    }
+                }
+            }
+            catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+            {
+                return false;
+            }
+
+            return false;
+        }
+
+        private static bool TryResolveGuardedSerializeImplementation(
+            MethodInfo forwarder,
+            out MethodInfo implementation,
+            out MethodInfo interfaceMethod)
+        {
+            implementation = null!;
+            interfaceMethod = null!;
+            if (PacketSerializeContractMethod == null ||
+                forwarder.DeclaringType is not { IsGenericType: true } declaringType)
+                return false;
+
+            var args = declaringType.GetGenericArguments();
+            if (args.Length != 1 || !args[0].IsValueType)
+                return false;
+
+            interfaceMethod = PacketSerializeContractMethod;
+            return TryResolveInterfaceImplementation(
+                args[0],
+                typeof(IPacketSerializable),
+                PacketSerializeContractMethod,
+                out implementation);
+        }
+
+        private static bool HasImplFlag(MethodBase method, MethodImplAttributes flag)
+        {
+            return ((int)method.MethodImplementationFlags & (int)flag) != 0;
+        }
+
+        private static int? TryGetIlSize(MethodBase method)
+        {
+            try
+            {
+                return method.GetMethodBody()?.GetILAsByteArray()?.Length;
+            }
+            catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+            {
+                return null;
+            }
+        }
+
+        private sealed class WrapperBuildFrame(MethodBase original, long buildSequence)
+        {
+            public MethodBase Original { get; } = original;
+            public long BuildSequence { get; } = buildSequence;
+            public List<InlineCallSite> CallSites { get; } = [];
+            public bool DetourSucceeded { get; set; }
+        }
+
+        private sealed record PatchedTargetState(
+            long PatchSequence,
+            IReadOnlyList<string> Owners,
+            PatchInfo? PatchInfo);
+
+        private readonly record struct MethodPairKey(
+            MethodBase Caller,
+            MethodBase Callee);
+    }
+}

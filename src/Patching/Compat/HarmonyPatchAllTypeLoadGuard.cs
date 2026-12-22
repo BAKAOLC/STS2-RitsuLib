@@ -5,7 +5,7 @@ namespace STS2RitsuLib.Patching.Compat
 {
     internal static class HarmonyPatchAllTypeLoadGuard
     {
-        private const string HarmonyId = "OLC.STS2-RitsuLib.HarmonyPatchAllTypeLoadGuard";
+        internal const string HarmonyId = $"{Const.ModId}.harmony-patch-all-type-load-guard";
         private static readonly Lock InstallLock = new();
         private static readonly Lock WarnedTypesLock = new();
         private static readonly HashSet<string> WarnedTypes = [];

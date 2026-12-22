@@ -5,6 +5,7 @@ using System.Reflection;
 using HarmonyLib;
 using STS2RitsuLib.Diagnostics;
 using STS2RitsuLib.Patching.Core;
+using STS2RitsuLib.Patching.Inlining;
 
 namespace STS2RitsuLib.Patching.Compat
 {
@@ -60,6 +61,7 @@ namespace STS2RitsuLib.Patching.Compat
 
                 try
                 {
+                    HarmonyInliningProtectionService.RegisterInternalOwner(HarmonyId);
                     var harmony = new Harmony(HarmonyId);
                     var harmonyAssembly = typeof(Harmony).Assembly;
                     var candidateAssemblies = CollectCandidateCecilAssemblies(harmonyAssembly);

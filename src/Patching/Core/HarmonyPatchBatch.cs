@@ -99,6 +99,38 @@ namespace STS2RitsuLib.Patching.Core
             }
         }
 
+        internal static bool TryRebuildWrapper(
+            MethodBase original,
+            Func<PatchInfo, bool> eligibilityCheck,
+            out bool enteredMutation)
+        {
+            ArgumentNullException.ThrowIfNull(original);
+            ArgumentNullException.ThrowIfNull(eligibilityCheck);
+            enteredMutation = false;
+
+            NativeAccess access;
+            try
+            {
+                access = Access.Value;
+            }
+            catch (Exception ex) when (ex is MissingMethodException or MissingFieldException or TypeLoadException or
+                                           InvalidOperationException or ArgumentException)
+            {
+                return false;
+            }
+
+            lock (access.Gate)
+            {
+                if (access.GetPatchInfo(original) is not { } info || !eligibilityCheck(info))
+                    return false;
+
+                enteredMutation = true;
+                var replacement = access.UpdateWrapper(original, info);
+                access.UpdatePatchInfo(original, replacement, info);
+                return true;
+            }
+        }
+
         private static NativeAccess CreateAccess()
         {
             var assembly = typeof(Harmony).Assembly;

@@ -1833,6 +1833,40 @@ namespace STS2RitsuLib.Utils.HarmonyIl
             return replacement;
         }
 
+        internal static void MoveEntryMetadataToFirst(
+            CodeInstruction source,
+            IReadOnlyList<CodeInstruction> insertion)
+        {
+            ArgumentNullException.ThrowIfNull(source);
+            ArgumentNullException.ThrowIfNull(insertion);
+
+            if (insertion.Count == 0)
+                return;
+
+            var first = insertion[0];
+            first.labels.AddRange(source.labels);
+            source.labels.Clear();
+
+            if (source.blocks.Count == 0)
+                return;
+
+            List<ExceptionBlock>? remainingOnSource = null;
+            foreach (var block in source.blocks)
+                if (block.blockType == ExceptionBlockType.EndExceptionBlock)
+                {
+                    remainingOnSource ??= [];
+                    remainingOnSource.Add(block);
+                }
+                else
+                {
+                    first.blocks.Add(block);
+                }
+
+            source.blocks.Clear();
+            if (remainingOnSource != null)
+                source.blocks.AddRange(remainingOnSource);
+        }
+
         /// <summary>
         ///     <para xml:lang="en">Clones every instruction in order.</para>
         ///     <para xml:lang="zh-CN">按顺序克隆每条指令。</para>

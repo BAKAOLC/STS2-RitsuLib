@@ -6,6 +6,7 @@ using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using STS2RitsuLib.Patching.Core;
+using STS2RitsuLib.Patching.Inlining;
 using STS2RitsuLib.Patching.Models;
 using STS2RitsuLib.Utils;
 
@@ -892,7 +893,8 @@ namespace STS2RitsuLib.Combat.HealthBars.Patches
 
     internal static class BaseLibForecastRendererOwnershipPatch
     {
-        private static readonly Harmony Harmony = new($"{Const.ModId}.interop.health_bar_forecast");
+        private const string HarmonyId = $"{Const.ModId}.interop.health_bar_forecast";
+        private static readonly Harmony Harmony = new(HarmonyId);
 
         // Target the rendering bodies. The short BaseLib postfixes may already be inlined into
         // Harmony's NHealthBar wrappers by the time all mods have loaded.
@@ -902,6 +904,7 @@ namespace STS2RitsuLib.Combat.HealthBars.Patches
             if (type == null)
                 return false;
 
+            HarmonyInliningProtectionService.RegisterInternalOwner(HarmonyId);
             List<string> names = ["RefreshForegroundOverlay", "RefreshMiddlegroundOverlay", "RefreshTextOverlay"];
             var resizePostfix = AccessTools.DeclaredMethod(type,
                 "SetHpBarContainerSizeWithOffsetsImmediatelyPostfix", [typeof(NHealthBar)]);

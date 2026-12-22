@@ -157,6 +157,7 @@ namespace STS2RitsuLib.Diagnostics
         private static readonly Lock Sync = new();
         private static readonly List<RitsuDiagnosticIssue> Issues = [];
         private static readonly Dictionary<string, int> IssueIndexByDedupKey = new(StringComparer.Ordinal);
+        private static readonly HashSet<string> DroppedLiveIssueKeys = new(StringComparer.Ordinal);
         private static readonly LinkedList<RitsuPendingToastAlert> PendingToasts = [];
         private static readonly Queue<string> ToastDedupOrder = [];
         private static readonly HashSet<string> ToastDedupSet = new(StringComparer.Ordinal);
@@ -288,6 +289,37 @@ namespace STS2RitsuLib.Diagnostics
                 }
 
                 Interlocked.Increment(ref _registryRevision);
+            }
+        }
+
+        internal static void UpsertLiveIssue(RitsuDiagnosticRecordRequest request)
+        {
+            ArgumentNullException.ThrowIfNull(request);
+            var now = DateTimeOffset.UtcNow;
+
+            lock (Sync)
+            {
+                if (UpsertLiveIssueNoLock(request, now))
+                    Interlocked.Increment(ref _registryRevision);
+            }
+        }
+
+        internal static bool RemoveIssue(string dedupKey)
+        {
+            if (string.IsNullOrWhiteSpace(dedupKey))
+                return false;
+
+            var normalized = NormalizeKeyPart(dedupKey);
+            lock (Sync)
+            {
+                DroppedLiveIssueKeys.Remove(normalized);
+                if (!IssueIndexByDedupKey.TryGetValue(normalized, out var index))
+                    return false;
+
+                Issues.RemoveAt(index);
+                RebuildIssueIndexNoLock();
+                Interlocked.Increment(ref _registryRevision);
+                return true;
             }
         }
 
@@ -540,6 +572,7 @@ namespace STS2RitsuLib.Diagnostics
             {
                 Issues.Clear();
                 IssueIndexByDedupKey.Clear();
+                DroppedLiveIssueKeys.Clear();
                 PendingToasts.Clear();
                 ToastDedupOrder.Clear();
                 ToastDedupSet.Clear();
@@ -556,7 +589,10 @@ namespace STS2RitsuLib.Diagnostics
             }
         }
 
-        private static void UpsertIssueNoLock(RitsuDiagnosticRecordRequest request, DateTimeOffset now)
+        private static bool UpsertIssueNoLock(
+            RitsuDiagnosticRecordRequest request,
+            DateTimeOffset now,
+            bool isLive = false)
         {
             var dedupKey = NormalizeKeyPart(request.DedupKey);
             var title = TruncateChars(SanitizeText(request.Title), MaxTitleChars);
@@ -586,13 +622,14 @@ namespace STS2RitsuLib.Diagnostics
                     TargetSignature = existing.TargetSignature ?? targetSignature,
                     TechnicalDetails = ChooseRicherDetails(existing.TechnicalDetails, technicalDetails),
                 };
-                return;
+                return true;
             }
 
-            if (Issues.Count >= MaxIssues && !TryEvictOneIssueNoLock(request))
+            if (Issues.Count >= MaxIssues && !TryEvictOneIssueNoLock(request, requireStrictlyHigherScore: isLive))
             {
-                _droppedIssueCount++;
-                return;
+                if (!isLive || DroppedLiveIssueKeys.Add(dedupKey))
+                    _droppedIssueCount++;
+                return false;
             }
 
             var sequence = ++_nextIssueSequence;
@@ -616,11 +653,66 @@ namespace STS2RitsuLib.Diagnostics
                 targetSignature,
                 technicalDetails);
 
+            DroppedLiveIssueKeys.Remove(dedupKey);
             IssueIndexByDedupKey[dedupKey] = Issues.Count;
             Issues.Add(issue);
+            return true;
         }
 
-        private static bool TryEvictOneIssueNoLock(RitsuDiagnosticRecordRequest incoming)
+        private static bool UpsertLiveIssueNoLock(RitsuDiagnosticRecordRequest request, DateTimeOffset now)
+        {
+            var dedupKey = NormalizeKeyPart(request.DedupKey);
+            var title = TruncateChars(SanitizeText(request.Title), MaxTitleChars);
+            var summary = TruncateChars(SanitizeText(request.Summary), MaxSummaryChars);
+            var suspectedModId = SanitizeOptional(request.SuspectedModId, 128);
+            var suspectedModName = SanitizeOptional(request.SuspectedModName, 128);
+            var assemblyName = SanitizeOptional(request.AssemblyName, 160);
+            var harmonyOwner = SanitizeOptional(request.HarmonyOwner, 160);
+            var targetSignature = SanitizeOptional(request.TargetSignature, 256);
+            var technicalDetails = SanitizeOptional(request.TechnicalDetails, MaxTechnicalDetailsChars);
+
+            if (IssueIndexByDedupKey.TryGetValue(dedupKey, out var existingIndex))
+            {
+                var existing = Issues[existingIndex];
+                if (existing.Severity == request.Severity &&
+                    existing.Category == request.Category &&
+                    existing.Confidence == request.Confidence &&
+                    existing.IsPriorityRootError == request.IsPriorityRootError &&
+                    string.Equals(existing.Title, title, StringComparison.Ordinal) &&
+                    string.Equals(existing.Summary, summary, StringComparison.Ordinal) &&
+                    string.Equals(existing.SuspectedModId, suspectedModId, StringComparison.Ordinal) &&
+                    string.Equals(existing.SuspectedModName, suspectedModName, StringComparison.Ordinal) &&
+                    string.Equals(existing.AssemblyName, assemblyName, StringComparison.Ordinal) &&
+                    string.Equals(existing.HarmonyOwner, harmonyOwner, StringComparison.Ordinal) &&
+                    string.Equals(existing.TargetSignature, targetSignature, StringComparison.Ordinal) &&
+                    string.Equals(existing.TechnicalDetails, technicalDetails, StringComparison.Ordinal))
+                    return false;
+
+                Issues[existingIndex] = existing with
+                {
+                    LastSeenUtc = now,
+                    Severity = request.Severity,
+                    Category = request.Category,
+                    Confidence = request.Confidence,
+                    IsPriorityRootError = request.IsPriorityRootError,
+                    Title = title,
+                    Summary = summary,
+                    SuspectedModId = suspectedModId,
+                    SuspectedModName = suspectedModName,
+                    AssemblyName = assemblyName,
+                    HarmonyOwner = harmonyOwner,
+                    TargetSignature = targetSignature,
+                    TechnicalDetails = technicalDetails,
+                };
+                return true;
+            }
+
+            return UpsertIssueNoLock(request, now, isLive: true);
+        }
+
+        private static bool TryEvictOneIssueNoLock(
+            RitsuDiagnosticRecordRequest incoming,
+            bool requireStrictlyHigherScore = false)
         {
             var victimIndex = -1;
             var victimScore = int.MaxValue;
@@ -647,7 +739,7 @@ namespace STS2RitsuLib.Diagnostics
                 ? int.MaxValue
                 : (int)incoming.Severity * 10 + (int)incoming.Confidence;
 
-            if (incomingScore < victimScore)
+            if (requireStrictlyHigherScore ? incomingScore <= victimScore : incomingScore < victimScore)
                 return false;
 
             Issues.RemoveAt(victimIndex);

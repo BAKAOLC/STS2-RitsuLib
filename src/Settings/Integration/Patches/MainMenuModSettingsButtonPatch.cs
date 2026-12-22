@@ -8,6 +8,7 @@ using STS2RitsuLib.Compat;
 using STS2RitsuLib.Data;
 using STS2RitsuLib.Diagnostics;
 using STS2RitsuLib.Diagnostics.Ui;
+using STS2RitsuLib.Patching.Inlining;
 using STS2RitsuLib.Patching.Models;
 using STS2RitsuLib.Scaffolding.Godot;
 using STS2RitsuLib.Ui.Shell.Theme;
@@ -33,7 +34,7 @@ namespace STS2RitsuLib.Settings.Patches
     [HarmonyPriority(Priority.Last)]
     internal class MainMenuModSettingsButtonPatch : IPatchMethod
     {
-        private const string FailureIndicatorHarmonyId = "OLC.STS2-RitsuLib.MainMenuLoadFailureIndicator";
+        private const string FailureIndicatorHarmonyId = $"{Const.ModId}.main-menu-load-failure-indicator";
         private const string LoadFailedLabelKey = "ritsulib.mainMenu.loadFailed";
         private const string FallbackLoadFailedText = "Load Failed";
         private const string GroupNodeName = "RitsuLibMainMenuModSettings";
@@ -102,6 +103,7 @@ namespace STS2RitsuLib.Settings.Patches
                         priority = Priority.Last,
                     };
 
+                    HarmonyInliningProtectionService.RegisterInternalOwner(FailureIndicatorHarmonyId);
                     var harmony = new Harmony(FailureIndicatorHarmonyId);
                     if (!_failureReadyPatched)
                     {

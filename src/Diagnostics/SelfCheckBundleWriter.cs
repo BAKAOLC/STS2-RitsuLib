@@ -8,6 +8,7 @@ using MegaCrit.Sts2.Core.Models;
 using STS2RitsuLib.Compat;
 using STS2RitsuLib.Content;
 using STS2RitsuLib.Keywords;
+using STS2RitsuLib.Patching.Inlining;
 using STS2RitsuLib.Scaffolding.Characters;
 using STS2RitsuLib.Utils;
 using STS2RitsuLib.Utils.Persistence;
@@ -61,8 +62,11 @@ namespace STS2RitsuLib.Diagnostics
 
                     var reportPath = Path.Combine(bundleDir, "self_check_report.log");
                     var dumpPath = Path.Combine(bundleDir, "harmony_patch_dump.log");
+                    var inliningAuditPath = Path.Combine(bundleDir, "inlining_audit.log");
 
                     var dumpOk = HarmonyPatchDumpWriter.TryWrite(dumpPath, out var dumpErr);
+                    var inliningAuditOk =
+                        HarmonyInliningProtectionService.TryWriteAuditLog(inliningAuditPath, out var inliningAuditErr);
                     var runtime = RitsuLibFramework.CaptureRuntimeSnapshot();
                     var artifactResult = CollectSupportArtifacts(bundleDir);
                     var keywordDefs = ModKeywordRegistry.GetDefinitionsSnapshot();
@@ -74,8 +78,9 @@ namespace STS2RitsuLib.Diagnostics
                     var locCheck = CheckLocalization(keywordDefs, modelSnapshots);
 
                     File.WriteAllText(reportPath,
-                        BuildReport(runtime, dumpOk, dumpPath, dumpErr, artifactResult, charCheck, locCheck,
-                            keywordDefs, modelSnapshots, replacementLayerSnapshots, replacementResolvedSnapshots),
+                        BuildReport(runtime, dumpOk, dumpPath, dumpErr, inliningAuditOk, inliningAuditPath,
+                            inliningAuditErr, artifactResult, charCheck, locCheck, keywordDefs, modelSnapshots,
+                            replacementLayerSnapshots, replacementResolvedSnapshots),
                         new UTF8Encoding(false));
 
                     var stagedZipPath = Path.Combine(stagingDir, bundleName + ".zip");
@@ -168,6 +173,7 @@ namespace STS2RitsuLib.Diagnostics
 
         private static string BuildReport(FrameworkRuntimeSnapshot runtime, bool dumpOk, string dumpPath,
             string? dumpErr,
+            bool inliningAuditOk, string inliningAuditPath, string? inliningAuditErr,
             ArtifactCollectionResult artifactResult, CheckResult charCheck, CheckResult locCheck,
             IReadOnlyList<ModKeywordDefinition> keywordDefs,
             IReadOnlyList<ModContentRegistry.ModContentRegisteredTypeSnapshot> modelSnapshots,
@@ -259,7 +265,12 @@ namespace STS2RitsuLib.Diagnostics
             foreach (var line in SelfCheckIlCallGraphAnalyzer.BuildReportLines())
                 sb.AppendLine(line);
             sb.AppendLine();
+            foreach (var line in HarmonyInliningProtectionService.BuildSummaryLines())
+                sb.AppendLine(line);
+            sb.AppendLine();
             sb.AppendLine($"Harmony Dump: {(dumpOk ? "PASS" : "FAIL")} {dumpPath} {dumpErr}");
+            sb.AppendLine(
+                $"Harmony Inlining Audit: {(inliningAuditOk ? "PASS" : "FAIL")} {inliningAuditPath} {inliningAuditErr}");
             sb.AppendLine();
             sb.AppendLine("Support Artifacts:");
             sb.AppendLine($"- total={artifactResult.Artifacts.Count}");

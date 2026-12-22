@@ -843,9 +843,9 @@ namespace STS2RitsuLib.Patching.Diagnostics
                 sb.AppendLine($"{indent}  - ... ({matching.Length - count} more omitted)");
         }
 
-        private static bool LooksLikeFactoryPatchMethod(MethodInfo method)
+        internal static bool LooksLikeFactoryPatchMethod(MethodInfo method)
         {
-            if (method.ReturnType != typeof(MethodInfo))
+            if (!typeof(MethodInfo).IsAssignableFrom(method.ReturnType))
                 return false;
 
             var parameters = SafeGetParameters(method);

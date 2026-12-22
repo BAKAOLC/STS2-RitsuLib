@@ -2,6 +2,7 @@
 using System.Reflection;
 using HarmonyLib;
 using STS2RitsuLib.Patching.Core;
+using STS2RitsuLib.Patching.Inlining;
 using STS2RitsuLib.Utils.HarmonyIl;
 
 namespace STS2RitsuLib.Patching.Compat
@@ -65,6 +66,7 @@ namespace STS2RitsuLib.Patching.Compat
                         : AccessTools.DeclaredMethod(functions, "ReversePatch",
                             [typeof(HarmonyMethod), typeof(MethodBase), typeof(MethodInfo)]),
                     null, null, nameof(ReverseSnapshotTranspiler), warn);
+                HarmonyInliningProtectionService.Install(harmony, warn);
                 _installed = true;
             }
         }
