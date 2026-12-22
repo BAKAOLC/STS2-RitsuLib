@@ -85,10 +85,11 @@ namespace STS2RitsuLib.Localization
         /// <remarks>
         ///     <para xml:lang="en">
         ///         The bridge owns a localization snapshot outside the game's table collection. It refreshes that
-        ///         snapshot after <see cref="I18N.Changed" /> and unregisters it when <paramref name="i18N" /> is disposed.
+        ///         snapshot before public <see cref="I18N.Changed" /> subscribers run and unregisters it when
+        ///         <paramref name="i18N" /> is disposed.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         桥接在游戏表集合之外持有本地化快照；<see cref="I18N.Changed" /> 触发后会刷新快照，且
+        ///         桥接在游戏表集合之外持有本地化快照；会在公开 <see cref="I18N.Changed" /> 订阅者执行前刷新快照，且
         ///         <paramref name="i18N" /> 释放时会自动注销。
         ///     </para>
         /// </remarks>
@@ -101,24 +102,45 @@ namespace STS2RitsuLib.Localization
             ArgumentException.ThrowIfNullOrWhiteSpace(modId);
             ArgumentException.ThrowIfNullOrWhiteSpace(stem);
             ArgumentNullException.ThrowIfNull(i18N);
+            ObjectDisposedException.ThrowIf(i18N.IsDisposed, i18N);
 
             var tableId = GetTableId(modId, stem);
+            if (!replaceExisting)
+                lock (RegistrationLock)
+                {
+                    if (LocTables.ContainsKey(tableId))
+                        return false;
+                }
+
+            // Construct outside RegistrationLock so EnsureLoaded/Changed callbacks cannot re-enter under lock.
+            var registration = new I18NLocTableRegistration(tableId, i18N);
             I18NLocTableRegistration? previous;
-            I18NLocTableRegistration registration;
+            var rejected = false;
 
             lock (RegistrationLock)
             {
                 if (LocTables.TryGetValue(tableId, out previous) && !replaceExisting)
-                    return false;
+                    rejected = true;
+                else
+                    LocTables[tableId] = registration;
+            }
 
-                registration = new(tableId, i18N);
-                LocTables[tableId] = registration;
+            if (rejected)
+            {
+                registration.Dispose();
+                return false;
             }
 
             previous?.Dispose();
 
             if (!i18N.IsDisposed)
-                return true;
+            {
+                // Re-sync after publishing outside RegistrationLock so an interleaving LocManager.Initialize()
+                // cannot leave this newly published registration unsubscribed or on an earlier language.
+                SyncPublishedRegistrationIfCurrent(tableId, registration);
+                if (!i18N.IsDisposed)
+                    return true;
+            }
 
             RemoveIfCurrent(tableId, registration);
             throw new ObjectDisposedException(nameof(i18N));
@@ -160,15 +182,23 @@ namespace STS2RitsuLib.Localization
 
         internal static void SyncRegisteredSources()
         {
+            I18N.EnsureLocaleHubAttached();
+
             // EnsureLoaded can raise Changed and run mod callbacks, so release the lock before syncing.
             KeyValuePair<string, I18NLocTableRegistration>[] registrations;
             lock (RegistrationLock)
-                registrations = LocTables.ToArray();
+                registrations = [.. LocTables];
 
             // LocString reads snapshots directly, so early sources never retry their locale subscription on lookup.
             var seen = new HashSet<I18N>(ReferenceEqualityComparer.Instance);
             foreach (var (tableId, registration) in registrations)
             {
+                lock (RegistrationLock)
+                {
+                    if (!LocTables.TryGetValue(tableId, out var current) || !ReferenceEquals(current, registration))
+                        continue;
+                }
+
                 var source = registration.I18N;
                 if (source.IsDisposed || !seen.Add(source))
                     continue;
@@ -210,6 +240,31 @@ namespace STS2RitsuLib.Localization
             }
 
             removed?.Dispose();
+        }
+
+        private static void SyncPublishedRegistrationIfCurrent(
+            string tableId,
+            I18NLocTableRegistration registration)
+        {
+            lock (RegistrationLock)
+            {
+                if (!LocTables.TryGetValue(tableId, out var current) || !ReferenceEquals(current, registration))
+                    return;
+            }
+
+            var source = registration.I18N;
+            if (source.IsDisposed)
+                return;
+
+            try
+            {
+                source.EnsureLoaded();
+            }
+            catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+            {
+                RitsuLibFramework.Logger.ErrorNoTrace(
+                    $"[I18N] Failed to synchronize newly registered table '{tableId}': {ex}");
+            }
         }
     }
 }

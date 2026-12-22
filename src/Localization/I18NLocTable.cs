@@ -15,8 +15,13 @@ namespace STS2RitsuLib.Localization
 
         internal static I18NLocTable Create(string name, I18N i18N)
         {
-            var (local, fallback) = i18N.CaptureLocTableData();
-            return new(name, local, fallback);
+            return CreateWithVersion(name, i18N).Table;
+        }
+
+        internal static (I18NLocTable Table, long Version) CreateWithVersion(string name, I18N i18N)
+        {
+            var (local, fallback, version) = i18N.CaptureLocTableData();
+            return (new(name, local, fallback), version);
         }
     }
 }
