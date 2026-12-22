@@ -315,6 +315,7 @@ namespace STS2RitsuLib
             patcher.RegisterPatch<NMultiplayerTestCharacterPaginatorAllCharactersPatch>();
             patcher.RegisterPatch<NCustomRunLoadScreenBeginRunMissingCharacterPatch>();
             patcher.RegisterPatch<RitsuLibModelDbInitPostfixPatch>();
+            patcher.RegisterPatch<LocManagerInitializeI18NBridgePatch>();
             patcher.RegisterPatch<LocManagerGetTableI18NBridgePatch>();
             patcher.RegisterPatch<LocStringGetRawTextI18NBridgePatch>();
             patcher.RegisterPatch<LocStringStaticExistsI18NBridgePatch>();
@@ -381,6 +382,8 @@ namespace STS2RitsuLib
             patcher.RegisterPatch<ModModelIdentityPlayerSyncPatch>();
             patcher.RegisterPatch<ModModelIdentityCombatResetPatch>();
             patcher.RegisterPatch<ModModelIdentityRunCleanUpPatch>();
+            patcher.RegisterPatch<ModModelIdentityRunActivatePatch>();
+            patcher.RegisterPatch<ModModelIdentityCloneCardScopePatch>();
             patcher.RegisterPatch<RitsuLibSidecarLobbyHelloPatch>();
             patcher.RegisterPatch<RitsuLibSidecarStartRunLobbyHostClientConnectedPatch>();
             patcher.RegisterPatch<RitsuLibSidecarStartRunLobbyHostClientDisconnectedPatch>();

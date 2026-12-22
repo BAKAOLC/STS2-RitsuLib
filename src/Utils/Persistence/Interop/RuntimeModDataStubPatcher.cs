@@ -5,6 +5,7 @@ using STS2RitsuLib.Data;
 using STS2RitsuLib.Diagnostics;
 using STS2RitsuLib.Patching.Core;
 using STS2RitsuLib.Patching.Diagnostics;
+using STS2RitsuLib.Patching.Inlining;
 
 namespace STS2RitsuLib.Utils.Persistence.Interop
 {
@@ -96,6 +97,7 @@ namespace STS2RitsuLib.Utils.Persistence.Interop
                 var committed = false;
                 try
                 {
+                    HarmonyInliningProtectionService.RegisterInternalOwner(HarmonyId);
                     foreach (var plan in plans)
                         PatchInliningGuard.Prepare(plan.Original);
 

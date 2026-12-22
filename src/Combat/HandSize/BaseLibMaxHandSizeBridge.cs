@@ -8,6 +8,7 @@ using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
 using STS2RitsuLib.Compat;
 using STS2RitsuLib.Patching.Core;
+using STS2RitsuLib.Patching.Inlining;
 using STS2RitsuLib.Patching.Models;
 
 namespace STS2RitsuLib.Combat.HandSize
@@ -24,8 +25,9 @@ namespace STS2RitsuLib.Combat.HandSize
     /// </summary>
     internal static class BaseLibMaxHandSizeBridge
     {
+        private const string HarmonyId = $"{Const.ModId}.interop.max_hand_size";
         private static readonly Lock Gate = new();
-        private static readonly Harmony Harmony = new($"{Const.ModId}.interop.max_hand_size");
+        private static readonly Harmony Harmony = new(HarmonyId);
         [ThreadStatic] private static int _suppressPostfixDepth;
 
         private static MethodInfo? _baseLibGetMaxHandSizeMethod;
@@ -156,6 +158,7 @@ namespace STS2RitsuLib.Combat.HandSize
                     throw new MissingMethodException(typeof(BaseLibMaxHandSizeBridge).FullName,
                         nameof(BaseLibGetMaxHandSizePostfix));
 
+                HarmonyInliningProtectionService.RegisterInternalOwner(HarmonyId);
                 Harmony.Patch(getMaxMethod, postfix: new(postfix));
                 Volatile.Write(ref _postfixPatched, true);
                 RitsuLibFramework.Logger.Info("[MaxHandSize] BaseLib hand-size bridge postfix installed.");

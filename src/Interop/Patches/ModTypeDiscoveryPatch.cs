@@ -1,6 +1,7 @@
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Localization;
 using STS2RitsuLib.Diagnostics;
+using STS2RitsuLib.Patching.Inlining;
 using STS2RitsuLib.Patching.Models;
 
 namespace STS2RitsuLib.Interop.Patches
@@ -17,6 +18,7 @@ namespace STS2RitsuLib.Interop.Patches
     /// </summary>
     internal sealed class ModTypeDiscoveryPatch : IPatchMethod
     {
+        private const string HarmonyId = $"{Const.ModId}.mod_type_discovery";
         private static readonly Lock RunGate = new();
         private static bool _completed;
         private static bool _running;
@@ -46,7 +48,8 @@ namespace STS2RitsuLib.Interop.Patches
             {
                 if (!_discoveryCompleted)
                 {
-                    var harmony = new Harmony($"{Const.ModId}.mod_type_discovery");
+                    HarmonyInliningProtectionService.RegisterInternalOwner(HarmonyId);
+                    var harmony = new Harmony(HarmonyId);
                     RitsuLibStartupAudit.Measure("modTypeDiscovery.runOnce",
                         () => ModTypeDiscoveryHub.RunOnce(harmony));
                     _discoveryCompleted = true;

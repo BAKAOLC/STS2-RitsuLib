@@ -40,6 +40,7 @@ using STS2RitsuLib.Networking.Checksums;
 using STS2RitsuLib.Networking.MessageExtensions;
 using STS2RitsuLib.Patching.Compat;
 using STS2RitsuLib.Patching.Core;
+using STS2RitsuLib.Patching.Inlining;
 using STS2RitsuLib.Platform;
 using STS2RitsuLib.Platform.Steam;
 using STS2RitsuLib.RunData;
@@ -528,6 +529,7 @@ namespace STS2RitsuLib
 #endif
                 RitsuLibStartupAudit.Measure("harmonyPatchAllTypeLoadGuard",
                     () => HarmonyPatchAllTypeLoadGuard.Install(message => Logger.Warn(message)));
+                HarmonyInliningProtectionService.RegisterInternalOwner(HarmonyPatchAllTypeLoadGuard.HarmonyId);
                 RitsuLibStartupAudit.Measure("harmonyInitSetterCompat", HarmonyInitSetterCompat.Install);
                 RitsuLibStartupAudit.Measure("harmonyRuntimeCompat",
                     () => HarmonyRuntimeCompat.Install(message => Logger.Warn(message)));
@@ -581,10 +583,17 @@ namespace STS2RitsuLib
                         RegisterUnlockPatches();
                     });
 
+                    lock (SyncRoot)
+                    {
+                        foreach (var patcher in FrameworkPatchersByArea.Values)
+                            HarmonyInliningProtectionService.RegisterInternalOwner(patcher.PatcherId);
+                    }
+
                     if (!RitsuLibStartupAudit.Measure("patchAll", PatchAllRequired))
                         throw new InvalidOperationException(
                             "Framework initialization failed: critical framework patches failed.");
 
+                    HarmonyInliningProtectionService.DrainPendingRepairs("patchAll");
                     _frameworkPatchesApplied = true;
                 }
 
@@ -603,8 +612,13 @@ namespace STS2RitsuLib
                     RitsuLibUpdateCheckService.Initialize();
                 });
                 GameNodeLifecyclePatch.ReconcileTreeEntered(NGame.Instance);
+                SubscribeLifecycleOnce<ModsLoadedEvent>(_ =>
+                    HarmonyInliningProtectionService.DrainPendingRepairs("modsLoaded"));
+                SubscribeLifecycleOnce<ModelRegistryInitializedEvent>(_ =>
+                    HarmonyInliningProtectionService.DrainPendingRepairs("modelDbInit"));
                 SubscribeLifecycleOnce<MainMenuReadyEvent>(_ =>
                 {
+                    HarmonyInliningProtectionService.DrainPendingRepairs("mainMenuReady");
                     RuntimeExceptionDiagnostics.RefreshModAttributionSnapshot();
                     RitsuLibStartupAudit.LogReport("launch to main menu");
                     Callable.From(PrewarmModSettingsMirrorsForMainMenu).CallDeferred();

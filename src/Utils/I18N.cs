@@ -25,10 +25,14 @@ namespace STS2RitsuLib.Utils
         private readonly string[] _pckFolders;
         private readonly Assembly _resourceAssembly;
         private readonly string[] _resourceFolders;
+        private readonly Lock _loadedPublishLock = new();
         private IReadOnlyList<string>? _availableLanguagesCache;
-        private bool _disposed;
+        private int _disposed;
         private LoadedTranslations _loaded = LoadedTranslations.Empty;
-        private bool _subscribed;
+        private long _loadedVersion;
+        private long _nextLoadOrder;
+        private long _publishedLoadOrder;
+        private bool _registeredInLocaleHub;
 
         /// <summary>
         ///     <para xml:lang="en">Creates an instance, optionally wiring locale change subscription when sources are configured.</para>
@@ -150,7 +154,7 @@ namespace STS2RitsuLib.Utils
                 Initialize();
         }
 
-        internal bool IsDisposed => Volatile.Read(ref _disposed);
+        internal bool IsDisposed => Volatile.Read(ref _disposed) != 0;
 
         internal static I18N CreateForAssets(string instanceName, string folder)
         {
@@ -215,13 +219,13 @@ namespace STS2RitsuLib.Utils
         /// </summary>
         public void Dispose()
         {
-            if (_disposed) return;
-            _disposed = true;
+            if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
 
-            Disposed?.Invoke(this);
+            InvokeDisposedSafely();
             TryUnsubscribe();
             Volatile.Write(ref _loaded, LoadedTranslations.Empty);
             Disposed = null;
+            InternalChanged = null;
             Changed = null;
             RitsuLibFramework.Logger.Info($"[{_instanceName}] Instance disposed and resources released");
             GC.SuppressFinalize(this);
@@ -244,7 +248,7 @@ namespace STS2RitsuLib.Utils
         /// </returns>
         public IEnumerator<KeyValuePair<string, string>> GetEnumerator()
         {
-            ObjectDisposedException.ThrowIf(_disposed, this);
+            ObjectDisposedException.ThrowIf(IsDisposed, this);
             var loaded = GetLoadedTranslations();
             return loaded.Translations.ToArray().AsEnumerable().GetEnumerator();
         }
@@ -255,6 +259,8 @@ namespace STS2RitsuLib.Utils
         }
 
         internal event Action<I18N>? Disposed;
+
+        internal event Action? InternalChanged;
 
         /// <summary>
         ///     <para xml:lang="en">
@@ -285,7 +291,7 @@ namespace STS2RitsuLib.Utils
         /// </returns>
         public string Get(string key, string fallback)
         {
-            ObjectDisposedException.ThrowIf(_disposed, this);
+            ObjectDisposedException.ThrowIf(IsDisposed, this);
             return GetLoadedTranslations().Translations.GetValueOrDefault(key) ?? fallback;
         }
 
@@ -310,7 +316,7 @@ namespace STS2RitsuLib.Utils
         /// </returns>
         public bool TryGet(string key, out string value)
         {
-            ObjectDisposedException.ThrowIf(_disposed, this);
+            ObjectDisposedException.ThrowIf(IsDisposed, this);
             return GetLoadedTranslations().Translations.TryGetValue(key, out value!);
         }
 
@@ -331,7 +337,7 @@ namespace STS2RitsuLib.Utils
         /// </returns>
         public bool ContainsKey(string key)
         {
-            ObjectDisposedException.ThrowIf(_disposed, this);
+            ObjectDisposedException.ThrowIf(IsDisposed, this);
             return GetLoadedTranslations().Translations.ContainsKey(key);
         }
 
@@ -355,7 +361,7 @@ namespace STS2RitsuLib.Utils
         /// </returns>
         public bool ContainsLocalKey(string key)
         {
-            ObjectDisposedException.ThrowIf(_disposed, this);
+            ObjectDisposedException.ThrowIf(IsDisposed, this);
             return GetLoadedTranslations().LocalKeys.Contains(key);
         }
 
@@ -369,7 +375,7 @@ namespace STS2RitsuLib.Utils
         /// </returns>
         public IReadOnlyDictionary<string, string> Snapshot()
         {
-            ObjectDisposedException.ThrowIf(_disposed, this);
+            ObjectDisposedException.ThrowIf(IsDisposed, this);
             return new ReadOnlyDictionary<string, string>(GetLoadedTranslations().Translations);
         }
 
@@ -394,7 +400,7 @@ namespace STS2RitsuLib.Utils
         /// </returns>
         public IEnumerable<string> EnumerateKeys(string? prefix = null, bool orderByKey = true)
         {
-            ObjectDisposedException.ThrowIf(_disposed, this);
+            ObjectDisposedException.ThrowIf(IsDisposed, this);
             var loaded = GetLoadedTranslations();
 
             IEnumerable<string> keys = loaded.Translations.Keys;
@@ -440,7 +446,7 @@ namespace STS2RitsuLib.Utils
         /// </returns>
         public IReadOnlyList<string> EnumerateAvailableLanguages(bool useCache = true)
         {
-            ObjectDisposedException.ThrowIf(_disposed, this);
+            ObjectDisposedException.ThrowIf(IsDisposed, this);
 
             if (useCache && _availableLanguagesCache != null)
                 return _availableLanguagesCache;
@@ -481,19 +487,40 @@ namespace STS2RitsuLib.Utils
         /// </summary>
         public void ForceReload()
         {
-            ObjectDisposedException.ThrowIf(_disposed, this);
+            ObjectDisposedException.ThrowIf(IsDisposed, this);
+            var loadOrder = Interlocked.Increment(ref _nextLoadOrder);
             var language = ResolveLanguage();
             var loaded = LoadTranslations(language);
-            Volatile.Write(ref _loaded, loaded);
+            if (!TryPublishLoadedTranslations(loadOrder, loaded, out var published))
+                return;
             _availableLanguagesCache = null;
             RitsuLibFramework.Logger.Debug(
-                $"[{_instanceName}] Successfully reloaded translations for language '{language}' ({loaded.Translations.Count} entries)");
+                $"[{_instanceName}] Successfully reloaded translations for language '{language}' ({published.Translations.Count} entries)");
             BroadcastChange();
         }
 
-        internal (Dictionary<string, string> Local, Dictionary<string, string> Fallback) CaptureLocTableData()
+        internal long LoadedVersion => Volatile.Read(ref _loaded).Version;
+
+        internal static void EnsureLocaleHubAttached()
         {
-            ObjectDisposedException.ThrowIf(_disposed, this);
+            try
+            {
+                var instance = LocManager.Instance;
+                // ReSharper disable once ConditionIsAlwaysTrueOrFalseAccordingToNullableAPIContract
+                if (instance != null)
+                    LocaleChangeHub.EnsureManagerSubscribed(instance);
+            }
+            catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+            {
+                RitsuLibFramework.Logger.Debug(
+                    $"[I18N] Deferred locale hub attachment until LocManager is ready: {ex.Message}");
+            }
+        }
+
+        internal (Dictionary<string, string> Local, Dictionary<string, string> Fallback, long Version)
+            CaptureLocTableData()
+        {
+            ObjectDisposedException.ThrowIf(IsDisposed, this);
             var loaded = GetLoadedTranslations();
             var local = new Dictionary<string, string>(loaded.LocalKeys.Count, StringComparer.OrdinalIgnoreCase);
             var fallback = new Dictionary<string, string>(
@@ -506,19 +533,19 @@ namespace STS2RitsuLib.Utils
                 else
                     fallback.Add(key, value);
 
-            return (local, fallback);
+            return (local, fallback, loaded.Version);
         }
 
         private void Initialize()
         {
-            ObjectDisposedException.ThrowIf(_disposed, this);
+            ObjectDisposedException.ThrowIf(IsDisposed, this);
             ForceReload();
             TrySubscribe();
         }
 
         private void TrySubscribe()
         {
-            if (_subscribed) return;
+            if (IsDisposed) return;
 
             try
             {
@@ -531,9 +558,8 @@ namespace STS2RitsuLib.Utils
                     return;
                 }
 
-                instance.SubscribeToLocaleChange(OnLocaleChanged);
-                _subscribed = true;
-                RitsuLibFramework.Logger.Info($"[{_instanceName}] Subscribed to locale change notifications");
+                if (LocaleChangeHub.EnsureSubscribed(instance, this))
+                    RitsuLibFramework.Logger.Info($"[{_instanceName}] Subscribed to locale change notifications");
             }
             catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
             {
@@ -544,34 +570,60 @@ namespace STS2RitsuLib.Utils
 
         private void TryUnsubscribe()
         {
-            if (!_subscribed) return;
-
-            try
-            {
-                var instance = LocManager.Instance;
-                // ReSharper disable once ConditionIsAlwaysTrueOrFalseAccordingToNullableAPIContract
-                if (instance == null) return;
-
-                instance.UnsubscribeToLocaleChange(OnLocaleChanged);
-                _subscribed = false;
+            if (LocaleChangeHub.Unregister(this))
                 RitsuLibFramework.Logger.Info(
                     $"[{_instanceName}] Successfully unsubscribed from locale change notifications");
-            }
-            catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
-            {
-                RitsuLibFramework.Logger.ErrorNoTrace(
-                    $"[{_instanceName}] Error during locale change unsubscription: {ex.Message}");
-            }
         }
 
         private void BroadcastChange()
         {
-            Changed?.Invoke();
+            InvokeActionHandlersSafely(InternalChanged, "internal change");
+            InvokeActionHandlersSafely(Changed, "change");
+        }
+
+        private void InvokeActionHandlersSafely(Action? handlers, string kind)
+        {
+            if (handlers == null)
+                return;
+
+            foreach (var entry in handlers.GetInvocationList())
+            {
+                if (IsDisposed)
+                    return;
+
+                try
+                {
+                    ((Action)entry).Invoke();
+                }
+                catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+                {
+                    RitsuLibFramework.Logger.ErrorNoTrace(
+                        $"[{_instanceName}] Error in {kind} subscriber: {ex}");
+                }
+            }
+        }
+
+        private void InvokeDisposedSafely()
+        {
+            var handlers = Disposed;
+            if (handlers == null)
+                return;
+
+            foreach (var entry in handlers.GetInvocationList())
+                try
+                {
+                    ((Action<I18N>)entry).Invoke(this);
+                }
+                catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+                {
+                    RitsuLibFramework.Logger.ErrorNoTrace(
+                        $"[{_instanceName}] Error in dispose subscriber: {ex}");
+                }
         }
 
         private void OnLocaleChanged()
         {
-            if (_disposed) return;
+            if (IsDisposed) return;
             var language = ResolveLanguage();
             RitsuLibFramework.Logger.Info(
                 $"[{_instanceName}] Locale change detected, switching to language: {language}");
@@ -584,19 +636,48 @@ namespace STS2RitsuLib.Utils
             return Volatile.Read(ref _loaded);
         }
 
-        private void EnsureLoaded()
+        internal void EnsureLoaded()
         {
-            if (!_subscribed) TrySubscribe();
+            if (IsDisposed) return;
+            TrySubscribe();
+            if (IsDisposed) return;
 
             var language = ResolveLanguage();
             var current = Volatile.Read(ref _loaded);
             if (string.Equals(current.Language, language, StringComparison.OrdinalIgnoreCase)) return;
 
+            var loadOrder = Interlocked.Increment(ref _nextLoadOrder);
+            language = ResolveLanguage();
+            current = Volatile.Read(ref _loaded);
+            if (string.Equals(current.Language, language, StringComparison.OrdinalIgnoreCase)) return;
+
             var loaded = LoadTranslations(language);
-            Volatile.Write(ref _loaded, loaded);
+            if (!TryPublishLoadedTranslations(loadOrder, loaded, out var published))
+                return;
             RitsuLibFramework.Logger.Debug(
-                $"[{_instanceName}] Successfully loaded translations for language '{language}' ({loaded.Translations.Count} entries)");
+                $"[{_instanceName}] Successfully loaded translations for language '{language}' ({published.Translations.Count} entries)");
             BroadcastChange();
+        }
+
+        private bool TryPublishLoadedTranslations(
+            long loadOrder,
+            LoadedTranslations loaded,
+            out LoadedTranslations published)
+        {
+            lock (_loadedPublishLock)
+            {
+                if (IsDisposed || loadOrder < _publishedLoadOrder)
+                {
+                    published = null!;
+                    return false;
+                }
+
+                _publishedLoadOrder = loadOrder;
+                var version = ++_loadedVersion;
+                published = loaded with { Version = version };
+                Volatile.Write(ref _loaded, published);
+                return true;
+            }
         }
 
         private LoadedTranslations LoadTranslations(string language)
@@ -672,7 +753,7 @@ namespace STS2RitsuLib.Utils
                     $"fallbackEntries={merged.Count - localKeys.Count}, sources={sourceCount} " +
                     $"(local={primarySourceCount}, fallback={fallbackSourceCount})");
 
-            return new(language, merged, localKeys);
+            return new(0, language, merged, localKeys);
 
             void CountSource(bool isPrimary)
             {
@@ -952,16 +1033,147 @@ namespace STS2RitsuLib.Utils
         }
 
         private sealed record LoadedTranslations(
+            long Version,
             string? Language,
             Dictionary<string, string> Translations,
             HashSet<string> LocalKeys)
         {
             internal static LoadedTranslations Empty { get; } = new(
+                0,
                 null,
                 new(StringComparer.OrdinalIgnoreCase),
                 new(StringComparer.OrdinalIgnoreCase));
         }
 
         private readonly record struct LanguageLoadStep(string Language, bool IsPrimary);
+
+        /// <summary>
+        ///     Dispatches game locale changes to live <see cref="I18N" /> instances through a single per-<see cref="LocManager" />
+        ///     subscription so creating or disposing instances during callbacks never mutates <see cref="LocManager" />'s callback list.
+        /// </summary>
+        private static class LocaleChangeHub
+        {
+            private static readonly Lock Gate = new();
+
+            private static readonly ConditionalWeakTable<LocManager, ManagerSubscriptionState> SubscribedManagers =
+                new();
+
+            private static readonly List<WeakReference<I18N>> Subscribers = [];
+
+            public static void EnsureManagerSubscribed(LocManager locManager)
+            {
+                ManagerSubscriptionState state;
+                lock (Gate)
+                {
+                    state = SubscribedManagers.GetOrCreateValue(locManager);
+                }
+
+                EnsureManagerSubscribedCore(locManager, state);
+            }
+
+            public static bool EnsureSubscribed(LocManager locManager, I18N instance)
+            {
+                ManagerSubscriptionState state;
+                bool newlyRegistered;
+                lock (Gate)
+                {
+                    if (instance.IsDisposed)
+                        return false;
+
+                    state = SubscribedManagers.GetOrCreateValue(locManager);
+
+                    newlyRegistered = !instance._registeredInLocaleHub;
+                    if (newlyRegistered)
+                    {
+                        PruneDeadSubscribersLocked();
+                        Subscribers.Add(new(instance));
+                        instance._registeredInLocaleHub = true;
+                    }
+                }
+
+                EnsureManagerSubscribedCore(locManager, state);
+                return newlyRegistered;
+            }
+
+            public static bool Unregister(I18N instance)
+            {
+                lock (Gate)
+                {
+                    if (!instance._registeredInLocaleHub)
+                        return false;
+
+                    instance._registeredInLocaleHub = false;
+                    for (var i = Subscribers.Count - 1; i >= 0; i--)
+                        if (!Subscribers[i].TryGetTarget(out var target) || ReferenceEquals(target, instance))
+                            Subscribers.RemoveAt(i);
+                    return true;
+                }
+            }
+
+            private static void EnsureManagerSubscribedCore(LocManager locManager, ManagerSubscriptionState state)
+            {
+                if (state.IsSubscribed)
+                    return;
+
+                lock (state.SubscribeGate)
+                {
+                    if (state.IsSubscribed)
+                        return;
+
+                    locManager.SubscribeToLocaleChange(() => OnLocManagerLocaleChanged(locManager));
+                    state.IsSubscribed = true;
+                }
+            }
+
+            private static void OnLocManagerLocaleChanged(LocManager source)
+            {
+                try
+                {
+                    if (!ReferenceEquals(LocManager.Instance, source))
+                        return;
+                }
+                catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+                {
+                    return;
+                }
+
+                List<I18N> snapshot;
+                lock (Gate)
+                {
+                    snapshot = new(Subscribers.Count);
+                    for (var i = Subscribers.Count - 1; i >= 0; i--)
+                        if (Subscribers[i].TryGetTarget(out var target) && !target.IsDisposed)
+                            snapshot.Add(target);
+                        else
+                            Subscribers.RemoveAt(i);
+                }
+
+                snapshot.Reverse();
+                foreach (var target in snapshot)
+                    try
+                    {
+                        if (!target.IsDisposed)
+                            target.OnLocaleChanged();
+                    }
+                    catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+                    {
+                        RitsuLibFramework.Logger.ErrorNoTrace(
+                            $"[{target._instanceName}] Error handling locale change notification: {ex}");
+                    }
+            }
+
+            private static void PruneDeadSubscribersLocked()
+            {
+                for (var i = Subscribers.Count - 1; i >= 0; i--)
+                    if (!Subscribers[i].TryGetTarget(out var target) || target.IsDisposed)
+                        Subscribers.RemoveAt(i);
+            }
+
+            private sealed class ManagerSubscriptionState
+            {
+                public readonly Lock SubscribeGate = new();
+                public volatile bool IsSubscribed;
+            }
+        }
     }
 }

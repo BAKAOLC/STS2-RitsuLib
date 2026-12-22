@@ -2358,7 +2358,7 @@ namespace STS2RitsuLib.Utils.HarmonyIl
                 return;
 
             if (metadataSource != null)
-                HarmonyIl.MoveMetadataToFirst(metadataSource, insertion);
+                HarmonyIl.MoveEntryMetadataToFirst(metadataSource, insertion);
 
             _code.InsertRange(index, insertion);
         }

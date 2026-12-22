@@ -545,7 +545,7 @@ namespace STS2RitsuLib.Performance.Patches
                 if (drawPile != null)
                     CardContainerIndex.PreallocatePile(drawPile, deckCount);
 
-                ModModelIdentityRegistry.EnsureCapacityForAdditional(deckCount);
+                ModModelIdentityRegistry.EnsureCapacityForAdditional(deckCount, __instance.RunState);
             }
         }
 

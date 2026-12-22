@@ -137,7 +137,8 @@ namespace STS2RitsuLib.Networking.MessageExtensions
             string extensionId,
             int version,
             Func<TMessage, byte[]?> writePayload,
-            Action<int, ReadOnlyMemory<byte>> readPayload)
+            Action<int, ReadOnlyMemory<byte>> readPayload,
+            Func<TMessage, bool>? hasPendingPayload = null)
         {
             ValidateExtensionId(extensionId);
             ArgumentNullException.ThrowIfNull(writePayload);
@@ -156,14 +157,16 @@ namespace STS2RitsuLib.Networking.MessageExtensions
                             : RequiredTailWriteResult.Omit();
                     },
                     readPayload,
-                    true));
+                    true,
+                    hasPendingPayload == null ? null : message => hasPendingPayload((TMessage)message)));
         }
 
         internal static bool TryRegisterRequiredResultBytes<TMessage>(
             string extensionId,
             int version,
             Func<TMessage, RequiredTailWriteResult> writePayload,
-            Action<int, ReadOnlyMemory<byte>> readPayload)
+            Action<int, ReadOnlyMemory<byte>> readPayload,
+            Func<TMessage, bool>? hasPendingPayload = null)
         {
             ValidateExtensionId(extensionId);
             ArgumentNullException.ThrowIfNull(writePayload);
@@ -173,7 +176,12 @@ namespace STS2RitsuLib.Networking.MessageExtensions
 
             return TryAddRegistration<TMessage>(
                 extensionId,
-                new(version, message => writePayload((TMessage)message), readPayload, true));
+                new(
+                    version,
+                    message => writePayload((TMessage)message),
+                    readPayload,
+                    true,
+                    hasPendingPayload == null ? null : message => hasPendingPayload((TMessage)message)));
         }
 
         internal static bool TryRegisterBytes<TMessage>(
@@ -336,6 +344,57 @@ namespace STS2RitsuLib.Networking.MessageExtensions
             int? maxTotalPacketBytes = null)
         {
             WriteCore(writer, message, true, omitEmptyTail, maxTotalPacketBytes);
+        }
+
+        internal static bool TryGetPendingRequiredExtensionIds<TMessage>(
+            TMessage message,
+            out IReadOnlyList<string> pendingExtensionIds)
+        {
+            ArgumentNullException.ThrowIfNull(message);
+            if (!TryGetRegistrations<TMessage>(out var registrations))
+            {
+                pendingExtensionIds = [];
+                return false;
+            }
+
+            List<string>? pending = null;
+            foreach (var (id, registration) in registrations)
+            {
+                if (!registration.IsRequired)
+                    continue;
+
+                if (!HasPendingRequiredPayloadForMessage(registration, message))
+                    continue;
+
+                pending ??= [];
+                pending.Add(id);
+            }
+
+            pendingExtensionIds = pending ?? (IReadOnlyList<string>)[];
+            return pending is { Count: > 0 };
+        }
+
+        private static bool HasPendingRequiredPayloadForMessage(ExtensionRegistration registration, object message)
+        {
+            if (registration.HasPendingRequiredPayload is { } predicate)
+                try
+                {
+                    return predicate(message);
+                }
+                catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+                {
+                    return true;
+                }
+
+            try
+            {
+                var result = registration.WritePayload(message);
+                return result.Kind != RequiredTailWriteKind.Omit;
+            }
+            catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+            {
+                return true;
+            }
         }
 
         internal static List<TailEntry> CollectEntries<TMessage>(TMessage message)
@@ -1198,6 +1257,7 @@ namespace STS2RitsuLib.Networking.MessageExtensions
             int Version,
             Func<object, RequiredTailWriteResult> WritePayload,
             Action<int, ReadOnlyMemory<byte>> ReadPayload,
-            bool IsRequired);
+            bool IsRequired,
+            Func<object, bool>? HasPendingRequiredPayload = null);
     }
 }

@@ -21,7 +21,7 @@ namespace STS2RitsuLib.Loader
     public static class Bootstrap
     {
         private const string ModId = "STS2-RitsuLib";
-        private const string ReflectionBridgeHarmonyId = "OLC.STS2-RitsuLib.Loader.ReflectionBridge";
+        private const string ReflectionBridgeHarmonyId = $"{Const.ModId}.loader-reflection-bridge";
         private static int _initializationState;
         private static int _modFailureReporterRegistered;
         private static readonly Lock VariantAssembliesLock = new();

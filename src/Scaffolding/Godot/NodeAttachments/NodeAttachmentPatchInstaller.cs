@@ -2,6 +2,7 @@ using System.Reflection;
 using Godot;
 using HarmonyLib;
 using STS2RitsuLib.Patching.Core;
+using STS2RitsuLib.Patching.Inlining;
 using STS2RitsuLib.Patching.Models;
 
 namespace STS2RitsuLib.Scaffolding.Godot.NodeAttachments
@@ -51,6 +52,7 @@ namespace STS2RitsuLib.Scaffolding.Godot.NodeAttachments
                     description:
                     $"Attach registered RitsuLib child nodes after {readyMethod.DeclaringType?.FullName}.{readyMethod.Name}");
 
+                HarmonyInliningProtectionService.RegisterInternalOwner(Patcher.PatcherId);
                 if (!Patcher.ApplyDynamicPatches([patch]))
                     throw new InvalidOperationException(
                         $"Failed to install node attachment ready patch for {parentType.FullName} via {readyMethod.DeclaringType?.FullName}.{readyMethod.Name}.");

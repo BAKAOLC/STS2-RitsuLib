@@ -984,6 +984,12 @@ namespace STS2RitsuLib.RunData.Patches
             PreparedEncodedNewRunPayload = null;
             RunSavedDataLobbyContributionState.SetPending(null);
         }
+
+        internal static bool HasPreparedNewRunPayload()
+        {
+            return PreparedEncodedNewRunPayload is { Length: > 0 } ||
+                   !string.IsNullOrWhiteSpace(PreparedNewRunPayload);
+        }
     }
 
     internal static class RunSavedDataLobbyBeginRunMessageTail
@@ -1013,7 +1019,8 @@ namespace STS2RitsuLib.RunData.Patches
 
                         RunSavedDataLobbyBeginRunMessageState.SetPendingPayload(
                             RunSavedDataPatchHelpers.DecodePayload(payload.Span));
-                    });
+                    },
+                    static _ => RunSavedDataLobbyBeginRunMessageState.HasPreparedNewRunPayload());
                 _registered = true;
             }
         }
