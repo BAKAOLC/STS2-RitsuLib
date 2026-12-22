@@ -15,24 +15,37 @@ namespace STS2RitsuLib.Combat.HealthBars
             int doomAmount)
         {
             // A successful render with no bands must still suppress new forecasts while locked.
-            HealthBarForecastSegment[] left = segments.Length == 0
+            var left = segments.Length == 0
                 ? []
-                : segments.Where(s => s.Direction == HealthBarForecastGrowthDirection.FromLeft)
-                    .OrderBy(s => s.Order)
-                    .ToArray();
-            var hasRight = segments.Any(s => s.Direction == HealthBarForecastGrowthDirection.FromRight && s.Amount > 0);
+                : (HealthBarForecastSegment[])
+                [
+                    .. segments.Where(s => s.Direction == HealthBarForecastGrowthDirection.FromLeft)
+                        .OrderBy(s => s.Order),
+                ];
+            var overcap = segments.Length == 0
+                ? []
+                : (HealthBarForecastSegment[])
+                [
+                    .. segments.Where(s => s.Direction is HealthBarForecastGrowthDirection.OutwardFromCurrentHp
+                        or HealthBarForecastGrowthDirection.InwardFromMaxHp),
+                ];
+            var hasRight = segments.Any(s =>
+                s is { Direction: HealthBarForecastGrowthDirection.FromRight, Amount: > 0 });
             var timed = hasRight && segments.Any(s =>
-                s.Direction == HealthBarForecastGrowthDirection.FromRight && s.Timing.HasValue);
+                s is { Direction: HealthBarForecastGrowthDirection.FromRight, Timing: not null });
             // The vanilla poison strip uses real HP. Untimed custom segments begin at its inner edge plus the graft.
             Slice? vanillaPoison = !timed && poisonDamage > 0
                 ? new(null, currentHp, Math.Max(0, currentHp - poisonDamage))
                 : null;
             var origin = WithGraft(vanillaPoison?.EndHp ?? currentHp, graftHp);
             Slice[] slices = hasRight
-                ? [.. Arrange(segments, currentSide, ownerSide, timed ? currentHp : origin, origin,
-                    timed ? poisonDamage : 0)]
+                ?
+                [
+                    .. Arrange(segments, currentSide, ownerSide, timed ? currentHp : origin, origin,
+                        timed ? poisonDamage : 0),
+                ]
                 : [];
-            return new(currentHp, maxHp, graftHp, vanillaPoison, slices, timed, doomAmount, left);
+            return new(currentHp, maxHp, graftHp, vanillaPoison, slices, timed, doomAmount, left, overcap);
         }
 
         internal static int WithGraft(int hp, int graftHp)
@@ -50,7 +63,7 @@ namespace STS2RitsuLib.Combat.HealthBars
         {
             var ownerTurnStart = ownerSide == currentSide ? 5 : 2;
             var entries = segments
-                .Where(s => s.Direction == HealthBarForecastGrowthDirection.FromRight && s.Amount > 0)
+                .Where(s => s is { Direction: HealthBarForecastGrowthDirection.FromRight, Amount: > 0 })
                 .Select(s => (HealthBarForecastSegment?)s);
             if (poisonDamage > 0)
                 entries = entries.Prepend(null);
@@ -68,6 +81,8 @@ namespace STS2RitsuLib.Combat.HealthBars
                 yield return new(source, visualHp, endHp);
                 visualHp = endHp;
             }
+
+            yield break;
 
             (int Phase, int Group, int Order) SortKey(HealthBarForecastSegment? source)
             {
@@ -102,7 +117,8 @@ namespace STS2RitsuLib.Combat.HealthBars
             Slice[] Slices,
             bool Timed,
             int DoomAmount,
-            HealthBarForecastSegment[] LeftSegments);
+            HealthBarForecastSegment[] LeftSegments,
+            HealthBarForecastSegment[] OvercapSegments);
 
         // A null source uses the game's poison foreground and its lethal text colors.
         internal readonly record struct Slice(HealthBarForecastSegment? Source, int StartHp, int EndHp)
