@@ -16,11 +16,11 @@ namespace STS2RitsuLib
         /// <returns>
         ///     <para xml:lang="en">
         ///         The model's existing or newly assigned <see cref="ModModelIdentity" />, or
-        ///         <see cref="ModModelIdentity.None" /> if the model is immutable, local-only, or registration is currently
-        ///         deferred.
+        ///         <see cref="ModModelIdentity.None" /> if the model is immutable, local-only, not yet attached to a run or
+        ///         combat scope, or registration is currently deferred.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         该模型已有或新分配的 <see cref="ModModelIdentity" />；若模型不可变、仅限本地或当前处于延迟注册状态，则返回
+        ///         该模型已有或新分配的 <see cref="ModModelIdentity" />；若模型不可变、仅限本地、尚未归属于任何对局或战斗作用域，或当前处于延迟注册状态，则返回
         ///         <see cref="ModModelIdentity.None" />。
         ///     </para>
         /// </returns>
@@ -57,6 +57,15 @@ namespace STS2RitsuLib
         ///         <see langword="false" />。
         ///     </para>
         /// </returns>
+        /// <remarks>
+        ///     <para xml:lang="en">
+        ///         Returned tokens are scoped to the lifetime of the originating run or combat scope and must not be
+        ///         reused across run restarts or separate unbound scopes.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         返回的令牌仅在所属对局或战斗作用域的生命周期内有效，不应跨对局重启或在不同的未绑定作用域之间复用。
+        ///     </para>
+        /// </remarks>
         public static bool TryGetModelIdentity(AbstractModel model, out ModModelIdentityToken token)
         {
             ArgumentNullException.ThrowIfNull(model);
@@ -90,6 +99,17 @@ namespace STS2RitsuLib
         ///         <see langword="false" />。
         ///     </para>
         /// </returns>
+        /// <remarks>
+        ///     <para xml:lang="en">
+        ///         Tokens are only meaningful within the lifetime of the run or combat scope that created them; reusing
+        ///         a stale token after a scope is replaced can match an unrelated model with the same numeric identity
+        ///         and model ID.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         令牌仅在创建它的对局或战斗作用域生命周期内具有确定语义；在作用域替换后继续复用旧令牌，可能命中另一作用域中具有相同编号与模型 ID
+        ///         的无关模型。
+        ///     </para>
+        /// </remarks>
         public static bool TryResolveModelIdentity(ModModelIdentityToken token, out AbstractModel model)
         {
             return ModModelIdentityRegistry.TryResolve(token, out model);

@@ -382,6 +382,8 @@ namespace STS2RitsuLib
             patcher.RegisterPatch<ModModelIdentityPlayerSyncPatch>();
             patcher.RegisterPatch<ModModelIdentityCombatResetPatch>();
             patcher.RegisterPatch<ModModelIdentityRunCleanUpPatch>();
+            patcher.RegisterPatch<ModModelIdentityRunActivatePatch>();
+            patcher.RegisterPatch<ModModelIdentityCloneCardScopePatch>();
             patcher.RegisterPatch<RitsuLibSidecarLobbyHelloPatch>();
             patcher.RegisterPatch<RitsuLibSidecarStartRunLobbyHostClientConnectedPatch>();
             patcher.RegisterPatch<RitsuLibSidecarStartRunLobbyHostClientDisconnectedPatch>();

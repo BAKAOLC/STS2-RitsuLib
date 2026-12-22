@@ -1,7 +1,6 @@
 using MegaCrit.Sts2.Core.Models;
 using STS2RitsuLib.Interactions.RightClick.Patches;
 using STS2RitsuLib.Lifecycle.Patches;
-using STS2RitsuLib.Models.Identity.Patches;
 using STS2RitsuLib.Patching.Models;
 using STS2RitsuLib.Unlocks.Patches;
 
@@ -45,7 +44,6 @@ namespace STS2RitsuLib.Platform.Patches
                 core.ApplyLateStaticPatches(
                 [
                     .. IPatchMethod.CreatePatchInfos<NDailyRunLoadScreenBeginRunMissingCharacterPatch>(),
-                    .. IPatchMethod.CreatePatchInfos<ModModelIdentityRunStateCreatePatch>(),
                     .. IPatchMethod.CreatePatchInfos<ModRightClickCardHolderPatch>(),
                     .. IPatchMethod.CreatePatchInfos<ModRightClickCardPilePatch>(),
                     .. IPatchMethod.CreatePatchInfos<ModRightClickRelicPatch>(),
