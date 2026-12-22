@@ -331,30 +331,40 @@ namespace STS2RitsuLib.Networking.Checksums
                     ManifestExtensionId,
                     NetChecksumManifestCodec.WirePayloadVersion,
                     static _ => WriteLocalManifest(),
-                    ReadManifestPayload);
+                    ReadManifestPayload,
+                    static _ => HasPendingLocalManifest());
                 var lobbyJoinOk =
                     RitsuNetMessageTailExtensions.TryRegisterRequiredResultBytes<ClientLobbyJoinRequestMessage>(
                         ManifestExtensionId,
                         NetChecksumManifestCodec.WirePayloadVersion,
                         static _ => WriteLocalManifest(),
-                        ReadManifestPayload);
+                        ReadManifestPayload,
+                        static _ => HasPendingLocalManifest());
                 var loadJoinOk =
                     RitsuNetMessageTailExtensions.TryRegisterRequiredResultBytes<ClientLoadJoinRequestMessage>(
                         ManifestExtensionId,
                         NetChecksumManifestCodec.WirePayloadVersion,
                         static _ => WriteLocalManifest(),
-                        ReadManifestPayload);
+                        ReadManifestPayload,
+                        static _ => HasPendingLocalManifest());
                 var rejoinOk =
                     RitsuNetMessageTailExtensions.TryRegisterRequiredResultBytes<ClientRejoinRequestMessage>(
                         ManifestExtensionId,
                         NetChecksumManifestCodec.WirePayloadVersion,
                         static _ => WriteLocalManifest(),
-                        ReadManifestPayload);
+                        ReadManifestPayload,
+                        static _ => HasPendingLocalManifest());
 
                 Volatile.Write(ref _allManifestExtensionsRegistered,
                     initialOk && lobbyJoinOk && loadJoinOk && rejoinOk);
                 Volatile.Write(ref _registered, 1);
             }
+        }
+
+        internal static bool HasPendingLocalManifest()
+        {
+            var snapshot = RitsuLibNetChecksums.DefaultRegistry.GetOrFreezeSnapshot();
+            return snapshot.HasActiveContributions || snapshot.ManifestEncodeError != null;
         }
 
         internal static RequiredTailWriteResult WriteLocalManifest()
