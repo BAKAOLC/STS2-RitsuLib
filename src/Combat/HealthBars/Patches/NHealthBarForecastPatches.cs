@@ -45,18 +45,19 @@ namespace STS2RitsuLib.Combat.HealthBars.Patches
             var customSegments = GetCustomSegments(creature);
             var graftHp = Math.Max(0, HealthBarVisualGraftRegistry.Aggregate(creature).GraftHp);
             var locked = HealthBarForecastLocks.GetLocked(healthBar, graftHp);
-            var layout = locked ?? HealthBarForecastRightLayout.Capture(
+            var layout = locked ?? HealthBarForecastLayout.Capture(
                 customSegments,
                 creature.CombatState?.CurrentSide,
                 creature.Side,
                 creature.CurrentHp,
                 creature.MaxHp,
                 graftHp,
-                Math.Max(0, creature.GetPower<PoisonPower>()?.CalculateTotalDamageNextTurn() ?? 0));
+                Math.Max(0, creature.GetPower<PoisonPower>()?.CalculateTotalDamageNextTurn() ?? 0),
+                creature.GetPowerAmount<DoomPower>());
 
             if (customSegments.Length == 0 && locked == null)
             {
-                // The game has just drawn the vanilla poison strip, even when no mod supplied forecasts.
+                // The vanilla render is a valid layout even when both sides are empty.
                 HealthBarForecastLocks.Record(healthBar, layout);
                 if (suppressBaseLibRenderer)
                     HideBaseLibForecastContainers(healthBar);
@@ -71,7 +72,7 @@ namespace STS2RitsuLib.Combat.HealthBars.Patches
             }
 
             EnsureOverlayOrder(healthBar, state);
-            var visualHp = HealthBarForecastRightLayout.WithGraft(creature.CurrentHp, graftHp);
+            var visualHp = HealthBarForecastLayout.WithGraft(creature.CurrentHp, graftHp);
             var visualDenom = Math.Max(creature.MaxHp, visualHp);
             var maxWidth = GetMaxFgWidth(healthBar);
             PlaceOvercapSegments(healthBar, state, customSegments, maxWidth, visualDenom);
@@ -89,10 +90,7 @@ namespace STS2RitsuLib.Combat.HealthBars.Patches
                 return;
             }
 
-            var leftSegments = customSegments
-                .Where(segment => segment.Direction == HealthBarForecastGrowthDirection.FromLeft)
-                .OrderBy(segment => segment.Order)
-                .ToArray();
+            var leftSegments = layout.LeftSegments;
 
             state.OverlapLeftZ.Clear();
             var leftIndex = 0;
@@ -125,8 +123,12 @@ namespace STS2RitsuLib.Combat.HealthBars.Patches
                 ref leftIndex);
 
             HideSegments(state.LeftSegments, leftIndex);
-            var lethalLeftColor = ResolveLeftLethalColor(creature, remainingHp, leftSegments, state.OverlapLeftZ);
-            state.LastRender = right with { LethalLeftColor = lethalLeftColor ?? right.LethalLeftColor };
+            var lethalLeftColor = ResolveLeftLethalColor(layout.DoomAmount, remainingHp, leftSegments, state.OverlapLeftZ);
+            state.LastRender = right with
+            {
+                LethalLeftColor = lethalLeftColor ?? right.LethalLeftColor,
+                DoomLethalAfterRight = right.HasRightForecast && layout.DoomAmount >= remainingHp,
+            };
 
             if (suppressBaseLibRenderer)
                 HideBaseLibForecastContainers(healthBar);
@@ -135,7 +137,7 @@ namespace STS2RitsuLib.Combat.HealthBars.Patches
         private static HealthBarForecastRenderResult PlaceRightSegments(
             NHealthBar healthBar,
             HealthBarForecastUiState state,
-            HealthBarForecastRightLayout.Snapshot? layout,
+            HealthBarForecastLayout.Snapshot layout,
             bool locked,
             int graftHp,
             float maxWidth,
@@ -143,11 +145,11 @@ namespace STS2RitsuLib.Combat.HealthBars.Patches
         {
             var creature = healthBar._creature;
             var hp = creature.CurrentHp;
-            var visualHp = HealthBarForecastRightLayout.WithGraft(hp, graftHp);
+            var visualHp = HealthBarForecastLayout.WithGraft(hp, graftHp);
             var hpForeground = healthBar._hpForeground;
-            var nativePoison = layout?.VanillaPoison?.Clip(hp);
-            var remainingHp = HealthBarForecastRightLayout.WithGraft(nativePoison?.EndHp ?? hp, graftHp);
-            if (layout == null || (!locked && layout.Slices.Length == 0))
+            var nativePoison = layout.VanillaPoison?.Clip(hp);
+            var remainingHp = HealthBarForecastLayout.WithGraft(nativePoison?.EndHp ?? hp, graftHp);
+            if (!locked && layout.Slices.Length == 0)
             {
                 HideSegments(state.RightSegments);
                 return new(false, hpForeground.OffsetRight, null, null, remainingHp);
@@ -204,9 +206,9 @@ namespace STS2RitsuLib.Combat.HealthBars.Patches
             Color? nativeDoomColor = null;
             if (locked)
             {
-                // The native refresh used the current poison amount. Doom still uses its live amount.
+                // The native refresh used live powers. Restore the captured threshold, including zero.
                 var doom = (NinePatchRect)healthBar._doomForeground;
-                var doomHp = creature.GetPowerAmount<DoomPower>();
+                var doomHp = layout.DoomAmount;
                 doom.Visible = doomHp > 0 && foregroundHp > 0;
                 if (doom.Visible)
                 {
@@ -232,7 +234,7 @@ namespace STS2RitsuLib.Combat.HealthBars.Patches
             return new(arrangedVisible || nativePoison.HasValue, GetFgWidth(healthBar, edgeHp, visualDenom) - maxWidth,
                 lethalColor, nativeDoomColor, remainingHp, poisonLethal, shouldClearTint);
 
-            void Place(HealthBarForecastRightLayout.Slice slice, NinePatchRect node)
+            void Place(HealthBarForecastLayout.Slice slice, NinePatchRect node)
             {
                 node.Visible = true;
                 node.OffsetLeft = slice.EndHp > 0
@@ -336,7 +338,7 @@ namespace STS2RitsuLib.Combat.HealthBars.Patches
             var lethalColor = state.LastRender.LethalRightColor ?? state.LastRender.LethalLeftColor;
             if (!lethalColor.HasValue)
             {
-                if (IsDoomLethalAfterRight(healthBar, creature))
+                if (state.LastRender.DoomLethalAfterRight)
                 {
                     hpLabel.AddThemeColorOverride(ThemeConstants.Label.FontColor, DoomLethalTextColor);
                     hpLabel.AddThemeColorOverride(ThemeConstants.Label.FontOutlineColor, DoomLethalOutlineColor);
@@ -740,22 +742,8 @@ namespace STS2RitsuLib.Combat.HealthBars.Patches
                 Math.Clamp(color.B * 0.3f, 0f, 1f));
         }
 
-        private static bool IsDoomLethalAfterRight(NHealthBar healthBar, Creature creature)
-        {
-            var doomAmount = creature.GetPowerAmount<DoomPower>();
-            if (doomAmount <= 0)
-                return false;
-
-            var state = UiStates[healthBar];
-            if (state == null || !state.LastRender.HasRightForecast)
-                return false;
-
-            var remainingHp = state.LastRender.RemainingHpAfterRight;
-            return remainingHp > 0 && doomAmount >= remainingHp;
-        }
-
         private static Color? ResolveLeftLethalColor(
-            Creature creature,
+            int doomAmount,
             int remainingHp,
             IReadOnlyList<HealthBarForecastSegment> leftSegments,
             List<(HealthBarForecastSegment seg, int drawIndex)> overlapZ)
@@ -792,7 +780,6 @@ namespace STS2RitsuLib.Combat.HealthBars.Patches
                     segment.Order),
             ];
 
-            var doomAmount = creature.GetPowerAmount<DoomPower>();
             if (doomAmount > 0)
                 candidates.Insert(0, new(doomAmount, DoomLethalTextColor, 0));
 
@@ -854,7 +841,8 @@ namespace STS2RitsuLib.Combat.HealthBars.Patches
             Color? LethalLeftColor,
             int RemainingHpAfterRight,
             bool PoisonLethal = false,
-            bool ClearNativeLethalTint = false)
+            bool ClearNativeLethalTint = false,
+            bool DoomLethalAfterRight = false)
         {
             public static HealthBarForecastRenderResult Empty => new(false, 0f, null, null, 0);
         }

@@ -3,13 +3,13 @@ using Godot;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using STS2RitsuLib.Utils;
-using Snapshot = STS2RitsuLib.Combat.HealthBars.HealthBarForecastRightLayout.Snapshot;
+using Snapshot = STS2RitsuLib.Combat.HealthBars.HealthBarForecastLayout.Snapshot;
 
 namespace STS2RitsuLib.Combat.HealthBars
 {
     /// <summary>
-    ///     <para xml:lang="en">Keeps a creature's right-edge damage forecasts in place as damage resolves.</para>
-    ///     <para xml:lang="zh-CN">在伤害结算期间保留生物血条上已绘制的右侧伤害预测。</para>
+    ///     <para xml:lang="en">Keeps forecasts on both sides of a creature's health bar in place as damage resolves.</para>
+    ///     <para xml:lang="zh-CN">在伤害结算期间保留生物血条两侧已绘制的预测。</para>
     /// </summary>
     public static class HealthBarForecastLocks
     {
@@ -17,36 +17,36 @@ namespace STS2RitsuLib.Combat.HealthBars
 
         /// <summary>
         ///     <para xml:lang="en">
-        ///         Locks the last rendered right-edge bands, including vanilla poison, at their HP boundaries.
-        ///         As HP falls, the bars clip settled damage. Once the bands are consumed, the right edge stays
-        ///         empty until the lock ends.
+        ///         Locks the last rendered forecasts on both sides, including vanilla poison and doom.
+        ///         As HP falls, the bar clips settled damage from the right and limits left-side bands to the
+        ///         remaining HP. An empty layout stays empty until the lock ends.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         将最近绘制的右侧色段（含原版中毒）锁定在各自的生命值边界。扣血后裁去已结算部分，
-        ///         全部结算后右侧保持空白，直至锁定结束。
+        ///         锁定最近绘制的左右两侧预测（含原版中毒和灾厄）。扣血后从右侧裁去已结算部分，
+        ///         左侧色段最多延伸至右侧预测后的剩余生命值。空布局在锁定结束前保持为空。
         ///     </para>
         /// </summary>
         /// <param name="creature">
-        ///     <para xml:lang="en">The creature whose visible forecast is being confirmed.</para>
-        ///     <para xml:lang="zh-CN">即将确认当前可见预测的生物。</para>
+        ///     <para xml:lang="en">The creature whose forecast is being confirmed.</para>
+        ///     <para xml:lang="zh-CN">即将确认当前预测的生物。</para>
         /// </param>
         /// <returns>
         ///     <para xml:lang="en">
-        ///         The handle for this lock, or <see langword="null" /> if there is no visible right-edge forecast to lock.
+        ///         The handle for this lock, or <see langword="null" /> if no valid rendered layout is available.
         ///         Dispose the handle on action completion or cancellation to refresh the creature's bars.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         返回本次锁定的句柄；没有可见右侧色段时返回 <see langword="null" />。行动完成或取消时释放句柄以刷新该生物的血条。
+        ///         返回本次锁定的句柄；没有有效绘制记录时返回 <see langword="null" />。行动完成或取消时释放句柄以刷新该生物的血条。
         ///     </para>
         /// </returns>
         /// <remarks>
         ///     <para xml:lang="en">
-        ///         Acquire and dispose handles on the game thread. Locking again takes ownership of the bands
-        ///         still visible. Disposing a superseded handle leaves its successor active. Healing, death,
+        ///         Acquire and dispose handles on the game thread. Locking again transfers the current layout
+        ///         to the new handle. Disposing a superseded handle leaves its successor active. Healing, death,
         ///         a maximum HP change, or a change to the visual HP graft ends the lock.
         ///     </para>
         ///     <para xml:lang="zh-CN">
-        ///         在游戏主线程上获取和释放句柄。再次锁定时，新句柄接管仍然可见的色段。释放旧句柄后，
+        ///         在游戏主线程上获取和释放句柄。再次锁定时，新句柄接管当前布局。释放旧句柄后，
         ///         新句柄继续生效。治疗、死亡、最大生命值变化或血条扩展生命值变化时结束锁定。
         ///     </para>
         /// </remarks>
@@ -112,9 +112,6 @@ namespace STS2RitsuLib.Combat.HealthBars
                     Clear();
                     return null;
                 }
-
-                if (!LastRender.HasVisibleSlice(creature.CurrentHp))
-                    return null;
 
                 if (Owner == null)
                 {
