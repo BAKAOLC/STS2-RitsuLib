@@ -2,21 +2,25 @@ using MegaCrit.Sts2.Core.Combat;
 
 namespace STS2RitsuLib.Combat.HealthBars
 {
-    internal static class HealthBarForecastRightLayout
+    internal static class HealthBarForecastLayout
     {
-        internal static Snapshot? Capture(
+        internal static Snapshot Capture(
             HealthBarForecastSegment[] segments,
             CombatSide? currentSide,
             CombatSide ownerSide,
             int currentHp,
             int maxHp,
             int graftHp,
-            int poisonDamage)
+            int poisonDamage,
+            int doomAmount)
         {
+            // A successful render with no bands must still suppress new forecasts while locked.
+            HealthBarForecastSegment[] left = segments.Length == 0
+                ? []
+                : segments.Where(s => s.Direction == HealthBarForecastGrowthDirection.FromLeft)
+                    .OrderBy(s => s.Order)
+                    .ToArray();
             var hasRight = segments.Any(s => s.Direction == HealthBarForecastGrowthDirection.FromRight && s.Amount > 0);
-            if (!hasRight && poisonDamage <= 0)
-                return null;
-
             var timed = hasRight && segments.Any(s =>
                 s.Direction == HealthBarForecastGrowthDirection.FromRight && s.Timing.HasValue);
             // The vanilla poison strip uses real HP. Untimed custom segments begin at its inner edge plus the graft.
@@ -28,7 +32,7 @@ namespace STS2RitsuLib.Combat.HealthBars
                 ? [.. Arrange(segments, currentSide, ownerSide, timed ? currentHp : origin, origin,
                     timed ? poisonDamage : 0)]
                 : [];
-            return new(currentHp, maxHp, graftHp, vanillaPoison, slices, timed);
+            return new(currentHp, maxHp, graftHp, vanillaPoison, slices, timed, doomAmount, left);
         }
 
         internal static int WithGraft(int hp, int graftHp)
@@ -96,17 +100,9 @@ namespace STS2RitsuLib.Combat.HealthBars
             int GraftHp,
             Slice? VanillaPoison,
             Slice[] Slices,
-            bool Timed)
-        {
-            internal bool HasVisibleSlice(int currentHp)
-            {
-                if (VanillaPoison?.Clip(currentHp) != null)
-                    return true;
-
-                var visualHp = WithGraft(currentHp, GraftHp);
-                return Slices.Length > 0 && Slices[^1].EndHp < visualHp;
-            }
-        }
+            bool Timed,
+            int DoomAmount,
+            HealthBarForecastSegment[] LeftSegments);
 
         // A null source uses the game's poison foreground and its lethal text colors.
         internal readonly record struct Slice(HealthBarForecastSegment? Source, int StartHp, int EndHp)
