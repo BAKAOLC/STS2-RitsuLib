@@ -7,6 +7,7 @@ using STS2RitsuLib.Compat;
 using STS2RitsuLib.Models.Capabilities.Patches;
 using STS2RitsuLib.Patching.Compat;
 using STS2RitsuLib.Patching.Core;
+using STS2RitsuLib.Patching.Inlining;
 
 namespace STS2RitsuLib.Diagnostics
 {
@@ -540,6 +541,7 @@ namespace STS2RitsuLib.Diagnostics
                 $"Issues: total={snapshot.TotalIssueCount}, frameworkErrors={snapshot.FrameworkErrorCount}, frameworkWarnings={snapshot.FrameworkWarningCount}, externalNotices={snapshot.ExternalNoticeCount}, droppedIssues={snapshot.DroppedIssueCount}, droppedExceptionEvents={snapshot.DroppedExceptionEvents}\n");
             sb.Append("Subsystems:\n");
             sb.Append($"  InliningGuard: {PatchInliningGuard.GetDiagnosticSummary()}\n");
+            sb.Append($"  InliningProtection: {HarmonyInliningProtectionService.GetDiagnosticSummary()}\n");
             sb.Append($"  GenericPatchCompat: {HarmonyGenericPatchCompat.GetDiagnosticSummary()}\n");
             var capabilityLines = ModelCapabilityPatchAudit.BuildSummaryLines();
             if (capabilityLines.Count > 0)

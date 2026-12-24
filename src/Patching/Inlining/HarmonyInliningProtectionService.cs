@@ -405,7 +405,30 @@ namespace STS2RitsuLib.Patching.Inlining
                         $"  - [{entry.Resolution}] [{entry.DispatchKind}] caller={entry.CallerSignature} -> callee={entry.CalleeSignature} (il={entry.CalleeIlSize?.ToString(CultureInfo.InvariantCulture) ?? "?"}, loop={entry.IsInsideLoop}, boundary={entry.BoundaryState})");
             }
 
+            var rebuiltEntries = GetAuditEntriesSnapshot()
+                .Where(static e => e.Resolution == InliningResolution.Rebuilt)
+                .Take(16)
+                .ToArray();
+            if (rebuiltEntries.Length > 0)
+            {
+                lines.Add(
+                    $"- automatically rebuilt entries ({rebuiltEntries.Length} shown; total wrapper rebuilds={summary.RepairedWrapperCount}):");
+                foreach (var entry in rebuiltEntries)
+                    lines.Add(
+                        $"  - [{entry.Resolution}] caller={entry.CallerSignature} -> callee={entry.CalleeSignature} (il={entry.CalleeIlSize?.ToString(CultureInfo.InvariantCulture) ?? "?"}, loop={entry.IsInsideLoop}, owners={FormatOwners(entry.CallerOwners)})");
+            }
+
             return [.. lines];
+        }
+
+        internal static string GetDiagnosticSummary()
+        {
+            var summary = GetSummary();
+            return
+                $"trackedWrappers={summary.TrackedWrapperCount}, autoProtected={summary.TotalAutoProtectedCount}, " +
+                $"budgetSkipped={summary.BudgetSkippedCount}, repaired={summary.RepairedWrapperCount}, " +
+                $"resolvedRisks={summary.ResolvedRiskCount}, activeRisks={summary.ActiveRiskCount}, " +
+                $"uncertain={summary.UncertainWrapperCount}";
         }
 
         internal static bool TryWriteAuditLog(string outputPath, out string? errorMessage)

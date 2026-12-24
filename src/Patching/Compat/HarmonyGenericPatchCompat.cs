@@ -38,6 +38,9 @@ namespace STS2RitsuLib.Patching.Compat
         private static readonly ConcurrentDictionary<DiagnosticHintKey, RecoveredHistoricalRecord>
             RecoveredHistoricalRecords = new();
 
+        private static readonly ConcurrentDictionary<ExactRestoreKey, RestoredExactRecord>
+            RestoredExactRecords = new();
+
         private static readonly FieldInfo? PatchMethodField = AccessTools.Field(typeof(Patch), "patchMethod");
         private static readonly FieldInfo? MethodTokenField = AccessTools.Field(typeof(Patch), "methodToken");
         private static readonly FieldInfo? ModuleGuidField = AccessTools.Field(typeof(Patch), "moduleGUID");
@@ -282,6 +285,21 @@ namespace STS2RitsuLib.Patching.Compat
                 $"Harmony Generic Patch Compat: {GetDiagnosticSummary()}",
             };
 
+            var exactRestored = RestoredExactRecords.Values
+                .OrderBy(static r => r.TargetSignature, StringComparer.Ordinal)
+                .ThenBy(static r => r.Owner, StringComparer.Ordinal)
+                .ThenBy(static r => r.ClosedSignature, StringComparer.Ordinal)
+                .Take(32)
+                .ToArray();
+            if (exactRestored.Length > 0)
+            {
+                lines.Add(
+                    $"- Preserved closed-generic patches via snapshot ({exactRestored.Length} unique; total restores={Interlocked.Read(ref _restoredExactCount)}):");
+                foreach (var item in exactRestored)
+                    lines.Add(
+                        $"  - [{item.Kind}] owner={item.Owner} target={item.TargetSignature} closed={item.ClosedSignature}");
+            }
+
             var recovered = RecoveredHistoricalRecords.Values
                 .OrderBy(static r => r.TargetSignature, StringComparer.Ordinal)
                 .ThenBy(static r => r.Owner, StringComparer.Ordinal)
@@ -464,7 +482,7 @@ namespace STS2RitsuLib.Patching.Compat
                 try
                 {
                     if (Snapshots.TryGetValue(bytes, out var snapshot))
-                        restoredExact = TryApplySnapshot(info, snapshot);
+                        restoredExact = TryApplySnapshot(info, snapshot, original);
                 }
                 catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
                 {
@@ -553,7 +571,7 @@ namespace STS2RitsuLib.Patching.Compat
             }
         }
 
-        private static bool TryApplySnapshot(PatchInfo info, GenericPatchSnapshot snapshot)
+        private static bool TryApplySnapshot(PatchInfo info, GenericPatchSnapshot snapshot, MethodBase? original)
         {
             if ((info.prefixes?.Length ?? 0) != snapshot.PrefixLen ||
                 (info.postfixes?.Length ?? 0) != snapshot.PostfixLen ||
@@ -588,7 +606,26 @@ namespace STS2RitsuLib.Patching.Compat
             }
 
             if (restoredAny)
+            {
                 Interlocked.Increment(ref _restoredExactCount);
+                if (RestoredExactRecords.Count < MaxRecoveredRecords)
+                {
+                    var targetSig = original != null
+                        ? HarmonyPatchDiagnostics.FormatMethodSignature(original)
+                        : "<unknown>";
+                    foreach (var slot in snapshot.Slots)
+                    {
+                        if (RestoredExactRecords.Count >= MaxRecoveredRecords)
+                            break;
+
+                        var owner = slot.Owner ?? "<unknown>";
+                        var closedSig = HarmonyPatchDiagnostics.FormatMethodSignature(slot.ClosedMethod);
+                        var key = new ExactRestoreKey(targetSig, slot.Kind, owner, closedSig);
+                        RestoredExactRecords.TryAdd(key, new(slot.Kind, owner, targetSig, closedSig));
+                    }
+                }
+            }
+
             return restoredAny;
         }
 
@@ -1479,5 +1516,17 @@ namespace STS2RitsuLib.Patching.Compat
             string TargetSignature,
             string ClosedSignature,
             string ProofReason);
+
+        private readonly record struct ExactRestoreKey(
+            string TargetSignature,
+            HarmonyPatchKind Kind,
+            string Owner,
+            string ClosedSignature);
+
+        private sealed record RestoredExactRecord(
+            HarmonyPatchKind Kind,
+            string Owner,
+            string TargetSignature,
+            string ClosedSignature);
     }
 }
