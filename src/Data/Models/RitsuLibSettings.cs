@@ -566,6 +566,13 @@ namespace STS2RitsuLib.Data.Models
         public string PotionDetailPngExportIdFilter { get; set; } = "";
 
         /// <summary>
+        ///     <para xml:lang="en">Language of the settings interface. The default follows the game.</para>
+        ///     <para xml:lang="zh-CN">设置界面语言，默认跟随游戏。</para>
+        /// </summary>
+        [JsonPropertyName("settings_language")]
+        public string SettingsLanguage { get; set; } = "game";
+
+        /// <summary>
         ///     <para xml:lang="en">Gets or sets the active UI shell theme ID.</para>
         ///     <para xml:lang="zh-CN">获取或设置当前界面外壳主题的 ID。</para>
         /// </summary>

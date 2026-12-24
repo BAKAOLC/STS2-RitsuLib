@@ -63,6 +63,7 @@ namespace STS2RitsuLib.Settings
 
         public IModSettingsValueBinding<string> SelfCheckOutputFolder { get; private init; } = null!;
         public IModSettingsValueBinding<bool> SelfCheckOnFirstMainMenu { get; private init; } = null!;
+        public IModSettingsValueBinding<string> SettingsLanguage { get; private init; } = null!;
         public IModSettingsValueBinding<string> UiShellThemeId { get; private init; } = null!;
         public IModSettingsValueBinding<string> CanvasTextureFilterMode { get; private init; } = null!;
         public IModSettingsValueBinding<bool> UpdateCheckEnabled { get; private init; } = null!;
@@ -450,6 +451,17 @@ namespace STS2RitsuLib.Settings
                         settings => settings.SelfCheckOnFirstMainMenu,
                         (settings, value) => settings.SelfCheckOnFirstMainMenu = value),
                     () => defaults.SelfCheckOnFirstMainMenu),
+                SettingsLanguage = ModSettingsBindings.WithDefault(
+                    ModSettingsBindings.Global<RitsuLibSettings, string>(
+                        Const.ModId,
+                        Const.SettingsKey,
+                        settings => RitsuModuleLocalization.NormalizeLanguage(settings.SettingsLanguage),
+                        (settings, value) =>
+                        {
+                            settings.SettingsLanguage = RitsuModuleLocalization.NormalizeLanguage(value);
+                            RitsuModuleLocalization.ApplyLanguage(settings.SettingsLanguage);
+                        }),
+                    () => defaults.SettingsLanguage),
                 UiShellThemeId = ModSettingsBindings.WithDefault(
                     ModSettingsBindings.Global<RitsuLibSettings, string>(
                         Const.ModId,

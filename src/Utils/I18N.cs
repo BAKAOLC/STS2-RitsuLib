@@ -928,9 +928,11 @@ namespace STS2RitsuLib.Utils
             return result.Data;
         }
 
-        private static string ResolveLanguage()
+        internal string? LanguageOverride { get; set; }
+
+        private string ResolveLanguage()
         {
-            return ResolveCurrentLanguageCode();
+            return LanguageOverride ?? ResolveCurrentLanguageCode();
         }
 
         /// <summary>

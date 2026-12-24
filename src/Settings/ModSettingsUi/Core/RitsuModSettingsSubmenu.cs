@@ -2134,6 +2134,7 @@ namespace STS2RitsuLib.Settings
                 return;
 
             LocManager.Instance.SubscribeToLocaleChange(OnLocaleChanged);
+            RitsuModuleLocalization.LanguageChanged += OnSettingsLanguageChanged;
             _localeSubscribed = true;
         }
 
@@ -2143,7 +2144,13 @@ namespace STS2RitsuLib.Settings
                 return;
 
             LocManager.Instance.UnsubscribeToLocaleChange(OnLocaleChanged);
+            RitsuModuleLocalization.LanguageChanged -= OnSettingsLanguageChanged;
             _localeSubscribed = false;
+        }
+
+        private void OnSettingsLanguageChanged()
+        {
+            CallDeferredIfAlive(OnLocaleChanged);
         }
 
         private void OnLocaleChanged()

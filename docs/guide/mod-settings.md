@@ -154,6 +154,8 @@ page
 
 ## In-Game Entry Points & Programmatic Navigation
 
+In **RitsuLib → Core settings → Settings language**, choose **Follow game** (the default) or a bundled language. The settings interface refreshes immediately and remembers the choice across restarts. Game text and translations supplied by other mods keep their own language.
+
 Players can reach registered settings pages through four built-in entry points:
 
 1. **Main menu shortcut**: Displayed beneath the vanilla Patch Notes button (toggled by RitsuLib's `main_menu_mod_settings_button_enabled` setting). It also serves as a live framework health indicator — left-clicking opens Mod Settings (or Runtime Diagnostics if initialization halted), while right-clicking always opens the Runtime Diagnostics panel.

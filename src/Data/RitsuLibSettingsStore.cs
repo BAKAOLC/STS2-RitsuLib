@@ -91,6 +91,7 @@ namespace STS2RitsuLib.Data
                     }
 
                     _initialized = true;
+                    RitsuModuleLocalization.ApplyLanguage(GetSettings().SettingsLanguage);
                     RitsuShellThemeRuntime.ApplyThemeId(GetSettings().UiShellThemeId);
                     LogConfigSnapshot();
                 }

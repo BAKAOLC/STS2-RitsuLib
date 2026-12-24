@@ -33,6 +33,36 @@ namespace STS2RitsuLib.Settings
                 "core");
         }
 
+        private static IReadOnlyList<ModSettingsChoiceOption<string>> BuildSettingsLanguageOptions()
+        {
+            return
+            [
+                new("game", T("ritsulib.settingsLanguage.game", "Follow game")),
+                .. ModSettingsLocalization.Instance.EnumerateAvailableLanguages().Select(code =>
+                    new ModSettingsChoiceOption<string>(code, ModSettingsText.Literal(code switch
+                    {
+                        "ara" => "العربية",
+                        "deu" => "Deutsch",
+                        "eng" => "English",
+                        "esp" => "Español (Latinoamérica)",
+                        "fra" => "Français",
+                        "ind" => "Bahasa Indonesia",
+                        "ita" => "Italiano",
+                        "jpn" => "日本語",
+                        "kor" => "한국어",
+                        "pol" => "Polski",
+                        "ptb" => "Português (Brasil)",
+                        "rus" => "Русский",
+                        "spa" => "Español (España)",
+                        "tha" => "ไทย",
+                        "tur" => "Türkçe",
+                        "zhs" => "简体中文",
+                        "zht" => "繁體中文",
+                        _ => code,
+                    }))),
+            ];
+        }
+
         private static void ConfigureCoreSettingsSection(
             ModSettingsSectionBuilder section,
             RitsuLibModSettingsUiBindings ui)
@@ -41,6 +71,14 @@ namespace STS2RitsuLib.Settings
 #if !STS2_AT_LEAST_0_108_0
             AddLegacyModelDbDeterministicSortControls(section, ui);
 #endif
+            section.AddDynamicChoice(
+                "settings_language",
+                T("ritsulib.settingsLanguage.label", "Settings language"),
+                ui.SettingsLanguage,
+                BuildSettingsLanguageOptions,
+                T("ritsulib.settingsLanguage.description",
+                    "Changes RitsuLib settings text only. The game and other mods keep their own language."),
+                ModSettingsChoicePresentation.Dropdown);
             section.AddDynamicChoice(
                 "ui_shell_theme_id",
                 T("ritsulib.uiShellTheme.label", "Interface theme"),
