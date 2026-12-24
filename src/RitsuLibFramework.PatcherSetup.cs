@@ -158,19 +158,16 @@ namespace STS2RitsuLib
                     Logger.Warn($"Failed to roll back framework patcher '{area}': {ex.Message}");
                 }
 
-            var summary = new PatchRollbackSummary(
+            return new(
                 removedTargets,
                 failedTargets,
                 uncertainTargets,
                 retainedDynamicLeases,
                 details);
-            RitsuDiagnosticStore.UpdateRollbackSummary(summary);
-            return summary;
         }
 
         private static void RegisterFrameworkPatcher(FrameworkPatcherArea area, ModPatcher patcher)
         {
-            patcher.UseFrameworkPreCheckPolicy = true;
             lock (SyncRoot)
             {
                 if (!FrameworkPatchersByArea.TryAdd(area, patcher))

@@ -52,29 +52,57 @@ namespace STS2RitsuLib.Utils.Persistence.Interop
             string? modifyMethodName,
             string? saveMethodName,
             Action registerStorage,
-            out int patched)
+            out int patched,
+            out string? failureReason)
         {
             var suffix = ToPascalIdentifier(key);
             patched = 0;
+            failureReason = null;
             var plans = new List<StubPatchPlan>();
 
-            if (TryResolveGetMethod(providerType, dataType, getMethodName ?? $"Get{suffix}", getMethodName != null,
-                    out var getMethod))
+            if (providerType.ContainsGenericParameters)
+            {
+                failureReason =
+                    $"ModData stub provider type '{providerType.FullName}' is an open generic type and cannot be patched.";
+                return false;
+            }
+
+            if (dataType.ContainsGenericParameters)
+            {
+                failureReason =
+                    $"ModData stub data type '{dataType.FullName}' is an open generic type and cannot be patched.";
+                return false;
+            }
+
+            if (TryResolveGetMethod(providerType, dataType, getMethodName ?? $"Get{suffix}",
+                    out var getMethod, out var getError))
                 plans.Add(new(getMethod, GetPrefixOpen.MakeGenericMethod(dataType, getMethod.ReturnType)));
             else if (getMethodName != null)
+            {
+                failureReason =
+                    $"Invalid ModData getter stub '{getMethodName}' on {providerType.FullName}: {getError}";
                 return false;
+            }
 
             if (TryResolveModifyMethod(providerType, dataType, modifyMethodName ?? $"Modify{suffix}",
-                    modifyMethodName != null, out var modifyMethod))
+                    out var modifyMethod, out var modifyError))
                 plans.Add(new(modifyMethod, ModifyPrefixOpen.MakeGenericMethod(dataType)));
             else if (modifyMethodName != null)
+            {
+                failureReason =
+                    $"Invalid ModData modifier stub '{modifyMethodName}' on {providerType.FullName}: {modifyError}";
                 return false;
+            }
 
-            if (TryResolveSaveMethod(providerType, saveMethodName ?? $"Save{suffix}", saveMethodName != null,
-                    out var saveMethod))
+            if (TryResolveSaveMethod(providerType, saveMethodName ?? $"Save{suffix}",
+                    out var saveMethod, out var saveError))
                 plans.Add(new(saveMethod, SavePrefixMethod));
             else if (saveMethodName != null)
+            {
+                failureReason =
+                    $"Invalid ModData save stub '{saveMethodName}' on {providerType.FullName}: {saveError}";
                 return false;
+            }
 
             var route = new StubRoute(modId, key, dataType);
             lock (Gate)
@@ -83,8 +111,8 @@ namespace STS2RitsuLib.Utils.Persistence.Interop
                 {
                     if (UncertainTargets.Contains(plan.Original))
                     {
-                        RitsuLibFramework.Logger.Warn(
-                            $"[RuntimeModDataInteropSource] Refused to re-patch uncertain ModData stub target '{FormatMethod(plan.Original)}'.");
+                        failureReason =
+                            $"Refused to re-patch uncertain ModData stub target '{FormatMethod(plan.Original)}'.";
                         return false;
                     }
 
@@ -110,20 +138,23 @@ namespace STS2RitsuLib.Utils.Persistence.Interop
                             throw new InvalidOperationException(
                                 $"ModData stub target '{FormatMethod(plan.Original)}' is in Uncertain state.");
 
-                        var preCheck = HarmonyPatchDiagnostics.CheckExternalOpenGenericConflict(
-                            plan.Original,
-                            HarmonyId);
-                        if (preCheck.IsBlocked)
-                            throw new InvalidOperationException(
-                                preCheck.Reason ??
-                                $"Blocked by conservative pre-check on '{FormatMethod(plan.Original)}'.");
-
-                        PrefixImplementations[plan.Original] = plan.Prefix;
                         var enteredHarmony = false;
                         try
                         {
-                            enteredHarmony = true;
-                            Harmony.Patch(plan.Original, new(PrefixFactoryMethod));
+                            var applyOutcome = HarmonyPatchBatch.TryExecutePatchLocked(
+                                plan.Original,
+                                HarmonyId,
+                                () =>
+                                {
+                                    PrefixImplementations[plan.Original] = plan.Prefix;
+                                    Harmony.Patch(plan.Original, new(PrefixFactoryMethod));
+                                },
+                                out enteredHarmony);
+                            if (applyOutcome.Status is AtomicApplyStatus.BlockedExternalOpenGeneric
+                                or AtomicApplyStatus.BlockedIncompleteSnapshot)
+                                throw new InvalidOperationException(
+                                    applyOutcome.Detail ??
+                                    $"Blocked by open-generic patch safety pre-check on '{FormatMethod(plan.Original)}'.");
                         }
                         catch
                         {
@@ -153,8 +184,7 @@ namespace STS2RitsuLib.Utils.Persistence.Interop
                 }
                 catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
                 {
-                    RitsuLibFramework.Logger.Warn(
-                        $"[RuntimeModDataInteropSource] Failed to route ModData entry '{modId}'::{key} on {providerType.FullName}: {ex.Message}");
+                    failureReason = ex.Message;
                     return false;
                 }
                 finally
@@ -189,60 +219,51 @@ namespace STS2RitsuLib.Utils.Persistence.Interop
             if (UncertainTargets.Contains(original))
                 return;
 
-            var snapshot = HarmonyPatchDiagnostics.InspectTargetPatches(original);
-            if (!snapshot.IsComplete)
+            var expected = new Dictionary<ExpectedOwnedPatchKey, int>
             {
-                MarkTargetUncertainNoLock(
-                    original,
-                    "Rollback",
-                    $"Incomplete Harmony patch snapshot ({snapshot.ReadError ?? "unknown error"}); retained PrefixImplementations.");
-                return;
-            }
-
-            var hasExternalOpenGeneric = snapshot.Entries.Any(static entry =>
-                !string.Equals(entry.Owner, HarmonyId, StringComparison.Ordinal) &&
-                (entry.IsOpenGeneric || entry.DeclaringTypeIsOpenGeneric));
-            if (hasExternalOpenGeneric)
-            {
-                MarkTargetUncertainNoLock(
-                    original,
-                    "Rollback",
-                    "External open-generic patch present on target; skipped unpatch and retained PrefixImplementations.");
-                return;
-            }
-
-            var ownedEntries = snapshot.Entries
-                .Where(static entry => string.Equals(entry.Owner, HarmonyId, StringComparison.Ordinal))
-                .ToArray();
-            if (ownedEntries.Length == 0)
-            {
-                PrefixImplementations.TryRemove(original, out _);
-                return;
-            }
-
-            var isExactOwnedPrefix =
-                ownedEntries is [{ Kind: HarmonyPatchKind.Prefix } ownedEntry] &&
-                ownedEntry.PatchMethod == PrefixFactoryMethod;
-            if (!isExactOwnedPrefix)
-            {
-                MarkTargetUncertainNoLock(
-                    original,
-                    "Rollback",
-                    "Owned Harmony patch entry could not be uniquely verified; skipped unpatch and retained PrefixImplementations.");
-                return;
-            }
-
+                [new(HarmonyPatchKind.Prefix, PrefixFactoryMethod)] = 1,
+            };
             try
             {
-                Harmony.Unpatch(original, HarmonyPatchType.Prefix, HarmonyId);
-                PrefixImplementations.TryRemove(original, out _);
+                var rollback = HarmonyPatchBatch.TryRollbackOwnedPatches(
+                    original,
+                    HarmonyId,
+                    HarmonyPatchType.Prefix,
+                    expected,
+                    requireExactCounts: true);
+                switch (rollback.Status)
+                {
+                    case AtomicRollbackStatus.Removed:
+                    case AtomicRollbackStatus.NotPresent:
+                        PrefixImplementations.TryRemove(original, out _);
+                        break;
+                    case AtomicRollbackStatus.SkippedIncompleteSnapshot:
+                    case AtomicRollbackStatus.Unavailable:
+                        MarkTargetUncertainNoLock(
+                            original,
+                            "Rollback",
+                            $"Harmony patch state could not be verified atomically ({rollback.Detail ?? "unknown error"}); retained PrefixImplementations.");
+                        break;
+                    case AtomicRollbackStatus.SkippedExternalOpenGeneric:
+                        MarkTargetUncertainNoLock(
+                            original,
+                            "Rollback",
+                            $"{rollback.Detail ?? "External open-generic patch present on target"}; skipped unpatch and retained PrefixImplementations.");
+                        break;
+                    case AtomicRollbackStatus.SkippedOwnerAmbiguous:
+                        MarkTargetUncertainNoLock(
+                            original,
+                            "Rollback",
+                            $"{rollback.Detail ?? "Owned Harmony patch entry could not be uniquely verified"}; skipped unpatch and retained PrefixImplementations.");
+                        break;
+                }
             }
             catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
             {
                 MarkTargetUncertainNoLock(
                     original,
                     "Rollback",
-                    $"Owner-scoped Harmony.Unpatch failed ({ex.GetBaseException().Message}); retained PrefixImplementations.");
+                    $"Atomic Harmony rollback failed ({ex.GetBaseException().Message}); retained PrefixImplementations.");
             }
         }
 
@@ -279,24 +300,29 @@ namespace STS2RitsuLib.Utils.Persistence.Interop
             Type providerType,
             Type dataType,
             string methodName,
-            bool warnIfInvalid,
-            out MethodInfo method)
+            out MethodInfo method,
+            out string? invalidDetail)
         {
             method = null!;
+            invalidDetail = null;
             var candidate = providerType.GetMethod(methodName, StaticMethodFlags, []);
             if (candidate == null)
             {
-                if (warnIfInvalid)
-                    WarnInvalid(providerType, methodName,
-                        $"expected static {methodName}() returning {dataType.FullName} or one of its base types, but the method was not found.");
+                invalidDetail =
+                    $"expected static {methodName}() returning {dataType.FullName} or one of its base types, but the method was not found.";
+                return false;
+            }
+
+            if (candidate.IsGenericMethodDefinition || candidate.ContainsGenericParameters)
+            {
+                invalidDetail = "open generic stub methods are not supported.";
                 return false;
             }
 
             if (candidate.ReturnType == typeof(void) || !candidate.ReturnType.IsAssignableFrom(dataType))
             {
-                if (warnIfInvalid)
-                    WarnInvalid(providerType, methodName,
-                        $"expected static {methodName}() returning {dataType.FullName} or one of its base types.");
+                invalidDetail =
+                    $"expected static {methodName}() returning {dataType.FullName} or one of its base types.";
                 return false;
             }
 
@@ -308,25 +334,29 @@ namespace STS2RitsuLib.Utils.Persistence.Interop
             Type providerType,
             Type dataType,
             string methodName,
-            bool warnIfInvalid,
-            out MethodInfo method)
+            out MethodInfo method,
+            out string? invalidDetail)
         {
             method = null!;
+            invalidDetail = null;
             var actionType = typeof(Action<>).MakeGenericType(dataType);
             var candidate = providerType.GetMethod(methodName, StaticMethodFlags, [actionType]);
             if (candidate == null)
             {
-                if (warnIfInvalid)
-                    WarnInvalid(providerType, methodName,
-                        $"expected static void {methodName}(Action<{dataType.FullName}>), but the method was not found.");
+                invalidDetail =
+                    $"expected static void {methodName}(Action<{dataType.FullName}>), but the method was not found.";
+                return false;
+            }
+
+            if (candidate.IsGenericMethodDefinition || candidate.ContainsGenericParameters)
+            {
+                invalidDetail = "open generic stub methods are not supported.";
                 return false;
             }
 
             if (candidate.ReturnType != typeof(void))
             {
-                if (warnIfInvalid)
-                    WarnInvalid(providerType, methodName,
-                        $"expected static void {methodName}(Action<{dataType.FullName}>).");
+                invalidDetail = $"expected static void {methodName}(Action<{dataType.FullName}>).";
                 return false;
             }
 
@@ -337,23 +367,27 @@ namespace STS2RitsuLib.Utils.Persistence.Interop
         private static bool TryResolveSaveMethod(
             Type providerType,
             string methodName,
-            bool warnIfInvalid,
-            out MethodInfo method)
+            out MethodInfo method,
+            out string? invalidDetail)
         {
             method = null!;
+            invalidDetail = null;
             var candidate = providerType.GetMethod(methodName, StaticMethodFlags, []);
             if (candidate == null)
             {
-                if (warnIfInvalid)
-                    WarnInvalid(providerType, methodName,
-                        $"expected static void {methodName}(), but the method was not found.");
+                invalidDetail = $"expected static void {methodName}(), but the method was not found.";
+                return false;
+            }
+
+            if (candidate.IsGenericMethodDefinition || candidate.ContainsGenericParameters)
+            {
+                invalidDetail = "open generic stub methods are not supported.";
                 return false;
             }
 
             if (candidate.ReturnType != typeof(void))
             {
-                if (warnIfInvalid)
-                    WarnInvalid(providerType, methodName, $"expected static void {methodName}().");
+                invalidDetail = $"expected static void {methodName}().";
                 return false;
             }
 
@@ -422,12 +456,6 @@ namespace STS2RitsuLib.Utils.Persistence.Interop
             }
 
             return chars.Count == 0 ? "Data" : new([.. chars]);
-        }
-
-        private static void WarnInvalid(Type providerType, string methodName, string detail)
-        {
-            RitsuLibFramework.Logger.Warn(
-                $"[RuntimeModDataInteropSource] Invalid ModData stub method on {providerType.FullName}: {detail}");
         }
 
         private static string FormatMethod(MethodBase method)

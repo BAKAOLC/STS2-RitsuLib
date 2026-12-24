@@ -22,14 +22,21 @@ namespace STS2RitsuLib.Patching.Compat
     internal static class HarmonyInitSetterCompat
     {
         private const string HarmonyId = Const.ModId + ".harmony-init-setter-compat";
+        private const int MaxFailedModifierWarnings = 32;
         private static readonly Lock InstallLock = new();
         private static readonly ConcurrentDictionary<Assembly, ImporterAccess?> AccessByAssembly = new();
+
+        private static readonly ConcurrentDictionary<string, byte> FailedModifierWarnings =
+            new(StringComparer.Ordinal);
+
         private static readonly List<MethodBase> PatchedTargets = [];
+        private static readonly HashSet<Assembly> ScannedAssemblies = [];
 
         [ThreadStatic] private static bool _inPostfix;
 
         private static bool _installed;
-        private static bool _reportedPostfixFailure;
+        private static int _reportedPostfixFailure;
+        private static int _failedModifierWarningCount;
         private static ImporterAccess? _primaryAccess;
         private static Assembly? _primaryCecilAssembly;
         private static string? _lastInstallError;
@@ -52,20 +59,21 @@ namespace STS2RitsuLib.Patching.Compat
         {
             lock (InstallLock)
             {
-                if (_installed && (!verifyExisting || AreAllPatchedTargetsStillActive()))
+                var harmonyAssembly = typeof(Harmony).Assembly;
+                var candidateAssemblies = CollectCandidateCecilAssemblies(harmonyAssembly);
+                var hasUnscannedAssemblies = candidateAssemblies.Any(assembly => !ScannedAssemblies.Contains(assembly));
+                if (_installed && !hasUnscannedAssemblies && (!verifyExisting || AreAllPatchedTargetsStillActive()))
                     return;
 
                 var wasInstalled = _installed;
-                _installed = true;
                 _lastInstallError = null;
 
                 try
                 {
                     HarmonyInliningProtectionService.RegisterInternalOwner(HarmonyId);
                     var harmony = new Harmony(HarmonyId);
-                    var harmonyAssembly = typeof(Harmony).Assembly;
-                    var candidateAssemblies = CollectCandidateCecilAssemblies(harmonyAssembly);
                     var patched = 0;
+                    var failedTotal = 0;
                     var errors = new List<string>();
 
                     foreach (var candidateAssembly in candidateAssemblies)
@@ -73,6 +81,7 @@ namespace STS2RitsuLib.Patching.Compat
                         var access = GetOrCreateAccess(candidateAssembly, out var accessError);
                         if (access == null)
                         {
+                            ScannedAssemblies.Add(candidateAssembly);
                             if (!string.IsNullOrWhiteSpace(accessError))
                                 errors.Add($"{candidateAssembly.GetName().Name}: {accessError}");
                             continue;
@@ -84,27 +93,45 @@ namespace STS2RitsuLib.Patching.Compat
                             _primaryCecilAssembly = access.MethodReferenceAssembly;
                         }
 
-                        patched += TryPatchImporterTargetsForAssembly(harmony, access, candidateAssembly);
+                        var (assemblyPatched, assemblyFailed) = TryPatchImporterTargetsForAssembly(
+                            harmony,
+                            access,
+                            candidateAssembly,
+                            errors);
+                        patched += assemblyPatched;
+                        failedTotal += assemblyFailed;
+                        if (assemblyFailed == 0)
+                            ScannedAssemblies.Add(candidateAssembly);
                     }
 
-                    switch (patched)
+                    var activeCount = CountActiveTargetsNoLock();
+                    _installed = activeCount > 0;
+                    if (activeCount == 0)
                     {
-                        case 0 when PatchedTargets.Count == 0:
-                            _lastInstallError = errors.Count > 0
-                                ? string.Join("; ", errors)
-                                : "No reflection importer entry points were patched.";
-                            RitsuLibFramework.Logger.Warn($"[HarmonyInitSetterCompat] {_lastInstallError}");
-                            RecordDegradedDiagnostic(_lastInstallError);
-                            return;
-                        case > 0:
-                            RitsuLibFramework.Logger.Info(wasInstalled
-                                ? $"[HarmonyInitSetterCompat] Re-verified and restored {patched} reflection importer entry point(s)."
-                                : $"[HarmonyInitSetterCompat] Installed on {patched} reflection importer entry point(s).");
-                            break;
+                        _lastInstallError = errors.Count > 0
+                            ? string.Join("; ", errors)
+                            : "No reflection importer entry points are active.";
+                        RitsuLibFramework.Logger.Warn($"[HarmonyInitSetterCompat] {_lastInstallError}");
+                        RecordDegradedDiagnostic(_lastInstallError);
+                        return;
                     }
+
+                    if (failedTotal > 0 || activeCount < PatchedTargets.Count)
+                    {
+                        _lastInstallError = errors.Count > 0
+                            ? string.Join("; ", errors)
+                            : $"Some reflection importer entry points remain inactive (active={activeCount}/{PatchedTargets.Count}).";
+                        RitsuLibFramework.Logger.Warn($"[HarmonyInitSetterCompat] {_lastInstallError}");
+                    }
+
+                    if (patched > 0)
+                        RitsuLibFramework.Logger.Info(wasInstalled
+                            ? $"[HarmonyInitSetterCompat] Re-verified and restored {patched} reflection importer entry point(s)."
+                            : $"[HarmonyInitSetterCompat] Installed on {patched} reflection importer entry point(s).");
                 }
                 catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
                 {
+                    _installed = CountActiveTargetsNoLock() > 0;
                     _lastInstallError = ex.GetBaseException().Message;
                     RitsuLibFramework.Logger.Warn(
                         $"[HarmonyInitSetterCompat] Install failed; continuing without init-setter import compat: {_lastInstallError}");
@@ -191,15 +218,17 @@ namespace STS2RitsuLib.Patching.Compat
             return created;
         }
 
-        private static int TryPatchImporterTargetsForAssembly(
+        private static (int Patched, int Failed) TryPatchImporterTargetsForAssembly(
             Harmony harmony,
             ImporterAccess access,
-            Assembly candidateAssembly)
+            Assembly candidateAssembly,
+            List<string> errors)
         {
             var patched = 0;
+            var failed = 0;
 
             var moduleDefType = ResolveType(candidateAssembly, "Mono.Cecil", "Mono.Cecil.ModuleDefinition");
-            patched += TryPatchMethod(
+            PatchOne(
                 harmony,
                 moduleDefType?.GetMethod(
                     "ImportReference",
@@ -210,7 +239,7 @@ namespace STS2RitsuLib.Patching.Compat
                 "Mono.Cecil.ModuleDefinition.ImportReference(MethodBase, IGenericParameterProvider)");
 
             var mmImporterType = ResolveType(candidateAssembly, "MonoMod.Utils", "MonoMod.Utils.MMReflectionImporter");
-            patched += TryPatchMethod(
+            PatchOne(
                 harmony,
                 mmImporterType?.GetMethod(
                     "ImportReference",
@@ -222,7 +251,7 @@ namespace STS2RitsuLib.Patching.Compat
 
             var genericImportKindType = mmImporterType?.GetNestedType("GenericImportKind", BindingFlags.NonPublic);
             if (mmImporterType != null && genericImportKindType != null)
-                patched += TryPatchMethod(
+                PatchOne(
                     harmony,
                     mmImporterType.GetMethod(
                         "_ImportReference",
@@ -234,7 +263,7 @@ namespace STS2RitsuLib.Patching.Compat
 
             var defaultImporterType =
                 ResolveType(candidateAssembly, "Mono.Cecil", "Mono.Cecil.DefaultReflectionImporter");
-            patched += TryPatchMethod(
+            PatchOne(
                 harmony,
                 defaultImporterType?.GetMethod(
                     "ImportReference",
@@ -244,35 +273,52 @@ namespace STS2RitsuLib.Patching.Compat
                     null),
                 "Mono.Cecil.DefaultReflectionImporter.ImportReference(MethodBase, IGenericParameterProvider)");
 
-            return patched;
+            return (patched, failed);
+
+            void PatchOne(Harmony h, MethodBase? method, string displayName)
+            {
+                patched += TryPatchMethod(h, method, displayName, out var error);
+                if (error == null)
+                    return;
+
+                failed++;
+                errors.Add(error);
+            }
         }
 
         private static int TryPatchMethod(
             Harmony harmony,
             MethodBase? method,
-            string displayName)
+            string displayName,
+            out string? error)
         {
+            error = null;
             if (method == null)
                 return 0;
 
             try
             {
-                if (!PatchedTargets.Contains(method))
-                    PatchedTargets.Add(method);
-
                 if (Harmony.GetPatchInfo(method)?.Postfixes.Any(static p => p.owner == HarmonyId) == true)
+                {
+                    if (!PatchedTargets.Contains(method))
+                        PatchedTargets.Add(method);
                     return 0;
+                }
 
                 PatchInliningGuard.Prepare(method);
                 harmony.Patch(
                     method,
                     postfix: new(typeof(HarmonyInitSetterCompat), nameof(ImportReferencePostfix)));
+                if (!PatchedTargets.Contains(method))
+                    PatchedTargets.Add(method);
                 return 1;
             }
             catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
             {
+                var detail = ex.GetBaseException().Message;
+                error = $"{displayName}: {detail}";
                 RitsuLibFramework.Logger.Warn(
-                    $"[HarmonyInitSetterCompat] Could not patch {displayName}: {ex.GetBaseException().Message}");
+                    $"[HarmonyInitSetterCompat] Could not patch {displayName}: {detail}");
                 return 0;
             }
         }
@@ -316,12 +362,11 @@ namespace STS2RitsuLib.Patching.Compat
                 if (preserved)
                     Interlocked.Increment(ref _preservedMethodCount);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
             {
-                if (_reportedPostfixFailure)
+                if (Interlocked.Exchange(ref _reportedPostfixFailure, 1) != 0)
                     return;
 
-                _reportedPostfixFailure = true;
                 var message = ex.GetBaseException().Message;
                 RitsuLibFramework.Logger.Warn(
                     $"[HarmonyInitSetterCompat] ImportReference postfix failed; continuing without preserving modifiers for this import: {message}");
@@ -485,12 +530,32 @@ namespace STS2RitsuLib.Patching.Compat
                 modifierType = module == null ? null! : access.ImportType(module, modifier)!;
                 return modifierType != null;
             }
-            catch (Exception ex)
+            catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
             {
-                RitsuLibFramework.Logger.Warn(
-                    $"[HarmonyInitSetterCompat] Could not import modifier {modifier.FullName}: {ex.Message}");
+                var key = modifier.FullName ?? modifier.Name;
+                if (TryReserveFailedModifierWarning(key))
+                    RitsuLibFramework.Logger.Warn(
+                        $"[HarmonyInitSetterCompat] Could not import modifier {key}: {ex.Message}");
                 return false;
             }
+        }
+
+        private static bool TryReserveFailedModifierWarning(string key)
+        {
+            if (FailedModifierWarnings.ContainsKey(key))
+                return false;
+
+            if (Interlocked.Increment(ref _failedModifierWarningCount) > MaxFailedModifierWarnings)
+            {
+                Interlocked.Decrement(ref _failedModifierWarningCount);
+                return false;
+            }
+
+            if (FailedModifierWarnings.TryAdd(key, 0))
+                return true;
+
+            Interlocked.Decrement(ref _failedModifierWarningCount);
+            return false;
         }
 
         private static object? TryResolveModuleFromInstance(ImporterAccess access, object? importerOrModule)

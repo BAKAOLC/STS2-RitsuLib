@@ -90,6 +90,11 @@ namespace STS2RitsuLib.Patching.Inlining
                 RegisteredInternalOwners.TryAdd(ownerId, 0);
         }
 
+        internal static bool IsRegisteredInternalOwner(string? ownerId)
+        {
+            return !string.IsNullOrWhiteSpace(ownerId) && RegisteredInternalOwners.ContainsKey(ownerId);
+        }
+
         internal static void Install(Harmony harmony, Action<string> warn)
         {
             ArgumentNullException.ThrowIfNull(harmony);

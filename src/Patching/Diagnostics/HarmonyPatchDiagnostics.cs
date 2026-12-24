@@ -1,5 +1,4 @@
-﻿using System.Collections.Concurrent;
-using System.Globalization;
+﻿using System.Globalization;
 using System.Reflection;
 using System.Reflection.Emit;
 using System.Text;
@@ -7,6 +6,7 @@ using HarmonyLib;
 using STS2RitsuLib.Compat;
 using STS2RitsuLib.Diagnostics;
 using STS2RitsuLib.Patching.Compat;
+using STS2RitsuLib.Patching.Inlining;
 
 namespace STS2RitsuLib.Patching.Diagnostics
 {
@@ -86,14 +86,10 @@ namespace STS2RitsuLib.Patching.Diagnostics
     /// </summary>
     internal static class HarmonyPatchDiagnostics
     {
-        private const int MaxClosedGenericWarnings = 128;
         private const int MaxIlContextLines = 16;
         private const int MaxIlContextChars = 2048;
         private const int IlWindowRadius = 6;
         private const int MaxFormattedEntriesPerKind = 24;
-
-        private static readonly ConcurrentDictionary<string, byte> ClosedGenericWarnings =
-            new(StringComparer.Ordinal);
 
         internal static TargetPatchSnapshot InspectTargetPatches(
             MethodBase original,
@@ -119,6 +115,24 @@ namespace STS2RitsuLib.Patching.Diagnostics
 
             if (patchInfo == null)
                 return new(original, targetSignature, true, null, []);
+
+            var attributionCaptureFailed = false;
+            if (attributionSnapshot == null &&
+                (patchInfo.Prefixes.Count > 0 ||
+                 patchInfo.Postfixes.Count > 0 ||
+                 patchInfo.Transpilers.Count > 0 ||
+                 patchInfo.Finalizers.Count > 0 ||
+                 patchInfo.InnerPrefixes.Count > 0 ||
+                 patchInfo.InnerPostfixes.Count > 0))
+                try
+                {
+                    attributionSnapshot = Sts2ModManagerCompat.CaptureModAttributionSnapshot();
+                }
+                catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+                {
+                    attributionCaptureFailed = true;
+                    _ = ex;
+                }
 
             var entries = new List<PatchEntrySnapshot>();
             var isComplete = true;
@@ -157,7 +171,7 @@ namespace STS2RitsuLib.Patching.Diagnostics
 
                 foreach (var patch in ordered)
                 {
-                    var snapshot = ReadSinglePatchEntry(kind, patch, attributionSnapshot);
+                    var snapshot = ReadSinglePatchEntry(kind, patch, attributionSnapshot, attributionCaptureFailed);
                     if (snapshot.ReadError != null)
                     {
                         isComplete = false;
@@ -175,13 +189,6 @@ namespace STS2RitsuLib.Patching.Diagnostics
         {
             ArgumentNullException.ThrowIfNull(original);
             var snapshot = InspectTargetPatches(original);
-            if (!snapshot.IsComplete)
-                return new(
-                    true,
-                    true,
-                    $"Patch snapshot for {snapshot.TargetSignature} is incomplete ({snapshot.ReadError ?? "unknown read error"}).",
-                    null,
-                    snapshot);
 
             foreach (var entry in snapshot.Entries)
             {
@@ -191,37 +198,82 @@ namespace STS2RitsuLib.Patching.Diagnostics
                 if (entry is { IsOpenGeneric: false, DeclaringTypeIsOpenGeneric: false })
                     continue;
 
+                var isInternalPeer = IsSameLogicalOwner(entry, ownedHarmonyId);
                 var attribution = FormatModAttributionShort(entry.ModCandidates, entry.AssemblyName, entry.Owner);
-                var reason =
-                    $"External open-generic {entry.Kind} patch '{entry.MethodSignature}' ({attribution}) is registered on {snapshot.TargetSignature}; " +
-                    "rebuilding the Harmony wrapper would risk crashing in MonoMod/Harmony without modifying third-party patches.";
-                return new(true, false, reason, entry, snapshot);
+                var reason = isInternalPeer
+                    ? $"Open-generic {entry.Kind} patch '{entry.MethodSignature}' (internal {attribution}) is registered on {snapshot.TargetSignature}; " +
+                      "rebuilding the Harmony wrapper would risk crashing in MonoMod/Harmony."
+                    : $"External open-generic {entry.Kind} patch '{entry.MethodSignature}' ({attribution}) is registered on {snapshot.TargetSignature}; " +
+                      "rebuilding the Harmony wrapper would risk crashing in MonoMod/Harmony without modifying third-party patches.";
+                return new(true, !snapshot.IsComplete, reason, entry, snapshot);
             }
+
+            if (!snapshot.IsComplete)
+                return new(
+                    true,
+                    true,
+                    $"Patch snapshot for {snapshot.TargetSignature} is incomplete ({snapshot.ReadError ?? "unknown read error"}); blocked to avoid unsafe wrapper rebuild.",
+                    null,
+                    snapshot);
 
             return new(false, false, null, null, snapshot);
         }
 
-        internal static void WarnIfClosedGenericTarget(MethodBase target, string patchId, string owner)
+        internal static Exception? SafeGetBaseException(Exception? exception)
         {
-            ArgumentNullException.ThrowIfNull(target);
-            var isClosedGenericMethod = target is { IsGenericMethod: true, IsGenericMethodDefinition: false };
-            var isClosedGenericDeclaring =
-                target.DeclaringType is { IsGenericType: true, IsGenericTypeDefinition: false };
-            if (!isClosedGenericMethod && !isClosedGenericDeclaring)
-                return;
+            if (exception == null)
+                return null;
 
-            if (ClosedGenericWarnings.Count >= MaxClosedGenericWarnings)
-                return;
+            try
+            {
+                return exception.GetBaseException();
+            }
+            catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+            {
+                return exception;
+            }
+        }
 
-            var signature = FormatMethodSignature(target);
-            var key = $"{owner}|{patchId}|{signature}";
-            if (!ClosedGenericWarnings.TryAdd(key, 0))
-                return;
+        internal static string SafeGetExceptionMessage(Exception? exception)
+        {
+            if (exception == null)
+                return string.Empty;
 
-            RitsuLibFramework.Logger.Warn(
-                $"[Patcher] Patch '{patchId}' (owner={owner}) targets closed-generic member '{signature}'. " +
-                "Closed-generic patches can conflict with open-generic third-party patches on the same method; " +
-                "prefer non-generic static Harmony Factory patch methods when patching generic targets.");
+            try
+            {
+                return string.IsNullOrWhiteSpace(exception.Message)
+                    ? exception.GetType().Name
+                    : exception.Message;
+            }
+            catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+            {
+                return $"{exception.GetType().Name} (<Message threw {ex.GetType().Name}>)";
+            }
+        }
+
+        internal static string SafeFormatExceptionSummary(Exception? exception)
+        {
+            if (exception == null)
+                return "Unknown exception";
+
+            var root = SafeGetBaseException(exception) ?? exception;
+            return $"{root.GetType().Name}: {SafeGetExceptionMessage(root)}";
+        }
+
+        internal static string SafeFormatException(Exception? exception)
+        {
+            if (exception == null)
+                return string.Empty;
+
+            try
+            {
+                return exception.ToString();
+            }
+            catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+            {
+                return
+                    $"{exception.GetType().FullName ?? exception.GetType().Name}: {SafeGetExceptionMessage(exception)} (<ToString() threw {ex.GetType().Name}>)";
+            }
         }
 
         internal static PatchFailureDiagnosticReport BuildPatchFailureReport(
@@ -232,110 +284,138 @@ namespace STS2RitsuLib.Patching.Diagnostics
             string stage,
             Exception? exception,
             string? errorMessage,
-            IReadOnlyList<MethodInfo>? candidateMethods = null)
+            IReadOnlyList<MethodInfo>? candidateMethods = null,
+            PatchEntrySnapshot? confirmedExternalBlocker = null)
         {
-            var targetSignature = original != null ? FormatMethodSignature(original) : "<unresolved target>";
-            var snapshot = original != null ? InspectTargetPatches(original) : null;
-            var rootException = exception?.GetBaseException();
+            var rootException = SafeGetBaseException(exception);
             var effectiveError = !string.IsNullOrWhiteSpace(errorMessage)
                 ? errorMessage
                 : rootException != null
-                    ? $"{rootException.GetType().Name}: {rootException.Message}"
+                    ? SafeFormatExceptionSummary(rootException)
                     : "Unknown patch failure";
 
-            var sb = new StringBuilder(1024);
-            sb.AppendLine($"  Area: {area} | Owner: {owner} | PatchId: {patchId} | Stage: {stage}");
-            sb.AppendLine($"  Target: {targetSignature}");
-            sb.AppendLine($"  Error: {effectiveError}");
-
-            if (candidateMethods is { Count: > 0 })
+            try
             {
-                sb.AppendLine("  Candidate patch method(s):");
-                foreach (var candidate in candidateMethods)
-                    sb.AppendLine($"    - {FormatMethodSignature(candidate)}");
-            }
+                var targetSignature = original != null ? FormatMethodSignature(original) : "<unresolved target>";
+                var snapshot = original != null ? InspectTargetPatches(original) : null;
 
-            var suspectedEntry = AnalyzeExternalSuspect(snapshot, owner, out var isSoleExternalConflict);
-            var initSetterClue = TryBuildInitSetterModReqClue(rootException);
-            if (!string.IsNullOrWhiteSpace(initSetterClue))
-                sb.AppendLine($"  Init-Setter Compat Clue: {initSetterClue}");
+                var sb = new StringBuilder(1024);
+                sb.AppendLine($"  Area: {area} | Owner: {owner} | PatchId: {patchId} | Stage: {stage}");
+                sb.AppendLine($"  Target: {targetSignature}");
+                sb.AppendLine($"  Error: {effectiveError}");
 
-            if (original != null && snapshot != null)
-            {
-                var resultClues = CollectResultParameterClues(original, snapshot, candidateMethods);
-                foreach (var clue in resultClues)
-                    sb.AppendLine($"  __result Clue: {clue}");
-            }
-
-            if (snapshot != null)
-            {
-                if (!snapshot.IsComplete)
-                    sb.AppendLine(
-                        $"  Warning: Harmony patch snapshot was incomplete ({snapshot.ReadError ?? "read failure"}).");
-
-                if (snapshot.Entries.Count > 0)
+                if (candidateMethods is { Count: > 0 })
                 {
-                    sb.AppendLine(
-                        $"  Registered Harmony patches on target ({snapshot.Entries.Count} total; priority-sorted registration order, not guaranteed runtime execution order):");
-                    AppendSixCollectionDetails(sb, snapshot, "    ");
-                }
-                else
-                {
-                    sb.AppendLine("  Registered Harmony patches on target: none.");
-                }
-            }
-
-            if (exception != null && TryFormatHarmonyExceptionIlContext(exception, out var ilContext))
-            {
-                sb.AppendLine("  HarmonyException IL context (bounded):");
-                sb.AppendLine(ilContext);
-            }
-
-            string? suspectedModId = null;
-            string? suspectedModName = null;
-            string? suspectedAssembly = null;
-            string? suspectedOwner = null;
-            var confidence = RitsuDiagnosticConfidence.Low;
-
-            if (suspectedEntry != null)
-            {
-                suspectedAssembly = suspectedEntry.AssemblyName;
-                suspectedOwner = suspectedEntry.Owner;
-                switch (suspectedEntry.ModCandidates.Count)
-                {
-                    case 1:
-                        suspectedModId = suspectedEntry.ModCandidates[0].ModId;
-                        suspectedModName = suspectedEntry.ModCandidates[0].ModName;
-                        break;
-                    case > 1:
-                        suspectedModId = string.Join(", ", suspectedEntry.ModCandidates.Select(static c => c.ModId));
-                        suspectedModName =
-                            string.Join(", ", suspectedEntry.ModCandidates.Select(static c => c.ModName));
-                        break;
+                    sb.AppendLine("  Candidate patch method(s):");
+                    foreach (var candidate in candidateMethods)
+                        sb.AppendLine($"    - {FormatMethodSignature(candidate)}");
                 }
 
-                confidence = isSoleExternalConflict &&
-                             (suspectedEntry.IsOpenGeneric || suspectedEntry.DeclaringTypeIsOpenGeneric)
-                    ? RitsuDiagnosticConfidence.High
-                    : isSoleExternalConflict
-                        ? RitsuDiagnosticConfidence.Medium
-                        : RitsuDiagnosticConfidence.Low;
+                var suspectedEntry = AnalyzeExternalSuspect(
+                    snapshot,
+                    owner,
+                    confirmedExternalBlocker,
+                    out var isSoleExternalConflict,
+                    out var hasHighConfidenceConflict);
+                var initSetterClue = TryBuildInitSetterModReqClue(rootException);
+                if (!string.IsNullOrWhiteSpace(initSetterClue))
+                    sb.AppendLine($"  Init-Setter Compat Clue: {initSetterClue}");
+
+                if (original != null && snapshot != null)
+                {
+                    var resultClues = CollectResultParameterClues(original, snapshot, candidateMethods);
+                    foreach (var clue in resultClues)
+                        sb.AppendLine($"  __result Clue: {clue}");
+                }
+
+                if (snapshot != null)
+                {
+                    if (!snapshot.IsComplete)
+                        sb.AppendLine(
+                            $"  Warning: Harmony patch snapshot was incomplete ({snapshot.ReadError ?? "read failure"}).");
+
+                    if (snapshot.Entries.Count > 0)
+                    {
+                        sb.AppendLine(
+                            $"  Registered Harmony patches on target ({snapshot.Entries.Count} total; priority-sorted registration order, not guaranteed runtime execution order):");
+                        AppendSixCollectionDetails(sb, snapshot, "    ");
+                    }
+                    else
+                    {
+                        sb.AppendLine("  Registered Harmony patches on target: none.");
+                    }
+                }
+
+                if (exception != null && TryFormatHarmonyExceptionIlContext(exception, out var ilContext))
+                {
+                    sb.AppendLine("  HarmonyException IL context (bounded):");
+                    sb.AppendLine(ilContext);
+                }
+
+                string? suspectedModId = null;
+                string? suspectedModName = null;
+                string? suspectedAssembly = null;
+                string? suspectedOwner = null;
+                var confidence = RitsuDiagnosticConfidence.Low;
+
+                if (suspectedEntry != null)
+                {
+                    suspectedAssembly = suspectedEntry.AssemblyName;
+                    suspectedOwner = suspectedEntry.Owner;
+                    switch (suspectedEntry.ModCandidates.Count)
+                    {
+                        case 1:
+                            suspectedModId = suspectedEntry.ModCandidates[0].ModId;
+                            suspectedModName = suspectedEntry.ModCandidates[0].ModName;
+                            break;
+                        case > 1:
+                            suspectedModId = string.Join(", ",
+                                suspectedEntry.ModCandidates.Select(static c => c.ModId));
+                            suspectedModName =
+                                string.Join(", ", suspectedEntry.ModCandidates.Select(static c => c.ModName));
+                            break;
+                    }
+
+                    confidence = hasHighConfidenceConflict
+                        ? RitsuDiagnosticConfidence.High
+                        : isSoleExternalConflict
+                            ? RitsuDiagnosticConfidence.Medium
+                            : RitsuDiagnosticConfidence.Low;
+                }
+
+                var summary = suspectedEntry != null
+                    ? $"{patchId} failed at {stage} on {targetSignature}: {effectiveError} " +
+                      $"(suspected external patch: {suspectedEntry.MethodSignature} [{FormatModAttributionShort(suspectedEntry.ModCandidates, suspectedEntry.AssemblyName, suspectedEntry.Owner)}])"
+                    : $"{patchId} failed at {stage} on {targetSignature}: {effectiveError}";
+
+                return new(
+                    sb.ToString().TrimEnd(),
+                    summary,
+                    suspectedModId,
+                    suspectedModName,
+                    suspectedAssembly,
+                    suspectedOwner,
+                    confidence,
+                    isSoleExternalConflict);
             }
-
-            var summary = suspectedEntry != null
-                ? $"{patchId} failed at {stage} on {targetSignature}: {effectiveError} " +
-                  $"(suspected external patch: {suspectedEntry.MethodSignature} [{FormatModAttributionShort(suspectedEntry.ModCandidates, suspectedEntry.AssemblyName, suspectedEntry.Owner)}])"
-                : $"{patchId} failed at {stage} on {targetSignature}: {effectiveError}";
-
-            return new(
-                sb.ToString().TrimEnd(),
-                summary,
-                suspectedModId,
-                suspectedModName,
-                suspectedAssembly,
-                suspectedOwner,
-                confidence,
-                isSoleExternalConflict);
+            catch (Exception diagEx) when (RitsuLibExceptionPolicy.IsRecoverable(diagEx))
+            {
+                var fallbackTarget = original?.Name ?? "<unresolved target>";
+                var fallbackLog =
+                    $"  Area: {area} | Owner: {owner} | PatchId: {patchId} | Stage: {stage}{Environment.NewLine}" +
+                    $"  Target: {fallbackTarget}{Environment.NewLine}" +
+                    $"  Error: {effectiveError}{Environment.NewLine}" +
+                    $"  Diagnostics fallback: {SafeFormatExceptionSummary(diagEx)}";
+                return new(
+                    fallbackLog,
+                    $"{patchId} failed at {stage} on {fallbackTarget}: {effectiveError}",
+                    null,
+                    null,
+                    null,
+                    null,
+                    RitsuDiagnosticConfidence.Low,
+                    false);
+            }
         }
 
         internal static void AppendSixCollectionDetails(
@@ -558,7 +638,8 @@ namespace STS2RitsuLib.Patching.Diagnostics
         private static PatchEntrySnapshot ReadSinglePatchEntry(
             HarmonyPatchKind kind,
             Patch patch,
-            Sts2ModAttributionSnapshot? attributionSnapshot)
+            Sts2ModAttributionSnapshot? attributionSnapshot,
+            bool attributionCaptureFailed)
         {
             var owner = patch.owner ?? "<unknown>";
             var priority = patch.priority;
@@ -638,7 +719,9 @@ namespace STS2RitsuLib.Patching.Diagnostics
                 if (!assembly.IsCollectible)
                     candidates = attributionSnapshot != null
                         ? attributionSnapshot.FindByAssemblyName(assemblyName)
-                        : Sts2ModManagerCompat.FindModCandidatesForAssembly(assembly, assemblyName);
+                        : attributionCaptureFailed
+                            ? []
+                            : Sts2ModManagerCompat.FindModCandidatesForAssembly(assembly, assemblyName);
             }
             catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
             {
@@ -667,33 +750,63 @@ namespace STS2RitsuLib.Patching.Diagnostics
         private static PatchEntrySnapshot? AnalyzeExternalSuspect(
             TargetPatchSnapshot? snapshot,
             string ownedHarmonyId,
-            out bool isSoleExternalConflict)
+            PatchEntrySnapshot? confirmedExternalBlocker,
+            out bool isSoleExternalConflict,
+            out bool hasHighConfidenceConflict)
         {
             isSoleExternalConflict = false;
-            if (snapshot is not { IsComplete: true })
-                return null;
+            hasHighConfidenceConflict = false;
 
-            var externalEntries = snapshot.Entries
-                .Where(entry => !string.Equals(entry.Owner, ownedHarmonyId, StringComparison.Ordinal))
-                .ToArray();
-            if (externalEntries.Length == 0)
-                return null;
-
+            var externalEntries = snapshot != null
+                ? snapshot.Entries
+                    .Where(entry => !IsSameLogicalOwner(entry, ownedHarmonyId))
+                    .ToArray()
+                : [];
             var openGenerics = externalEntries
                 .Where(static entry => entry.IsOpenGeneric || entry.DeclaringTypeIsOpenGeneric)
                 .ToArray();
-            if (openGenerics.Length > 0)
-            {
-                isSoleExternalConflict = openGenerics.Length == 1;
-                return openGenerics[0];
-            }
-
             var distinctExternalOwners = externalEntries
                 .Select(static e => e.Owner)
                 .Distinct(StringComparer.Ordinal)
                 .ToArray();
-            isSoleExternalConflict = distinctExternalOwners.Length == 1;
-            return externalEntries[0];
+
+            if (confirmedExternalBlocker != null &&
+                !IsSameLogicalOwner(confirmedExternalBlocker, ownedHarmonyId) &&
+                (confirmedExternalBlocker.IsOpenGeneric || confirmedExternalBlocker.DeclaringTypeIsOpenGeneric))
+            {
+                var isComplete = snapshot is { IsComplete: true };
+                isSoleExternalConflict = isComplete && openGenerics.Length == 1;
+                hasHighConfidenceConflict = isComplete &&
+                                            openGenerics.Length == 1 &&
+                                            distinctExternalOwners.Length == 1 &&
+                                            confirmedExternalBlocker.ModCandidates.Count == 1;
+                return confirmedExternalBlocker;
+            }
+
+            if (snapshot is not { IsComplete: true } || openGenerics.Length == 0)
+                return null;
+
+            isSoleExternalConflict = openGenerics.Length == 1;
+            hasHighConfidenceConflict = openGenerics.Length == 1 &&
+                                        distinctExternalOwners.Length == 1 &&
+                                        openGenerics[0].ModCandidates.Count == 1;
+            return openGenerics[0];
+        }
+
+        private static bool IsSameLogicalOwner(PatchEntrySnapshot entry, string ownedHarmonyId)
+        {
+            if (string.Equals(entry.Owner, ownedHarmonyId, StringComparison.Ordinal))
+                return true;
+
+            if (!HarmonyInliningProtectionService.IsRegisteredInternalOwner(ownedHarmonyId) ||
+                !HarmonyInliningProtectionService.IsRegisteredInternalOwner(entry.Owner))
+                return false;
+
+            if (entry.ModCandidates.Count > 0)
+                return entry.ModCandidates.All(static candidate =>
+                    RitsuDiagnosticStore.IsRitsuLibModId(candidate.ModId));
+
+            return RitsuDiagnosticStore.IsRitsuLibAssemblyName(entry.AssemblyName);
         }
 
         private static List<string> CollectResultParameterClues(
@@ -752,7 +865,11 @@ namespace STS2RitsuLib.Patching.Diagnostics
                     if (paramType.ContainsGenericParameters || returnType.ContainsGenericParameters)
                         continue;
 
-                    if (!paramType.IsAssignableFrom(returnType) && !returnType.IsAssignableFrom(paramType))
+                    var compatible = parameter.ParameterType.IsByRef
+                        ? paramType == returnType ||
+                          (returnType.IsValueType && paramType == typeof(object))
+                        : paramType.IsAssignableFrom(returnType);
+                    if (!compatible)
                         clues.Add(
                             $"{label} '{FormatMethodSignature(method)}' declares __result of type '{FormatTypeName(parameter.ParameterType)}' incompatible with target return type '{FormatTypeName(returnType)}'{confidenceNote}.");
                 }
@@ -764,7 +881,7 @@ namespace STS2RitsuLib.Patching.Diagnostics
             if (rootException is not MissingMethodException)
                 return null;
 
-            var message = rootException.Message;
+            var message = SafeGetExceptionMessage(rootException);
             if (string.IsNullOrWhiteSpace(message))
                 return null;
 
@@ -783,44 +900,152 @@ namespace STS2RitsuLib.Patching.Diagnostics
 
         private static string? TryFindExistingModReqMethodFromMessage(string message)
         {
-            var firstQuote = message.IndexOf('\'');
-            var lastQuote = message.LastIndexOf('\'');
-            if (firstQuote < 0 || lastQuote <= firstQuote)
-                return null;
-
-            var signature = message[(firstQuote + 1)..lastQuote];
-            var parenIndex = signature.IndexOf('(');
-            if (parenIndex <= 0)
-                return null;
-
-            var beforeParen = signature[..parenIndex].Trim();
-            var spaceIndex = beforeParen.LastIndexOf(' ');
-            var qualifiedName = spaceIndex >= 0 ? beforeParen[(spaceIndex + 1)..] : beforeParen;
-            var dotIndex = qualifiedName.LastIndexOf('.');
-            if (dotIndex <= 0 || dotIndex >= qualifiedName.Length - 1)
-                return null;
-
-            var typeName = qualifiedName[..dotIndex];
-            var methodName = qualifiedName[(dotIndex + 1)..];
-            var resolvedType = AccessTools.TypeByName(typeName);
-            if (resolvedType == null)
-                return null;
-
-            const BindingFlags flags = BindingFlags.Instance | BindingFlags.Static |
-                                       BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
-            foreach (var candidate in resolvedType.GetMethods(flags))
+            try
             {
-                if (!string.Equals(candidate.Name, methodName, StringComparison.Ordinal))
+                var firstQuote = message.IndexOf('\'');
+                var lastQuote = message.LastIndexOf('\'');
+                if (firstQuote < 0 || lastQuote <= firstQuote)
+                    return null;
+
+                var signature = message[(firstQuote + 1)..lastQuote];
+                var parenIndex = signature.IndexOf('(');
+                var closeParenIndex = signature.LastIndexOf(')');
+                if (parenIndex <= 0 || closeParenIndex <= parenIndex)
+                    return null;
+
+                var beforeParen = signature[..parenIndex].Trim();
+                var spaceIndex = beforeParen.LastIndexOf(' ');
+                var qualifiedName = spaceIndex >= 0 ? beforeParen[(spaceIndex + 1)..] : beforeParen;
+                var dotIndex = qualifiedName.LastIndexOf('.');
+                if (dotIndex <= 0 || dotIndex >= qualifiedName.Length - 1)
+                    return null;
+
+                var typeName = qualifiedName[..dotIndex];
+                var methodName = qualifiedName[(dotIndex + 1)..];
+                var paramListText = signature[(parenIndex + 1)..closeParenIndex].Trim();
+                var expectedParamTypes = SplitTopLevelParameterTypes(paramListText);
+                var resolvedType = AccessTools.TypeByName(typeName);
+                if (resolvedType == null)
+                    return null;
+
+                const BindingFlags flags = BindingFlags.Instance | BindingFlags.Static |
+                                           BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
+                foreach (var candidate in resolvedType.GetMethods(flags))
+                {
+                    if (!string.Equals(candidate.Name, methodName, StringComparison.Ordinal))
+                        continue;
+
+                    var parameters = SafeGetParameters(candidate);
+                    if (parameters.Length != expectedParamTypes.Length)
+                        continue;
+
+                    if (!ParametersMatchSignature(parameters, expectedParamTypes))
+                        continue;
+
+                    var hasReturnModReq = candidate.ReturnParameter.GetRequiredCustomModifiers().Length > 0;
+                    var hasParamModReq = parameters
+                        .Any(static p => p.GetRequiredCustomModifiers().Length > 0);
+                    if (hasReturnModReq || hasParamModReq)
+                        return FormatMethodSignature(candidate);
+                }
+
+                return null;
+            }
+            catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+            {
+                return null;
+            }
+        }
+
+        private static bool ParametersMatchSignature(ParameterInfo[] parameters, string[] expectedTypeTokens)
+        {
+            for (var i = 0; i < parameters.Length; i++)
+            {
+                var expected = NormalizeTypeToken(expectedTypeTokens[i]);
+                if (string.IsNullOrEmpty(expected))
                     continue;
 
-                var hasReturnModReq = candidate.ReturnParameter.GetRequiredCustomModifiers().Length > 0;
-                var hasParamModReq = candidate.GetParameters()
-                    .Any(static p => p.GetRequiredCustomModifiers().Length > 0);
-                if (hasReturnModReq || hasParamModReq)
-                    return FormatMethodSignature(candidate);
+                var actualType = parameters[i].ParameterType;
+                var actualFormatted = NormalizeTypeToken(FormatTypeName(actualType));
+                var actualFull = NormalizeTypeToken(actualType.FullName ?? actualType.Name);
+                var actualSimple = NormalizeTypeToken(actualType.Name);
+                if (!string.Equals(actualFormatted, expected, StringComparison.Ordinal) &&
+                    !string.Equals(actualFull, expected, StringComparison.Ordinal) &&
+                    !string.Equals(actualSimple, expected, StringComparison.Ordinal))
+                    return false;
             }
 
-            return null;
+            return true;
+        }
+
+        private static string[] SplitTopLevelParameterTypes(string paramListText)
+        {
+            if (string.IsNullOrWhiteSpace(paramListText))
+                return [];
+
+            var parts = new List<string>();
+            var angleDepth = 0;
+            var bracketDepth = 0;
+            var parenDepth = 0;
+            var start = 0;
+
+            for (var i = 0; i < paramListText.Length; i++)
+                switch (paramListText[i])
+                {
+                    case '<':
+                        angleDepth++;
+                        break;
+                    case '>':
+                        if (angleDepth > 0)
+                            angleDepth--;
+                        break;
+                    case '[':
+                        bracketDepth++;
+                        break;
+                    case ']':
+                        if (bracketDepth > 0)
+                            bracketDepth--;
+                        break;
+                    case '(':
+                        parenDepth++;
+                        break;
+                    case ')':
+                        if (parenDepth > 0)
+                            parenDepth--;
+                        break;
+                    case ',' when angleDepth == 0 && bracketDepth == 0 && parenDepth == 0:
+                        parts.Add(paramListText[start..i].Trim());
+                        start = i + 1;
+                        break;
+                }
+
+            parts.Add(paramListText[start..].Trim());
+            return [.. parts];
+        }
+
+        private static string NormalizeTypeToken(string token)
+        {
+            if (string.IsNullOrWhiteSpace(token))
+                return string.Empty;
+
+            var sb = new StringBuilder(token.Length);
+            for (var i = 0; i < token.Length; i++)
+            {
+                var ch = token[i];
+                if (char.IsWhiteSpace(ch))
+                    continue;
+
+                if (ch == '`')
+                {
+                    while (i + 1 < token.Length && char.IsDigit(token[i + 1]))
+                        i++;
+                    continue;
+                }
+
+                sb.Append(ch);
+            }
+
+            return sb.ToString();
         }
 
         private static void AppendKindSection(
