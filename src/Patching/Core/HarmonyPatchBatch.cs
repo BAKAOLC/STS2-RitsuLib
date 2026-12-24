@@ -43,6 +43,11 @@ namespace STS2RitsuLib.Patching.Core
     internal static class HarmonyPatchBatch
     {
         private static readonly Lazy<NativeAccess> Access = new(CreateAccess);
+        private static readonly FieldInfo? InnerMethodField = AccessTools.Field(typeof(Patch), "innerMethod");
+
+        private static readonly PropertyInfo? InnerMethodTargetProperty =
+            InnerMethodField?.FieldType.GetProperty("Method",
+                BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
 
         private static readonly MethodInfo[] PatchEntrypoints =
         [
@@ -115,7 +120,8 @@ namespace STS2RitsuLib.Patching.Core
             MethodBase original,
             string owner,
             Action applyAction,
-            out bool enteredMutation)
+            out bool enteredMutation,
+            bool rejectExternalFactories = false)
         {
             ArgumentNullException.ThrowIfNull(original);
             ArgumentException.ThrowIfNullOrWhiteSpace(owner);
@@ -150,7 +156,8 @@ namespace STS2RitsuLib.Patching.Core
                                 $"HarmonySharedState.GetPatchInfo failed: {HarmonyPatchDiagnostics.SafeFormatExceptionSummary(ex)}");
                         }
 
-                        var (checkStatus, checkDetail) = InspectOpenGenericBlockerLocked(existingInfo, owner);
+                        var (checkStatus, checkDetail) =
+                            InspectOpenGenericBlockerLocked(existingInfo, owner, rejectExternalFactories);
                         if (checkStatus != AtomicApplyStatus.Applied)
                             return new(checkStatus, checkDetail);
 
@@ -164,7 +171,8 @@ namespace STS2RitsuLib.Patching.Core
             // unavailable: avoid acquiring PatchProcessor.locker across unknown third-party entrypoints to prevent
             // lock-order inversion. This fallback preserves host interception compatibility with best-effort pre-check
             // isolation (unlike the unintercepted native lock path above, which checks and mutates atomically).
-            var preCheck = HarmonyPatchDiagnostics.CheckExternalOpenGenericConflict(original, owner);
+            var preCheck =
+                HarmonyPatchDiagnostics.CheckExternalOpenGenericConflict(original, owner, rejectExternalFactories);
             if (preCheck.IsBlocked)
                 return new(
                     preCheck.ConflictingPatch != null
@@ -178,8 +186,9 @@ namespace STS2RitsuLib.Patching.Core
         }
 
         internal static int Remove(MethodBase original, string owner, HarmonyPatchType patchType,
-            IReadOnlySet<MethodInfo> patchMethods)
+            IReadOnlySet<MethodInfo> patchMethods, out string? blockedReason)
         {
+            blockedReason = null;
             var access = Access.Value;
             lock (access.Gate)
             {
@@ -187,27 +196,75 @@ namespace STS2RitsuLib.Patching.Core
                     return 0;
 
                 var removed = 0;
-                if (patchType is HarmonyPatchType.All or HarmonyPatchType.Prefix)
-                    info.prefixes = RemoveMatching(info.prefixes);
-                if (patchType is HarmonyPatchType.All or HarmonyPatchType.Postfix)
-                    info.postfixes = RemoveMatching(info.postfixes);
-                if (patchType is HarmonyPatchType.All or HarmonyPatchType.Transpiler)
-                    info.transpilers = RemoveMatching(info.transpilers);
-                if (patchType is HarmonyPatchType.All or HarmonyPatchType.Finalizer)
-                    info.finalizers = RemoveMatching(info.finalizers);
+                var nextPrefixes = patchType is HarmonyPatchType.All or HarmonyPatchType.Prefix
+                    ? RemoveMatching(info.prefixes)
+                    : info.prefixes;
+                var nextPostfixes = patchType is HarmonyPatchType.All or HarmonyPatchType.Postfix
+                    ? RemoveMatching(info.postfixes)
+                    : info.postfixes;
+                var nextTranspilers = patchType is HarmonyPatchType.All or HarmonyPatchType.Transpiler
+                    ? RemoveMatching(info.transpilers)
+                    : info.transpilers;
+                var nextFinalizers = patchType is HarmonyPatchType.All or HarmonyPatchType.Finalizer
+                    ? RemoveMatching(info.finalizers)
+                    : info.finalizers;
+                var nextInnerPrefixes = patchType is HarmonyPatchType.All or HarmonyPatchType.InnerPrefix
+                    ? RemoveMatching(info.innerprefixes)
+                    : info.innerprefixes;
+                var nextInnerPostfixes = patchType is HarmonyPatchType.All or HarmonyPatchType.InnerPostfix
+                    ? RemoveMatching(info.innerpostfixes)
+                    : info.innerpostfixes;
                 if (removed == 0)
                     return 0;
+
+                var (checkStatus, checkDetail) = InspectCollectionsForBlockerLocked(
+                    nextPrefixes,
+                    nextPostfixes,
+                    nextTranspilers,
+                    nextFinalizers,
+                    nextInnerPrefixes,
+                    nextInnerPostfixes,
+                    null,
+                    rejectExternalFactories: true);
+                if (checkStatus != AtomicApplyStatus.Applied)
+                {
+                    blockedReason = checkDetail;
+                    return 0;
+                }
+
+                info.prefixes = nextPrefixes;
+                info.postfixes = nextPostfixes;
+                info.transpilers = nextTranspilers;
+                info.finalizers = nextFinalizers;
+                info.innerprefixes = nextInnerPrefixes;
+                info.innerpostfixes = nextInnerPostfixes;
 
                 var replacement = access.UpdateWrapper(original, info);
                 access.UpdatePatchInfo(original, replacement, info);
                 return removed;
 
-                Patch[] RemoveMatching(Patch[] patches)
+                Patch[] RemoveMatching(Patch[]? patches)
                 {
+                    if (patches == null || patches.Length == 0)
+                        return [];
+
                     var remaining = patches.Where(patch =>
-                        patch.owner != owner || !patchMethods.Contains(patch.PatchMethod)).ToArray();
+                        !string.Equals(patch.owner, owner, StringComparison.Ordinal) ||
+                        !TryMatchesPatchMethod(patch, patchMethods)).ToArray();
                     removed += patches.Length - remaining.Length;
                     return remaining;
+                }
+
+                static bool TryMatchesPatchMethod(Patch patch, IReadOnlySet<MethodInfo> targets)
+                {
+                    try
+                    {
+                        return patch.PatchMethod is { } method && targets.Contains(method);
+                    }
+                    catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+                    {
+                        return false;
+                    }
                 }
             }
         }
@@ -293,6 +350,13 @@ namespace STS2RitsuLib.Patching.Core
 
                         if (!string.Equals(patch.owner, owner, StringComparison.Ordinal))
                         {
+                            if (IsIncompleteInnerPatch(kind, patch))
+                            {
+                                firstIncompleteReason ??=
+                                    $"External {kind} patch (owner={patch.owner ?? "<unknown>"}) has incomplete innerMethod metadata.";
+                                continue;
+                            }
+
                             if (patchMethod == null)
                             {
                                 firstIncompleteReason ??=
@@ -318,6 +382,10 @@ namespace STS2RitsuLib.Patching.Core
                                     AtomicRollbackStatus.SkippedExternalOpenGeneric,
                                     0,
                                     FormatOpenGenericBlockerReason(kind, patchMethod, patch.owner, owner));
+
+                            if (HarmonyPatchDiagnostics.LooksLikeFactoryPatchMethod(patchMethod))
+                                firstIncompleteReason ??=
+                                    $"External {kind} factory patch '{patchMethod.DeclaringType?.FullName}.{patchMethod.Name}' (owner={patch.owner ?? "<unknown>"}) present on target; skipped rollback wrapper rebuild to avoid re-invoking third-party factory.";
 
                             continue;
                         }
@@ -394,22 +462,94 @@ namespace STS2RitsuLib.Patching.Core
             }
         }
 
+        internal static (AtomicApplyStatus Status, string? Detail) InspectTargetForRebuildSafety(
+            MethodBase original,
+            string? owner,
+            bool rejectExternalFactories)
+        {
+            ArgumentNullException.ThrowIfNull(original);
+
+            NativeAccess? access = null;
+            try
+            {
+                access = Access.Value;
+            }
+            catch (Exception ex) when (ex is MissingMethodException or MissingFieldException or TypeLoadException or
+                                           InvalidOperationException or ArgumentException)
+            {
+                // Fall back to public snapshot inspection when native access is unavailable.
+            }
+
+            if (access != null)
+                lock (access.Gate)
+                {
+                    PatchInfo? info;
+                    try
+                    {
+                        info = access.GetPatchInfo(original);
+                    }
+                    catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+                    {
+                        return (
+                            AtomicApplyStatus.BlockedIncompleteSnapshot,
+                            $"HarmonySharedState.GetPatchInfo failed: {HarmonyPatchDiagnostics.SafeFormatExceptionSummary(ex)}");
+                    }
+
+                    return InspectOpenGenericBlockerLocked(info, owner, rejectExternalFactories);
+                }
+
+            var preCheck = HarmonyPatchDiagnostics.CheckExternalOpenGenericConflict(
+                original,
+                owner ?? string.Empty,
+                rejectExternalFactories);
+            if (!preCheck.IsBlocked)
+                return (AtomicApplyStatus.Applied, null);
+
+            return (
+                preCheck.ConflictingPatch != null
+                    ? AtomicApplyStatus.BlockedExternalOpenGeneric
+                    : AtomicApplyStatus.BlockedIncompleteSnapshot,
+                preCheck.Reason);
+        }
+
         private static (AtomicApplyStatus Status, string? Detail) InspectOpenGenericBlockerLocked(
             PatchInfo? info,
-            string owner)
+            string? owner,
+            bool rejectExternalFactories = false)
         {
             if (info == null)
                 return (AtomicApplyStatus.Applied, null);
 
+            return InspectCollectionsForBlockerLocked(
+                info.prefixes,
+                info.postfixes,
+                info.transpilers,
+                info.finalizers,
+                info.innerprefixes,
+                info.innerpostfixes,
+                owner,
+                rejectExternalFactories);
+        }
+
+        private static (AtomicApplyStatus Status, string? Detail) InspectCollectionsForBlockerLocked(
+            Patch[]? prefixes,
+            Patch[]? postfixes,
+            Patch[]? transpilers,
+            Patch[]? finalizers,
+            Patch[]? innerPrefixes,
+            Patch[]? innerPostfixes,
+            string? skipOwner,
+            bool rejectExternalFactories = false)
+        {
             string? firstIncompleteReason = null;
             var collections = new (HarmonyPatchKind Kind, Patch[]? Patches)[]
             {
-                (HarmonyPatchKind.Prefix, info.prefixes),
-                (HarmonyPatchKind.Postfix, info.postfixes),
-                (HarmonyPatchKind.Transpiler, info.transpilers),
-                (HarmonyPatchKind.Finalizer, info.finalizers),
-                (HarmonyPatchKind.InnerPrefix, info.innerprefixes),
-                (HarmonyPatchKind.InnerPostfix, info.innerpostfixes),
+                (HarmonyPatchKind.Prefix, prefixes),
+                (HarmonyPatchKind.Postfix, postfixes),
+                (HarmonyPatchKind.Transpiler, transpilers),
+                (HarmonyPatchKind.Finalizer, finalizers),
+                (HarmonyPatchKind.InnerPrefix, innerPrefixes),
+                (HarmonyPatchKind.InnerPostfix, innerPostfixes),
             };
 
             foreach (var (kind, patches) in collections)
@@ -419,6 +559,13 @@ namespace STS2RitsuLib.Patching.Core
 
                 foreach (var patch in patches)
                 {
+                    if (IsIncompleteInnerPatch(kind, patch))
+                    {
+                        firstIncompleteReason ??=
+                            $"Patch {kind} (owner={patch.owner ?? "<unknown>"}) has incomplete innerMethod metadata.";
+                        continue;
+                    }
+
                     MethodInfo? patchMethod;
                     try
                     {
@@ -430,9 +577,6 @@ namespace STS2RitsuLib.Patching.Core
                             $"Failed to read {kind} PatchMethod: {HarmonyPatchDiagnostics.SafeFormatExceptionSummary(ex)}";
                         continue;
                     }
-
-                    if (string.Equals(patch.owner, owner, StringComparison.Ordinal))
-                        continue;
 
                     if (patchMethod == null)
                     {
@@ -456,7 +600,12 @@ namespace STS2RitsuLib.Patching.Core
 
                     if (isOpenGeneric)
                         return (AtomicApplyStatus.BlockedExternalOpenGeneric,
-                            FormatOpenGenericBlockerReason(kind, patchMethod, patch.owner, owner));
+                            FormatOpenGenericBlockerReason(kind, patchMethod, patch.owner, skipOwner));
+
+                    if (rejectExternalFactories &&
+                        HarmonyPatchDiagnostics.LooksLikeFactoryPatchMethod(patchMethod))
+                        firstIncompleteReason ??=
+                            $"Factory {kind} patch '{patchMethod.DeclaringType?.FullName}.{patchMethod.Name}' (owner={patch.owner ?? "<unknown>"}) present on target; skipped wrapper rebuild to avoid re-invoking factory method.";
                 }
             }
 
@@ -465,30 +614,52 @@ namespace STS2RitsuLib.Patching.Core
                 : (AtomicApplyStatus.Applied, null);
         }
 
+        internal static bool IsIncompleteInnerPatch(HarmonyPatchKind kind, Patch patch)
+        {
+            if (kind is not (HarmonyPatchKind.InnerPrefix or HarmonyPatchKind.InnerPostfix))
+                return false;
+
+            if (InnerMethodField == null || InnerMethodTargetProperty == null)
+                return true;
+
+            try
+            {
+                var inner = InnerMethodField.GetValue(patch);
+                return inner == null || InnerMethodTargetProperty.GetValue(inner) == null;
+            }
+            catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+            {
+                return true;
+            }
+        }
+
         private static string FormatOpenGenericBlockerReason(
             HarmonyPatchKind kind,
             MethodInfo patchMethod,
             string? entryOwner,
-            string ownedHarmonyId)
+            string? ownedHarmonyId)
         {
-            var isInternalPeer = HarmonyInliningProtectionService.IsRegisteredInternalOwner(ownedHarmonyId) &&
+            var isInternalPeer = !string.IsNullOrWhiteSpace(ownedHarmonyId) &&
+                                 HarmonyInliningProtectionService.IsRegisteredInternalOwner(ownedHarmonyId) &&
                                  HarmonyInliningProtectionService.IsRegisteredInternalOwner(entryOwner);
             var scopeLabel = isInternalPeer ? "Open-generic" : "External open-generic";
             var ownerLabel = isInternalPeer
                 ? $"internal owner={entryOwner ?? "<unknown>"}"
                 : $"owner={entryOwner ?? "<unknown>"}";
             return
-                $"{scopeLabel} {kind} '{patchMethod.DeclaringType?.FullName}.{patchMethod.Name}' ({ownerLabel}) present on target.";
+                $"{scopeLabel} {kind} metadata '{patchMethod.DeclaringType?.FullName}.{patchMethod.Name}' ({ownerLabel}) present on target (often caused by Harmony serialization dropping generic type arguments).";
         }
 
         internal static bool TryRebuildWrapper(
             MethodBase original,
             Func<PatchInfo, bool> eligibilityCheck,
-            out bool enteredMutation)
+            out bool enteredMutation,
+            out string? blockedDetail)
         {
             ArgumentNullException.ThrowIfNull(original);
             ArgumentNullException.ThrowIfNull(eligibilityCheck);
             enteredMutation = false;
+            blockedDetail = null;
 
             NativeAccess access;
             try
@@ -503,7 +674,18 @@ namespace STS2RitsuLib.Patching.Core
 
             lock (access.Gate)
             {
-                if (access.GetPatchInfo(original) is not { } info || !eligibilityCheck(info))
+                if (access.GetPatchInfo(original) is not { } info)
+                    return false;
+
+                var (checkStatus, checkDetail) = InspectOpenGenericBlockerLocked(info, null,
+                    rejectExternalFactories: true);
+                if (checkStatus != AtomicApplyStatus.Applied)
+                {
+                    blockedDetail = checkDetail;
+                    return false;
+                }
+
+                if (!eligibilityCheck(info))
                     return false;
 
                 enteredMutation = true;

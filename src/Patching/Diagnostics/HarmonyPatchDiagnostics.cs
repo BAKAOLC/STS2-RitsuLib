@@ -6,6 +6,7 @@ using HarmonyLib;
 using STS2RitsuLib.Compat;
 using STS2RitsuLib.Diagnostics;
 using STS2RitsuLib.Patching.Compat;
+using STS2RitsuLib.Patching.Core;
 using STS2RitsuLib.Patching.Inlining;
 
 namespace STS2RitsuLib.Patching.Diagnostics
@@ -71,6 +72,7 @@ namespace STS2RitsuLib.Patching.Diagnostics
         string? SuspectedModName,
         string? AssemblyName,
         string? HarmonyOwner,
+        string? TargetSignature,
         RitsuDiagnosticConfidence Confidence,
         bool IsSoleExternalConflict);
 
@@ -185,27 +187,45 @@ namespace STS2RitsuLib.Patching.Diagnostics
 
         internal static OpenGenericPreCheckResult CheckExternalOpenGenericConflict(
             MethodBase original,
-            string ownedHarmonyId)
+            string ownedHarmonyId,
+            bool rejectExternalFactories = false)
         {
             ArgumentNullException.ThrowIfNull(original);
             var snapshot = InspectTargetPatches(original);
 
             foreach (var entry in snapshot.Entries)
             {
-                if (string.Equals(entry.Owner, ownedHarmonyId, StringComparison.Ordinal))
-                    continue;
-
                 if (entry is { IsOpenGeneric: false, DeclaringTypeIsOpenGeneric: false })
                     continue;
 
+                var isSameOwner = string.Equals(entry.Owner, ownedHarmonyId, StringComparison.Ordinal);
                 var isInternalPeer = IsSameLogicalOwner(entry, ownedHarmonyId);
                 var attribution = FormatModAttributionShort(entry.ModCandidates, entry.AssemblyName, entry.Owner);
-                var reason = isInternalPeer
-                    ? $"Open-generic {entry.Kind} patch '{entry.MethodSignature}' (internal {attribution}) is registered on {snapshot.TargetSignature}; " +
+                var reason = isSameOwner || isInternalPeer
+                    ? $"Open-generic {entry.Kind} patch metadata '{entry.MethodSignature}' (internal {attribution}) was detected on {snapshot.TargetSignature} " +
+                      "(often caused by Harmony serialization dropping generic type arguments); " +
                       "rebuilding the Harmony wrapper would risk crashing in MonoMod/Harmony."
-                    : $"External open-generic {entry.Kind} patch '{entry.MethodSignature}' ({attribution}) is registered on {snapshot.TargetSignature}; " +
+                    : $"External open-generic {entry.Kind} patch metadata '{entry.MethodSignature}' ({attribution}) was detected on {snapshot.TargetSignature} " +
+                      "(often caused by Harmony serialization dropping generic type arguments); " +
                       "rebuilding the Harmony wrapper would risk crashing in MonoMod/Harmony without modifying third-party patches.";
-                return new(true, !snapshot.IsComplete, reason, entry, snapshot);
+                return new(true, !snapshot.IsComplete, reason, isSameOwner ? null : entry, snapshot);
+            }
+
+            if (rejectExternalFactories)
+            {
+                foreach (var entry in snapshot.Entries)
+                {
+                    if (!entry.IsLikelyFactory)
+                        continue;
+
+                    var attribution = FormatModAttributionShort(entry.ModCandidates, entry.AssemblyName, entry.Owner);
+                    return new(
+                        true,
+                        !snapshot.IsComplete,
+                        $"Factory {entry.Kind} patch '{entry.MethodSignature}' ({attribution}) is registered on {snapshot.TargetSignature}; skipped wrapper rebuild to avoid re-invoking factory method.",
+                        null,
+                        snapshot);
+                }
             }
 
             if (!snapshot.IsComplete)
@@ -323,6 +343,26 @@ namespace STS2RitsuLib.Patching.Diagnostics
 
                 if (original != null && snapshot != null)
                 {
+                    var hasOpenGenericEntry = false;
+                    foreach (var entry in snapshot.Entries)
+                    {
+                        if (entry is { IsOpenGeneric: false, DeclaringTypeIsOpenGeneric: false })
+                            continue;
+
+                        hasOpenGenericEntry = true;
+                        if (HarmonyGenericPatchCompat.TryGetDiagnosticHint(original, entry.Kind, entry.PatchMethod,
+                                out var genericHint))
+                            sb.AppendLine(
+                                $"  Generic Compat Clue ({entry.Owner} / {entry.MethodSignature}): {genericHint}");
+                    }
+
+                    if (hasOpenGenericEntry)
+                        sb.AppendLine(
+                            $"  HarmonyGenericPatchCompat: {HarmonyGenericPatchCompat.GetDiagnosticSummary()}");
+                }
+
+                if (original != null && snapshot != null)
+                {
                     var resultClues = CollectResultParameterClues(original, snapshot, candidateMethods);
                     foreach (var clue in resultClues)
                         sb.AppendLine($"  __result Clue: {clue}");
@@ -395,6 +435,7 @@ namespace STS2RitsuLib.Patching.Diagnostics
                     suspectedModName,
                     suspectedAssembly,
                     suspectedOwner,
+                    targetSignature,
                     confidence,
                     isSoleExternalConflict);
             }
@@ -413,8 +454,156 @@ namespace STS2RitsuLib.Patching.Diagnostics
                     null,
                     null,
                     null,
+                    fallbackTarget,
                     RitsuDiagnosticConfidence.Low,
                     false);
+            }
+        }
+
+        internal static void ResolveModAttributionForTargets(
+            MethodBase? calleeTarget,
+            IReadOnlyList<string> calleeOwners,
+            MethodBase? callerTarget,
+            IReadOnlyList<string> callerOwners,
+            out string? suspectedModId,
+            out string? suspectedModName,
+            out string? assemblyName,
+            out string? harmonyOwner,
+            out string? attributionSummary)
+        {
+            suspectedModId = null;
+            suspectedModName = null;
+            assemblyName = null;
+            harmonyOwner = null;
+            attributionSummary = null;
+
+            var externalCalleeOwners = FilterExternalOwners(calleeOwners);
+            var externalCallerOwners = FilterExternalOwners(callerOwners);
+            var allExternalOwners = new HashSet<string>(externalCalleeOwners, StringComparer.Ordinal);
+            allExternalOwners.UnionWith(externalCallerOwners);
+
+            if (allExternalOwners.Count == 0)
+            {
+                var fallbackOwners = calleeOwners.Count > 0 ? calleeOwners : callerOwners;
+                harmonyOwner = fallbackOwners.Count == 0 ? null : string.Join(", ", fallbackOwners);
+                return;
+            }
+
+            harmonyOwner = string.Join(", ", allExternalOwners.OrderBy(static o => o, StringComparer.Ordinal));
+
+            Sts2ModAttributionSnapshot? attributionSnapshot = null;
+            try
+            {
+                attributionSnapshot = Sts2ModManagerCompat.CaptureModAttributionSnapshot();
+            }
+            catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+            {
+                _ = ex;
+            }
+
+            var calleeMatched = new List<PatchEntrySnapshot>();
+            var callerMatched = new List<PatchEntrySnapshot>();
+            try
+            {
+                if (externalCalleeOwners.Count > 0)
+                    CollectMatchingEntries(calleeTarget, externalCalleeOwners, attributionSnapshot, calleeMatched);
+                if (externalCallerOwners.Count > 0)
+                    CollectMatchingEntries(callerTarget, externalCallerOwners, attributionSnapshot, callerMatched);
+
+                var allMatched = new List<PatchEntrySnapshot>(calleeMatched.Count + callerMatched.Count);
+                allMatched.AddRange(calleeMatched);
+                allMatched.AddRange(callerMatched);
+                if (allMatched.Count == 0)
+                    return;
+
+                var assemblies = allMatched
+                    .Select(static e => e.AssemblyName)
+                    .Where(static a => !string.IsNullOrWhiteSpace(a))
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .OrderBy(static a => a, StringComparer.OrdinalIgnoreCase)
+                    .ToArray();
+                if (assemblies.Length > 0)
+                    assemblyName = string.Join(", ", assemblies);
+
+                var candidates = allMatched
+                    .SelectMany(static e => e.ModCandidates)
+                    .GroupBy(static c => c.ModId, StringComparer.OrdinalIgnoreCase)
+                    .Select(static g => g.First())
+                    .OrderBy(static c => c.ModId, StringComparer.OrdinalIgnoreCase)
+                    .ToArray();
+                if (candidates.Length > 0)
+                {
+                    suspectedModId = string.Join(", ", candidates.Select(static c => c.ModId));
+                    suspectedModName = string.Join(", ", candidates.Select(static c => c.ModName));
+                }
+
+                var roleParts = new List<string>(2);
+                var calleePart = FormatRoleSummary("callee", calleeMatched, externalCalleeOwners);
+                if (!string.IsNullOrWhiteSpace(calleePart))
+                    roleParts.Add(calleePart);
+                var callerPart = FormatRoleSummary("caller", callerMatched, externalCallerOwners);
+                if (!string.IsNullOrWhiteSpace(callerPart))
+                    roleParts.Add(callerPart);
+
+                if (roleParts.Count > 0)
+                    attributionSummary = string.Join("; ", roleParts);
+            }
+            catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+            {
+                _ = ex;
+            }
+
+            return;
+
+            static HashSet<string> FilterExternalOwners(IReadOnlyList<string> owners)
+            {
+                var set = new HashSet<string>(StringComparer.Ordinal);
+                foreach (var owner in owners)
+                    if (!string.IsNullOrWhiteSpace(owner) &&
+                        !HarmonyInliningProtectionService.IsRegisteredInternalOwner(owner))
+                        set.Add(owner);
+                return set;
+            }
+
+            static void CollectMatchingEntries(
+                MethodBase? target,
+                HashSet<string> targetOwners,
+                Sts2ModAttributionSnapshot? snapshot,
+                List<PatchEntrySnapshot> destination)
+            {
+                if (target == null)
+                    return;
+
+                var targetSnapshot = InspectTargetPatches(target, snapshot);
+                foreach (var entry in targetSnapshot.Entries)
+                    if (targetOwners.Contains(entry.Owner))
+                        destination.Add(entry);
+            }
+
+            static string? FormatRoleSummary(
+                string role,
+                List<PatchEntrySnapshot> entries,
+                HashSet<string> roleOwners)
+            {
+                if (entries.Count == 0)
+                    return null;
+
+                var roleAssemblies = entries
+                    .Select(static e => e.AssemblyName)
+                    .Where(static a => !string.IsNullOrWhiteSpace(a))
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .OrderBy(static a => a, StringComparer.OrdinalIgnoreCase)
+                    .ToArray();
+                var roleAssemblyText = roleAssemblies.Length > 0 ? string.Join(", ", roleAssemblies) : null;
+                var roleCandidates = entries
+                    .SelectMany(static e => e.ModCandidates)
+                    .GroupBy(static c => c.ModId, StringComparer.OrdinalIgnoreCase)
+                    .Select(static g => g.First())
+                    .OrderBy(static c => c.ModId, StringComparer.OrdinalIgnoreCase)
+                    .ToArray();
+                var roleOwnerText = string.Join(", ", roleOwners.OrderBy(static o => o, StringComparer.Ordinal));
+                var formatted = FormatModAttributionShort(roleCandidates, roleAssemblyText, roleOwnerText);
+                return string.IsNullOrWhiteSpace(formatted) ? null : $"{role}=[{formatted}]";
             }
         }
 
@@ -472,8 +661,9 @@ namespace STS2RitsuLib.Patching.Diagnostics
                     var label = string.Equals(c.ModName, c.ModId, StringComparison.OrdinalIgnoreCase)
                         ? c.ModId
                         : $"{c.ModName} [{c.ModId}]";
-                    if (!string.IsNullOrWhiteSpace(c.Version))
-                        label += $" v{c.Version}";
+                    var normalizedVersion = NormalizeVersionForDisplay(c.Version);
+                    if (!string.IsNullOrWhiteSpace(normalizedVersion))
+                        label += $" v{normalizedVersion}";
                     if (c.WorkshopItemId is > 0)
                         label += $" workshop={c.WorkshopItemId}";
                     parts.Add($"mod={label}");
@@ -494,6 +684,18 @@ namespace STS2RitsuLib.Patching.Diagnostics
                 parts.Add($"owner={harmonyOwner}");
 
             return string.Join(", ", parts);
+        }
+
+        private static string? NormalizeVersionForDisplay(string? version)
+        {
+            if (string.IsNullOrWhiteSpace(version))
+                return null;
+
+            var trimmed = version.Trim();
+            while (trimmed.Length > 0 && trimmed[0] is 'v' or 'V')
+                trimmed = trimmed[1..];
+
+            return string.IsNullOrWhiteSpace(trimmed) ? null : trimmed;
         }
 
         internal static string FormatMethodSignature(MethodBase? method)
@@ -645,6 +847,10 @@ namespace STS2RitsuLib.Patching.Diagnostics
             var priority = patch.priority;
             var index = patch.index;
 
+            var innerIncompleteError = HarmonyPatchBatch.IsIncompleteInnerPatch(kind, patch)
+                ? $"Inner {kind} patch (owner={owner}) has incomplete innerMethod metadata."
+                : null;
+
             MethodInfo? patchMethod;
             try
             {
@@ -688,7 +894,7 @@ namespace STS2RitsuLib.Patching.Diagnostics
                     false,
                     "Patch.PatchMethod returned null");
 
-            string? readError = null;
+            var readError = innerIncompleteError;
             var signature = FormatMethodSignature(patchMethod);
             var isOpenGeneric = false;
             var declaringTypeIsOpenGeneric = false;
@@ -725,7 +931,7 @@ namespace STS2RitsuLib.Patching.Diagnostics
             }
             catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
             {
-                readError =
+                readError ??=
                     $"Metadata inspection failed: {ex.GetBaseException().GetType().Name}: {ex.GetBaseException().Message}";
             }
 
@@ -1068,8 +1274,11 @@ namespace STS2RitsuLib.Patching.Diagnostics
                 sb.AppendLine($"{indent}  - ... ({matching.Length - count} more omitted)");
         }
 
-        internal static bool LooksLikeFactoryPatchMethod(MethodInfo method)
+        internal static bool LooksLikeFactoryPatchMethod(MethodInfo? method)
         {
+            if (method == null)
+                return false;
+
             if (!typeof(MethodInfo).IsAssignableFrom(method.ReturnType))
                 return false;
 

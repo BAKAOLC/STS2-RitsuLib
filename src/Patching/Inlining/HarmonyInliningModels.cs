@@ -31,6 +31,7 @@ namespace STS2RitsuLib.Patching.Inlining
     }
 
     internal sealed record HarmonyInliningCapabilities(
+        bool JitCompiled,
         bool WrapperTrackingAvailable,
         bool FinalIlInspectionAvailable,
         bool DisablerBound,
