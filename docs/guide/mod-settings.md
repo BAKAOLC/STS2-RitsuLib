@@ -154,7 +154,7 @@ page
 
 ## In-Game Entry Points & Programmatic Navigation
 
-In **RitsuLib → Core settings → Settings language**, choose **Follow game** (the default) or a bundled language. The settings interface refreshes immediately and remembers the choice across restarts. Game text and translations supplied by other mods keep their own language.
+In **RitsuLib → Core settings → RitsuLib interface language**, choose **Follow game** (the default) or a bundled language. This changes RitsuLib menus, notifications, file dialogs and diagnostics. The settings page updates immediately and remembers the choice across restarts. Game text and translations supplied by other mods keep their own language.
 
 Players can reach registered settings pages through four built-in entry points:
 

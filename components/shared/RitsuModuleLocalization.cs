@@ -9,6 +9,10 @@ namespace STS2RitsuLib
 
         internal static I18N Instance => Localization.Value;
 
+        private static string? _languageOverride;
+
+        internal static string? LanguageOverride => Volatile.Read(ref _languageOverride);
+
         internal static event Action? LanguageChanged;
 
         internal static string NormalizeLanguage(string? value)
@@ -27,10 +31,10 @@ namespace STS2RitsuLib
                 return;
 
             var language = code == "game" ? null : code;
-            if (Instance.LanguageOverride == language)
+            if (LanguageOverride == language)
                 return;
 
-            Instance.LanguageOverride = language;
+            Volatile.Write(ref _languageOverride, language);
             Instance.ForceReload();
             LanguageChanged?.Invoke();
         }

@@ -510,6 +510,7 @@ namespace STS2RitsuLib.Ui.Shell.Theme
                 try
                 {
                     locManager.SubscribeToLocaleChange(OnLocaleChanged);
+                    RitsuModuleLocalization.LanguageChanged += OnLocaleChanged;
                     _localeHooked = true;
                 }
                 catch (Exception ex)

@@ -33,11 +33,11 @@ namespace STS2RitsuLib.Settings
                 "core");
         }
 
-        private static IReadOnlyList<ModSettingsChoiceOption<string>> BuildSettingsLanguageOptions()
+        private static IReadOnlyList<ModSettingsChoiceOption<string>> BuildUiLanguageOptions()
         {
             return
             [
-                new("game", T("ritsulib.settingsLanguage.game", "Follow game")),
+                new("game", T("ritsulib.uiLanguage.game", "Follow game")),
                 .. ModSettingsLocalization.Instance.EnumerateAvailableLanguages().Select(code =>
                     new ModSettingsChoiceOption<string>(code, ModSettingsText.Literal(code switch
                     {
@@ -72,12 +72,12 @@ namespace STS2RitsuLib.Settings
             AddLegacyModelDbDeterministicSortControls(section, ui);
 #endif
             section.AddDynamicChoice(
-                "settings_language",
-                T("ritsulib.settingsLanguage.label", "Settings language"),
-                ui.SettingsLanguage,
-                BuildSettingsLanguageOptions,
-                T("ritsulib.settingsLanguage.description",
-                    "Changes RitsuLib settings text only. The game and other mods keep their own language."),
+                "ui_language",
+                T("ritsulib.uiLanguage.label", "RitsuLib interface language"),
+                ui.UiLanguage,
+                BuildUiLanguageOptions,
+                T("ritsulib.uiLanguage.description",
+                    "Changes the language of RitsuLib menus, notifications and diagnostics. The game and other mods keep their own language."),
                 ModSettingsChoicePresentation.Dropdown);
             section.AddDynamicChoice(
                 "ui_shell_theme_id",
