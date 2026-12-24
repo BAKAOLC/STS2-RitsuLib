@@ -1,6 +1,12 @@
 ﻿using System.Globalization;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
+using STS2RitsuLib.Compat;
+using STS2RitsuLib.Models.Capabilities.Patches;
+using STS2RitsuLib.Patching.Compat;
+using STS2RitsuLib.Patching.Core;
 
 namespace STS2RitsuLib.Diagnostics
 {
@@ -26,6 +32,13 @@ namespace STS2RitsuLib.Diagnostics
         Low = 0,
         Medium = 1,
         High = 2,
+    }
+
+    internal enum RitsuDiagnosticOwnership
+    {
+        Auto = 0,
+        Framework = 1,
+        External = 2,
     }
 
     internal enum RitsuPatchRollbackOutcome
@@ -78,7 +91,8 @@ namespace STS2RitsuLib.Diagnostics
         string? AssemblyName,
         string? HarmonyOwner,
         string? TargetSignature,
-        string? TechnicalDetails);
+        string? TechnicalDetails,
+        RitsuDiagnosticOwnership Ownership = RitsuDiagnosticOwnership.Auto);
 
     internal sealed record RitsuDiagnosticRecordRequest(
         RitsuDiagnosticSeverity Severity,
@@ -97,14 +111,16 @@ namespace STS2RitsuLib.Diagnostics
         string? TechnicalDetails = null,
         string? ToastDedupKey = null,
         string? ToastTitle = null,
-        string? ToastBody = null);
+        string? ToastBody = null,
+        RitsuDiagnosticOwnership Ownership = RitsuDiagnosticOwnership.Auto);
 
     internal sealed record RitsuPendingToastAlert(
         long Sequence,
         string DedupKey,
         RitsuDiagnosticSeverity Severity,
         string Title,
-        string Body);
+        string Body,
+        bool AllowWhenHalted = false);
 
     internal sealed record RitsuDiagnosticSnapshot(
         long RegistryRevision,
@@ -150,10 +166,12 @@ namespace STS2RitsuLib.Diagnostics
         internal const int MaxPendingToasts = 8;
         internal const int MaxToastDedupHistory = 64;
         internal const int MaxSessionToasts = 5;
-        internal const int DefaultReportMaxUtf8Bytes = 16 * 1024;
-        private const int MaxTechnicalDetailsChars = 3072;
-        private const int MaxSummaryChars = 512;
-        private const int MaxTitleChars = 192;
+        internal const int DefaultReportMaxUtf8Bytes = 48 * 1024;
+        private const int MaxTechnicalDetailsChars = 6144;
+        private const int MaxSummaryChars = 1024;
+        private const int MaxTitleChars = 256;
+        private const int MaxTargetSignatureChars = 512;
+        private const int MaxRollbackErrorChars = 1024;
 
         private static readonly Lock Sync = new();
         private static readonly List<RitsuDiagnosticIssue> Issues = [];
@@ -181,6 +199,17 @@ namespace STS2RitsuLib.Diagnostics
         internal static bool IsFrameworkOwnedIssue(RitsuDiagnosticIssue issue)
         {
             ArgumentNullException.ThrowIfNull(issue);
+            switch (issue.Ownership)
+            {
+                case RitsuDiagnosticOwnership.Framework:
+                    return true;
+                case RitsuDiagnosticOwnership.External:
+                    return false;
+                case RitsuDiagnosticOwnership.Auto:
+                default:
+                    break;
+            }
+
             return issue.Category switch
             {
                 RitsuDiagnosticCategory.FrameworkLoadFailure => true,
@@ -189,6 +218,8 @@ namespace STS2RitsuLib.Diagnostics
                                                          IsRitsuLibModId(issue.SuspectedModId),
                 RitsuDiagnosticCategory.RuntimeException => IsRitsuLibModId(issue.SuspectedModId) ||
                                                             IsRitsuLibAssemblyName(issue.AssemblyName),
+                RitsuDiagnosticCategory.CompatibilityWarning => IsRitsuLibModId(issue.SuspectedModId) ||
+                                                                IsRitsuLibAssemblyName(issue.AssemblyName),
                 _ => false,
             };
         }
@@ -228,6 +259,14 @@ namespace STS2RitsuLib.Diagnostics
             lock (Sync)
             {
                 _isFrameworkHalted = true;
+                for (var node = PendingToasts.First; node != null;)
+                {
+                    var next = node.Next;
+                    if (!node.Value.AllowWhenHalted)
+                        PendingToasts.Remove(node);
+                    node = next;
+                }
+
                 if (string.IsNullOrWhiteSpace(_frameworkFailureSummary))
                     _frameworkFailureSummary = sanitizedSummary;
 
@@ -248,7 +287,7 @@ namespace STS2RitsuLib.Diagnostics
                         SanitizeOptional(suspectedModName, 128),
                         SanitizeOptional(assemblyName, 160),
                         SanitizeOptional(harmonyOwner, 160),
-                        SanitizeOptional(targetSignature, 256),
+                        SanitizeOptional(targetSignature, MaxTargetSignatureChars),
                         SanitizeOptional(technicalDetails, MaxTechnicalDetailsChars)),
                     now);
 
@@ -354,6 +393,27 @@ namespace STS2RitsuLib.Diagnostics
             }
         }
 
+        internal static void TryEnqueueFrameworkFailureToastOnce(
+            string dedupKey,
+            string title,
+            string body)
+        {
+            if (string.IsNullOrWhiteSpace(dedupKey) ||
+                string.IsNullOrWhiteSpace(title) ||
+                string.IsNullOrWhiteSpace(body))
+                return;
+
+            lock (Sync)
+            {
+                TryEnqueueToastNoLock(
+                    dedupKey,
+                    RitsuDiagnosticSeverity.Error,
+                    TruncateChars(SanitizeText(title), MaxTitleChars),
+                    TruncateChars(SanitizeText(body), MaxSummaryChars),
+                    allowWhenHalted: true);
+            }
+        }
+
         internal static void IncrementDroppedExceptionEvents(long count = 1)
         {
             if (count <= 0)
@@ -367,16 +427,29 @@ namespace STS2RitsuLib.Diagnostics
         {
             lock (Sync)
             {
-                if (_isFrameworkHalted ||
-                    _deliveredSessionToasts >= MaxSessionToasts ||
-                    PendingToasts.First == null)
+                if (_deliveredSessionToasts >= MaxSessionToasts || PendingToasts.First == null)
                 {
                     alert = null!;
                     return false;
                 }
 
-                alert = PendingToasts.First.Value;
-                return true;
+                if (!_isFrameworkHalted)
+                {
+                    alert = PendingToasts.First.Value;
+                    return true;
+                }
+
+                for (var node = PendingToasts.First; node != null; node = node.Next)
+                {
+                    if (!node.Value.AllowWhenHalted)
+                        continue;
+
+                    alert = node.Value;
+                    return true;
+                }
+
+                alert = null!;
+                return false;
             }
         }
 
@@ -450,65 +523,132 @@ namespace STS2RitsuLib.Diagnostics
         internal static string BuildSanitizedReport(int maxUtf8Bytes = DefaultReportMaxUtf8Bytes)
         {
             var snapshot = GetSnapshot();
-            var sb = new StringBuilder(4096);
+            var sb = new StringBuilder(6144);
+            var hostText = Sts2HostVersion.ReleaseLabel ?? Sts2HostVersion.Numeric?.ToString() ?? "unknown";
 
-            sb.AppendLine("=== RitsuLib Runtime Diagnostics Report ===");
-            sb.AppendLine($"Generated (UTC): {DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture)}");
-            sb.AppendLine(
-                $"RitsuLib Version: {Const.Version} (API compat baseline: {RitsuLibFramework.GetCompatBaselineExplanation()})");
-            sb.AppendLine($"Framework State: {(snapshot.IsFrameworkHalted ? "FAILED (Halted)" : "ACTIVE")}");
+            sb.Append("=== RitsuLib Runtime Diagnostics Report ===\n");
+            sb.Append($"Generated (UTC): {DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture)}\n");
+            sb.Append($"RitsuLib: v{Const.Version}\n");
+            sb.Append($"Game: {hostText} (API compat baseline: {RitsuLibFramework.GetCompatBaselineExplanation()})\n");
+            sb.Append(
+                $"Runtime: {RuntimeInformation.FrameworkDescription} | {RuntimeInformation.OSDescription} ({RuntimeInformation.ProcessArchitecture}) | JIT={RuntimeFeature.IsDynamicCodeCompiled}, DynamicCode={RuntimeFeature.IsDynamicCodeSupported}\n");
+            sb.Append($"Framework State: {(snapshot.IsFrameworkHalted ? "FAILED (Halted)" : "ACTIVE")}\n");
             if (!string.IsNullOrWhiteSpace(snapshot.FrameworkFailureSummary))
-                sb.AppendLine($"Failure Summary: {snapshot.FrameworkFailureSummary}");
+                sb.Append($"Failure Summary: {snapshot.FrameworkFailureSummary}\n");
 
-            sb.AppendLine(
-                $"Issues: total={snapshot.TotalIssueCount}, errors={snapshot.ErrorCount}, warnings={snapshot.WarningCount}, droppedIssues={snapshot.DroppedIssueCount}, droppedExceptionEvents={snapshot.DroppedExceptionEvents}");
+            sb.Append(
+                $"Issues: total={snapshot.TotalIssueCount}, frameworkErrors={snapshot.FrameworkErrorCount}, frameworkWarnings={snapshot.FrameworkWarningCount}, externalNotices={snapshot.ExternalNoticeCount}, droppedIssues={snapshot.DroppedIssueCount}, droppedExceptionEvents={snapshot.DroppedExceptionEvents}\n");
+            sb.Append("Subsystems:\n");
+            sb.Append($"  InliningGuard: {PatchInliningGuard.GetDiagnosticSummary()}\n");
+            sb.Append($"  GenericPatchCompat: {HarmonyGenericPatchCompat.GetDiagnosticSummary()}\n");
+            var capabilityLines = ModelCapabilityPatchAudit.BuildSummaryLines();
+            if (capabilityLines.Count > 0)
+                sb.Append($"  ModelCapabilities: {capabilityLines[0]}\n");
 
             if (snapshot.RollbackSummary is { } rollback)
             {
-                sb.AppendLine();
-                sb.AppendLine("[Rollback Summary]");
-                sb.AppendLine(
-                    $"Removed={rollback.RemovedTargets}, Failed={rollback.FailedTargets}, Uncertain={rollback.UncertainTargets}, RetainedDynamicLeases={rollback.RetainedDynamicLeases}");
+                sb.Append('\n');
+                sb.Append("[Rollback Summary]\n");
+                sb.Append(
+                    $"Removed={rollback.RemovedTargets}, Failed={rollback.FailedTargets}, Uncertain={rollback.UncertainTargets}, RetainedDynamicLeases={rollback.RetainedDynamicLeases}\n");
                 if (rollback.HasIncompleteOrUncertainRollback)
-                    sb.AppendLine(
-                        "Advice: Rollback was incomplete or uncertain; restart the game after resolving conflicting mods.");
+                    sb.Append(
+                        "Advice: Rollback was incomplete or uncertain; restart the game after resolving conflicting mods.\n");
 
-                foreach (var detail in rollback.Details)
+                var rollbackDetailsBudget = Math.Min(12 * 1024, Math.Max(0, maxUtf8Bytes / 3));
+                var rollbackDetailsBytes = 0;
+                var omittedRollbackDetails = 0;
+                var entryBuilder = new StringBuilder(512);
+                for (var i = 0; i < rollback.Details.Count; i++)
                 {
-                    sb.AppendLine(
-                        $"- [{detail.Area}] patch={detail.PatchId} owner={detail.Owner} stage={detail.Stage} rollback={detail.RollbackOutcome} target={detail.TargetSignature}");
+                    var detail = rollback.Details[i];
+                    entryBuilder.Clear();
+                    entryBuilder.Append(
+                        $"- [{detail.Area}] patch={detail.PatchId} | stage={detail.Stage} | rollback={detail.RollbackOutcome}\n");
+                    entryBuilder.Append($"  Owner: {detail.Owner}\n");
+                    if (!string.IsNullOrWhiteSpace(detail.TargetSignature))
+                        entryBuilder.Append($"  Target: {detail.TargetSignature}\n");
                     if (!string.IsNullOrWhiteSpace(detail.ErrorSummary))
-                        sb.AppendLine($"  error={detail.ErrorSummary}");
+                        AppendIndentedBlock(entryBuilder, "  Error:", detail.ErrorSummary, "    ");
+
+                    var entryText = entryBuilder.ToString();
+                    var entryBytes = Encoding.UTF8.GetByteCount(entryText);
+                    if (rollbackDetailsBytes + entryBytes > rollbackDetailsBudget)
+                    {
+                        omittedRollbackDetails = rollback.Details.Count - i;
+                        break;
+                    }
+
+                    sb.Append(entryText);
+                    rollbackDetailsBytes += entryBytes;
                 }
+
+                if (omittedRollbackDetails > 0)
+                    sb.Append(
+                        $"- ... ({omittedRollbackDetails} more rollback detail(s) omitted to preserve recorded issues)\n");
             }
 
             if (snapshot.Issues.Count > 0)
             {
-                sb.AppendLine();
-                sb.AppendLine("[Recorded Issues]");
-                foreach (var issue in snapshot.Issues)
+                sb.Append('\n');
+                sb.Append("[Recorded Issues]\n");
+                for (var i = 0; i < snapshot.Issues.Count; i++)
                 {
-                    sb.AppendLine(
-                        $"- #{issue.Sequence} [{issue.Severity}/{issue.Category}/{issue.Confidence}] x{issue.Count} ({issue.Source}) {issue.Title}");
-                    sb.AppendLine($"  Summary: {issue.Summary}");
+                    if (i > 0)
+                        sb.Append('\n');
+
+                    var issue = snapshot.Issues[i];
+                    sb.Append(
+                        $"- #{issue.Sequence} [{issue.Severity}/{issue.Category}/{issue.Confidence}] x{issue.Count} ({issue.Source}) {issue.Title}\n");
+                    if (!string.IsNullOrWhiteSpace(issue.Summary) &&
+                        !string.Equals(issue.Summary.Trim(), issue.Title.Trim(), StringComparison.Ordinal))
+                        sb.Append($"  Summary: {issue.Summary}\n");
+
                     if (!string.IsNullOrWhiteSpace(issue.SuspectedModName) ||
                         !string.IsNullOrWhiteSpace(issue.SuspectedModId))
-                        sb.AppendLine(
-                            $"  Suspected Mod: {issue.SuspectedModName ?? issue.SuspectedModId} (id={issue.SuspectedModId ?? "unknown"}, assembly={issue.AssemblyName ?? "unknown"}, owner={issue.HarmonyOwner ?? "none"})");
+                    {
+                        var modName = issue.SuspectedModName ?? issue.SuspectedModId!;
+                        var modIdPart = !string.IsNullOrWhiteSpace(issue.SuspectedModId) &&
+                                        !string.Equals(issue.SuspectedModId, modName,
+                                            StringComparison.OrdinalIgnoreCase)
+                            ? $"id={issue.SuspectedModId}, "
+                            : string.Empty;
+                        sb.Append(
+                            $"  Suspected Mod: {modName} ({modIdPart}assembly={issue.AssemblyName ?? "unknown"}, owner={issue.HarmonyOwner ?? "none"})\n");
+                    }
                     else if (!string.IsNullOrWhiteSpace(issue.AssemblyName) ||
                              !string.IsNullOrWhiteSpace(issue.HarmonyOwner))
-                        sb.AppendLine(
-                            $"  Origin Hint: assembly={issue.AssemblyName ?? "unknown"}, owner={issue.HarmonyOwner ?? "none"}");
+                    {
+                        sb.Append(
+                            $"  Origin Hint: assembly={issue.AssemblyName ?? "unknown"}, owner={issue.HarmonyOwner ?? "none"}\n");
+                    }
 
                     if (!string.IsNullOrWhiteSpace(issue.TargetSignature))
-                        sb.AppendLine($"  Target: {issue.TargetSignature}");
+                        sb.Append($"  Target: {issue.TargetSignature}\n");
 
-                    if (!string.IsNullOrWhiteSpace(issue.TechnicalDetails))
-                        sb.AppendLine($"  Details: {issue.TechnicalDetails}");
+                    if (!string.IsNullOrWhiteSpace(issue.TechnicalDetails) &&
+                        !string.Equals(issue.TechnicalDetails.Trim(), issue.Summary.Trim(), StringComparison.Ordinal) &&
+                        !string.Equals(issue.TechnicalDetails.Trim(), issue.TargetSignature?.Trim(),
+                            StringComparison.Ordinal))
+                        AppendIndentedBlock(sb, "  Details:", issue.TechnicalDetails, "    ");
                 }
             }
 
             return TruncateUtf8ScalarSafe(SanitizeText(sb.ToString()), maxUtf8Bytes);
+
+            static void AppendIndentedBlock(StringBuilder builder, string heading, string text, string indent)
+            {
+                var normalized = text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n').Trim();
+                if (!normalized.Contains('\n'))
+                {
+                    builder.Append($"{heading} {normalized}\n");
+                    return;
+                }
+
+                builder.Append($"{heading}\n");
+                foreach (var line in normalized.Split('\n'))
+                    builder.Append(string.IsNullOrWhiteSpace(line) ? "\n" : $"{indent}{line}\n");
+            }
         }
 
         internal static string SanitizeText(string? text)
@@ -516,7 +656,7 @@ namespace STS2RitsuLib.Diagnostics
             if (string.IsNullOrEmpty(text))
                 return string.Empty;
 
-            var sanitized = text;
+            var sanitized = text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
             sanitized = ReplacePathPrefix(sanitized, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
                 "<USER>");
             sanitized = ReplacePathPrefix(sanitized,
@@ -608,7 +748,7 @@ namespace STS2RitsuLib.Diagnostics
             var suspectedModName = SanitizeOptional(request.SuspectedModName, 128);
             var assemblyName = SanitizeOptional(request.AssemblyName, 160);
             var harmonyOwner = SanitizeOptional(request.HarmonyOwner, 160);
-            var targetSignature = SanitizeOptional(request.TargetSignature, 256);
+            var targetSignature = SanitizeOptional(request.TargetSignature, MaxTargetSignatureChars);
             var technicalDetails = SanitizeOptional(request.TechnicalDetails, MaxTechnicalDetailsChars);
 
             if (IssueIndexByDedupKey.TryGetValue(dedupKey, out var existingIndex))
@@ -666,6 +806,9 @@ namespace STS2RitsuLib.Diagnostics
                         ? targetSignature ?? existing.TargetSignature
                         : existing.TargetSignature ?? targetSignature,
                     TechnicalDetails = updatedDetails,
+                    Ownership = request.Ownership != RitsuDiagnosticOwnership.Auto
+                        ? request.Ownership
+                        : existing.Ownership,
                 };
                 return true;
             }
@@ -696,7 +839,8 @@ namespace STS2RitsuLib.Diagnostics
                 assemblyName,
                 harmonyOwner,
                 targetSignature,
-                technicalDetails);
+                technicalDetails,
+                request.Ownership);
 
             DroppedLiveIssueKeys.Remove(dedupKey);
             IssueIndexByDedupKey[dedupKey] = Issues.Count;
@@ -713,7 +857,7 @@ namespace STS2RitsuLib.Diagnostics
             var suspectedModName = SanitizeOptional(request.SuspectedModName, 128);
             var assemblyName = SanitizeOptional(request.AssemblyName, 160);
             var harmonyOwner = SanitizeOptional(request.HarmonyOwner, 160);
-            var targetSignature = SanitizeOptional(request.TargetSignature, 256);
+            var targetSignature = SanitizeOptional(request.TargetSignature, MaxTargetSignatureChars);
             var technicalDetails = SanitizeOptional(request.TechnicalDetails, MaxTechnicalDetailsChars);
 
             if (IssueIndexByDedupKey.TryGetValue(dedupKey, out var existingIndex))
@@ -730,7 +874,8 @@ namespace STS2RitsuLib.Diagnostics
                     string.Equals(existing.AssemblyName, assemblyName, StringComparison.Ordinal) &&
                     string.Equals(existing.HarmonyOwner, harmonyOwner, StringComparison.Ordinal) &&
                     string.Equals(existing.TargetSignature, targetSignature, StringComparison.Ordinal) &&
-                    string.Equals(existing.TechnicalDetails, technicalDetails, StringComparison.Ordinal))
+                    string.Equals(existing.TechnicalDetails, technicalDetails, StringComparison.Ordinal) &&
+                    existing.Ownership == request.Ownership)
                     return false;
 
                 Issues[existingIndex] = existing with
@@ -748,6 +893,7 @@ namespace STS2RitsuLib.Diagnostics
                     HarmonyOwner = harmonyOwner,
                     TargetSignature = targetSignature,
                     TechnicalDetails = technicalDetails,
+                    Ownership = request.Ownership,
                 };
                 return true;
             }
@@ -814,7 +960,8 @@ namespace STS2RitsuLib.Diagnostics
             string dedupKey,
             RitsuDiagnosticSeverity severity,
             string title,
-            string body)
+            string body,
+            bool allowWhenHalted = false)
         {
             if (_deliveredSessionToasts >= MaxSessionToasts)
                 return;
@@ -852,7 +999,8 @@ namespace STS2RitsuLib.Diagnostics
             ToastDedupOrder.Enqueue(normalizedKey);
             ToastDedupSet.Add(normalizedKey);
 
-            var alert = new RitsuPendingToastAlert(++_nextToastSequence, normalizedKey, severity, title, body);
+            var alert = new RitsuPendingToastAlert(++_nextToastSequence, normalizedKey, severity, title, body,
+                allowWhenHalted);
             if (severity == RitsuDiagnosticSeverity.Error)
                 PendingToasts.AddFirst(alert);
             else
@@ -873,11 +1021,11 @@ namespace STS2RitsuLib.Diagnostics
                 details.Add(new(
                     TruncateChars(SanitizeText(detail.Area), 80),
                     TruncateChars(SanitizeText(detail.Owner), 128),
-                    TruncateChars(SanitizeText(detail.TargetSignature), 256),
+                    TruncateChars(SanitizeText(detail.TargetSignature), MaxTargetSignatureChars),
                     TruncateChars(SanitizeText(detail.PatchId), 128),
                     TruncateChars(SanitizeText(detail.Stage), 64),
                     detail.RollbackOutcome,
-                    TruncateChars(SanitizeText(detail.ErrorSummary), 320)));
+                    TruncateChars(SanitizeText(detail.ErrorSummary), MaxRollbackErrorChars)));
             }
 
             return new(

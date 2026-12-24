@@ -295,6 +295,14 @@ namespace STS2RitsuLib.Utils
             return GetLoadedTranslations().Translations.GetValueOrDefault(key) ?? fallback;
         }
 
+        internal string GetPublishedOrFallback(string key, string fallback)
+        {
+            if (IsDisposed)
+                return fallback;
+
+            return Volatile.Read(ref _loaded).Translations.GetValueOrDefault(key) ?? fallback;
+        }
+
         /// <summary>
         ///     <para xml:lang="en">Attempts to look up the translation for <paramref name="key" /> in the current merged dictionary.</para>
         ///     <para xml:lang="zh-CN">尝试在当前合并字典中查找 <paramref name="key" /> 对应的翻译。</para>

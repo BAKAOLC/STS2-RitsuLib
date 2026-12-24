@@ -19,6 +19,11 @@ namespace STS2RitsuLib.Settings
             return Instance.Get(key, fallback);
         }
 
+        public static string GetPublishedOrFallback(string key, string fallback)
+        {
+            return RitsuModuleLocalization.GetPublishedOrFallback(key, fallback);
+        }
+
         public static ModSettingsText Text(string key, string fallback)
         {
             return ModSettingsText.DeferredI18N(() => Instance, key, fallback);

@@ -74,6 +74,7 @@ namespace STS2RitsuLib
 
         private static bool PatchAllRequired()
         {
+            HarmonyGenericPatchCompat.EnsureInstalled();
             HarmonyInitSetterCompat.EnsureInstalled();
 
             KeyValuePair<FrameworkPatcherArea, ModPatcher>[] snapshot;
@@ -84,6 +85,7 @@ namespace STS2RitsuLib
 
             foreach (var (_, patcher) in snapshot)
                 patcher.PrepareRegisteredPatchTargets();
+            RitsuLibModelDbInitPostfixPatch.PrepareKnownSafeDeferredTargets();
 
             foreach (var area in Enum.GetValues<FrameworkPatcherArea>())
             {
@@ -108,13 +110,16 @@ namespace STS2RitsuLib
                 () => RitsuNetMessageBusTailPatches.ApplySerializePatches(corePatcher));
             RunSavedDataSyncCapabilityAudit.RefreshFromPatcher(corePatcher);
             NetChecksumSyncCapabilityAudit.RefreshFromPatcher(corePatcher);
+            ModelCapabilityPatchAudit.RefreshAndApplyFallbacks(corePatcher);
             return tailResult;
         }
 
-        private static PatchRollbackSummary RollbackFrameworkPatchers()
+        private static PatchRollbackSummary RollbackFrameworkPatchers(
+            out IReadOnlyList<RecordedPatchFailureDiagnostic> recordedFailureDiagnostics)
         {
             List<(FrameworkPatcherArea Area, ModPatcher Patcher)> patchersToRollback = [];
             var capturedDetails = new List<PatchFailureDetail>();
+            var capturedDiagnostics = new List<RecordedPatchFailureDiagnostic>();
             lock (SyncRoot)
             {
                 foreach (var area in Enum.GetValues<FrameworkPatcherArea>().Reverse())
@@ -122,12 +127,14 @@ namespace STS2RitsuLib
                     {
                         patchersToRollback.Add((area, patcher));
                         capturedDetails.AddRange(patcher.GetRecordedFailureDetailsSnapshot());
+                        capturedDiagnostics.AddRange(patcher.GetRecordedFailureDiagnosticsSnapshot());
                     }
 
                 FrameworkPatchersByArea.Clear();
                 _frameworkPatchesApplied = false;
             }
 
+            recordedFailureDiagnostics = capturedDiagnostics;
             var removedTargets = 0;
             var failedTargets = 0;
             var uncertainTargets = 0;
