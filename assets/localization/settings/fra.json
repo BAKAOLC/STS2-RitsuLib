@@ -1817,5 +1817,15 @@
   "ritsulib.diagnostics.panel.tag.modLoadFailure": "[Mod Load Error]",
   "ritsulib.diagnostics.panel.tag.compatibility": "[Compatibility]",
   "ritsulib.diagnostics.panel.tag.error": "[Error]",
-  "ritsulib.diagnostics.panel.tag.warning": "[Warning]"
+  "ritsulib.diagnostics.panel.tag.warning": "[Warning]",
+  "ritsulib.diagnostics.panel.action.copiedShort": "Copié",
+  "ritsulib.diagnostics.panel.issue.showDetails": "Afficher les détails techniques",
+  "ritsulib.diagnostics.panel.issue.hideDetails": "Masquer les détails techniques",
+  "ritsulib.diagnostics.toast.failedTitle": "Échec de l'initialisation de RitsuLib",
+  "ritsulib.diagnostics.toast.failedBody": "Des correctifs critiques du framework n'ont pas pu être appliqués. Cliquez pour afficher les diagnostics et copier un rapport.",
+  "ritsulib.diagnostics.inlining.structTitle": "Un patch d'interface de struct peut être contourné ({0})",
+  "ritsulib.diagnostics.inlining.structSummary": "{0} appelle la méthode de struct patchée {1} sans relayeur protégé. Partagez un pack d'auto-vérification avec les auteurs des mods concernés.",
+  "ritsulib.diagnostics.inlining.jitTitle": "Un patch peut être contourné par l'inlining JIT ({0})",
+  "ritsulib.diagnostics.inlining.jitSummaryExternal": "{0} a été compilé avant la désactivation de l'inlining sur {1} ({2}). Essayez de charger le mod cible plus tôt ou partagez un pack d'auto-vérification.",
+  "ritsulib.diagnostics.inlining.jitSummaryShared": "{0} a été compilé avant que RitsuLib ne désactive l'inlining sur {1}. La reconstruction automatique a été ignorée car {2} patche également {0}."
 }

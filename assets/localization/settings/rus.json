@@ -1817,5 +1817,15 @@
   "ritsulib.diagnostics.panel.tag.modLoadFailure": "[Mod Load Error]",
   "ritsulib.diagnostics.panel.tag.compatibility": "[Compatibility]",
   "ritsulib.diagnostics.panel.tag.error": "[Error]",
-  "ritsulib.diagnostics.panel.tag.warning": "[Warning]"
+  "ritsulib.diagnostics.panel.tag.warning": "[Warning]",
+  "ritsulib.diagnostics.panel.action.copiedShort": "Скопировано",
+  "ritsulib.diagnostics.panel.issue.showDetails": "Показать технические подробности",
+  "ritsulib.diagnostics.panel.issue.hideDetails": "Скрыть технические подробности",
+  "ritsulib.diagnostics.toast.failedTitle": "Ошибка инициализации RitsuLib",
+  "ritsulib.diagnostics.toast.failedBody": "Не удалось применить критические патчи фреймворка. Нажмите, чтобы открыть диагностику и скопировать отчёт.",
+  "ritsulib.diagnostics.inlining.structTitle": "Патч интерфейса структуры может обходиться ({0})",
+  "ritsulib.diagnostics.inlining.structSummary": "{0} вызывает пропатченный метод структуры {1} без защитного перенаправления. Передайте пакет самопроверки авторам затронутых модов.",
+  "ritsulib.diagnostics.inlining.jitTitle": "Патч может обходиться JIT-инлайнингом ({0})",
+  "ritsulib.diagnostics.inlining.jitSummaryExternal": "{0} скомпилирован до отключения инлайнинга у {1} ({2}). Попробуйте загрузить целевой мод раньше или передайте авторам пакет самопроверки.",
+  "ritsulib.diagnostics.inlining.jitSummaryShared": "{0} скомпилирован до того, как RitsuLib отключил инлайнинг для {1}. Автоматическая пересборка пропущена, так как {2} тоже патчит {0}."
 }

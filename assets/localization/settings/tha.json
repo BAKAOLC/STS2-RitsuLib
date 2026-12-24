@@ -1817,5 +1817,15 @@
   "ritsulib.diagnostics.panel.tag.modLoadFailure": "[Mod Load Error]",
   "ritsulib.diagnostics.panel.tag.compatibility": "[Compatibility]",
   "ritsulib.diagnostics.panel.tag.error": "[Error]",
-  "ritsulib.diagnostics.panel.tag.warning": "[Warning]"
+  "ritsulib.diagnostics.panel.tag.warning": "[Warning]",
+  "ritsulib.diagnostics.panel.action.copiedShort": "คัดลอกแล้ว",
+  "ritsulib.diagnostics.panel.issue.showDetails": "แสดงรายละเอียดทางเทคนิค",
+  "ritsulib.diagnostics.panel.issue.hideDetails": "ซ่อนรายละเอียดทางเทคนิค",
+  "ritsulib.diagnostics.toast.failedTitle": "การเริ่มต้น RitsuLib ล้มเหลว",
+  "ritsulib.diagnostics.toast.failedBody": "ไม่สามารถใช้แพตช์สำคัญของเฟรมเวิร์กได้ คลิกเพื่อดูข้อมูลวินิจฉัยและคัดลอกรายงาน",
+  "ritsulib.diagnostics.inlining.structTitle": "แพตช์อินเทอร์เฟซ struct อาจถูกข้าม ({0})",
+  "ritsulib.diagnostics.inlining.structSummary": "{0} เรียกเมธอด struct ที่แพตช์ไว้ {1} โดยไม่มีตัวส่งต่อป้องกัน โปรดแชร์ชุดตรวจสอบตนเองให้ผู้สร้างม็อดที่เกี่ยวข้อง",
+  "ritsulib.diagnostics.inlining.jitTitle": "แพตช์อาจถูกข้ามจาก JIT inlining ({0})",
+  "ritsulib.diagnostics.inlining.jitSummaryExternal": "{0} ถูกคอมไพล์ก่อนที่ {1} จะปิด inlining ({2}) ลองโหลดม็อดเป้าหมายให้เร็วขึ้นหรือแชร์ชุดตรวจสอบตนเองให้ผู้สร้างม็อด",
+  "ritsulib.diagnostics.inlining.jitSummaryShared": "{0} ถูกคอมไพล์ก่อนที่ RitsuLib จะปิด inlining บน {1} ระบบข้ามการสร้างตัวห่อใหม่โดยอัตโนมัติเพราะ {2} แพตช์ {0} ด้วยเช่นกัน"
 }

@@ -1817,5 +1817,15 @@
   "ritsulib.diagnostics.panel.tag.modLoadFailure": "[Mod Load Error]",
   "ritsulib.diagnostics.panel.tag.compatibility": "[Compatibility]",
   "ritsulib.diagnostics.panel.tag.error": "[Error]",
-  "ritsulib.diagnostics.panel.tag.warning": "[Warning]"
+  "ritsulib.diagnostics.panel.tag.warning": "[Warning]",
+  "ritsulib.diagnostics.panel.action.copiedShort": "تم النسخ",
+  "ritsulib.diagnostics.panel.issue.showDetails": "إظهار التفاصيل التقنية",
+  "ritsulib.diagnostics.panel.issue.hideDetails": "إخفاء التفاصيل التقنية",
+  "ritsulib.diagnostics.toast.failedTitle": "فشل تهيئة RitsuLib",
+  "ritsulib.diagnostics.toast.failedBody": "تعذر تطبيق تصحيحات إطار العمل الحرجة. انقر لعرض التشخيص ونسخ التقرير.",
+  "ritsulib.diagnostics.inlining.structTitle": "قد يتم تجاوز تصحيح واجهة struct ({0})",
+  "ritsulib.diagnostics.inlining.structSummary": "يستدعي {0} دالة struct المصححة {1} دون مُحوّل محمي. شارك حزمة الفحص الذاتي مع مطوري المودات المعنيين.",
+  "ritsulib.diagnostics.inlining.jitTitle": "قد يتم تجاوز التصحيح بسبب التضمين الفوري JIT ({0})",
+  "ritsulib.diagnostics.inlining.jitSummaryExternal": "تمت ترجمة {0} قبل تعطيل التضمين على {1} ({2}). جرّب تحميل المود المستهدف مبكرًا أو شارك حزمة الفحص الذاتي مع مطوري المودات.",
+  "ritsulib.diagnostics.inlining.jitSummaryShared": "تمت ترجمة {0} قبل أن يعطل RitsuLib التضمين على {1}. تم تخطي إعادة البناء التلقائية لأن {2} يصحح {0} أيضًا."
 }

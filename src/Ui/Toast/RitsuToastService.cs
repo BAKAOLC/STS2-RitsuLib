@@ -50,14 +50,23 @@ namespace STS2RitsuLib.Ui.Toast
                 _initializing = true;
                 try
                 {
-                    _settings = _settingsProvider?.Invoke() ?? RitsuToastSettings.Default;
-                    _lifecycleSubscription ??= RitsuLibFramework.SubscribeLifecycle<GameReadyEvent>(evt =>
+                    _settings = ResolveSettingsOrDefault();
+                    try
                     {
-                        lock (SyncRoot)
+                        _lifecycleSubscription ??= RitsuLibFramework.SubscribeLifecycle<GameReadyEvent>(evt =>
                         {
-                            EnsureHostAttached(evt.Game);
-                        }
-                    }, false);
+                            lock (SyncRoot)
+                            {
+                                EnsureHostAttached(evt.Game);
+                            }
+                        }, false);
+                    }
+                    catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+                    {
+                        RitsuLibFramework.Logger.Debug(
+                            $"[Toast] Skipped GameReadyEvent subscription; will attach lazily on host ready: {ex.Message}");
+                    }
+
                     if (!_themeChangedSubscribed)
                     {
                         RitsuShellThemeRuntime.ThemeChanged += HandleThemeChanged;
@@ -71,6 +80,15 @@ namespace STS2RitsuLib.Ui.Toast
                 {
                     _initializing = false;
                 }
+            }
+        }
+
+        internal static void EnsureAttachedToReadyHost(Node? gameNode)
+        {
+            Initialize();
+            lock (SyncRoot)
+            {
+                EnsureHostAttached(gameNode ?? NGame.Instance);
             }
         }
 
@@ -88,7 +106,25 @@ namespace STS2RitsuLib.Ui.Toast
 
         internal static void RefreshSettingsFromStore()
         {
-            ApplySettings(_settingsProvider?.Invoke() ?? RitsuToastSettings.Default);
+            ApplySettings(ResolveSettingsOrDefault());
+        }
+
+        private static RitsuToastSettings ResolveSettingsOrDefault()
+        {
+            var provider = _settingsProvider;
+            if (provider == null)
+                return RitsuToastSettings.Default;
+
+            try
+            {
+                return provider();
+            }
+            catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+            {
+                RitsuLibFramework.Logger.Warn(
+                    $"[Toast] Failed to read toast settings; falling back to defaults: {ex.Message}");
+                return RitsuToastSettings.Default;
+            }
         }
 
         internal static RitsuToastDispatchResult TryShowImmediateOnReadyHost(RitsuToastRequest request, bool enabled)

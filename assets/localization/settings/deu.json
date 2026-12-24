@@ -1817,5 +1817,15 @@
   "ritsulib.diagnostics.panel.tag.modLoadFailure": "[Mod Load Error]",
   "ritsulib.diagnostics.panel.tag.compatibility": "[Compatibility]",
   "ritsulib.diagnostics.panel.tag.error": "[Error]",
-  "ritsulib.diagnostics.panel.tag.warning": "[Warning]"
+  "ritsulib.diagnostics.panel.tag.warning": "[Warning]",
+  "ritsulib.diagnostics.panel.action.copiedShort": "Kopiert",
+  "ritsulib.diagnostics.panel.issue.showDetails": "Technische Details anzeigen",
+  "ritsulib.diagnostics.panel.issue.hideDetails": "Technische Details ausblenden",
+  "ritsulib.diagnostics.toast.failedTitle": "RitsuLib-Initialisierung fehlgeschlagen",
+  "ritsulib.diagnostics.toast.failedBody": "Kritische Framework-Patches konnten nicht angewendet werden. Klicken, um die Diagnose anzuzeigen und einen Bericht zu kopieren.",
+  "ritsulib.diagnostics.inlining.structTitle": "Struct-Interface-Patch könnte umgangen werden ({0})",
+  "ritsulib.diagnostics.inlining.structSummary": "{0} ruft die gepatchte Struct-Methode {1} ohne geschützten Forwarder auf. Teilen Sie ein Selbstprüfungs-Paket mit den beteiligten Mod-Autoren.",
+  "ritsulib.diagnostics.inlining.jitTitle": "Patch könnte durch JIT-Inlining umgangen werden ({0})",
+  "ritsulib.diagnostics.inlining.jitSummaryExternal": "{0} wurde kompiliert, bevor das Inlining für {1} deaktiviert wurde ({2}). Laden Sie die Ziel-Mod nach Möglichkeit früher oder teilen Sie ein Selbstprüfungs-Paket.",
+  "ritsulib.diagnostics.inlining.jitSummaryShared": "{0} wurde kompiliert, bevor RitsuLib das Inlining für {1} deaktivierte. Der automatische Wrapper-Neuaufbau wurde übersprungen, da {2} ebenfalls {0} patcht."
 }

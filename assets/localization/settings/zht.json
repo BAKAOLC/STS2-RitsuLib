@@ -1817,5 +1817,15 @@
   "ritsulib.diagnostics.panel.tag.modLoadFailure": "[模組載入失敗]",
   "ritsulib.diagnostics.panel.tag.compatibility": "[相容提醒]",
   "ritsulib.diagnostics.panel.tag.error": "[錯誤]",
-  "ritsulib.diagnostics.panel.tag.warning": "[警告]"
+  "ritsulib.diagnostics.panel.tag.warning": "[警告]",
+  "ritsulib.diagnostics.panel.action.copiedShort": "已複製",
+  "ritsulib.diagnostics.panel.issue.showDetails": "檢視技術詳情",
+  "ritsulib.diagnostics.panel.issue.hideDetails": "收合技術詳情",
+  "ritsulib.diagnostics.toast.failedTitle": "RitsuLib 初始化失敗",
+  "ritsulib.diagnostics.toast.failedBody": "關鍵框架補丁未能生效，RitsuLib 已進入安全停用模式。點擊檢視診斷詳情或複製報告。",
+  "ritsulib.diagnostics.inlining.structTitle": "值類型介面補丁可能被內聯繞過（{0}）",
+  "ritsulib.diagnostics.inlining.structSummary": "{0} 直接透過受限介面呼叫已打補丁的值類型方法 {1}，缺少防內聯轉發器。調整載入順序通常無法解決，請將自檢包提供給相關模組作者。",
+  "ritsulib.diagnostics.inlining.jitTitle": "補丁可能被 JIT 內聯繞過（{0}）",
+  "ritsulib.diagnostics.inlining.jitSummaryExternal": "{0} 在 {1} 停用內聯之前就已完成編譯，且無法自動重建（{2}）。若依賴允許，可嘗試調整模組載入順序，或將自檢包提供給相關作者。",
+  "ritsulib.diagnostics.inlining.jitSummaryShared": "{0} 在 RitsuLib 為 {1} 停用內聯之前就已完成編譯；因 {2} 同時修改了 {0}，為避免干擾第三方補丁已略過自動重建。"
 }
