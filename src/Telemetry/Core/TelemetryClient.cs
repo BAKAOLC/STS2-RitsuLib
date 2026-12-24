@@ -45,7 +45,8 @@ namespace STS2RitsuLib.Telemetry
             IReadOnlyDictionary<string, object?>? properties = null,
             TelemetryCaptureContext? captureContext = null,
             bool filterAlreadyApplied = false,
-            bool scheduleDelivery = true)
+            bool scheduleDelivery = true,
+            long? expectedClearGeneration = null)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(eventName);
             ArgumentException.ThrowIfNullOrWhiteSpace(requestId);
@@ -58,6 +59,7 @@ namespace STS2RitsuLib.Telemetry
                 return false;
             }
 
+            var clearGeneration = expectedClearGeneration ?? TelemetryQueue.GetClearGeneration(applicant.ApplicantId);
             if (!TelemetryConsentStore.IsRequestGranted(applicant, request))
             {
                 RitsuLibFramework.Logger.Debug(
@@ -83,7 +85,8 @@ namespace STS2RitsuLib.Telemetry
                     payload,
                     properties,
                     captureContext.Value.SourceData);
-                TelemetryQueue.Enqueue(envelope);
+                if (!TelemetryQueue.Enqueue(envelope, clearGeneration))
+                    return false;
                 if (scheduleDelivery)
                     TelemetryQueue.ScheduleFlushApplicant(applicant.ApplicantId);
                 return true;
@@ -116,6 +119,7 @@ namespace STS2RitsuLib.Telemetry
                 return false;
             }
 
+            var clearGeneration = TelemetryQueue.GetClearGeneration(applicant.ApplicantId);
             if (!TelemetryConsentStore.IsRequestGranted(applicant, request))
             {
                 RitsuLibFramework.Logger.Debug(
@@ -145,7 +149,9 @@ namespace STS2RitsuLib.Telemetry
                             captureContext.Value.SourceData),
                         cancellationToken)
                     .ConfigureAwait(false);
-                await TelemetryQueue.EnqueueAsync(envelope!, cancellationToken).ConfigureAwait(false);
+                if (!await TelemetryQueue.EnqueueAsync(envelope!, clearGeneration, cancellationToken)
+                        .ConfigureAwait(false))
+                    return false;
                 if (waitForDelivery)
                     await TelemetryQueue.FlushApplicantAsync(applicant.ApplicantId, cancellationToken)
                         .ConfigureAwait(false);
@@ -173,8 +179,11 @@ namespace STS2RitsuLib.Telemetry
 
             const string eventName = "exception";
             const string requestId = "diagnostics";
-            if (!TryResolveRequest(requestId, out var applicant, out var request) ||
-                !TelemetryConsentStore.IsRequestGranted(applicant, request))
+            if (!TryResolveRequest(requestId, out var applicant, out var request))
+                return false;
+
+            var clearGeneration = TelemetryQueue.GetClearGeneration(applicant.ApplicantId);
+            if (!TelemetryConsentStore.IsRequestGranted(applicant, request))
                 return false;
 
             var context = new TelemetryCaptureContext(
@@ -193,13 +202,15 @@ namespace STS2RitsuLib.Telemetry
                 payload,
                 properties,
                 context,
-                true);
+                true,
+                expectedClearGeneration: clearGeneration);
         }
 
         internal bool TryCapturePreFilteredException(
             JsonNode payload,
             TelemetryCaptureContext captureContext,
-            IReadOnlyDictionary<string, object?>? properties = null)
+            IReadOnlyDictionary<string, object?>? properties = null,
+            long? expectedClearGeneration = null)
         {
             ArgumentNullException.ThrowIfNull(payload);
             return TryCapturePayload(
@@ -208,7 +219,8 @@ namespace STS2RitsuLib.Telemetry
                 payload,
                 properties,
                 captureContext,
-                true);
+                true,
+                expectedClearGeneration: expectedClearGeneration);
         }
 
         private static string ResolveCaptureSource(IReadOnlyDictionary<string, object?>? properties)

@@ -370,7 +370,7 @@ namespace STS2RitsuLib.Telemetry.Integration
                         () =>
                         {
                             TelemetryTaskRunner.Forget(
-                                TelemetryQueue.FlushApplicantAsync(applicantId),
+                                TelemetryQueue.FlushApplicantAsync(applicantId, true),
                                 "flush_applicant_from_settings");
                             RefreshActionRow();
                             host.RequestRefresh();

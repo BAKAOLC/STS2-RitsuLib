@@ -15,9 +15,13 @@ namespace STS2RitsuLib.Telemetry
     {
         private const int MaxBatchBytes = 4 * 1024 * 1024;
 
-        private static readonly HttpClient Client = new()
+        private static readonly HttpClient Client = new(new SocketsHttpHandler
         {
-            Timeout = TimeSpan.FromSeconds(60),
+            ConnectTimeout = TimeSpan.FromSeconds(10),
+            PooledConnectionLifetime = TimeSpan.FromMinutes(2),
+        })
+        {
+            Timeout = TimeSpan.FromSeconds(30),
         };
 
         private readonly IReadOnlyDictionary<string, string> _headers;
@@ -105,12 +109,21 @@ namespace STS2RitsuLib.Telemetry
             ArgumentNullException.ThrowIfNull(applicant);
             ArgumentNullException.ThrowIfNull(events);
             cancellationToken.ThrowIfCancellationRequested();
-            var body = JsonSerializer.SerializeToUtf8Bytes(new
+            byte[] body;
+            try
             {
-                schema = "ritsulib.telemetry.batch.v1",
-                applicant_id = applicant.ApplicantId,
-                events,
-            }, TelemetryJson.Options);
+                body = JsonSerializer.SerializeToUtf8Bytes(new
+                {
+                    schema = "ritsulib.telemetry.batch.v1",
+                    applicant_id = applicant.ApplicantId,
+                    events,
+                }, TelemetryJson.Options);
+            }
+            catch (Exception ex) when (ex is JsonException or NotSupportedException)
+            {
+                return (TelemetrySendResult.Fail($"Telemetry batch serialization failed: {ex.Message}"), true);
+            }
+
             if (body.Length > MaxBatchBytes)
                 return (TelemetrySendResult.Fail("Telemetry batch exceeds the 4 MiB JSON limit."), true);
 

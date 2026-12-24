@@ -132,8 +132,12 @@ namespace STS2RitsuLib.Telemetry
             }
 
             if (state != TelemetryConsentState.Granted)
+            {
+                TelemetryQueue.ClearApplicant(applicantId);
                 return;
+            }
 
+            TelemetryQueue.PruneUnauthorized(applicantId);
             TelemetryRuntime.ReplayStartupSnapshotToApplicant(applicantId);
             TelemetryTaskRunner.Forget(
                 TelemetryQueue.FlushApplicantAsync(applicantId),

@@ -111,7 +111,7 @@ POST /v1/ingest
 Content-Type: application/json
 ```
 
-`HttpJsonTelemetryAdapter` enforces a `4 MiB` UTF-8 JSON ceiling per HTTP batch (60-second timeout). If a queued batch exceeds `4 MiB`, the queue automatically splits it into smaller batches and drops any single event that still cannot fit.
+`HttpJsonTelemetryAdapter` enforces a `4 MiB` UTF-8 JSON ceiling per HTTP batch (10-second connect timeout, 30-second request timeout). If a queued batch exceeds `4 MiB`, the queue automatically splits it into smaller batches and drops any single event that still cannot fit.
 
 Return `200` (synchronous accept) or `202` (queued/async accept) on success:
 
