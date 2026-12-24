@@ -940,13 +940,13 @@ namespace STS2RitsuLib.Utils
         /// <remarks>
         ///     <para xml:lang="en">
         ///         Resolution tries <c>LocManager.Instance.Language</c> first, then
-        ///         <see cref="TranslationServer.GetLocale" />. The result is normalized by
-        ///         <see cref="NormalizeLanguageCode" /> and falls back to <c>eng</c> when unavailable or blank.
+        ///         <see cref="TranslationServer.GetLocale" />. Regional English locales from Godot (e.g. <c>en_CN</c>)
+        ///         use <c>eng</c>. Other values follow <see cref="NormalizeLanguageCode" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         解析会先尝试 <c>LocManager.Instance.Language</c>，再尝试
-        ///         <see cref="TranslationServer.GetLocale" />。结果由 <see cref="NormalizeLanguageCode" /> 规范化，
-        ///         无法取得或为空白时回退到 <c>eng</c>。
+        ///         <see cref="TranslationServer.GetLocale" />。Godot 返回的英语区域代码（如 <c>en_CN</c>）
+        ///         使用 <c>eng</c>，其他值由 <see cref="NormalizeLanguageCode" /> 规范化。
         ///     </para>
         /// </remarks>
         /// <returns>
@@ -978,7 +978,8 @@ namespace STS2RitsuLib.Utils
                 // Silently ignore TranslationServer access errors
             }
 
-            return NormalizeLanguageCode(language);
+            var locale = NormalizeLanguageCode(language);
+            return locale.StartsWith("en_", StringComparison.Ordinal) ? "eng" : locale;
         }
 
         /// <summary>
