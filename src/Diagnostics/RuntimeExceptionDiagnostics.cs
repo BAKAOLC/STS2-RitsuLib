@@ -1,11 +1,12 @@
-﻿using System.Diagnostics;
+﻿using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Reflection;
 using System.Reflection.Emit;
+using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Channels;
 using HarmonyLib;
 using STS2RitsuLib.Compat;
-using STS2RitsuLib.Diagnostics.Logging;
 using STS2RitsuLib.Patching.Diagnostics;
 
 namespace STS2RitsuLib.Diagnostics
@@ -26,6 +27,8 @@ namespace STS2RitsuLib.Diagnostics
         private const int MaxFramesToInspect = 48;
         private const int MaxCorrelationWindowSeconds = 30;
         private const int MaxCorrelationHints = 16;
+        private const int MaxConsecutivePriorityReads = 4;
+        private const int MaxLoggedExceptionKeys = 128;
 
         private static readonly Channel<CapturedDiagnosticItem> PriorityChannel =
             Channel.CreateBounded<CapturedDiagnosticItem>(
@@ -34,7 +37,7 @@ namespace STS2RitsuLib.Diagnostics
                     SingleReader = true,
                     FullMode = BoundedChannelFullMode.DropOldest,
                 },
-                static _ => RitsuDiagnosticStore.IncrementDroppedExceptionEvents());
+                OnChannelItemDropped);
 
         private static readonly Channel<CapturedDiagnosticItem> StandardChannel =
             Channel.CreateBounded<CapturedDiagnosticItem>(
@@ -43,14 +46,21 @@ namespace STS2RitsuLib.Diagnostics
                     SingleReader = true,
                     FullMode = BoundedChannelFullMode.DropOldest,
                 },
-                static _ => RitsuDiagnosticStore.IncrementDroppedExceptionEvents());
+                OnChannelItemDropped);
 
         private static readonly Lock ConsumerLock = new();
         private static readonly Queue<CorrelationEvent> RecentCorrelations = new();
+
+        private static readonly ConcurrentDictionary<string, string> RecordedFailedModFingerprints =
+            new(StringComparer.Ordinal);
+
+        private static readonly ConcurrentDictionary<string, int> LoggedExceptionCounts =
+            new(StringComparer.Ordinal);
+
+        private static int _loggedExceptionKeyCount;
         private static Sts2ModAttributionSnapshot _modAttributionSnapshot = Sts2ModAttributionSnapshot.Empty;
         private static int _consumerStarted;
         private static int _queuedWorkCount;
-        private static int _hasRecordedFailedMods;
         private static int _modsLoadedSubscribed;
 
         [ThreadStatic] private static bool _inObserve;
@@ -124,7 +134,6 @@ namespace STS2RitsuLib.Diagnostics
                 var isPriority = IsTopLevelPriorityException(exception);
                 var item = new CapturedDiagnosticItem(
                     exception,
-                    null,
                     source,
                     DateTimeOffset.UtcNow,
                     isPriority);
@@ -132,51 +141,6 @@ namespace STS2RitsuLib.Diagnostics
                 Interlocked.Increment(ref _queuedWorkCount);
                 var writer = isPriority ? PriorityChannel.Writer : StandardChannel.Writer;
                 if (!writer.TryWrite(item))
-                    Interlocked.Decrement(ref _queuedWorkCount);
-            }
-            catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
-            {
-                _ = ex;
-            }
-            finally
-            {
-                _inObserve = false;
-            }
-        }
-
-        internal static void ObserveGodotEngineError(RitsuDebugLogRecord record)
-        {
-            if (_inObserve)
-                return;
-
-            _inObserve = true;
-            try
-            {
-                EnsureConsumerStarted();
-                var rationale = record.Attributes.GetValueOrDefault("godot.error.rationale") as string;
-                var code = record.Attributes.GetValueOrDefault("godot.error.code") as string;
-                var backtrace = record.Attributes.GetValueOrDefault("godot.error.script_backtrace") as string;
-                var summary = !string.IsNullOrWhiteSpace(rationale)
-                    ? rationale
-                    : !string.IsNullOrWhiteSpace(code)
-                        ? code
-                        : record.Body;
-                var godotError = new CapturedGodotError(
-                    string.IsNullOrWhiteSpace(summary) ? "Godot engine error" : summary,
-                    record.CodeFunctionName,
-                    record.CodeFilePath,
-                    record.CodeLineNumber ?? 0,
-                    backtrace);
-
-                var item = new CapturedDiagnosticItem(
-                    null,
-                    godotError,
-                    "godot_engine_error",
-                    DateTimeOffset.UtcNow,
-                    false);
-
-                Interlocked.Increment(ref _queuedWorkCount);
-                if (!StandardChannel.Writer.TryWrite(item))
                     Interlocked.Decrement(ref _queuedWorkCount);
             }
             catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
@@ -205,30 +169,65 @@ namespace STS2RitsuLib.Diagnostics
             _ = Task.Run(ConsumeLoopAsync);
         }
 
+        private static void OnChannelItemDropped(CapturedDiagnosticItem _)
+        {
+            Interlocked.Decrement(ref _queuedWorkCount);
+            RitsuDiagnosticStore.IncrementDroppedExceptionEvents();
+        }
+
         private static async Task ConsumeLoopAsync()
         {
+            Task<bool>? priorityWait = null;
+            Task<bool>? standardWait = null;
+            var consecutivePriorityReads = 0;
+
             while (true)
             {
                 try
                 {
+                    if (consecutivePriorityReads >= MaxConsecutivePriorityReads &&
+                        StandardChannel.Reader.TryRead(out var fairStandardItem))
+                    {
+                        consecutivePriorityReads = 0;
+                        ProcessItemSafe(fairStandardItem);
+                        continue;
+                    }
+
                     if (PriorityChannel.Reader.TryRead(out var priorityItem))
                     {
+                        consecutivePriorityReads++;
                         ProcessItemSafe(priorityItem);
                         continue;
                     }
 
                     if (StandardChannel.Reader.TryRead(out var standardItem))
                     {
+                        consecutivePriorityReads = 0;
                         ProcessItemSafe(standardItem);
                         continue;
                     }
 
-                    var waitPriority = PriorityChannel.Reader.WaitToReadAsync().AsTask();
-                    var waitStandard = StandardChannel.Reader.WaitToReadAsync().AsTask();
-                    await Task.WhenAny(waitPriority, waitStandard).ConfigureAwait(false);
+                    consecutivePriorityReads = 0;
+                    if (priorityWait is { IsCompleted: true })
+                        priorityWait = null;
+                    if (standardWait is { IsCompleted: true })
+                        standardWait = null;
+
+                    priorityWait ??= PriorityChannel.Reader.WaitToReadAsync().AsTask();
+                    standardWait ??= StandardChannel.Reader.WaitToReadAsync().AsTask();
+                    await Task.WhenAny(priorityWait, standardWait).ConfigureAwait(false);
+
+                    if (priorityWait.IsCompleted)
+                        priorityWait = null;
+                    if (standardWait.IsCompleted)
+                        standardWait = null;
                 }
                 catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
                 {
+                    if (priorityWait is { IsCompleted: true })
+                        priorityWait = null;
+                    if (standardWait is { IsCompleted: true })
+                        standardWait = null;
                     _ = ex;
                 }
             }
@@ -238,10 +237,7 @@ namespace STS2RitsuLib.Diagnostics
         {
             try
             {
-                if (item.Exception != null)
-                    ProcessException(item.Exception, item.Source, item.ObservedUtc);
-                else if (item.GodotError != null)
-                    ProcessGodotEngineError(item.GodotError, item.ObservedUtc);
+                ProcessException(item.Exception, item.Source, item.ObservedUtc);
             }
             catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
             {
@@ -319,24 +315,13 @@ namespace STS2RitsuLib.Diagnostics
                         toastTitle,
                         toastBody));
 
-                LogAttributedExceptionDiagnostic(root, source, stackAnalysis, correlationHint);
+                LogAttributedExceptionDiagnostic(dedupKey, root, source, stackAnalysis, correlationHint);
             }
-        }
-
-        private static void ProcessGodotEngineError(CapturedGodotError error, DateTimeOffset observedUtc)
-        {
-            // Native Godot C++ engine errors (for example worker_thread_pool.cpp Invalid Task ID) have no reliable
-            // mod attribution and remain captured in godot.log / Debug Log Viewer without polluting RitsuLib health.
-            _ = error;
-            _ = observedUtc;
         }
 
         private static void RecordFailedModsFromSnapshot(Sts2ModAttributionSnapshot snapshot)
         {
             if (snapshot.FailedMods.Count == 0)
-                return;
-
-            if (Interlocked.Exchange(ref _hasRecordedFailedMods, 1) != 0)
                 return;
 
             foreach (var failedMod in snapshot.FailedMods)
@@ -351,13 +336,28 @@ namespace STS2RitsuLib.Diagnostics
                 var errorText = failedMod.ErrorSummaries.Count > 0
                     ? string.Join("; ", failedMod.ErrorSummaries)
                     : $"Mod load state: {failedMod.LoadState}";
+                var assemblyDiscriminator =
+                    !string.IsNullOrWhiteSpace(failedMod.AssemblyFullName)
+                        ? failedMod.AssemblyFullName
+                        : !string.IsNullOrWhiteSpace(failedMod.AssemblyName) &&
+                          !string.Equals(failedMod.AssemblyName, "<unknown>", StringComparison.Ordinal)
+                            ? failedMod.AssemblyName
+                            : null;
+                var identityKey =
+                    !failedMod.HasManifest && string.Equals(failedMod.ModId, "<unknown>", StringComparison.Ordinal)
+                        ? $"<unknown>|{failedMod.Source}|{failedMod.WorkshopItemId?.ToString() ?? "none"}|{assemblyDiscriminator ?? errorText}"
+                        : failedMod.ModId;
 
-                RitsuDiagnosticStore.RecordIssue(new(
+                if (RecordedFailedModFingerprints.TryGetValue(identityKey, out var recordedError) &&
+                    string.Equals(recordedError, errorText, StringComparison.Ordinal))
+                    continue;
+
+                var stored = RitsuDiagnosticStore.RecordIssue(new(
                     RitsuDiagnosticSeverity.Error,
                     RitsuDiagnosticCategory.ModLoadFailure,
                     RitsuDiagnosticConfidence.High,
                     true,
-                    $"mod_load_failure|{failedMod.ModId}",
+                    $"mod_load_failure|{identityKey}",
                     "ModManager",
                     $"Mod failed to load: {label}",
                     errorText,
@@ -366,9 +366,11 @@ namespace STS2RitsuLib.Diagnostics
                     failedMod.AssemblyName,
                     TechnicalDetails:
                     $"ModId={failedMod.ModId}, Name={failedMod.ModName}, Version={failedMod.Version ?? "unknown"}, State={failedMod.LoadState}, Source={failedMod.Source}, WorkshopId={failedMod.WorkshopItemId?.ToString() ?? "none"}, Errors={errorText}",
-                    ToastDedupKey: $"mod_load_failed|{failedMod.ModId}",
+                    ToastDedupKey: $"mod_load_failed|{identityKey}",
                     ToastTitle: "Mod Failed to Load",
                     ToastBody: $"{label} failed to load ({TruncateShort(errorText, 120)})."));
+                if (stored)
+                    RecordedFailedModFingerprints[identityKey] = errorText;
             }
         }
 
@@ -437,6 +439,9 @@ namespace STS2RitsuLib.Diagnostics
             ModAttributionMatch? wrapperFallback = null;
             string? unknownAssemblyName = null;
             string? firstRitsuLibAssembly = null;
+            int? firstRitsuLibVanillaFramesAbove = null;
+            var traversedVanillaGameFrames = 0;
+            var hasAttributionAmbiguity = false;
 
             StackFrame[] frames;
             try
@@ -488,21 +493,42 @@ namespace STS2RitsuLib.Diagnostics
                         var executingPatch = FindExecutingPatchEntry(patchSnapshot.Entries, seenNonWrapperMethods);
                         if (executingPatch != null)
                         {
-                            primaryAttribution = CreatePatchEntryAttribution(executingPatch);
+                            primaryAttribution =
+                                CreatePatchEntryAttribution(executingPatch, traversedVanillaGameFrames);
+                            if (executingPatch.ModCandidates.Count != 1 &&
+                                !RitsuDiagnosticStore.IsRitsuLibAssemblyName(executingPatch.AssemblyName))
+                                hasAttributionAmbiguity = true;
                         }
                         else if (TryAttributeMethodAssembly(
                                      original,
                                      modSnapshot,
                                      ref firstRitsuLibAssembly,
-                                     out var originalAssemblyName) is { } originalMatch)
+                                     ref firstRitsuLibVanillaFramesAbove,
+                                     traversedVanillaGameFrames,
+                                     out var originalAssemblyName,
+                                     out _) is { } originalMatch)
                         {
-                            primaryAttribution = i == 0 &&
-                                                 (IsPriorityBinaryOrLoadException(exception) ||
-                                                  exception is InvalidProgramException) &&
-                                                 TryAttributeExternalTranspiler(patchSnapshot.Entries) is
-                                                     { } transpiler &&
+                            if (!patchSnapshot.IsComplete)
+                                hasAttributionAmbiguity = true;
+
+                            ModAttributionMatch? transpiler = null;
+                            if (patchSnapshot.IsComplete &&
+                                i == 0 &&
+                                (IsPriorityBinaryOrLoadException(exception) ||
+                                 exception is InvalidProgramException))
+                            {
+                                transpiler = TryAttributeExternalTranspiler(
+                                    patchSnapshot.Entries,
+                                    hasStrongEvidence: true,
+                                    isDistantCallerFrame: false,
+                                    out var transpilerAmbiguous);
+                                if (transpilerAmbiguous)
+                                    hasAttributionAmbiguity = true;
+                            }
+
+                            primaryAttribution = transpiler != null &&
                                                  !string.Equals(
-                                                     transpiler.ModId,
+                                                     transpiler.Value.ModId,
                                                      originalMatch.ModId,
                                                      StringComparison.OrdinalIgnoreCase)
                                 ? transpiler
@@ -513,14 +539,36 @@ namespace STS2RitsuLib.Diagnostics
                             if (!string.IsNullOrWhiteSpace(originalAssemblyName) && unknownAssemblyName == null)
                                 unknownAssemblyName = originalAssemblyName;
 
-                            if (i == 0)
+                            if (!patchSnapshot.IsComplete)
+                            {
+                                hasAttributionAmbiguity = true;
+                            }
+                            else if (i == 0)
+                            {
                                 primaryAttribution = TryAttributeFromWrapperPatches(
                                     patchSnapshot.Entries,
-                                    IsPriorityBinaryOrLoadException(exception));
+                                    IsPriorityBinaryOrLoadException(exception),
+                                    out var wrapperAmbiguous);
+                                if (wrapperAmbiguous)
+                                    hasAttributionAmbiguity = true;
+                            }
                             else
-                                wrapperFallback ??= TryAttributeExternalTranspiler(patchSnapshot.Entries);
+                            {
+                                if (wrapperFallback == null)
+                                {
+                                    wrapperFallback = TryAttributeExternalTranspiler(patchSnapshot.Entries,
+                                        hasStrongEvidence: false,
+                                        isDistantCallerFrame: traversedVanillaGameFrames > 0,
+                                        out var fallbackAmbiguous);
+                                    if (fallbackAmbiguous)
+                                        hasAttributionAmbiguity = true;
+                                }
+                            }
                         }
                     }
+
+                    if (IsVanillaGameAssembly(original))
+                        traversedVanillaGameFrames++;
 
                     continue;
                 }
@@ -534,16 +582,32 @@ namespace STS2RitsuLib.Diagnostics
                     method,
                     modSnapshot,
                     ref firstRitsuLibAssembly,
-                    out var methodAssemblyName);
+                    ref firstRitsuLibVanillaFramesAbove,
+                    traversedVanillaGameFrames,
+                    out var methodAssemblyName,
+                    out var isVanillaGameFrame);
                 if (methodMatch != null)
+                {
                     primaryAttribution = methodMatch;
+                    if (methodMatch.Value.ModCandidateCount != 1)
+                        hasAttributionAmbiguity = true;
+                }
                 else if (!string.IsNullOrWhiteSpace(methodAssemblyName) && unknownAssemblyName == null)
+                {
                     unknownAssemblyName = methodAssemblyName;
+                    hasAttributionAmbiguity = true;
+                }
+
+                if (isVanillaGameFrame)
+                    traversedVanillaGameFrames++;
             }
 
             var resolved = primaryAttribution ?? wrapperFallback;
-            if (resolved == null && unknownAssemblyName == null && firstRitsuLibAssembly != null)
-                resolved = new("STS2-RitsuLib", "RitsuLib", firstRitsuLibAssembly, null, 1);
+            if (resolved == null &&
+                unknownAssemblyName == null &&
+                firstRitsuLibAssembly != null &&
+                firstRitsuLibVanillaFramesAbove == 0)
+                resolved = new("STS2-RitsuLib", "RitsuLib", firstRitsuLibAssembly, null, 1, true, false);
 
             return new(
                 primaryOriginalSignature,
@@ -553,6 +617,9 @@ namespace STS2RitsuLib.Diagnostics
                 resolved?.AssemblyName ?? unknownAssemblyName,
                 resolved?.HarmonyOwner,
                 resolved?.ModCandidateCount ?? 0,
+                hasAttributionAmbiguity,
+                resolved?.HasStrongEvidence ?? false,
+                resolved?.IsDistantCallerFrame ?? false,
                 wrapperExpansions);
         }
 
@@ -618,8 +685,12 @@ namespace STS2RitsuLib.Diagnostics
             return null;
         }
 
-        private static ModAttributionMatch CreatePatchEntryAttribution(PatchEntrySnapshot entry)
+        private static ModAttributionMatch CreatePatchEntryAttribution(
+            PatchEntrySnapshot entry,
+            int traversedVanillaGameFrames)
         {
+            var hasStrongEvidence = traversedVanillaGameFrames == 0;
+            var isDistantCallerFrame = traversedVanillaGameFrames >= 2;
             return entry.ModCandidates.Count switch
             {
                 1 => new(
@@ -627,25 +698,35 @@ namespace STS2RitsuLib.Diagnostics
                     entry.ModCandidates[0].ModName,
                     entry.AssemblyName,
                     entry.Owner,
-                    1),
+                    1,
+                    hasStrongEvidence,
+                    isDistantCallerFrame),
                 > 1 => new(
                     string.Join(", ", entry.ModCandidates.Select(static c => c.ModId)),
                     string.Join(", ", entry.ModCandidates.Select(static c => c.ModName)),
                     entry.AssemblyName,
                     entry.Owner,
-                    entry.ModCandidates.Count),
+                    entry.ModCandidates.Count,
+                    hasStrongEvidence,
+                    isDistantCallerFrame),
                 _ => RitsuDiagnosticStore.IsRitsuLibAssemblyName(entry.AssemblyName)
-                    ? new("STS2-RitsuLib", "RitsuLib", entry.AssemblyName, entry.Owner, 1)
-                    : new(null, null, entry.AssemblyName, entry.Owner, 0),
+                    ? new("STS2-RitsuLib", "RitsuLib", entry.AssemblyName, entry.Owner, 1, hasStrongEvidence,
+                        isDistantCallerFrame)
+                    : new(null, null, entry.AssemblyName, entry.Owner, 0, hasStrongEvidence, isDistantCallerFrame),
             };
         }
 
         private static ModAttributionMatch? TryAttributeFromWrapperPatches(
             IReadOnlyList<PatchEntrySnapshot> entries,
-            bool allowNonTranspilerFallback)
+            bool allowNonTranspilerFallback,
+            out bool ambiguous)
         {
-            var transpilerMatch = TryAttributeExternalTranspiler(entries);
-            if (transpilerMatch != null)
+            var transpilerMatch = TryAttributeExternalTranspiler(
+                entries,
+                hasStrongEvidence: true,
+                isDistantCallerFrame: false,
+                out ambiguous);
+            if (transpilerMatch != null || ambiguous)
                 return transpilerMatch;
 
             if (!allowNonTranspilerFallback)
@@ -654,25 +735,41 @@ namespace STS2RitsuLib.Diagnostics
             var externalEntries = entries
                 .Where(static e => !IsInfrastructureAssemblyName(e.AssemblyName))
                 .ToArray();
-            return TryAttributeSoleDistinctMod(externalEntries);
+            return TryAttributeSoleDistinctMod(
+                externalEntries,
+                hasStrongEvidence: false,
+                isDistantCallerFrame: false,
+                out ambiguous);
         }
 
-        private static ModAttributionMatch? TryAttributeExternalTranspiler(IReadOnlyList<PatchEntrySnapshot> entries)
+        private static ModAttributionMatch? TryAttributeExternalTranspiler(
+            IReadOnlyList<PatchEntrySnapshot> entries,
+            bool hasStrongEvidence,
+            bool isDistantCallerFrame,
+            out bool ambiguous)
         {
             var externalTranspilers = entries
                 .Where(static e =>
                     e.Kind == HarmonyPatchKind.Transpiler && !IsInfrastructureAssemblyName(e.AssemblyName))
                 .ToArray();
-            return TryAttributeSoleDistinctMod(externalTranspilers);
+            return TryAttributeSoleDistinctMod(
+                externalTranspilers,
+                hasStrongEvidence,
+                isDistantCallerFrame,
+                out ambiguous);
         }
 
         private static ModAttributionMatch? TryAttributeMethodAssembly(
             MethodBase method,
             Sts2ModAttributionSnapshot modSnapshot,
             ref string? firstRitsuLibAssembly,
-            out string? unknownAssemblyName)
+            ref int? firstRitsuLibVanillaFramesAbove,
+            int traversedVanillaGameFrames,
+            out string? unknownAssemblyName,
+            out bool isVanillaGameFrame)
         {
             unknownAssemblyName = null;
+            isVanillaGameFrame = false;
             var assembly = method.Module.Assembly;
             if (assembly.IsCollectible)
                 return null;
@@ -680,25 +777,47 @@ namespace STS2RitsuLib.Diagnostics
             var asmName = SafeGetAssemblySimpleName(assembly);
             if (RitsuDiagnosticStore.IsRitsuLibAssemblyName(asmName))
             {
-                firstRitsuLibAssembly ??= asmName;
+                if (firstRitsuLibAssembly == null)
+                {
+                    firstRitsuLibAssembly = asmName;
+                    firstRitsuLibVanillaFramesAbove = traversedVanillaGameFrames;
+                }
+
                 return null;
             }
 
-            if (IsInfrastructureAssemblyName(asmName))
+            if (string.Equals(asmName, "sts2", StringComparison.OrdinalIgnoreCase))
+            {
+                isVanillaGameFrame = true;
+                return null;
+            }
+
+            if (string.IsNullOrWhiteSpace(asmName) || IsInfrastructureAssemblyName(asmName))
                 return null;
 
+            var hasStrongEvidence = traversedVanillaGameFrames == 0;
+            var isDistantCallerFrame = traversedVanillaGameFrames >= 2;
             var candidates = modSnapshot.FindByAssemblyName(asmName);
             switch (candidates.Count)
             {
                 case 1:
-                    return new(candidates[0].ModId, candidates[0].ModName, asmName, null, 1);
+                    return new(
+                        candidates[0].ModId,
+                        candidates[0].ModName,
+                        asmName,
+                        null,
+                        1,
+                        hasStrongEvidence,
+                        isDistantCallerFrame);
                 case > 1:
                     return new(
                         string.Join(", ", candidates.Select(static c => c.ModId)),
                         string.Join(", ", candidates.Select(static c => c.ModName)),
                         asmName,
                         null,
-                        candidates.Count);
+                        candidates.Count,
+                        hasStrongEvidence,
+                        isDistantCallerFrame);
                 default:
                     if (!string.IsNullOrWhiteSpace(asmName))
                         unknownAssemblyName = asmName;
@@ -706,27 +825,56 @@ namespace STS2RitsuLib.Diagnostics
             }
         }
 
-        private static ModAttributionMatch? TryAttributeSoleDistinctMod(PatchEntrySnapshot[] entries)
+        private static bool IsVanillaGameAssembly(MethodBase method)
         {
+            try
+            {
+                var asmName = SafeGetAssemblySimpleName(method.Module.Assembly);
+                return string.Equals(asmName, "sts2", StringComparison.OrdinalIgnoreCase);
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static ModAttributionMatch? TryAttributeSoleDistinctMod(
+            PatchEntrySnapshot[] entries,
+            bool hasStrongEvidence,
+            bool isDistantCallerFrame,
+            out bool ambiguous)
+        {
+            ambiguous = false;
+            if (entries.Length == 0)
+                return null;
+
+            foreach (var entry in entries)
+                if (entry.ModCandidates.Count != 1)
+                {
+                    ambiguous = true;
+                    return null;
+                }
+
             var distinctMods = entries
-                .SelectMany(static e => e.ModCandidates)
-                .Select(static c => c.ModId)
+                .Select(static e => e.ModCandidates[0].ModId)
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToArray();
             if (distinctMods.Length != 1)
+            {
+                ambiguous = true;
                 return null;
+            }
 
-            var matched = entries.First(e =>
-                e.ModCandidates.Any(c =>
-                    string.Equals(c.ModId, distinctMods[0], StringComparison.OrdinalIgnoreCase)));
-            var candidate = matched.ModCandidates.First(c =>
-                string.Equals(c.ModId, distinctMods[0], StringComparison.OrdinalIgnoreCase));
+            var matched = entries[0];
+            var candidate = matched.ModCandidates[0];
             return new(
                 candidate.ModId,
                 candidate.ModName,
                 matched.AssemblyName,
                 matched.Owner,
-                1);
+                1,
+                hasStrongEvidence,
+                isDistantCallerFrame);
         }
 
         private static RitsuDiagnosticConfidence DetermineConfidence(
@@ -734,10 +882,13 @@ namespace STS2RitsuLib.Diagnostics
             StackAttributionAnalysis analysis)
         {
             if (isPriorityRoot &&
-                (analysis.ModCandidateCount == 1 || !string.IsNullOrWhiteSpace(analysis.SuspectedAssemblyName)))
+                analysis is { HasStrongEvidence: true, ModCandidateCount: 1, HasAttributionAmbiguity: false } &&
+                !string.IsNullOrWhiteSpace(analysis.SuspectedModId))
                 return RitsuDiagnosticConfidence.High;
 
-            if (analysis.ModCandidateCount == 1 || analysis.WrapperExpansions.Count > 0)
+            if (!analysis.IsDistantCallerFrame &&
+                (analysis.ModCandidateCount == 1 ||
+                 (isPriorityRoot && !string.IsNullOrWhiteSpace(analysis.SuspectedAssemblyName))))
                 return RitsuDiagnosticConfidence.Medium;
 
             return RitsuDiagnosticConfidence.Low;
@@ -800,15 +951,26 @@ namespace STS2RitsuLib.Diagnostics
         {
             lock (ConsumerLock)
             {
-                while (RecentCorrelations.Count > 0 &&
-                       (observedUtc - RecentCorrelations.Peek().ObservedUtc).TotalSeconds > MaxCorrelationWindowSeconds)
-                    RecentCorrelations.Dequeue();
+                var retained = new List<CorrelationEvent>(RecentCorrelations.Count);
+                while (RecentCorrelations.Count > 0)
+                {
+                    var item = RecentCorrelations.Dequeue();
+                    if (Math.Abs((observedUtc - item.ObservedUtc).TotalSeconds) <= MaxCorrelationWindowSeconds)
+                        retained.Add(item);
+                }
+
+                foreach (var item in retained)
+                    RecentCorrelations.Enqueue(item);
 
                 string? hint = null;
                 if (!isPriorityRoot)
                     foreach (var recent in RecentCorrelations)
                     {
                         if (!recent.IsPriorityRoot)
+                            continue;
+
+                        var elapsed = observedUtc - recent.ObservedUtc;
+                        if (elapsed < TimeSpan.Zero || elapsed.TotalSeconds > MaxCorrelationWindowSeconds)
                             continue;
 
                         var sameMod = !string.IsNullOrWhiteSpace(modId) &&
@@ -822,7 +984,7 @@ namespace STS2RitsuLib.Diagnostics
                         if (!sameMod && !sameAssembly && !sameTarget)
                             continue;
 
-                        var delta = Math.Max(0, (int)(observedUtc - recent.ObservedUtc).TotalSeconds);
+                        var delta = (int)elapsed.TotalSeconds;
                         hint =
                             $"Low-confidence temporal hint: occurred {delta}s after prior {recent.ExceptionType} " +
                             $"on {recent.ModId ?? recent.AssemblyName ?? recent.TargetSignature}.";
@@ -870,6 +1032,7 @@ namespace STS2RitsuLib.Diagnostics
         }
 
         private static void LogAttributedExceptionDiagnostic(
+            string dedupKey,
             Exception root,
             string source,
             StackAttributionAnalysis analysis,
@@ -878,13 +1041,17 @@ namespace STS2RitsuLib.Diagnostics
             if (analysis.WrapperExpansions.Count == 0 && !IsPriorityBinaryOrLoadException(root))
                 return;
 
+            if (!ShouldLogAttributedException(dedupKey, out var occurrenceCount))
+                return;
+
             var prev = _inObserve;
             _inObserve = true;
             try
             {
                 var sb = new StringBuilder(512);
+                var suffix = occurrenceCount > 1 ? $" (occurrence #{occurrenceCount})" : string.Empty;
                 sb.AppendLine(
-                    $"[Diagnostics] Runtime {root.GetType().Name} from '{source}': {root.Message}");
+                    $"[Diagnostics] Runtime {root.GetType().Name} from '{source}'{suffix}: {root.Message}");
                 var modDisplay = FormatSuspectedModDisplay(analysis);
                 if (!string.IsNullOrWhiteSpace(modDisplay))
                     sb.AppendLine($"  Suspected origin: {modDisplay}");
@@ -905,11 +1072,50 @@ namespace STS2RitsuLib.Diagnostics
             }
         }
 
+        private static bool ShouldLogAttributedException(string dedupKey, out int occurrenceCount)
+        {
+            if (LoggedExceptionCounts.ContainsKey(dedupKey))
+            {
+                occurrenceCount = LoggedExceptionCounts.AddOrUpdate(
+                    dedupKey,
+                    1,
+                    static (_, current) => current < int.MaxValue ? current + 1 : int.MaxValue);
+                return occurrenceCount is 10 or 50 or 250;
+            }
+
+            if (Interlocked.Increment(ref _loggedExceptionKeyCount) > MaxLoggedExceptionKeys)
+            {
+                Interlocked.Decrement(ref _loggedExceptionKeyCount);
+                occurrenceCount = 0;
+                return false;
+            }
+
+            if (LoggedExceptionCounts.TryAdd(dedupKey, 1))
+            {
+                occurrenceCount = 1;
+                return true;
+            }
+
+            Interlocked.Decrement(ref _loggedExceptionKeyCount);
+            occurrenceCount = LoggedExceptionCounts.AddOrUpdate(
+                dedupKey,
+                1,
+                static (_, current) => current < int.MaxValue ? current + 1 : int.MaxValue);
+            return occurrenceCount is 10 or 50 or 250;
+        }
+
         private static string BuildCrossSourceDedupKey(string typeName, string message, string? target)
         {
             var firstLine = message.Split('\n', '\r')[0].Trim();
             if (firstLine.Length > 120)
-                firstLine = firstLine[..120];
+            {
+                var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(firstLine)))[..12];
+                var cut = 107;
+                if (char.IsHighSurrogate(firstLine[cut - 1]))
+                    cut--;
+                firstLine = $"{firstLine[..cut]}#{hash}";
+            }
+
             return $"runtime_ex|{typeName}|{firstLine}|{target ?? string.Empty}";
         }
 
@@ -929,7 +1135,7 @@ namespace STS2RitsuLib.Diagnostics
         private static bool IsInfrastructureAssemblyName(string? assemblyName)
         {
             if (string.IsNullOrWhiteSpace(assemblyName))
-                return true;
+                return false;
 
             return assemblyName.Equals("sts2", StringComparison.OrdinalIgnoreCase) ||
                    assemblyName.Equals("0Harmony", StringComparison.OrdinalIgnoreCase) ||
@@ -939,7 +1145,7 @@ namespace STS2RitsuLib.Diagnostics
                    assemblyName.StartsWith("System.", StringComparison.OrdinalIgnoreCase) ||
                    assemblyName.StartsWith("Microsoft.", StringComparison.OrdinalIgnoreCase) ||
                    assemblyName.StartsWith("MonoMod.", StringComparison.OrdinalIgnoreCase) ||
-                   assemblyName.StartsWith("STS2-RitsuLib", StringComparison.OrdinalIgnoreCase);
+                   RitsuDiagnosticStore.IsRitsuLibAssemblyName(assemblyName);
         }
 
         private static string? SafeGetAssemblySimpleName(Assembly assembly)
@@ -963,16 +1169,8 @@ namespace STS2RitsuLib.Diagnostics
             return singleLine.Length <= maxLength ? singleLine : singleLine[..(maxLength - 3)] + "...";
         }
 
-        private sealed record CapturedGodotError(
-            string Summary,
-            string? Function,
-            string? File,
-            int Line,
-            string? Backtrace);
-
         private sealed record CapturedDiagnosticItem(
-            Exception? Exception,
-            CapturedGodotError? GodotError,
+            Exception Exception,
             string Source,
             DateTimeOffset ObservedUtc,
             bool IsPriority);
@@ -985,6 +1183,9 @@ namespace STS2RitsuLib.Diagnostics
             string? SuspectedAssemblyName,
             string? SuspectedHarmonyOwner,
             int ModCandidateCount,
+            bool HasAttributionAmbiguity,
+            bool HasStrongEvidence,
+            bool IsDistantCallerFrame,
             IReadOnlyList<string> WrapperExpansions);
 
         private sealed record CorrelationEvent(
@@ -1000,7 +1201,9 @@ namespace STS2RitsuLib.Diagnostics
             string? ModName,
             string? AssemblyName,
             string? HarmonyOwner,
-            int ModCandidateCount);
+            int ModCandidateCount,
+            bool HasStrongEvidence,
+            bool IsDistantCallerFrame);
     }
 
     internal sealed record RuntimeExceptionAttributionReport(

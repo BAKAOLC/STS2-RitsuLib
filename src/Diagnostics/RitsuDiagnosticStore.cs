@@ -1,4 +1,5 @@
 ﻿using System.Globalization;
+using System.Security.Cryptography;
 using System.Text;
 
 namespace STS2RitsuLib.Diagnostics
@@ -202,7 +203,12 @@ namespace STS2RitsuLib.Diagnostics
         internal static bool IsRitsuLibAssemblyName(string? assemblyName)
         {
             return !string.IsNullOrWhiteSpace(assemblyName) &&
-                   assemblyName.StartsWith("STS2-RitsuLib", StringComparison.OrdinalIgnoreCase);
+                   (string.Equals(assemblyName, "STS2-RitsuLib", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(assemblyName, "STS2-RitsuLib.Shared", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(assemblyName, "STS2-RitsuLib.Ui", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(assemblyName, "STS2-RitsuLib.Settings", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(assemblyName, "STS2-RitsuLib.Runtime", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(assemblyName, "STS2-RitsuLib.Loader", StringComparison.OrdinalIgnoreCase));
         }
 
         internal static void RecordFrameworkLoadFailure(
@@ -264,14 +270,14 @@ namespace STS2RitsuLib.Diagnostics
             }
         }
 
-        internal static void RecordIssue(RitsuDiagnosticRecordRequest request)
+        internal static bool RecordIssue(RitsuDiagnosticRecordRequest request)
         {
             ArgumentNullException.ThrowIfNull(request);
             var now = DateTimeOffset.UtcNow;
 
             lock (Sync)
             {
-                UpsertIssueNoLock(request, now);
+                var stored = UpsertIssueNoLock(request, now);
 
                 if (request.Confidence == RitsuDiagnosticConfidence.High &&
                     !_isFrameworkHalted &&
@@ -289,6 +295,7 @@ namespace STS2RitsuLib.Diagnostics
                 }
 
                 Interlocked.Increment(ref _registryRevision);
+                return stored;
             }
         }
 
@@ -607,6 +614,41 @@ namespace STS2RitsuLib.Diagnostics
             if (IssueIndexByDedupKey.TryGetValue(dedupKey, out var existingIndex))
             {
                 var existing = Issues[existingIndex];
+                var incomingHasAttribution =
+                    !string.IsNullOrWhiteSpace(suspectedModId) ||
+                    !string.IsNullOrWhiteSpace(suspectedModName) ||
+                    !string.IsNullOrWhiteSpace(assemblyName) ||
+                    !string.IsNullOrWhiteSpace(harmonyOwner);
+                var existingHasAttribution =
+                    !string.IsNullOrWhiteSpace(existing.SuspectedModId) ||
+                    !string.IsNullOrWhiteSpace(existing.SuspectedModName) ||
+                    !string.IsNullOrWhiteSpace(existing.AssemblyName) ||
+                    !string.IsNullOrWhiteSpace(existing.HarmonyOwner);
+                var upgradeAttribution =
+                    incomingHasAttribution &&
+                    (request.Confidence > existing.Confidence ||
+                     (!existingHasAttribution && request.Confidence >= existing.Confidence));
+                var refreshFromLatest =
+                    upgradeAttribution ||
+                    (request.Category == RitsuDiagnosticCategory.ModLoadFailure &&
+                     request.Confidence >= existing.Confidence);
+                var updatedTitle =
+                    (refreshFromLatest && !string.IsNullOrWhiteSpace(title)) ||
+                    string.IsNullOrWhiteSpace(existing.Title)
+                        ? title
+                        : existing.Title;
+                var updatedSummary =
+                    (refreshFromLatest && !string.IsNullOrWhiteSpace(summary)) ||
+                    string.IsNullOrWhiteSpace(existing.Summary)
+                        ? summary
+                        : existing.Summary;
+                var updatedDetails =
+                    refreshFromLatest && !string.IsNullOrWhiteSpace(technicalDetails)
+                        ? technicalDetails
+                        : request.Confidence >= existing.Confidence
+                            ? ChooseRicherDetails(existing.TechnicalDetails, technicalDetails)
+                            : existing.TechnicalDetails;
+
                 Issues[existingIndex] = existing with
                 {
                     LastSeenUtc = now,
@@ -614,13 +656,16 @@ namespace STS2RitsuLib.Diagnostics
                     Severity = request.Severity > existing.Severity ? request.Severity : existing.Severity,
                     Confidence = request.Confidence > existing.Confidence ? request.Confidence : existing.Confidence,
                     IsPriorityRootError = existing.IsPriorityRootError || request.IsPriorityRootError,
-                    Summary = string.IsNullOrWhiteSpace(existing.Summary) ? summary : existing.Summary,
-                    SuspectedModId = existing.SuspectedModId ?? suspectedModId,
-                    SuspectedModName = existing.SuspectedModName ?? suspectedModName,
-                    AssemblyName = existing.AssemblyName ?? assemblyName,
-                    HarmonyOwner = existing.HarmonyOwner ?? harmonyOwner,
-                    TargetSignature = existing.TargetSignature ?? targetSignature,
-                    TechnicalDetails = ChooseRicherDetails(existing.TechnicalDetails, technicalDetails),
+                    Title = updatedTitle,
+                    Summary = updatedSummary,
+                    SuspectedModId = upgradeAttribution ? suspectedModId : existing.SuspectedModId,
+                    SuspectedModName = upgradeAttribution ? suspectedModName : existing.SuspectedModName,
+                    AssemblyName = upgradeAttribution ? assemblyName : existing.AssemblyName,
+                    HarmonyOwner = upgradeAttribution ? harmonyOwner : existing.HarmonyOwner,
+                    TargetSignature = upgradeAttribution
+                        ? targetSignature ?? existing.TargetSignature
+                        : existing.TargetSignature ?? targetSignature,
+                    TechnicalDetails = updatedDetails,
                 };
                 return true;
             }
@@ -900,7 +945,15 @@ namespace STS2RitsuLib.Diagnostics
             if (string.IsNullOrWhiteSpace(key))
                 return "unknown";
 
-            return TruncateChars(key.Trim(), 256);
+            var trimmed = key.Trim();
+            if (trimmed.Length <= 256)
+                return trimmed;
+
+            var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(trimmed)))[..16];
+            var cut = 239;
+            if (char.IsHighSurrogate(trimmed[cut - 1]))
+                cut--;
+            return $"{trimmed[..cut]}#{hash}";
         }
 
         private static string TruncateChars(string text, int maxChars)

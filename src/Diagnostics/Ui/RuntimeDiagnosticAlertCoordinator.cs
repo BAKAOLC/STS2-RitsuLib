@@ -75,7 +75,7 @@ namespace STS2RitsuLib.Diagnostics.Ui
             if (!RitsuDiagnosticStore.TryPeekPendingToast(out var pending))
             {
                 _hasDeferredPendingToast = false;
-                _lastObservedToastRevision = RitsuDiagnosticStore.ToastRevision;
+                _lastObservedToastRevision = currentToastRevision;
                 return false;
             }
 
