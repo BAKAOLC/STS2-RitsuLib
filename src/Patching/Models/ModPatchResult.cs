@@ -1,3 +1,5 @@
+using STS2RitsuLib.Patching.Diagnostics;
+
 namespace STS2RitsuLib.Patching.Models
 {
     /// <summary>
@@ -66,6 +68,8 @@ namespace STS2RitsuLib.Patching.Models
         /// </summary>
         public bool Ignored { get; } = ignored;
 
+        internal PatchFailureDiagnosticReport? DiagnosticReport { get; init; }
+
         /// <summary>
         ///     <para xml:lang="en">Creates a successful, non-ignored result.</para>
         ///     <para xml:lang="zh-CN">创建表示补丁已成功应用且未被忽略的结果。</para>
@@ -107,6 +111,18 @@ namespace STS2RitsuLib.Patching.Models
             Exception? exception = null)
         {
             return new(modPatchInfo, false, errorMessage, exception);
+        }
+
+        internal static ModPatchResult CreateFailure(
+            ModPatchInfo modPatchInfo,
+            string errorMessage,
+            Exception? exception,
+            PatchFailureDiagnosticReport? diagnosticReport)
+        {
+            return new(modPatchInfo, false, errorMessage, exception)
+            {
+                DiagnosticReport = diagnosticReport,
+            };
         }
 
         /// <summary>

@@ -41,7 +41,32 @@ namespace STS2RitsuLib.Scaffolding.Characters.Patches
 
         public static bool Prefix(NCombatUi __instance, CombatRoom room, ref Task __result)
         {
+            if (!HasRitsuManagedNonSpineDeathDelay())
+                return true;
+
             __result = ShowRewards(__instance, room);
+            return false;
+        }
+
+        private static bool HasRitsuManagedNonSpineDeathDelay()
+        {
+            var room = NCombatRoom.Instance;
+            if (room == null)
+                return false;
+
+            foreach (var node in room.RemovingCreatureNodes)
+            {
+                if (!GodotObject.IsInstanceValid(node))
+                    continue;
+
+                if (node is { HasSpineAnimation: true, IsPlayingDeathAnimation: true })
+                    continue;
+
+                if (RitsuNonSpineDeathAnimationDelayer.TryGetDelaySeconds(node, out var ritsuDelay) &&
+                    ritsuDelay > 0f)
+                    return true;
+            }
+
             return false;
         }
 

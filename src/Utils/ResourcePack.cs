@@ -252,6 +252,24 @@ namespace STS2RitsuLib.Utils
             }
         }
 
+        internal bool Contains(string path)
+        {
+            path = BeginRead(path);
+            try
+            {
+                return _sourceKind switch
+                {
+                    SourceKind.Directory => File.Exists(Path.Combine(_sourcePath, path)),
+                    SourceKind.PackedFile => _packedFile!.Contains(path),
+                    _ => ContainsZipEntry(path),
+                };
+            }
+            finally
+            {
+                EndRead();
+            }
+        }
+
         /// <summary>
         ///     <para xml:lang="en">Reads resource text with BOM detection, using UTF-8 unless another encoding is provided.</para>
         ///     <para xml:lang="zh-CN">读取资源文本并识别 BOM；未指定其他编码时使用 UTF-8。</para>
@@ -405,6 +423,12 @@ namespace STS2RitsuLib.Utils
                 return [.. GetArchive().Entries.Where(entry => entry.Name.Length != 0).Select(entry => entry.FullName)];
         }
 
+        private bool ContainsZipEntry(string path)
+        {
+            lock (_zipSync)
+                return GetArchive().GetEntry(path) != null;
+        }
+
         internal static string NormalizePath(string path, bool allowEmpty)
         {
             ArgumentNullException.ThrowIfNull(path);
@@ -462,6 +486,11 @@ namespace STS2RitsuLib.Utils
             }
 
             internal IEnumerable<string> Paths => _entries.Keys;
+
+            internal bool Contains(string path)
+            {
+                return _entries.ContainsKey(path);
+            }
 
             public void Dispose()
             {

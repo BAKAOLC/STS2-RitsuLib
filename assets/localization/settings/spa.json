@@ -1817,5 +1817,15 @@
   "ritsulib.diagnostics.panel.tag.modLoadFailure": "[Mod Load Error]",
   "ritsulib.diagnostics.panel.tag.compatibility": "[Compatibility]",
   "ritsulib.diagnostics.panel.tag.error": "[Error]",
-  "ritsulib.diagnostics.panel.tag.warning": "[Warning]"
+  "ritsulib.diagnostics.panel.tag.warning": "[Warning]",
+  "ritsulib.diagnostics.panel.action.copiedShort": "Copiado",
+  "ritsulib.diagnostics.panel.issue.showDetails": "Mostrar detalles técnicos",
+  "ritsulib.diagnostics.panel.issue.hideDetails": "Ocultar detalles técnicos",
+  "ritsulib.diagnostics.toast.failedTitle": "Error al inicializar RitsuLib",
+  "ritsulib.diagnostics.toast.failedBody": "No se pudieron aplicar parches críticos del framework. Haz clic para ver el diagnóstico y copiar un informe.",
+  "ritsulib.diagnostics.inlining.structTitle": "Un parche de interfaz de struct puede omitirse ({0})",
+  "ritsulib.diagnostics.inlining.structSummary": "{0} invoca el método de struct parcheado {1} sin reenviador protegido. Comparte un paquete de autodiagnóstico con los autores de los mods implicados.",
+  "ritsulib.diagnostics.inlining.jitTitle": "El parche puede omitirse por inlining JIT ({0})",
+  "ritsulib.diagnostics.inlining.jitSummaryExternal": "{0} se compiló antes de desactivar el inlining en {1} ({2}). Intenta cargar el mod objetivo antes o comparte un paquete de autodiagnóstico.",
+  "ritsulib.diagnostics.inlining.jitSummaryShared": "{0} se compiló antes de que RitsuLib desactivara el inlining en {1}. Se omitió la reconstrucción automática porque {2} también parchea {0}."
 }

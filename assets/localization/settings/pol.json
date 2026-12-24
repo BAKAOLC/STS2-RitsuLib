@@ -1817,5 +1817,15 @@
   "ritsulib.diagnostics.panel.tag.modLoadFailure": "[Mod Load Error]",
   "ritsulib.diagnostics.panel.tag.compatibility": "[Compatibility]",
   "ritsulib.diagnostics.panel.tag.error": "[Error]",
-  "ritsulib.diagnostics.panel.tag.warning": "[Warning]"
+  "ritsulib.diagnostics.panel.tag.warning": "[Warning]",
+  "ritsulib.diagnostics.panel.action.copiedShort": "Skopiowano",
+  "ritsulib.diagnostics.panel.issue.showDetails": "Pokaż szczegóły techniczne",
+  "ritsulib.diagnostics.panel.issue.hideDetails": "Ukryj szczegóły techniczne",
+  "ritsulib.diagnostics.toast.failedTitle": "Inicjalizacja RitsuLib nie powiodła się",
+  "ritsulib.diagnostics.toast.failedBody": "Nie udało się zastosować krytycznych łatek frameworka. Kliknij, aby wyświetlić diagnostykę i skopiować raport.",
+  "ritsulib.diagnostics.inlining.structTitle": "Łatka interfejsu struktury może zostać pominięta ({0})",
+  "ritsulib.diagnostics.inlining.structSummary": "{0} wywołuje załataną metodę struktury {1} bez chronionego przekazania. Udostępnij pakiet autodiagnostyki autorom powiązanych modów.",
+  "ritsulib.diagnostics.inlining.jitTitle": "Łatka może zostać pominięta przez inlining JIT ({0})",
+  "ritsulib.diagnostics.inlining.jitSummaryExternal": "{0} skompilowano przed wyłączeniem inliningu dla {1} ({2}). Spróbuj załadować docelowy mod wcześniej lub udostępnij pakiet autodiagnostyki.",
+  "ritsulib.diagnostics.inlining.jitSummaryShared": "{0} skompilowano zanim RitsuLib wyłączył inlining dla {1}. Pominięto automatyczną przebudowę, ponieważ {2} również łata {0}."
 }

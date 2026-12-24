@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Reflection;
 using System.Text.Json.Nodes;
 using System.Threading.Channels;
 using STS2RitsuLib.Diagnostics;
@@ -7,11 +8,14 @@ namespace STS2RitsuLib.Telemetry.Diagnostics
 {
     internal static partial class DiagnosticsTelemetryCollector
     {
-        private const int MaxRecentFingerprints = 128;
+        private const int MaxRecentFingerprints = 512;
+        private static readonly TimeSpan RecentFingerprintWindow = TimeSpan.FromMinutes(10);
         private const int ExceptionTelemetryQueueCapacity = 32;
         private static readonly Lock Sync = new();
-        private static readonly Queue<string> RecentFingerprintOrder = new();
-        private static readonly HashSet<string> RecentFingerprints = new(StringComparer.Ordinal);
+        private static readonly LinkedList<string> RecentFingerprintOrder = new();
+
+        private static readonly Dictionary<string, (DateTimeOffset RecordedAt, LinkedListNode<string> Node)>
+            RecentFingerprints = new(StringComparer.Ordinal);
 
         private static readonly Channel<PendingExceptionTelemetry> ExceptionTelemetryChannel =
             Channel.CreateBounded<PendingExceptionTelemetry>(
@@ -90,6 +94,7 @@ namespace STS2RitsuLib.Telemetry.Diagnostics
                 List<string>? deferredWarnings = null;
                 foreach (var entry in snapshot)
                 {
+                    var clearGeneration = TelemetryQueue.GetClearGeneration(entry.ApplicantId);
                     if (!TelemetryConsentStore.IsDiagnosticsRequestGrantedSnapshot(entry.ApplicantId))
                         continue;
 
@@ -107,13 +112,20 @@ namespace STS2RitsuLib.Telemetry.Diagnostics
                         continue;
                     }
 
-                    (approved ??= []).Add(new(entry.ApplicantId, context));
+                    (approved ??= []).Add(new(entry.ApplicantId, context, clearGeneration));
                 }
 
                 if (approved is not { Count: > 0 } && deferredWarnings is not { Count: > 0 })
                     return;
 
-                if (!TryMarkRecent(exception, source))
+                var rootFingerprint = BuildRootExceptionFingerprint(exception);
+                List<ApprovedApplicantCapture>? dedupedApproved = null;
+                if (approved != null)
+                    foreach (var item in approved)
+                        if (TryMarkRecentForApplicant(item.ApplicantId, rootFingerprint))
+                            (dedupedApproved ??= []).Add(item);
+
+                if (dedupedApproved is not { Count: > 0 } && deferredWarnings is not { Count: > 0 })
                     return;
 
                 EnsureExceptionTelemetryWorkerStarted();
@@ -121,7 +133,7 @@ namespace STS2RitsuLib.Telemetry.Diagnostics
                 var workItem = new PendingExceptionTelemetry(
                     exception,
                     source,
-                    approved?.ToArray() ?? [],
+                    dedupedApproved?.ToArray() ?? [],
                     deferredWarnings?.ToArray() ?? []);
                 if (!ExceptionTelemetryChannel.Writer.TryWrite(workItem))
                     Interlocked.Decrement(ref _pendingExceptionTelemetryCount);
@@ -191,7 +203,8 @@ namespace STS2RitsuLib.Telemetry.Diagnostics
                         if (new TelemetryClient(target.ApplicantId).TryCapturePreFilteredException(
                                 payload,
                                 target.Context,
-                                properties))
+                                properties,
+                                target.ClearGeneration))
                             capturedCount++;
                     }
 
@@ -248,31 +261,75 @@ namespace STS2RitsuLib.Telemetry.Diagnostics
             args.SetObserved();
         }
 
-        private static bool TryMarkRecent(Exception exception, string source)
+        private static string BuildRootExceptionFingerprint(Exception exception)
         {
-            var stackHead = exception.StackTrace?.Split('\n').FirstOrDefault()?.Trim() ?? "";
-            var fingerprint = string.Join(
+            var root = UnwrapPrimaryException(exception);
+            var stackHead = root.StackTrace?
+                .Split(['\n', '\r'], StringSplitOptions.RemoveEmptyEntries)
+                .Select(static line => line.Trim())
+                .FirstOrDefault(static line => line.Length > 0) ?? "";
+            var firstMessageLine = (root.Message ?? string.Empty)
+                .Split(['\n', '\r'], StringSplitOptions.RemoveEmptyEntries)
+                .FirstOrDefault()?.Trim() ?? "";
+            return string.Join(
                 "\n",
-                source,
-                exception.GetType().FullName ?? exception.GetType().Name,
-                exception.Message,
+                root.GetType().FullName ?? root.GetType().Name,
+                firstMessageLine,
                 stackHead);
+        }
+
+        private static bool TryMarkRecentForApplicant(string applicantId, string rootFingerprint)
+        {
+            var now = DateTimeOffset.UtcNow;
+            var key = $"{applicantId.ToLowerInvariant()}\n{rootFingerprint}";
 
             lock (Sync)
             {
-                if (!RecentFingerprints.Add(fingerprint))
-                    return false;
+                if (RecentFingerprints.TryGetValue(key, out var existing))
+                {
+                    if (now - existing.RecordedAt < RecentFingerprintWindow)
+                        return false;
 
-                RecentFingerprintOrder.Enqueue(fingerprint);
+                    RecentFingerprintOrder.Remove(existing.Node);
+                }
+
+                var node = RecentFingerprintOrder.AddLast(key);
+                RecentFingerprints[key] = (now, node);
+
                 while (RecentFingerprintOrder.Count > MaxRecentFingerprints)
-                    RecentFingerprints.Remove(RecentFingerprintOrder.Dequeue());
+                {
+                    var oldest = RecentFingerprintOrder.First!;
+                    RecentFingerprintOrder.RemoveFirst();
+                    RecentFingerprints.Remove(oldest.Value);
+                }
+
                 return true;
             }
         }
 
+        private static Exception UnwrapPrimaryException(Exception exception)
+        {
+            var current = exception;
+            for (var depth = 0; depth < 8; depth++)
+                switch (current)
+                {
+                    case AggregateException { InnerExceptions.Count: > 0 } aggregate:
+                        current = aggregate.InnerExceptions[0];
+                        continue;
+                    case TargetInvocationException or TypeInitializationException when current.InnerException != null:
+                        current = current.InnerException;
+                        continue;
+                    default:
+                        return current;
+                }
+
+            return current;
+        }
+
         private readonly record struct ApprovedApplicantCapture(
             string ApplicantId,
-            TelemetryCaptureContext Context);
+            TelemetryCaptureContext Context,
+            long ClearGeneration);
 
         private sealed record PendingExceptionTelemetry(
             Exception Exception,

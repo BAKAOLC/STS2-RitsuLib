@@ -41,7 +41,7 @@ namespace STS2RitsuLib.Models.Capabilities.Patches
         {
             public static string PatchId => "ritsulib_card_capability_dynamic_vars";
             public static string Description => "Update model-capability card dynamic vars through CardModel preview";
-            public static bool IsCritical => true;
+            public static bool IsCritical => false;
 
             public static ModPatchTarget[] GetTargets()
             {
@@ -351,7 +351,7 @@ namespace STS2RitsuLib.Models.Capabilities.Patches
 
             public static string Description => "Apply model-capability card star cost color";
 
-            public static bool IsCritical => true;
+            public static bool IsCritical => false;
 
             public static ModPatchTarget[] GetTargets()
             {
@@ -425,7 +425,7 @@ namespace STS2RitsuLib.Models.Capabilities.Patches
 
             public static string Description => "Apply model-capability card play result pile overrides";
 
-            public static bool IsCritical => true;
+            public static bool IsCritical => false;
 
             public static ModPatchTarget[] GetTargets()
             {
@@ -441,6 +441,9 @@ namespace STS2RitsuLib.Models.Capabilities.Patches
 #if STS2_AT_LEAST_0_109_0
             public static void Postfix(CardModel __instance, ref CardLocation __result)
             {
+                if (!ModelCapabilityPatchAudit.ShouldRunPrimaryCardPlayResultPatch())
+                    return;
+
                 __result.pileType = CardModelCapabilityHost.ApplyResultPileTypeForCardPlay(
                     __instance,
                     __result.pileType);
@@ -448,6 +451,9 @@ namespace STS2RitsuLib.Models.Capabilities.Patches
 #elif STS2_AT_LEAST_0_108_0
             public static void Postfix(CardModel __instance, ref (PileType, CardPilePosition) __result)
             {
+                if (!ModelCapabilityPatchAudit.ShouldRunPrimaryCardPlayResultPatch())
+                    return;
+
                 __result.Item1 = CardModelCapabilityHost.ApplyResultPileTypeForCardPlay(
                     __instance,
                     __result.Item1);
@@ -455,7 +461,85 @@ namespace STS2RitsuLib.Models.Capabilities.Patches
 #else
             public static void Postfix(CardModel __instance, ref PileType __result)
             {
+                if (!ModelCapabilityPatchAudit.ShouldRunPrimaryCardPlayResultPatch())
+                    return;
+
                 __result = CardModelCapabilityHost.ApplyResultPileTypeForCardPlay(__instance, __result);
+            }
+#endif
+        }
+
+        /// <summary>
+        ///     <para xml:lang="en">
+        ///         Conditional fallback applied only when <see cref="ResultPileTypeForCardPlayPatch" /> was cleanly
+        ///         blocked before entering Harmony mutation.
+        ///     </para>
+        ///     <para xml:lang="zh-CN">
+        ///         仅在 <see cref="ResultPileTypeForCardPlayPatch" /> 于进入 Harmony 变更前被安全拦截时启用的条件式备用补丁。
+        ///     </para>
+        /// </summary>
+        internal sealed class ResultPileTypeForCardPlayHookFallbackPatch : IPatchMethod
+        {
+            public static string PatchId => "ritsulib_card_capability_result_pile_hook_fallback";
+
+            public static string Description =>
+                "Apply model-capability card play result pile overrides via Hook fallback";
+
+            public static bool IsCritical => false;
+
+            public static ModPatchTarget[] GetTargets()
+            {
+#if STS2_AT_LEAST_0_109_0
+                return
+                [
+                    new(
+                        typeof(Hook),
+                        nameof(Hook.ModifyCardPlayResultLocation),
+                        [
+                            typeof(CombatStateCompat),
+                            typeof(CardModel),
+                            typeof(bool),
+                            typeof(ResourceInfo),
+                            typeof(CardLocation),
+                            typeof(IEnumerable<AbstractModel>).MakeByRefType(),
+                        ]),
+                ];
+#else
+                return
+                [
+                    new(
+                        typeof(Hook),
+                        nameof(Hook.ModifyCardPlayResultPileTypeAndPosition),
+                        [
+                            typeof(CombatStateCompat),
+                            typeof(CardModel),
+                            typeof(bool),
+                            typeof(ResourceInfo),
+                            typeof(PileType),
+                            typeof(CardPilePosition),
+                            typeof(IEnumerable<AbstractModel>).MakeByRefType(),
+                        ]),
+                ];
+#endif
+            }
+
+#if STS2_AT_LEAST_0_109_0
+            public static void Prefix(CardModel card, ref CardLocation cardLocation)
+            {
+                if (!ModelCapabilityPatchAudit.ShouldRunFallbackCardPlayResultPatch())
+                    return;
+
+                cardLocation.pileType = CardModelCapabilityHost.ApplyResultPileTypeForCardPlay(
+                    card,
+                    cardLocation.pileType);
+            }
+#else
+            public static void Prefix(CardModel card, ref PileType pileType)
+            {
+                if (!ModelCapabilityPatchAudit.ShouldRunFallbackCardPlayResultPatch())
+                    return;
+
+                pileType = CardModelCapabilityHost.ApplyResultPileTypeForCardPlay(card, pileType);
             }
 #endif
         }

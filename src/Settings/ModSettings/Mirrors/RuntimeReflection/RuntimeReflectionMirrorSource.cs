@@ -122,6 +122,9 @@ namespace STS2RitsuLib.Settings
                 providers.Add(providerType);
             }
 
+            if (ShouldSkipFullTypeScan(asm))
+                return;
+
             foreach (var type in SafeGetTypes(asm))
             {
                 if (type.GetCustomAttribute<ModSettingsPageAttribute>() == null)
@@ -130,6 +133,47 @@ namespace STS2RitsuLib.Settings
                     continue;
                 providers.Add(type);
             }
+        }
+
+        private static bool ShouldSkipFullTypeScan(Assembly asm)
+        {
+            if (asm.IsDynamic)
+                return true;
+
+            string? name;
+            try
+            {
+                name = asm.GetName().Name;
+            }
+            catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+            {
+                return true;
+            }
+
+            if (string.IsNullOrWhiteSpace(name))
+                return true;
+
+            return name.Equals("sts2", StringComparison.OrdinalIgnoreCase) ||
+                   name.Equals("GodotSharp", StringComparison.OrdinalIgnoreCase) ||
+                   name.Equals("GodotSharpEditor", StringComparison.OrdinalIgnoreCase) ||
+                   name.Equals("0Harmony", StringComparison.OrdinalIgnoreCase) ||
+                   name.Equals("Steamworks.NET", StringComparison.OrdinalIgnoreCase) ||
+                   name.Equals("mscorlib", StringComparison.OrdinalIgnoreCase) ||
+                   name.Equals("netstandard", StringComparison.OrdinalIgnoreCase) ||
+                   name.Equals("WindowsBase", StringComparison.OrdinalIgnoreCase) ||
+                   name.Equals("Newtonsoft.Json", StringComparison.OrdinalIgnoreCase) ||
+                   name.Equals("Sentry", StringComparison.OrdinalIgnoreCase) ||
+                   name.Equals("STS2-RitsuLib.Shared", StringComparison.OrdinalIgnoreCase) ||
+                   name.Equals("STS2-RitsuLib.Ui", StringComparison.OrdinalIgnoreCase) ||
+                   name.Equals("STS2-RitsuLib.Settings", StringComparison.OrdinalIgnoreCase) ||
+                   name.Equals("STS2-RitsuLib.Loader", StringComparison.OrdinalIgnoreCase) ||
+                   name.Equals("STS2-RitsuLib.Analyzers", StringComparison.OrdinalIgnoreCase) ||
+                   name.StartsWith("System.", StringComparison.OrdinalIgnoreCase) ||
+                   name.StartsWith("Microsoft.", StringComparison.OrdinalIgnoreCase) ||
+                   name.StartsWith("Mono.", StringComparison.OrdinalIgnoreCase) ||
+                   name.StartsWith("MonoMod.", StringComparison.OrdinalIgnoreCase) ||
+                   name.StartsWith("Godot.", StringComparison.OrdinalIgnoreCase) ||
+                   name.StartsWith("Sentry.", StringComparison.OrdinalIgnoreCase);
         }
 
         private static void AddRuntimeRegisteredProvider(string providerTypeName, string? assemblyName,

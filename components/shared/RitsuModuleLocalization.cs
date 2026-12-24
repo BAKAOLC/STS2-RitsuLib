@@ -39,5 +39,12 @@ namespace STS2RitsuLib
         {
             return Instance.Get(key, fallback);
         }
+
+        internal static string GetPublishedOrFallback(string key, string fallback)
+        {
+            return Localization.IsValueCreated
+                ? Localization.Value.GetPublishedOrFallback(key, fallback)
+                : fallback;
+        }
     }
 }

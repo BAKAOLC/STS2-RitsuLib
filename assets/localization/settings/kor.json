@@ -1817,5 +1817,15 @@
   "ritsulib.diagnostics.panel.tag.modLoadFailure": "[모드 로드 실패]",
   "ritsulib.diagnostics.panel.tag.compatibility": "[호환성]",
   "ritsulib.diagnostics.panel.tag.error": "[오류]",
-  "ritsulib.diagnostics.panel.tag.warning": "[경고]"
+  "ritsulib.diagnostics.panel.tag.warning": "[경고]",
+  "ritsulib.diagnostics.panel.action.copiedShort": "복사됨",
+  "ritsulib.diagnostics.panel.issue.showDetails": "기술 세부 정보 보기",
+  "ritsulib.diagnostics.panel.issue.hideDetails": "기술 세부 정보 숨기기",
+  "ritsulib.diagnostics.toast.failedTitle": "RitsuLib 초기화 실패",
+  "ritsulib.diagnostics.toast.failedBody": "핵심 프레임워크 패치를 적용하지 못했습니다. 클릭하여 진단 정보를 확인하고 보고서를 복사하세요.",
+  "ritsulib.diagnostics.inlining.structTitle": "구조체 인터페이스 패치가 우회될 수 있음 ({0})",
+  "ritsulib.diagnostics.inlining.structSummary": "{0}이(가) 보호 전달자 없이 패치된 구조체 메서드 {1}을(를) 호출합니다. 관련 모드 제작자에게 자가 점검 번들을 공유해 주세요.",
+  "ritsulib.diagnostics.inlining.jitTitle": "JIT 인라이닝으로 패치가 우회될 수 있음 ({0})",
+  "ritsulib.diagnostics.inlining.jitSummaryExternal": "{1}의 인라이닝이 비활성화되기 전에 {0}이(가) 컴파일되었습니다({2}). 가능하면 대상 모드를 먼저 불러오거나 모드 제작자에게 자가 점검 번들을 공유해 주세요.",
+  "ritsulib.diagnostics.inlining.jitSummaryShared": "RitsuLib가 {1}의 인라이닝을 비활성화하기 전에 {0}이(가) 컴파일되었습니다. {2}도 {0}을(를) 패치하므로 자동 래퍼 재구성을 건너뛰었습니다."
 }

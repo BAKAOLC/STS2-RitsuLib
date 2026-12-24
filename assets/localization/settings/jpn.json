@@ -1817,5 +1817,15 @@
   "ritsulib.diagnostics.panel.tag.modLoadFailure": "[Mod 読込失敗]",
   "ritsulib.diagnostics.panel.tag.compatibility": "[互換性]",
   "ritsulib.diagnostics.panel.tag.error": "[エラー]",
-  "ritsulib.diagnostics.panel.tag.warning": "[警告]"
+  "ritsulib.diagnostics.panel.tag.warning": "[警告]",
+  "ritsulib.diagnostics.panel.action.copiedShort": "コピー完了",
+  "ritsulib.diagnostics.panel.issue.showDetails": "技術的な詳細を表示",
+  "ritsulib.diagnostics.panel.issue.hideDetails": "技術的な詳細を隠す",
+  "ritsulib.diagnostics.toast.failedTitle": "RitsuLib の初期化に失敗しました",
+  "ritsulib.diagnostics.toast.failedBody": "重要なフレームワークパッチを適用できませんでした。クリックして診断詳細を確認し、レポートをコピーしてください。",
+  "ritsulib.diagnostics.inlining.structTitle": "構造体インターフェースパッチがバイパスされる可能性 ({0})",
+  "ritsulib.diagnostics.inlining.structSummary": "{0} は保護フォワーダーなしでパッチ済みの構造体メソッド {1} を呼び出しています。関連 Mod 作者にセルフチェックバンドルを共有してください。",
+  "ritsulib.diagnostics.inlining.jitTitle": "JIT インライン化によりパッチがバイパスされる可能性 ({0})",
+  "ritsulib.diagnostics.inlining.jitSummaryExternal": "{1} のインライン化が無効化される前に {0} がコンパイルされました（{2}）。依存関係が許せば対象 Mod を先に読み込むか、セルフチェックバンドルを共有してください。",
+  "ritsulib.diagnostics.inlining.jitSummaryShared": "RitsuLib が {1} のインライン化を無効化する前に {0} がコンパイルされました。{2} も {0} にパッチを適用しているため、自動再構築はスキップされました。"
 }

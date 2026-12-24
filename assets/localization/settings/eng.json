@@ -1820,5 +1820,15 @@
   "ritsulib.diagnostics.panel.tag.modLoadFailure": "[Mod Load Error]",
   "ritsulib.diagnostics.panel.tag.compatibility": "[Compatibility]",
   "ritsulib.diagnostics.panel.tag.error": "[Error]",
-  "ritsulib.diagnostics.panel.tag.warning": "[Warning]"
+  "ritsulib.diagnostics.panel.tag.warning": "[Warning]",
+  "ritsulib.diagnostics.panel.action.copiedShort": "Copied",
+  "ritsulib.diagnostics.panel.issue.showDetails": "Show technical details",
+  "ritsulib.diagnostics.panel.issue.hideDetails": "Hide technical details",
+  "ritsulib.diagnostics.toast.failedTitle": "RitsuLib initialization failed",
+  "ritsulib.diagnostics.toast.failedBody": "Critical framework patches could not be applied. Click to view diagnostics and copy a report.",
+  "ritsulib.diagnostics.inlining.structTitle": "Struct interface patch may be bypassed ({0})",
+  "ritsulib.diagnostics.inlining.structSummary": "{0} invokes patched struct method {1} without a guarded forwarder. Share a self-check bundle with the involved mod authors.",
+  "ritsulib.diagnostics.inlining.jitTitle": "Patch may be bypassed by JIT inlining ({0})",
+  "ritsulib.diagnostics.inlining.jitSummaryExternal": "{0} was compiled before {1} disabled inlining ({2}). Try loading the target mod earlier or share a self-check bundle with the mod authors.",
+  "ritsulib.diagnostics.inlining.jitSummaryShared": "{0} was compiled before RitsuLib disabled inlining on {1}. Automatic wrapper rebuild was skipped because {2} also patches {0}."
 }

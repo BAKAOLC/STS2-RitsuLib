@@ -58,6 +58,9 @@ namespace STS2RitsuLib.Networking.MessageExtensions
         private static Dictionary<Type, TailOwnerRegistration> _activeRegistrations = [];
         private static readonly ConcurrentDictionary<Type, SerializeBoundaryGuardState> SerializeBoundaryStates = new();
 
+        private static readonly ConcurrentDictionary<(Type MessageType, SerializeBoundaryGuardState State), byte>
+            ReportedBoundaryAnomalies = new();
+
         [ThreadStatic] private static Stack<RitsuNetMessageTailReadContext>? _readContextStack;
 
         internal static bool TryGetCurrentReadContext(out RitsuNetMessageTailReadContext context)
@@ -152,6 +155,7 @@ namespace STS2RitsuLib.Networking.MessageExtensions
         {
             Volatile.Write(ref _activeRegistrations, []);
             SerializeBoundaryStates.Clear();
+            ReportedBoundaryAnomalies.Clear();
         }
 
         internal static MethodInfo CreateSerializePostfix(MethodBase original)
@@ -224,19 +228,23 @@ namespace STS2RitsuLib.Networking.MessageExtensions
                 case 0:
                 {
                     SerializeBoundaryStates[messageType] = SerializeBoundaryGuardState.Unmatched;
-                    var reason =
-                        $"No constrained IPacketSerializable.Serialize call site was found in {original}; " +
-                        "another transpiler or game update may have altered packet serialization.";
-                    RitsuLibFramework.Logger.Warn($"[NetMessageTailExtensions] {reason}");
-                    RitsuDiagnosticStore.RecordIssue(new(
-                        RitsuDiagnosticSeverity.Warning,
-                        RitsuDiagnosticCategory.CompatibilityWarning,
-                        RitsuDiagnosticConfidence.Medium,
-                        false,
-                        $"net_message_tail_serialize_boundary_unmatched|{messageType.Name}",
-                        "RitsuNetMessageBusTailPatches.TranspileSerializeMessage",
-                        $"Packet serialization boundary not matched ({messageType.Name})",
-                        reason));
+                    if (ReportedBoundaryAnomalies.TryAdd((messageType, SerializeBoundaryGuardState.Unmatched), 0))
+                    {
+                        var reason =
+                            $"No constrained IPacketSerializable.Serialize call site was found in {original}; " +
+                            "another transpiler or game update may have altered packet serialization.";
+                        RitsuLibFramework.Logger.Warn($"[NetMessageTailExtensions] {reason}");
+                        RitsuDiagnosticStore.RecordIssue(new(
+                            RitsuDiagnosticSeverity.Warning,
+                            RitsuDiagnosticCategory.CompatibilityWarning,
+                            RitsuDiagnosticConfidence.Medium,
+                            false,
+                            $"net_message_tail_serialize_boundary_unmatched|{messageType.Name}",
+                            "RitsuNetMessageBusTailPatches.TranspileSerializeMessage",
+                            $"Packet serialization boundary not matched ({messageType.Name})",
+                            reason));
+                    }
+
                     break;
                 }
                 case 1:
@@ -245,19 +253,23 @@ namespace STS2RitsuLib.Networking.MessageExtensions
                 case > 1:
                 {
                     SerializeBoundaryStates[messageType] = SerializeBoundaryGuardState.MultipleMatches;
-                    var reason =
-                        $"Observed {totalBoundaries} packet serialization call sites (rewritten={rewritten}, alreadyGuarded={alreadyGuarded}) in {original}; " +
-                        "expected 1 in vanilla IL.";
-                    RitsuLibFramework.Logger.Warn($"[NetMessageTailExtensions] {reason}");
-                    RitsuDiagnosticStore.RecordIssue(new(
-                        RitsuDiagnosticSeverity.Warning,
-                        RitsuDiagnosticCategory.CompatibilityWarning,
-                        RitsuDiagnosticConfidence.Low,
-                        false,
-                        $"net_message_tail_serialize_boundary_multiple|{messageType.Name}",
-                        "RitsuNetMessageBusTailPatches.TranspileSerializeMessage",
-                        $"Multiple packet serialization call sites matched ({messageType.Name})",
-                        reason));
+                    if (ReportedBoundaryAnomalies.TryAdd((messageType, SerializeBoundaryGuardState.MultipleMatches), 0))
+                    {
+                        var reason =
+                            $"Observed {totalBoundaries} packet serialization call sites (rewritten={rewritten}, alreadyGuarded={alreadyGuarded}) in {original}; " +
+                            "expected 1 in vanilla IL.";
+                        RitsuLibFramework.Logger.Warn($"[NetMessageTailExtensions] {reason}");
+                        RitsuDiagnosticStore.RecordIssue(new(
+                            RitsuDiagnosticSeverity.Warning,
+                            RitsuDiagnosticCategory.CompatibilityWarning,
+                            RitsuDiagnosticConfidence.Low,
+                            false,
+                            $"net_message_tail_serialize_boundary_multiple|{messageType.Name}",
+                            "RitsuNetMessageBusTailPatches.TranspileSerializeMessage",
+                            $"Multiple packet serialization call sites matched ({messageType.Name})",
+                            reason));
+                    }
+
                     break;
                 }
             }
@@ -301,6 +313,7 @@ namespace STS2RitsuLib.Networking.MessageExtensions
 
             var patches = new List<DynamicPatchInfo>(registrations.Length);
             SerializeBoundaryStates.Clear();
+            ReportedBoundaryAnomalies.Clear();
             var criticalConstructionFailed = false;
             foreach (var registration in registrations)
                 try
@@ -356,7 +369,7 @@ namespace STS2RitsuLib.Networking.MessageExtensions
                         var boundaryState = SerializeBoundaryStates.GetValueOrDefault(
                             registration.MessageType,
                             SerializeBoundaryGuardState.NotObserved);
-                        if (boundaryState != SerializeBoundaryGuardState.Confirmed)
+                        if (boundaryState == SerializeBoundaryGuardState.NotObserved)
                             RitsuLibFramework.Logger.Warn(
                                 $"[NetMessageTailExtensions] Message tail '{registration.PatchId}' for {registration.MessageType.Name} is active, " +
                                 $"but serialize inlining boundary state is {boundaryState}.");

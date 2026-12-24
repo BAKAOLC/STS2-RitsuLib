@@ -1,10 +1,13 @@
-﻿using System.Text;
+﻿using System.Runtime.CompilerServices;
+using System.Text;
 using Godot;
 using MegaCrit.Sts2.Core.ControllerInput;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Nodes.Screens.ScreenContext;
 using STS2RitsuLib.Compat;
+using STS2RitsuLib.Data;
 using STS2RitsuLib.Diagnostics.Logging;
+using STS2RitsuLib.Patching.Inlining;
 using STS2RitsuLib.Settings;
 using STS2RitsuLib.Ui.Shell;
 using STS2RitsuLib.Ui.Shell.Theme;
@@ -24,8 +27,8 @@ namespace STS2RitsuLib.Diagnostics.Ui
     internal sealed partial class RitsuDiagnosticsPanel : Control, IScreenContext
     {
         private const int ControllerScrollStep = 72;
+        private static readonly ConditionalWeakTable<Button, CopyFlashState> CopyFlashStates = new();
         private readonly Action<RitsuDiagnosticsPanel>? _closeAction;
-        private Label? _feedbackLabel;
         private ScrollContainer? _mainScroll;
         private RitsuShellThemeBinding? _themeBinding;
 
@@ -74,7 +77,6 @@ namespace STS2RitsuLib.Diagnostics.Ui
                     ClearAllChildren();
                     DefaultFocusedControl = null;
                     _mainScroll = null;
-                    _feedbackLabel = null;
                     InitializationFailed = true;
                     RitsuLibFramework.Logger.Warn(
                         $"[Diagnostics] Emergency plain diagnostics panel build failed: {emergencyEx.Message}");
@@ -116,15 +118,16 @@ namespace STS2RitsuLib.Diagnostics.Ui
             ModSettingsModalHost.ModalPresentation presentation,
             Action closeAction)
         {
+            RefreshLocalizedDiagnosticsForDisplay();
             var snapshot = RitsuDiagnosticStore.GetSnapshot();
-            var feedbackLabel = CreateStyledLabel(
-                string.Empty,
-                14,
-                RitsuShellTheme.Current.Text.LabelSecondary);
-            feedbackLabel.Visible = false;
-
-            BuildStyledBodySections(presentation.ScrollContent, snapshot);
-            presentation.BodyStack.AddChild(feedbackLabel);
+            presentation.BodyScroll.FollowFocus = true;
+            var bodyFocusControls = new List<Control>();
+            BuildStyledBodySections(
+                presentation.ScrollContent,
+                snapshot,
+                presentation.BodyScroll,
+                bodyFocusControls,
+                presentation.RefreshScrollLayout);
 
             var actionRow = new HBoxContainer
             {
@@ -134,17 +137,19 @@ namespace STS2RitsuLib.Diagnostics.Ui
             };
             actionRow.AddThemeConstantOverride("separation", 10);
 
-            var focusControls = new List<Control>(4);
+            var actionFocusControls = new List<Control>(4);
 
+            var copyLabel = SafeLocalize("ritsulib.diagnostics.panel.action.copyReport", "Copy report");
             var copyButton = new ModSettingsTextButton(
-                SafeLocalize("ritsulib.diagnostics.panel.action.copyReport", "Copy report"),
+                copyLabel,
                 ModSettingsButtonTone.Normal,
-                () => CopyReportToClipboard(feedbackLabel))
+                null)
             {
                 CustomMinimumSize = new(160f, RitsuShellTheme.Current.Metric.Entry.ValueMinHeight),
             };
+            copyButton.Pressed += () => CopyReportToClipboard(copyButton, copyLabel);
             actionRow.AddChild(copyButton);
-            focusControls.Add(copyButton);
+            actionFocusControls.Add(copyButton);
 
             var logsButton = new ModSettingsTextButton(
                 SafeLocalize("ritsulib.diagnostics.panel.action.openLogs", "Open logs folder"),
@@ -154,7 +159,7 @@ namespace STS2RitsuLib.Diagnostics.Ui
                 CustomMinimumSize = new(170f, RitsuShellTheme.Current.Metric.Entry.ValueMinHeight),
             };
             actionRow.AddChild(logsButton);
-            focusControls.Add(logsButton);
+            actionFocusControls.Add(logsButton);
 
             if (!string.IsNullOrWhiteSpace(RitsuDebugLogPipeline.ViewerUrl))
             {
@@ -166,7 +171,7 @@ namespace STS2RitsuLib.Diagnostics.Ui
                     CustomMinimumSize = new(170f, RitsuShellTheme.Current.Metric.Entry.ValueMinHeight),
                 };
                 actionRow.AddChild(viewerButton);
-                focusControls.Add(viewerButton);
+                actionFocusControls.Add(viewerButton);
             }
 
             var closeButton = new ModSettingsTextButton(
@@ -177,10 +182,57 @@ namespace STS2RitsuLib.Diagnostics.Ui
                 CustomMinimumSize = new(130f, RitsuShellTheme.Current.Metric.Entry.ValueMinHeight),
             };
             actionRow.AddChild(closeButton);
-            focusControls.Add(closeButton);
+            actionFocusControls.Add(closeButton);
 
             presentation.BodyStack.AddChild(actionRow);
-            ModSettingsModalHost.WireFocusTrap(presentation.Entry, focusControls, false);
+            var allFocusControls = new List<Control>(bodyFocusControls.Count + actionFocusControls.Count);
+            allFocusControls.AddRange(bodyFocusControls);
+            allFocusControls.AddRange(actionFocusControls);
+            ModSettingsModalHost.WireFocusTrap(presentation.Entry, allFocusControls, false);
+            if (bodyFocusControls.Count > 0)
+            {
+                for (var i = 0; i < bodyFocusControls.Count; i++)
+                {
+                    var current = bodyFocusControls[i];
+                    var selfPath = current.GetPath();
+                    current.FocusNeighborLeft = selfPath;
+                    current.FocusNeighborRight = selfPath;
+                    current.FocusNeighborTop = i > 0 ? bodyFocusControls[i - 1].GetPath() : selfPath;
+                    current.FocusNeighborBottom = i + 1 < bodyFocusControls.Count
+                        ? bodyFocusControls[i + 1].GetPath()
+                        : closeButton.GetPath();
+                }
+
+                var lastBodyPath = bodyFocusControls[^1].GetPath();
+                for (var i = 0; i < actionFocusControls.Count; i++)
+                {
+                    var current = actionFocusControls[i];
+                    var selfPath = current.GetPath();
+                    current.FocusNeighborLeft = actionFocusControls[Math.Max(0, i - 1)].GetPath();
+                    current.FocusNeighborRight =
+                        actionFocusControls[Math.Min(actionFocusControls.Count - 1, i + 1)].GetPath();
+                    current.FocusNeighborTop = lastBodyPath;
+                    current.FocusNeighborBottom = selfPath;
+                }
+            }
+
+            var allowActionVerticalScroll = bodyFocusControls.Count == 0;
+            foreach (var actionControl in actionFocusControls)
+            {
+                var capturedControl = actionControl;
+                capturedControl.GuiInput += inputEvent =>
+                {
+                    if (!TryGetVerticalScrollDirection(inputEvent, out var direction, out var isPage))
+                        return;
+
+                    if (!isPage && !allowActionVerticalScroll)
+                        return;
+
+                    if (TryStepScroll(presentation.BodyScroll, direction, isPage))
+                        capturedControl.AcceptEvent();
+                };
+            }
+
             presentation.RefreshScrollLayout();
             ModSettingsModalHost.FocusDeferred(closeButton);
         }
@@ -204,6 +256,7 @@ namespace STS2RitsuLib.Diagnostics.Ui
         private void BuildStyledUi(RitsuShellTheme theme)
         {
             RitsuShellTooltipTheme.ApplyToTreeRoot(this, theme);
+            RefreshLocalizedDiagnosticsForDisplay();
             var snapshot = RitsuDiagnosticStore.GetSnapshot();
 
             var backdrop = new ColorRect
@@ -288,13 +341,15 @@ namespace STS2RitsuLib.Diagnostics.Ui
             };
             actions.AddThemeConstantOverride("separation", 8);
 
+            var copyLabel = SafeLocalize("ritsulib.diagnostics.panel.action.copyReport", "Copy report");
             var copyButton = new ModSettingsTextButton(
-                SafeLocalize("ritsulib.diagnostics.panel.action.copyReport", "Copy report"),
+                copyLabel,
                 ModSettingsButtonTone.Normal,
-                () => CopyReportToClipboard(_feedbackLabel))
+                null)
             {
                 CustomMinimumSize = new(108f, 34f),
             };
+            copyButton.Pressed += () => CopyReportToClipboard(copyButton, copyLabel);
             actions.AddChild(copyButton);
 
             var logsButton = new ModSettingsTextButton(
@@ -338,18 +393,12 @@ namespace STS2RitsuLib.Diagnostics.Ui
                 MouseFilter = MouseFilterEnum.Ignore,
             });
 
-            _feedbackLabel = CreateStyledLabel(
-                string.Empty,
-                13,
-                theme.State.Success);
-            _feedbackLabel.Visible = false;
-            root.AddChild(_feedbackLabel);
-
             var scroll = new ScrollContainer
             {
                 SizeFlagsHorizontal = SizeFlags.ExpandFill,
                 SizeFlagsVertical = SizeFlags.ExpandFill,
                 HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+                FollowFocus = true,
                 MouseFilter = MouseFilterEnum.Stop,
                 FocusMode = FocusModeEnum.None,
             };
@@ -374,7 +423,7 @@ namespace STS2RitsuLib.Diagnostics.Ui
             content.AddThemeConstantOverride("separation", 12);
             scrollMargin.AddChild(content);
 
-            BuildStyledBodySections(content, snapshot);
+            BuildStyledBodySections(content, snapshot, scroll);
             root.AddChild(scroll);
         }
 
@@ -429,11 +478,12 @@ namespace STS2RitsuLib.Diagnostics.Ui
             };
             header.AddChild(title);
 
+            var copyLabel = SafeLocalize("ritsulib.diagnostics.panel.action.copyReport", "Copy report");
             var copyButton = new Button
             {
-                Text = SafeLocalize("ritsulib.diagnostics.panel.action.copyReport", "Copy report"),
+                Text = copyLabel,
             };
-            copyButton.Pressed += () => CopyReportToClipboard(_feedbackLabel);
+            copyButton.Pressed += () => CopyReportToClipboard(copyButton, copyLabel);
             header.AddChild(copyButton);
 
             var logsButton = new Button
@@ -462,13 +512,6 @@ namespace STS2RitsuLib.Diagnostics.Ui
             DefaultFocusedControl = closeButton;
             root.AddChild(header);
 
-            _feedbackLabel = new()
-            {
-                Visible = false,
-                AutowrapMode = TextServer.AutowrapMode.WordSmart,
-            };
-            root.AddChild(_feedbackLabel);
-
             var statusLabel = new Label
             {
                 Text = FormatStatusHeadline(snapshot) + "\n" + FormatMetaLine(snapshot),
@@ -495,7 +538,12 @@ namespace STS2RitsuLib.Diagnostics.Ui
             scroll.AddChild(reportLabel);
         }
 
-        private static void BuildStyledBodySections(VBoxContainer content, RitsuDiagnosticSnapshot snapshot)
+        private static void BuildStyledBodySections(
+            VBoxContainer content,
+            RitsuDiagnosticSnapshot snapshot,
+            ScrollContainer? scrollContainer = null,
+            List<Control>? focusableBodyControls = null,
+            Action? onLayoutChanged = null)
         {
             var theme = RitsuShellTheme.Current;
             var statusColor = snapshot.IsFrameworkHalted
@@ -569,6 +617,7 @@ namespace STS2RitsuLib.Diagnostics.Ui
             var externalIssues = snapshot.Issues
                 .Where(static issue => !RitsuDiagnosticStore.IsFrameworkOwnedIssue(issue))
                 .ToArray();
+            var detailsPairs = new List<(Button ToggleButton, Control DetailsBox)>();
 
             content.AddChild(CreateStyledLabel(
                 SafeLocalize("ritsulib.diagnostics.panel.issues.frameworkTitle", "RitsuLib framework diagnostics"),
@@ -591,31 +640,44 @@ namespace STS2RitsuLib.Diagnostics.Ui
             else
             {
                 foreach (var issue in frameworkIssues)
-                    content.AddChild(BuildIssueCard(issue));
+                    content.AddChild(BuildIssueCard(issue, detailsPairs, focusableBodyControls, onLayoutChanged));
             }
 
-            if (externalIssues.Length == 0)
-                return;
+            if (externalIssues.Length > 0)
+            {
+                content.AddChild(CreateStyledLabel(
+                    SafeLocalize(
+                        "ritsulib.diagnostics.panel.issues.externalTitle",
+                        "Other mod compatibility notices"),
+                    16,
+                    RitsuShellTheme.Current.Text.RichTitle,
+                    true));
+                content.AddChild(CreateStyledLabel(
+                    SafeLocalize(
+                        "ritsulib.diagnostics.panel.issues.externalHint",
+                        "High-confidence compatibility or load errors attributed to other mods. These do not indicate a RitsuLib failure."),
+                    13,
+                    RitsuShellTheme.Current.Text.LabelSecondary));
 
-            content.AddChild(CreateStyledLabel(
-                SafeLocalize(
-                    "ritsulib.diagnostics.panel.issues.externalTitle",
-                    "Other mod compatibility notices"),
-                16,
-                RitsuShellTheme.Current.Text.RichTitle,
-                true));
-            content.AddChild(CreateStyledLabel(
-                SafeLocalize(
-                    "ritsulib.diagnostics.panel.issues.externalHint",
-                    "High-confidence compatibility or load errors attributed to other mods. These do not indicate a RitsuLib failure."),
-                13,
-                RitsuShellTheme.Current.Text.LabelSecondary));
+                foreach (var issue in externalIssues)
+                    content.AddChild(BuildIssueCard(issue, detailsPairs, focusableBodyControls, onLayoutChanged));
+            }
 
-            foreach (var issue in externalIssues)
-                content.AddChild(BuildIssueCard(issue));
+            if (scrollContainer != null)
+                for (var i = 0; i < detailsPairs.Count; i++)
+                    AttachDetailsScrollNavigation(
+                        detailsPairs[i].ToggleButton,
+                        detailsPairs[i].DetailsBox,
+                        scrollContainer,
+                        i == 0,
+                        i == detailsPairs.Count - 1);
         }
 
-        private static Control BuildIssueCard(RitsuDiagnosticIssue issue)
+        private static Control BuildIssueCard(
+            RitsuDiagnosticIssue issue,
+            List<(Button ToggleButton, Control DetailsBox)> detailsPairs,
+            List<Control>? focusableBodyControls = null,
+            Action? onLayoutChanged = null)
         {
             var headerColor = ResolveIssueHeaderColor(issue.Severity);
             var card = CreateAccentCard(headerColor, 3);
@@ -649,7 +711,7 @@ namespace STS2RitsuLib.Diagnostics.Ui
             if (!string.IsNullOrWhiteSpace(issue.Summary) &&
                 !string.Equals(issue.Summary.Trim(), issue.Title.Trim(), StringComparison.Ordinal))
                 body.AddChild(CreateStyledLabel(
-                    issue.Summary,
+                    NormalizeDisplayText(issue.Summary),
                     14,
                     RitsuShellTheme.Current.Text.RichBody));
 
@@ -686,7 +748,8 @@ namespace STS2RitsuLib.Diagnostics.Ui
 
             if (!string.IsNullOrWhiteSpace(issue.TargetSignature))
                 body.AddChild(CreateStyledLabel(
-                    SafeFormat("ritsulib.diagnostics.panel.issue.target", "Target: {0}", issue.TargetSignature),
+                    SafeFormat("ritsulib.diagnostics.panel.issue.target", "Target: {0}",
+                        FormatCompactTargetSignature(issue.TargetSignature)),
                     13,
                     RitsuShellTheme.Current.Text.LabelSecondary));
 
@@ -695,9 +758,18 @@ namespace STS2RitsuLib.Diagnostics.Ui
                     StringComparison.Ordinal) &&
                 !string.Equals(issue.TechnicalDetails.Trim(), issue.Summary.Trim(), StringComparison.Ordinal))
             {
+                var normalizedDetails = NormalizeDisplayText(issue.TechnicalDetails);
+                var showDetailsText = SafeLocalize(
+                    "ritsulib.diagnostics.panel.issue.showDetails",
+                    "Show technical details");
+                var hideDetailsText = SafeLocalize(
+                    "ritsulib.diagnostics.panel.issue.hideDetails",
+                    "Hide technical details");
+
                 var detailsBox = new PanelContainer
                 {
                     SizeFlagsHorizontal = SizeFlags.ExpandFill,
+                    Visible = false,
                 };
                 detailsBox.AddThemeStyleboxOverride("panel", CreateDetailsInsetStyle());
                 var detailsMargin = new MarginContainer();
@@ -706,10 +778,38 @@ namespace STS2RitsuLib.Diagnostics.Ui
                 detailsMargin.AddThemeConstantOverride("margin_right", 10);
                 detailsMargin.AddThemeConstantOverride("margin_bottom", 8);
                 detailsMargin.AddChild(CreateStyledLabel(
-                    issue.TechnicalDetails,
+                    normalizedDetails,
                     12,
                     RitsuShellTheme.Current.Text.RichSecondary));
                 detailsBox.AddChild(detailsMargin);
+
+                var toggleRow = new HBoxContainer
+                {
+                    SizeFlagsHorizontal = SizeFlags.ExpandFill,
+                    MouseFilter = MouseFilterEnum.Ignore,
+                };
+                var toggleButton = new ModSettingsTextButton(
+                    $"▸ {showDetailsText}",
+                    ModSettingsButtonTone.Normal,
+                    null)
+                {
+                    SizeFlagsHorizontal = SizeFlags.ShrinkBegin,
+                    CustomMinimumSize = new(132f, 28f),
+                };
+                toggleButton.Pressed += () =>
+                {
+                    if (!IsInstanceValid(detailsBox) || !IsInstanceValid(toggleButton))
+                        return;
+
+                    var nextVisible = !detailsBox.Visible;
+                    detailsBox.Visible = nextVisible;
+                    toggleButton.Text = nextVisible ? $"▾ {hideDetailsText}" : $"▸ {showDetailsText}";
+                    onLayoutChanged?.Invoke();
+                };
+                toggleRow.AddChild(toggleButton);
+                focusableBodyControls?.Add(toggleButton);
+                detailsPairs.Add((toggleButton, detailsBox));
+                body.AddChild(toggleRow);
                 body.AddChild(detailsBox);
             }
 
@@ -788,7 +888,7 @@ namespace STS2RitsuLib.Diagnostics.Ui
                 sb.AppendLine();
             }
 
-            return sb.ToString().TrimEnd();
+            return NormalizeDisplayText(sb.ToString());
         }
 
         private static string FormatStatusHeadline(RitsuDiagnosticSnapshot snapshot)
@@ -925,7 +1025,7 @@ namespace STS2RitsuLib.Diagnostics.Ui
             return label;
         }
 
-        private static void CopyReportToClipboard(Label? feedbackLabel)
+        private static void CopyReportToClipboard(Button? copyButton, string originalButtonText)
         {
             try
             {
@@ -943,16 +1043,24 @@ namespace STS2RitsuLib.Diagnostics.Ui
                 var copiedText = SafeLocalize(
                     "ritsulib.diagnostics.panel.action.copied",
                     "Diagnostic report copied to clipboard.");
-                if (feedbackLabel != null && IsInstanceValid(feedbackLabel))
+                var titleText = SafeLocalize("ritsulib.diagnostics.panel.title", "Runtime diagnostics");
+                var toastDispatched = false;
+                try
                 {
-                    feedbackLabel.Text = copiedText;
-                    feedbackLabel.Visible = true;
+                    var toastEnabled = TryGetToastEnabled();
+                    var result = RitsuToastService.TryShowImmediateOnReadyHost(
+                        RitsuToastRequest.Info(copiedText, titleText),
+                        toastEnabled);
+                    toastDispatched = result == RitsuToastDispatchResult.AcceptedByHost;
+                }
+                catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+                {
+                    RitsuLibFramework.Logger.Debug(
+                        $"[Diagnostics] Toast notification unavailable for copy feedback: {ex.Message}");
                 }
 
-                if (!RitsuLibFramework.IsExecutionHalted)
-                    RitsuToastService.ShowInfo(
-                        copiedText,
-                        SafeLocalize("ritsulib.diagnostics.panel.title", "Runtime diagnostics"));
+                if (!toastDispatched && copyButton != null && IsInstanceValid(copyButton))
+                    FlashButtonCopiedLabel(copyButton, originalButtonText);
             }
             catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
             {
@@ -960,9 +1068,148 @@ namespace STS2RitsuLib.Diagnostics.Ui
             }
         }
 
+        private static void FlashButtonCopiedLabel(Button button, string originalText)
+        {
+            var copiedShort = SafeLocalize("ritsulib.diagnostics.panel.action.copiedShort", "Copied");
+            var state = CopyFlashStates.GetOrCreateValue(button);
+            var generation = ++state.Generation;
+            button.Text = copiedShort;
+            var timer = button.GetTree()?.CreateTimer(1.8d);
+            if (timer == null)
+                return;
+
+            timer.Timeout += () =>
+            {
+                if (state.Generation == generation && IsInstanceValid(button))
+                    button.Text = originalText;
+            };
+        }
+
+        private static void RefreshLocalizedDiagnosticsForDisplay()
+        {
+            try
+            {
+                ModSettingsLocalization.Instance.EnsureLoaded();
+            }
+            catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+            {
+                _ = ex;
+            }
+
+            try
+            {
+                HarmonyInliningProtectionService.PublishActiveAuditDiagnostics();
+            }
+            catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+            {
+                _ = ex;
+            }
+        }
+
+        private static bool TryGetToastEnabled()
+        {
+            try
+            {
+                return RitsuLibSettingsStore.GetToastSettings().Enabled;
+            }
+            catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+            {
+                _ = ex;
+                return true;
+            }
+        }
+
+        private static string NormalizeDisplayText(string text)
+        {
+            return text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n').TrimEnd();
+        }
+
+        private static string FormatCompactTargetSignature(string targetSignature)
+        {
+            var trimmed = targetSignature.Trim();
+            var openParen = trimmed.IndexOf('(');
+            var head = openParen >= 0 ? trimmed[..openParen] : trimmed;
+            var lastTopLevelSpace = FindLastTopLevelChar(head, ' ');
+            var qualifiedMember = lastTopLevelSpace >= 0 ? head[(lastTopLevelSpace + 1)..] : head;
+            var memberDot = FindLastTopLevelChar(qualifiedMember, '.');
+            string shortMember;
+            if (memberDot <= 0)
+            {
+                shortMember = CompactGenericSegment(qualifiedMember);
+            }
+            else
+            {
+                var methodPart = CompactGenericSegment(qualifiedMember[(memberDot + 1)..]);
+                var typePart = qualifiedMember[..memberDot];
+                var typeDot = FindLastTopLevelChar(typePart, '.');
+                var shortType = CompactGenericSegment(typeDot >= 0 ? typePart[(typeDot + 1)..] : typePart);
+                shortMember = $"{shortType}.{methodPart}";
+            }
+
+            if (openParen < 0)
+                return shortMember;
+
+            var closeParen = trimmed.LastIndexOf(')');
+            if (closeParen <= openParen + 1)
+                return $"{shortMember}()";
+
+            var paramCount = CountTopLevelParameters(trimmed[(openParen + 1)..closeParen]);
+            return $"{shortMember}({paramCount} param{(paramCount == 1 ? string.Empty : "s")})";
+        }
+
+        private static string CompactGenericSegment(string segment)
+        {
+            var genericStart = segment.IndexOf('<');
+            return genericStart >= 0 ? $"{segment[..genericStart]}<…>" : segment;
+        }
+
+        private static int FindLastTopLevelChar(string text, char target)
+        {
+            var depth = 0;
+            var lastIndex = -1;
+            for (var i = 0; i < text.Length; i++)
+            {
+                var ch = text[i];
+                depth = ch switch
+                {
+                    '<' => depth + 1,
+                    '>' when depth > 0 => depth - 1,
+                    _ => depth,
+                };
+                if (depth == 0 && ch == target)
+                    lastIndex = i;
+            }
+
+            return lastIndex;
+        }
+
+        private static int CountTopLevelParameters(string paramSpan)
+        {
+            if (string.IsNullOrWhiteSpace(paramSpan))
+                return 0;
+
+            var depth = 0;
+            var count = 1;
+            foreach (var ch in paramSpan)
+            {
+                depth = ch switch
+                {
+                    '<' or '(' or '[' => depth + 1,
+                    '>' or ')' or ']' when depth > 0 => depth - 1,
+                    _ => depth,
+                };
+                if (depth == 0 && ch == ',')
+                    count++;
+            }
+
+            return count;
+        }
+
         private static void OpenLogsFolder()
         {
-            GameCommonFolderOpener.OpenLogsWithoutToast("[Diagnostics][Panel][OpenLogs]");
+            GameCommonFolderOpener.OpenLogsFromUi(
+                SafeLocalize("ritsulib.diagnostics.panel.title", "Runtime diagnostics"),
+                "[Diagnostics][Panel][OpenLogs]");
         }
 
         private static void TryOpenDebugLogViewer()
@@ -1006,28 +1253,141 @@ namespace STS2RitsuLib.Diagnostics.Ui
             if (_mainScroll == null || !IsInstanceValid(_mainScroll))
                 return false;
 
-            var direction = 0;
+            return TryGetVerticalScrollDirection(inputEvent, out var direction, out var isPage) &&
+                   TryStepScroll(_mainScroll, direction, isPage);
+        }
+
+        private static void AttachDetailsScrollNavigation(
+            Button toggleButton,
+            Control detailsBox,
+            ScrollContainer scroll,
+            bool isFirstBodyControl,
+            bool isLastBodyControl)
+        {
+            toggleButton.GuiInput += inputEvent =>
+            {
+                if (!TryGetVerticalScrollDirection(inputEvent, out var direction, out var isPage))
+                    return;
+
+                if (!TryScrollExpandedRegion(
+                        scroll,
+                        detailsBox,
+                        direction,
+                        isPage,
+                        isFirstBodyControl,
+                        isLastBodyControl))
+                    return;
+
+                toggleButton.AcceptEvent();
+            };
+        }
+
+        private static bool TryGetVerticalScrollDirection(
+            InputEvent inputEvent,
+            out int direction,
+            out bool isPage)
+        {
+            direction = 0;
+            isPage = false;
             try
             {
-                if (inputEvent.IsActionPressed("ui_down") || inputEvent.IsActionPressed(MegaInput.down))
+                if (inputEvent.IsActionPressed("ui_page_down", true) ||
+                    inputEvent is InputEventKey { Pressed: true, Keycode: Key.Pagedown })
+                {
                     direction = 1;
-                else if (inputEvent.IsActionPressed("ui_up") || inputEvent.IsActionPressed(MegaInput.up))
+                    isPage = true;
+                    return true;
+                }
+
+                if (inputEvent.IsActionPressed("ui_page_up", true) ||
+                    inputEvent is InputEventKey { Pressed: true, Keycode: Key.Pageup })
+                {
                     direction = -1;
+                    isPage = true;
+                    return true;
+                }
+
+                if (inputEvent.IsActionPressed("ui_down", true) || inputEvent.IsActionPressed(MegaInput.down, true))
+                {
+                    direction = 1;
+                    return true;
+                }
+
+                if (inputEvent.IsActionPressed("ui_up", true) || inputEvent.IsActionPressed(MegaInput.up, true))
+                {
+                    direction = -1;
+                    return true;
+                }
             }
             catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
             {
                 _ = ex;
-                return false;
             }
 
-            if (direction == 0)
+            return false;
+        }
+
+        private static bool TryScrollExpandedRegion(
+            ScrollContainer scroll,
+            Control detailsBox,
+            int direction,
+            bool isPage,
+            bool isFirstBodyControl,
+            bool isLastBodyControl)
+        {
+            if (!IsInstanceValid(scroll))
                 return false;
 
-            var bar = _mainScroll.GetVScrollBar();
+            var bar = scroll.GetVScrollBar();
             if (!IsInstanceValid(bar))
                 return false;
 
-            bar.Value = Math.Clamp(bar.Value + direction * ControllerScrollStep, bar.MinValue, bar.MaxValue);
+            var maxScroll = Math.Max(bar.MinValue, bar.MaxValue - bar.Page);
+            if (direction > 0)
+            {
+                if (bar.Value >= maxScroll - 0.5d)
+                    return false;
+
+                if (isPage)
+                    return TryStepScroll(scroll, direction, true);
+
+                var detailsClippedBelow =
+                    IsInstanceValid(detailsBox) &&
+                    detailsBox.Visible &&
+                    detailsBox.GetGlobalRect().End.Y > scroll.GetGlobalRect().End.Y + 2f;
+                if (!detailsClippedBelow && !isLastBodyControl)
+                    return false;
+
+                return TryStepScroll(scroll, direction, false);
+            }
+
+            if (bar.Value <= bar.MinValue + 0.5d)
+                return false;
+
+            if (isPage || isFirstBodyControl)
+                return TryStepScroll(scroll, direction, isPage);
+
+            return false;
+        }
+
+        private static bool TryStepScroll(ScrollContainer scroll, int direction, bool isPage)
+        {
+            if (!IsInstanceValid(scroll))
+                return false;
+
+            var bar = scroll.GetVScrollBar();
+            if (!IsInstanceValid(bar))
+                return false;
+
+            var maxScroll = Math.Max(bar.MinValue, bar.MaxValue - bar.Page);
+            var step = isPage
+                ? Math.Max(ControllerScrollStep, bar.Page * 0.85d)
+                : ControllerScrollStep;
+            var target = Math.Clamp(bar.Value + direction * step, bar.MinValue, maxScroll);
+            if (Math.Abs(target - bar.Value) < 0.5d)
+                return false;
+
+            bar.Value = target;
             return true;
         }
 
@@ -1078,6 +1438,11 @@ namespace STS2RitsuLib.Diagnostics.Ui
             {
                 return string.Format(fallback, args);
             }
+        }
+
+        private sealed class CopyFlashState
+        {
+            public int Generation;
         }
     }
 }

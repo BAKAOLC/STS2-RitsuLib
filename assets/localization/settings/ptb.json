@@ -1817,5 +1817,15 @@
   "ritsulib.diagnostics.panel.tag.modLoadFailure": "[Mod Load Error]",
   "ritsulib.diagnostics.panel.tag.compatibility": "[Compatibility]",
   "ritsulib.diagnostics.panel.tag.error": "[Error]",
-  "ritsulib.diagnostics.panel.tag.warning": "[Warning]"
+  "ritsulib.diagnostics.panel.tag.warning": "[Warning]",
+  "ritsulib.diagnostics.panel.action.copiedShort": "Copiado",
+  "ritsulib.diagnostics.panel.issue.showDetails": "Mostrar detalhes técnicos",
+  "ritsulib.diagnostics.panel.issue.hideDetails": "Ocultar detalhes técnicos",
+  "ritsulib.diagnostics.toast.failedTitle": "Falha na inicialização do RitsuLib",
+  "ritsulib.diagnostics.toast.failedBody": "Não foi possível aplicar patches críticos do framework. Clique para ver o diagnóstico e copiar um relatório.",
+  "ritsulib.diagnostics.inlining.structTitle": "Patch de interface de struct pode ser ignorado ({0})",
+  "ritsulib.diagnostics.inlining.structSummary": "{0} chama o método de struct com patch {1} sem encaminhador protegido. Compartilhe um pacote de autoverificação com os autores dos mods envolvidos.",
+  "ritsulib.diagnostics.inlining.jitTitle": "Patch pode ser ignorado por inlining JIT ({0})",
+  "ritsulib.diagnostics.inlining.jitSummaryExternal": "{0} foi compilado antes de {1} desativar o inlining ({2}). Tente carregar o mod de destino antes ou compartilhe um pacote de autoverificação.",
+  "ritsulib.diagnostics.inlining.jitSummaryShared": "{0} foi compilado antes do RitsuLib desativar o inlining em {1}. A reconstrução automática foi ignorada porque {2} também aplica patch em {0}."
 }

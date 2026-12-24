@@ -38,12 +38,13 @@ namespace STS2RitsuLib.Utils
 
             try
             {
-                if (!FileAccess.FileExists(filePath))
+                if (string.IsNullOrWhiteSpace(filePath))
                 {
                     RitsuLibFramework.Logger.Debug($"[{context}] File not found at '{filePath}'");
                     return new()
                     {
                         Success = false,
+                        ErrorCode = Error.FileNotFound,
                         ErrorMessage = "File not found",
                     };
                 }
@@ -52,6 +53,17 @@ namespace STS2RitsuLib.Utils
                 if (file == null)
                 {
                     var error = FileAccess.GetOpenError();
+                    if (error == Error.FileNotFound)
+                    {
+                        RitsuLibFramework.Logger.Debug($"[{context}] File not found at '{filePath}'");
+                        return new()
+                        {
+                            Success = false,
+                            ErrorCode = error,
+                            ErrorMessage = "File not found",
+                        };
+                    }
+
                     RitsuLibFramework.Logger.ErrorNoTrace(
                         $"[{context}] Failed to open file '{filePath}' (Error: {error})");
                     return new()
@@ -62,7 +74,32 @@ namespace STS2RitsuLib.Utils
                     };
                 }
 
+                var length = file.GetLength();
                 var content = file.GetAsText();
+                var readError = file.GetError();
+                if (readError is not (Error.Ok or Error.FileEof))
+                {
+                    RitsuLibFramework.Logger.ErrorNoTrace(
+                        $"[{context}] Failed to read file '{filePath}' (Error: {readError})");
+                    return new()
+                    {
+                        Success = false,
+                        ErrorCode = readError,
+                        ErrorMessage = $"Failed to read file (Error: {readError})",
+                    };
+                }
+
+                if (length > 0 && content.Length == 0)
+                {
+                    RitsuLibFramework.Logger.ErrorNoTrace(
+                        $"[{context}] Failed to read non-empty file '{filePath}' (expected {length} bytes)");
+                    return new()
+                    {
+                        Success = false,
+                        ErrorCode = Error.FileCantRead,
+                        ErrorMessage = $"Failed to read non-empty file (expected {length} bytes)",
+                    };
+                }
 
                 if (string.IsNullOrWhiteSpace(content))
                 {

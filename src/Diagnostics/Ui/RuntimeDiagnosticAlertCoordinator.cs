@@ -32,21 +32,33 @@ namespace STS2RitsuLib.Diagnostics.Ui
 
         internal static void Initialize()
         {
-            if (RitsuLibFramework.IsExecutionHalted)
-                return;
-
             lock (Sync)
             {
                 if (_initialized)
                     return;
 
-                _gameReadySubscription ??= RitsuLibFramework.SubscribeLifecycle<GameReadyEvent>(
-                    evt => EnsurePumpAttached(evt.Game),
-                    false);
+                try
+                {
+                    _gameReadySubscription ??= RitsuLibFramework.SubscribeLifecycle<GameReadyEvent>(
+                        evt => EnsurePumpAttached(evt.Game),
+                        false);
+                }
+                catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+                {
+                    RitsuLibFramework.Logger.Debug(
+                        $"[Diagnostics] Skipped GameReadyEvent alert pump subscription; will attach on host ready: {ex.Message}");
+                }
+
                 _initialized = true;
             }
 
             EnsurePumpAttached(NGame.Instance);
+        }
+
+        internal static void EnsureAttachedToReadyHost(Node? gameNode)
+        {
+            Initialize();
+            EnsurePumpAttached(gameNode ?? NGame.Instance);
         }
 
         internal static bool PumpFrame(
@@ -63,9 +75,6 @@ namespace STS2RitsuLib.Diagnostics.Ui
                 _lastProcessedFrame = currentFrame.Value;
             }
 
-            if (RitsuLibFramework.IsExecutionHalted)
-                return false;
-
             TryQueueOptionalDegradationToastOnce();
 
             var currentToastRevision = RitsuDiagnosticStore.ToastRevision;
@@ -75,7 +84,7 @@ namespace STS2RitsuLib.Diagnostics.Ui
             if (!RitsuDiagnosticStore.TryPeekPendingToast(out var pending))
             {
                 _hasDeferredPendingToast = false;
-                _lastObservedToastRevision = RitsuDiagnosticStore.ToastRevision;
+                _lastObservedToastRevision = currentToastRevision;
                 return false;
             }
 
@@ -271,8 +280,7 @@ namespace STS2RitsuLib.Diagnostics.Ui
 
         private static void EnsurePumpAttached(Node? gameNode)
         {
-            if (RitsuLibFramework.IsExecutionHalted ||
-                gameNode == null ||
+            if (gameNode == null ||
                 !GodotObject.IsInstanceValid(gameNode) ||
                 !gameNode.IsInsideTree() ||
                 !gameNode.IsNodeReady())

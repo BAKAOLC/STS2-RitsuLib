@@ -27,9 +27,30 @@ namespace STS2RitsuLib.Patching.Core
 
         internal static void PrepareSharedAccessors()
         {
+            if (!PatchInliningGuard.IsProtectionRequired)
+            {
+                RitsuLibFramework.Logger.Debug(
+                    $"[ModelAssetInliningProtection] Skipped shared accessor inlining protection on non-JIT runtime ({PatchInliningGuard.FormatRuntimeSummary()}).");
+                return;
+            }
+
+            if (PatchInliningGuard.IsGloballyUnavailable)
+            {
+                PatchInliningGuard.ReportGlobalDegradationIfNeeded(
+                    $"{nameof(ModelAssetInliningProtection)}.{nameof(PrepareSharedAccessors)}");
+                return;
+            }
+
             foreach (var type in GetSharedModelTypes())
             {
+                if (PatchInliningGuard.IsGloballyUnavailable)
+                    return;
+
                 foreach (var property in type.GetProperties(DeclaredMembers))
+                {
+                    if (PatchInliningGuard.IsGloballyUnavailable)
+                        return;
+
                     if ((property.PropertyType == typeof(string) ||
                          typeof(Resource).IsAssignableFrom(property.PropertyType) ||
                          typeof(IEnumerable<string>).IsAssignableFrom(property.PropertyType) ||
@@ -37,6 +58,7 @@ namespace STS2RitsuLib.Patching.Core
                         property.GetGetMethod(true) is { IsAbstract: false, ContainsGenericParameters: false } getter &&
                         getter.GetMethodBody() != null)
                         PatchInliningGuard.Prepare(getter);
+                }
             }
         }
 
@@ -257,12 +279,45 @@ namespace STS2RitsuLib.Patching.Core
 
         internal static void RegisterCallSiteRepairs(ModPatcher patcher)
         {
-            var roots = patcher.RegisteredPatches.Select(PatchTargetMethodResolver.Resolve)
+            if (!PatchInliningGuard.IsProtectionRequired)
+            {
+                RitsuLibFramework.Logger.Debug(
+                    $"[ModelAssetInliningProtection] Skipped model call-site rebuild patches on non-JIT runtime ({PatchInliningGuard.FormatRuntimeSummary()}).");
+                return;
+            }
+
+            if (PatchInliningGuard.IsGloballyUnavailable)
+            {
+                PatchInliningGuard.ReportGlobalDegradationIfNeeded(
+                    $"{nameof(ModelAssetInliningProtection)}.{nameof(RegisterCallSiteRepairs)}");
+                RitsuLibFramework.Logger.Debug(
+                    $"[ModelAssetInliningProtection] Skipped model call-site rebuild patches because DisableInlining is globally unavailable ({PatchInliningGuard.FormatRuntimeSummary()}).");
+                return;
+            }
+
+            var candidateRoots = patcher.RegisteredPatches.Select(PatchTargetMethodResolver.Resolve)
                 .OfType<MethodInfo>()
                 .Where(method => method.DeclaringType is { } type &&
                                  (typeof(AbstractModel).IsAssignableFrom(type) ||
                                   type.FullName == "MegaCrit.Sts2.Core.Timeline.EpochModel"))
                 .ToHashSet();
+            var roots = new HashSet<MethodInfo>();
+            foreach (var root in candidateRoots)
+            {
+                if (PatchInliningGuard.IsGloballyUnavailable)
+                    return;
+
+                if (!PatchInliningGuard.TryGetProtectionRecord(root, out var record))
+                    PatchInliningGuard.TryPrepareCandidate(root, InliningProtectionOrigin.Explicit, out record);
+
+                if (record.State is InliningBoundaryState.DisabledBeforeCompilation
+                    or InliningBoundaryState.NoInliningMetadata)
+                    roots.Add(root);
+            }
+
+            if (PatchInliningGuard.IsGloballyUnavailable || roots.Count == 0)
+                return;
+
             var candidates = roots.Select(method => method.DeclaringType!).Distinct()
                 .SelectMany(GetMethodsIncludingNestedTypes)
                 .Where(method =>

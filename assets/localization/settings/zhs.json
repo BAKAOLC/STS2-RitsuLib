@@ -1820,5 +1820,15 @@
   "ritsulib.diagnostics.panel.tag.modLoadFailure": "[模组加载失败]",
   "ritsulib.diagnostics.panel.tag.compatibility": "[兼容提醒]",
   "ritsulib.diagnostics.panel.tag.error": "[错误]",
-  "ritsulib.diagnostics.panel.tag.warning": "[警告]"
+  "ritsulib.diagnostics.panel.tag.warning": "[警告]",
+  "ritsulib.diagnostics.panel.action.copiedShort": "已复制",
+  "ritsulib.diagnostics.panel.issue.showDetails": "查看技术详情",
+  "ritsulib.diagnostics.panel.issue.hideDetails": "收起技术详情",
+  "ritsulib.diagnostics.toast.failedTitle": "RitsuLib 初始化失败",
+  "ritsulib.diagnostics.toast.failedBody": "关键框架补丁未能生效，RitsuLib 已进入安全停用模式。点击查看诊断详情或复制报告。",
+  "ritsulib.diagnostics.inlining.structTitle": "值类型接口补丁可能被内联绕过（{0}）",
+  "ritsulib.diagnostics.inlining.structSummary": "{0} 直接通过受限接口调用已打补丁的值类型方法 {1}，缺少防内联转发器。调整加载顺序通常无法解决，请将自检包提供给相关模组作者。",
+  "ritsulib.diagnostics.inlining.jitTitle": "补丁可能被 JIT 内联绕过（{0}）",
+  "ritsulib.diagnostics.inlining.jitSummaryExternal": "{0} 在 {1} 禁用内联之前就已完成编译，且无法自动重建（{2}）。若依赖允许，可尝试调整模组加载顺序，或将自检包提供给相关作者。",
+  "ritsulib.diagnostics.inlining.jitSummaryShared": "{0} 在 RitsuLib 为 {1} 禁用内联之前就已完成编译；因 {2} 同时修改了 {0}，为避免干扰第三方补丁已跳过自动重建。"
 }

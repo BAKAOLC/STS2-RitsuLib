@@ -15,6 +15,8 @@ namespace STS2RitsuLib.Telemetry
 
         [JsonPropertyName("last_send_utc")] public DateTimeOffset? LastSendUtc { get; set; }
 
+        [JsonPropertyName("next_retry_utc")] public DateTimeOffset? NextRetryUtc { get; set; }
+
         [JsonPropertyName("last_error")] public string? LastError { get; set; }
 
         [JsonPropertyName("failure_count")] public int FailureCount { get; set; }
