@@ -898,6 +898,12 @@ namespace STS2RitsuLib.Utils
             var path = folder.Length == 0 ? $"{language}.json" : $"{folder}/{language}.json";
             try
             {
+                if (!_resourcePack!.Contains(path))
+                {
+                    RitsuLibFramework.Logger.Debug($"[{_instanceName}] Translation asset not found: '{path}'");
+                    return null;
+                }
+
                 return JsonSerializer.Deserialize<Dictionary<string, string>>(_resourcePack!.ReadAllText(path));
             }
             catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
@@ -940,13 +946,15 @@ namespace STS2RitsuLib.Utils
         /// <remarks>
         ///     <para xml:lang="en">
         ///         Resolution tries <c>LocManager.Instance.Language</c> first, then
-        ///         <see cref="TranslationServer.GetLocale" />. Regional English locales from Godot (e.g. <c>en_CN</c>)
-        ///         use <c>eng</c>. Other values follow <see cref="NormalizeLanguageCode" />.
+        ///         <see cref="TranslationServer.GetLocale" />. Regional locales from Godot (e.g. <c>en_CN</c>,
+        ///         <c>de_AT</c>, <c>zh_Hans_CN</c>) map to their matching RitsuLib language code. Other values follow
+        ///         <see cref="NormalizeLanguageCode" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         解析会先尝试 <c>LocManager.Instance.Language</c>，再尝试
-        ///         <see cref="TranslationServer.GetLocale" />。Godot 返回的英语区域代码（如 <c>en_CN</c>）
-        ///         使用 <c>eng</c>，其他值由 <see cref="NormalizeLanguageCode" /> 规范化。
+        ///         <see cref="TranslationServer.GetLocale" />。Godot 返回的带区域后缀语言代码（如 <c>en_CN</c>、
+        ///         <c>de_AT</c>、<c>zh_Hans_CN</c>）会映射到对应的 RitsuLib 语言代码，其他值由
+        ///         <see cref="NormalizeLanguageCode" /> 规范化。
         ///     </para>
         /// </remarks>
         /// <returns>
@@ -978,8 +986,35 @@ namespace STS2RitsuLib.Utils
                 // Silently ignore TranslationServer access errors
             }
 
+            return ResolveGodotLocaleFallback(language);
+        }
+
+        private static string ResolveGodotLocaleFallback(string? language)
+        {
             var locale = NormalizeLanguageCode(language);
-            return locale.StartsWith("en_", StringComparison.Ordinal) ? "eng" : locale;
+            var separatorIndex = locale.IndexOf('_');
+            if (separatorIndex <= 0)
+                return locale;
+
+            if (locale.StartsWith("zh_hant_", StringComparison.Ordinal) ||
+                locale.StartsWith("zh_tw_", StringComparison.Ordinal) ||
+                locale.StartsWith("zh_hk_", StringComparison.Ordinal) ||
+                locale.StartsWith("zh_mo_", StringComparison.Ordinal))
+                return "zht";
+
+            if (locale.StartsWith("zh_hans_", StringComparison.Ordinal) ||
+                locale.StartsWith("zh_cn_", StringComparison.Ordinal) ||
+                locale.StartsWith("zh_sg_", StringComparison.Ordinal))
+                return "zhs";
+
+            if (locale.StartsWith("es_es_", StringComparison.Ordinal))
+                return "spa";
+
+            var primary = locale[..separatorIndex];
+            return primary is "en" or "zh" or "ja" or "ko" or "de" or "es" or "fr" or "id" or "it" or "pl" or "pt"
+                or "ru" or "th" or "tr" or "ar"
+                ? NormalizeLanguageCode(primary)
+                : locale;
         }
 
         /// <summary>
