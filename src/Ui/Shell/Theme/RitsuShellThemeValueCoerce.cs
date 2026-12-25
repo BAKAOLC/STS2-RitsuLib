@@ -38,19 +38,25 @@ namespace STS2RitsuLib.Ui.Shell.Theme
 
         private static readonly string[] GameFallbackFontPaths =
         [
-            "res://themes/fonts/ara/alyamama_regular_shared.tres",
             "res://themes/fonts/zhs/noto_sans_mono_cjksc_regular_shared.tres",
+            "res://themes/fonts/zht/noto_sans_mono_cjktc_regular_shared.tres",
             "res://themes/fonts/jpn/noto_sans_cjkjp_regular_shared.tres",
             "res://themes/fonts/kor/gyeonggi_cheonnyeon_batang_bold_shared.tres",
+            "res://themes/fonts/ara/alyamama_regular_shared.tres",
             "res://themes/fonts/tha/cs_chat_thai_ui_shared.tres",
             "res://themes/fonts/rus/fira_sans_extra_condensed_regular_shared.tres",
         ];
 
         private static readonly HashSet<string> GameLocaleFontResourcePaths = new(StringComparer.OrdinalIgnoreCase)
         {
+            "res://themes/fonts/ara/alyamama_regular_shared.tres",
+            "res://themes/fonts/ara/alyamama_bold_shared.tres",
             "res://themes/fonts/zhs/noto_sans_mono_cjksc_regular_shared.tres",
             "res://themes/fonts/zhs/source_han_serif_sc_bold_shared.tres",
             "res://themes/fonts/zhs/source_han_serif_sc_medium_shared.tres",
+            "res://themes/fonts/zht/noto_sans_mono_cjktc_regular_shared.tres",
+            "res://themes/fonts/zht/source_han_serif_tc_bold_shared.tres",
+            "res://themes/fonts/zht/source_han_serif_tc_medium_shared.tres",
             "res://themes/fonts/jpn/noto_sans_cjkjp_regular_shared.tres",
             "res://themes/fonts/jpn/noto_sans_cjkjp_bold_shared.tres",
             "res://themes/fonts/jpn/noto_sans_cjkjp_medium_shared.tres",
@@ -137,20 +143,15 @@ namespace STS2RitsuLib.Ui.Shell.Theme
 
         public static Font AsFont(object? raw, FontType fontType = FontType.Regular)
         {
-            if (!TryGetActiveSubstitute(GetCurrentLanguage(), fontType, out var font) || font == null)
-                return TryLoadFont(raw as string);
-
-            if (RitsuModuleLocalization.LanguageOverride != null)
+            var language = GetCurrentLanguage();
+            if (TryGetActiveExternalSubstitute(language, fontType, out var externalFont) && externalFont != null)
             {
-                var fallback = TryLoadFont(raw as string);
-                if (ReferenceEquals(font, fallback))
-                    return font;
-
-                return new FontVariation { BaseFont = font, Fallbacks = [fallback] };
+                ApplyGameFallbacks(externalFont);
+                return externalFont;
             }
 
-            ApplyGameFallbacks(font);
-            return font;
+            var themeFont = TryLoadFont(raw as string);
+            return ApplyLocaleFallbackPriority(themeFont, language, fontType);
         }
 
         internal static void InvalidateFontCache()
@@ -176,31 +177,30 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         {
             var language = GetCurrentLanguage();
             return new(
-                TryGetActiveSubstitute(language, FontType.Regular, out _),
-                TryGetActiveSubstitute(language, FontType.Bold, out _));
+                TryGetActiveExternalSubstitute(language, FontType.Regular, out _),
+                TryGetActiveExternalSubstitute(language, FontType.Bold, out _));
         }
 
         internal static bool IsFontValid(Font? font)
         {
+            return IsFontValid(font, 0);
+        }
+
+        private static bool IsFontValid(Font? font, int depth)
+        {
             if (font == null || !GodotObject.IsInstanceValid(font))
                 return false;
 
-            var current = font;
-            for (var depth = 0; depth < 8; depth++)
-            {
-                if (current is not FontVariation variation)
-                    return true;
+            if (depth >= 8 || font is not FontVariation variation)
+                return true;
 
-                var baseFont = variation.BaseFont;
-                if (baseFont == null)
-                    return true;
-                if (!GodotObject.IsInstanceValid(baseFont))
-                    return false;
+            var fallbacks = variation.Fallbacks;
+            if (fallbacks != null)
+                foreach (var fallback in fallbacks)
+                    if (!IsFontValid(fallback, depth + 1))
+                        return false;
 
-                current = baseFont;
-            }
-
-            return true;
+            return variation.BaseFont == null || IsFontValid(variation.BaseFont, depth + 1);
         }
 
         internal static bool AreFontInstancesValid(FontTokens fonts)
@@ -217,11 +217,11 @@ namespace STS2RitsuLib.Ui.Shell.Theme
 
             var language = GetCurrentLanguage();
             return IsFontSlotCurrent(fonts.Body, language, FontType.Regular,
-                       substitutionState.RegularSubstituted) &&
+                       substitutionState.RegularUsedExternal) &&
                    IsFontSlotCurrent(fonts.BodyBold, language, FontType.Bold,
-                       substitutionState.BoldSubstituted) &&
+                       substitutionState.BoldUsedExternal) &&
                    IsFontSlotCurrent(fonts.Button, language, FontType.Bold,
-                       substitutionState.BoldSubstituted);
+                       substitutionState.BoldUsedExternal);
         }
 
         public static bool TryParseHexColor(string raw, out Color color)
@@ -295,14 +295,13 @@ namespace STS2RitsuLib.Ui.Shell.Theme
             }
         }
 
-        private static bool TryGetActiveSubstitute(
+        private static bool TryGetActiveExternalSubstitute(
             string? language,
             FontType fontType,
             out Font? substitute)
         {
             substitute = null;
-            var useLocaleFont = RitsuModuleLocalization.LanguageOverride != null;
-            if (!useLocaleFont && !HasExternalFontSubstitutionPatch())
+            if (!HasExternalFontSubstitutionPatch())
                 return false;
 
             if (string.IsNullOrWhiteSpace(language) || !FontManager.NeedsFontSubstitution(language))
@@ -311,7 +310,7 @@ namespace STS2RitsuLib.Ui.Shell.Theme
             try
             {
                 var candidate = FontManager.GetSubstituteFont(language, fontType);
-                if (!IsFontValid(candidate) || (!useLocaleFont && IsGameLocaleFontResource(candidate!)))
+                if (!IsFontValid(candidate) || IsGameLocaleFontResource(candidate!))
                     return false;
 
                 substitute = candidate;
@@ -328,14 +327,115 @@ namespace STS2RitsuLib.Ui.Shell.Theme
             Font font,
             string? language,
             FontType fontType,
-            bool snapshotSubstituted)
+            bool snapshotUsedExternal)
         {
-            var substituted = TryGetActiveSubstitute(language, fontType, out var candidate);
-            if (substituted != snapshotSubstituted)
+            var hasExternalNow = TryGetActiveExternalSubstitute(language, fontType, out var externalNow);
+            if (hasExternalNow != snapshotUsedExternal)
                 return false;
 
-            return !substituted || ReferenceEquals(candidate, font) ||
-                   (font is FontVariation variation && ReferenceEquals(candidate, variation.BaseFont));
+            return !hasExternalNow || ReferenceEquals(externalNow, font);
+        }
+
+        private static Font ApplyLocaleFallbackPriority(Font themeFont, string? language, FontType fontType)
+        {
+            var preferredPath = ResolvePreferredLocaleFallbackPath(language, fontType);
+            if (string.IsNullOrWhiteSpace(preferredPath) ||
+                !IsFontValid(themeFont) ||
+                !TryLoadFontResource(preferredPath, out var preferredFallback))
+                return themeFont;
+
+            var baseFont = FindBaseFontFile(themeFont);
+            if (ReferenceEquals(preferredFallback, themeFont) ||
+                (baseFont != null && ReferenceEquals(FindBaseFontFile(preferredFallback), baseFont)))
+                return themeFont;
+
+            var seen = new HashSet<Font>(ReferenceEqualityComparer.Instance) { themeFont, preferredFallback };
+            if (baseFont != null)
+                seen.Add(baseFont);
+
+            var combined = new Array<Font> { preferredFallback };
+            AppendExistingFallbacks(themeFont, baseFont, seen, combined);
+
+            foreach (var path in GameFallbackFontPaths)
+                if (TryLoadFontResource(path, out var resourceFont) &&
+                    seen.Add(resourceFont) &&
+                    (baseFont == null || !ReferenceEquals(FindBaseFontFile(resourceFont), baseFont)))
+                    combined.Add(resourceFont);
+
+            return new FontVariation
+            {
+                BaseFont = themeFont,
+                Fallbacks = combined,
+            };
+        }
+
+        private static void AppendExistingFallbacks(
+            Font rootFont,
+            FontFile? baseFont,
+            HashSet<Font> seen,
+            Array<Font> target)
+        {
+            var visited = new HashSet<Font>(ReferenceEqualityComparer.Instance);
+            var current = rootFont;
+            while (GodotObject.IsInstanceValid(current) && visited.Add(current))
+            {
+                switch (current)
+                {
+                    case FontVariation variation:
+                        AppendFallbackEntries(variation.Fallbacks, baseFont, seen, target);
+                        if (variation.BaseFont == null)
+                            return;
+
+                        current = variation.BaseFont;
+                        break;
+                    case FontFile fontFile:
+                        AppendFallbackEntries(fontFile.GetFallbacks(), baseFont, seen, target);
+                        return;
+                    default:
+                        return;
+                }
+            }
+        }
+
+        private static void AppendFallbackEntries(
+            Array<Font>? fallbacks,
+            FontFile? baseFont,
+            HashSet<Font> seen,
+            Array<Font> target)
+        {
+            if (fallbacks == null)
+                return;
+
+            foreach (var fallback in fallbacks)
+                if (IsFontValid(fallback) &&
+                    seen.Add(fallback) &&
+                    (baseFont == null || !ReferenceEquals(FindBaseFontFile(fallback), baseFont)))
+                    target.Add(fallback);
+        }
+
+        private static string? ResolvePreferredLocaleFallbackPath(string? language, FontType fontType)
+        {
+            if (string.IsNullOrWhiteSpace(language))
+                return null;
+
+            var isBold = fontType == FontType.Bold;
+            return language.Trim().ToLowerInvariant() switch
+            {
+                "zhs" => "res://themes/fonts/zhs/noto_sans_mono_cjksc_regular_shared.tres",
+                "zht" => "res://themes/fonts/zht/noto_sans_mono_cjktc_regular_shared.tres",
+                "jpn" => isBold
+                    ? "res://themes/fonts/jpn/noto_sans_cjkjp_bold_shared.tres"
+                    : "res://themes/fonts/jpn/noto_sans_cjkjp_regular_shared.tres",
+                "kor" => "res://themes/fonts/kor/gyeonggi_cheonnyeon_batang_bold_shared.tres",
+                "ara" => isBold
+                    ? "res://themes/fonts/ara/alyamama_bold_shared.tres"
+                    : "res://themes/fonts/ara/alyamama_regular_shared.tres",
+                "tha" => "res://themes/fonts/tha/cs_chat_thai_ui_shared.tres",
+                "rus" or "pol" => isBold
+                    ? "res://themes/fonts/rus/fira_sans_extra_condensed_bold_shared.tres"
+                    : "res://themes/fonts/rus/fira_sans_extra_condensed_regular_shared.tres",
+                _ => null,
+            };
         }
 
         private static bool HasExternalFontSubstitutionPatch()
@@ -544,5 +644,5 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         }
     }
 
-    internal readonly record struct FontSubstitutionState(bool RegularSubstituted, bool BoldSubstituted);
+    internal readonly record struct FontSubstitutionState(bool RegularUsedExternal, bool BoldUsedExternal);
 }
