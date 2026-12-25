@@ -173,12 +173,15 @@ def _parse_args(argv: list[str]) -> argparse.Namespace:
     p.add_argument(
         "--push-workshop",
         action="store_true",
-        help="Prepare then upload the local Steam Workshop workspace using ModUploader.exe.",
+        help="Prepare then upload the local Steam Workshop workspace using the configured Workshop uploader CLI.",
     )
     p.add_argument(
+        "--workshop-uploader-exe",
         "--mod-uploader-exe",
-        default=os.environ.get("RITSLIB_MOD_UPLOADER_EXE"),
-        help="Path to ModUploader.exe. Required for --push-workshop.",
+        dest="mod_uploader_exe",
+        default=os.environ.get("RITSLIB_WORKSHOP_UPLOADER_EXE")
+        or os.environ.get("RITSLIB_MOD_UPLOADER_EXE"),
+        help="Path to STS2-WorkshopUploader.Cli.exe (or compatible uploader CLI). Required for --push-workshop.",
     )
     p.add_argument(
         "--workshop-workspace",
@@ -344,12 +347,15 @@ def _prepare_and_maybe_upload_workshop(
         msg = "Workshop workspace is required. Pass --workshop-workspace or set RITSLIB_WORKSHOP_WORKSPACE."
         raise RuntimeError(msg)
 
+    uploader_exe = _path_arg(args.mod_uploader_exe, base=ritsulib)
+
     change_note = (args.workshop_change_note or "").strip()
     if not change_note:
         fallback_note = f"RitsuLib {effective_version}"
         change_note = workshop_ops.read_workshop_change_note(
             release_notes_file,
             fallback=fallback_note,
+            converter_exe=uploader_exe,
         )
 
     localized: dict[str, dict[str, str]] = {}
@@ -381,9 +387,11 @@ def _prepare_and_maybe_upload_workshop(
     if not args.push_workshop:
         return
 
-    uploader_exe = _path_arg(args.mod_uploader_exe, base=ritsulib)
     if uploader_exe is None:
-        msg = "ModUploader path is required for --push-workshop. Pass --mod-uploader-exe or set RITSLIB_MOD_UPLOADER_EXE."
+        msg = (
+            "Workshop uploader CLI path is required for --push-workshop. "
+            "Pass --workshop-uploader-exe or set RITSLIB_WORKSHOP_UPLOADER_EXE."
+        )
         raise RuntimeError(msg)
 
     workshop_ops.upload_workshop_workspace(
@@ -927,9 +935,9 @@ def _print_git_plan(
         workspace = args.workshop_workspace or "<missing --workshop-workspace>"
         step(f"prepare Steam Workshop workspace: {workspace}", step_id="")
     if args.push_workshop:
-        uploader = args.mod_uploader_exe or "<missing --mod-uploader-exe>"
+        uploader = args.mod_uploader_exe or "<missing --workshop-uploader-exe>"
         item_arg = f" -i {args.workshop_item_id}" if args.workshop_item_id else " (using mod_id.txt)"
-        create = " create allowed" if args.workshop_create else ""
+        create = " --create" if args.workshop_create else ""
         step(f"{uploader} upload -w {args.workshop_workspace or '<workspace>'}{item_arg}{create}", step_id="")
     step(f"install staged variant bundle into {game_dir / 'mods' / 'STS2-RitsuLib'}", step_id="")
 
