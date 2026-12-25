@@ -176,6 +176,9 @@
   "ritsulib.section.general.description": "Comportamento principale di RitsuLib e integrazione nel menu.",
   "ritsulib.section.appearance.title": "Aspetto",
   "ritsulib.section.appearance.description": "Tema visivo per finestre, finestre di dialogo e notifiche di RitsuLib.",
+  "ritsulib.uiLanguage.label": "Lingua dell’interfaccia di RitsuLib",
+  "ritsulib.uiLanguage.game": "Usa la lingua del gioco",
+  "ritsulib.uiLanguage.description": "Cambia la lingua dei menu, delle notifiche e della diagnostica di RitsuLib. Il gioco e le altre mod mantengono la propria lingua.",
   "ritsulib.uiShellTheme.label": "Tema dell'interfaccia",
   "ritsulib.uiShellTheme.description": "Seleziona una tavolozza di colori e uno stile degli angoli (squadrati o arrotondati) per le finestre di RitsuLib. Carica anche i file .theme.json personalizzati dalla cartella dei temi.",
   "ritsulib.uiShellTheme.option.default": "Predefinito (Squadrato)",
@@ -1817,5 +1820,15 @@
   "ritsulib.diagnostics.panel.tag.modLoadFailure": "[Mod Load Error]",
   "ritsulib.diagnostics.panel.tag.compatibility": "[Compatibility]",
   "ritsulib.diagnostics.panel.tag.error": "[Error]",
-  "ritsulib.diagnostics.panel.tag.warning": "[Warning]"
+  "ritsulib.diagnostics.panel.tag.warning": "[Warning]",
+  "ritsulib.diagnostics.panel.action.copiedShort": "Copiato",
+  "ritsulib.diagnostics.panel.issue.showDetails": "Mostra dettagli tecnici",
+  "ritsulib.diagnostics.panel.issue.hideDetails": "Nascondi dettagli tecnici",
+  "ritsulib.diagnostics.toast.failedTitle": "Inizializzazione di RitsuLib non riuscita",
+  "ritsulib.diagnostics.toast.failedBody": "Impossibile applicare patch critiche del framework. Fai clic per vedere la diagnostica e copiare un rapporto.",
+  "ritsulib.diagnostics.inlining.structTitle": "Patch di interfaccia struct potenzialmente aggirata ({0})",
+  "ritsulib.diagnostics.inlining.structSummary": "{0} richiama il metodo struct patchato {1} senza inoltro protetto. Condividi un pacchetto di autoverifica con gli autori delle mod coinvolte.",
+  "ritsulib.diagnostics.inlining.jitTitle": "Patch potenzialmente aggirata dall'inlining JIT ({0})",
+  "ritsulib.diagnostics.inlining.jitSummaryExternal": "{0} è stato compilato prima che {1} disabilitasse l'inlining ({2}). Prova a caricare prima la mod interessata o condividi un pacchetto di autoverifica.",
+  "ritsulib.diagnostics.inlining.jitSummaryShared": "{0} è stato compilato prima che RitsuLib disabilitasse l'inlining su {1}. La ricostruzione automatica è stata saltata perché anche {2} applica patch a {0}."
 }

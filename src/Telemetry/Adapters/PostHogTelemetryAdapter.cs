@@ -1,4 +1,4 @@
-using System.Text;
+using System.Net;
 using System.Text.Json;
 
 namespace STS2RitsuLib.Telemetry
@@ -9,9 +9,15 @@ namespace STS2RitsuLib.Telemetry
     /// </summary>
     public sealed class PostHogTelemetryAdapter : ITelemetryAdapter
     {
-        private static readonly HttpClient Client = new()
+        private const int MaxBatchBytes = 1024 * 1024;
+
+        private static readonly HttpClient Client = new(new SocketsHttpHandler
         {
-            Timeout = TimeSpan.FromSeconds(60),
+            ConnectTimeout = TimeSpan.FromSeconds(10),
+            PooledConnectionLifetime = TimeSpan.FromMinutes(2),
+        })
+        {
+            Timeout = TimeSpan.FromSeconds(30),
         };
 
         private readonly Uri _batchEndpoint;
@@ -81,39 +87,70 @@ namespace STS2RitsuLib.Telemetry
         public string EndpointDescription => _batchEndpoint.ToString();
 
         /// <inheritdoc />
+        /// <remarks>
+        ///     <para xml:lang="en">Batches larger than 1 MiB of UTF-8 JSON fail without an HTTP request. Queued delivery splits oversized batches and discards a single event that cannot fit.</para>
+        ///     <para xml:lang="zh-CN">UTF-8 JSON 超过 1 MiB 的批次会直接失败，不发起 HTTP 请求。队列投递会拆分过大的批次，并丢弃仍无法容纳的单个事件。</para>
+        /// </remarks>
         public async ValueTask<TelemetrySendResult> SendAsync(
             TelemetryApplicant applicant,
             IReadOnlyList<TelemetryEnvelope> events,
             CancellationToken cancellationToken = default)
         {
-            var batch = events.Select(evt => new
-            {
-                @event = evt.EventName,
-                distinct_id = evt.Properties.GetValueOrDefault("anonymous_install_id"),
-                properties = BuildProperties(evt),
-                timestamp = evt.TimestampUtc,
-            }).ToArray();
+            var (result, _) = await SendBatchAsync(applicant, events, cancellationToken).ConfigureAwait(false);
+            return result;
+        }
 
-            var body = JsonSerializer.Serialize(new
+        internal async ValueTask<(TelemetrySendResult Result, bool PayloadTooLarge)> SendBatchAsync(
+            TelemetryApplicant applicant,
+            IReadOnlyList<TelemetryEnvelope> events,
+            CancellationToken cancellationToken)
+        {
+            ArgumentNullException.ThrowIfNull(applicant);
+            ArgumentNullException.ThrowIfNull(events);
+            cancellationToken.ThrowIfCancellationRequested();
+
+            byte[] body;
+            try
             {
-                api_key = ProjectApiKey,
-                batch,
-            }, TelemetryJson.Options);
+                var batch = events.Select(evt => new
+                {
+                    @event = evt.EventName,
+                    distinct_id = evt.Properties.GetValueOrDefault("anonymous_install_id"),
+                    properties = BuildProperties(evt),
+                    timestamp = evt.TimestampUtc,
+                }).ToArray();
+
+                body = JsonSerializer.SerializeToUtf8Bytes(new
+                {
+                    api_key = ProjectApiKey,
+                    batch,
+                }, TelemetryJson.Options);
+            }
+            catch (Exception ex) when (ex is JsonException or NotSupportedException)
+            {
+                return (TelemetrySendResult.Fail($"PostHog telemetry batch serialization failed: {ex.Message}"), true);
+            }
+
+            if (body.Length > MaxBatchBytes)
+                return (TelemetrySendResult.Fail("PostHog telemetry batch exceeds the 1 MiB JSON limit."), true);
 
             try
             {
+                using var content = new ByteArrayContent(body);
+                content.Headers.ContentType = new("application/json") { CharSet = "utf-8" };
                 using var response = await Client.PostAsync(
                     _batchEndpoint,
-                    new StringContent(body, Encoding.UTF8, "application/json"),
+                    content,
                     cancellationToken);
 
                 return response.IsSuccessStatusCode
-                    ? TelemetrySendResult.Ok()
-                    : TelemetrySendResult.Fail($"{(int)response.StatusCode} {response.ReasonPhrase}");
+                    ? (TelemetrySendResult.Ok(), false)
+                    : (TelemetrySendResult.Fail($"{(int)response.StatusCode} {response.ReasonPhrase}"),
+                        response.StatusCode == HttpStatusCode.RequestEntityTooLarge);
             }
             catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
             {
-                return TelemetrySendResult.Fail($"Timed out posting telemetry to {Host}.");
+                return (TelemetrySendResult.Fail($"Timed out posting telemetry to {Host}."), false);
             }
             catch (OperationCanceledException)
             {
@@ -121,7 +158,7 @@ namespace STS2RitsuLib.Telemetry
             }
             catch (Exception ex)
             {
-                return TelemetrySendResult.Fail(ex.Message);
+                return (TelemetrySendResult.Fail(ex.Message), false);
             }
         }
 

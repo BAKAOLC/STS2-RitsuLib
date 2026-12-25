@@ -111,7 +111,7 @@ POST /v1/ingest
 Content-Type: application/json
 ```
 
-`HttpJsonTelemetryAdapter` 对单个 HTTP 批次强制执行 `4 MiB` 的 UTF-8 JSON 上限（请求超时 60 秒）。当待发送批次超过 `4 MiB` 时，本地队列会自动拆分批次；若单条事件本身超过上限则会被安全丢弃。
+`HttpJsonTelemetryAdapter` 对单个 HTTP 批次强制执行 `4 MiB` 的 UTF-8 JSON 上限（连接超时 10 秒，请求超时 30 秒）。当待发送批次超过 `4 MiB` 时，本地队列会自动拆分批次；若单条事件本身超过上限则会被安全丢弃。
 
 接收成功时建议返回 `200`（同步落库）或 `202`（异步入队）：
 

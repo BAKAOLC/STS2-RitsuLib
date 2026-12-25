@@ -7,6 +7,8 @@ namespace STS2RitsuLib.RuntimeInput
     {
         private const string ActionPrefix = "action:";
 
+        private static readonly Lazy<Dictionary<string, Key>> KeycodeLookup = new(BuildKeycodeLookup);
+
         internal static bool TryNormalizeBinding(string? text, out string normalized)
         {
             return TryParse(text, out _, out normalized);
@@ -240,17 +242,131 @@ namespace STS2RitsuLib.RuntimeInput
 
         private static bool TryParseKeyToken(string token, out Key key)
         {
-            if (Enum.TryParse(token, true, out key))
+            key = Key.None;
+            if (string.IsNullOrWhiteSpace(token))
+                return false;
+
+            if (token.Contains(',') || IsInvalidNumericToken(token))
+                return false;
+
+            if (!StartsWithNumericToken(token) &&
+                Enum.TryParse(token, true, out Key parsed) &&
+                IsBindableKey(parsed))
+            {
+                key = parsed;
+                return true;
+            }
+
+            if (TryParseKeyAlias(token, out key))
                 return true;
 
+            var lookup = KeycodeLookup.Value;
+            if (lookup.TryGetValue(token, out key))
+                return true;
+
+            var compact = StripKeySeparators(token);
+            return compact.Length > 0 && lookup.TryGetValue(compact, out key);
+        }
+
+        private static bool IsBindableKey(Key key)
+        {
+            return key != Key.None &&
+                   key != Key.Special &&
+                   key != Key.Unknown &&
+                   Enum.IsDefined(key);
+        }
+
+        private static bool StartsWithNumericToken(string token)
+        {
+            var first = token[0];
+            return char.IsDigit(first) || first is '+' or '-';
+        }
+
+        private static bool IsInvalidNumericToken(string token)
+        {
+            if (token.Length <= 1)
+                return false;
+
+            var index = token[0] is '+' or '-' ? 1 : 0;
+            if (index >= token.Length)
+                return false;
+
+            for (var i = index; i < token.Length; i++)
+                if (!char.IsDigit(token[i]))
+                    return false;
+
+            return true;
+        }
+
+        private static string StripKeySeparators(string token)
+        {
+            return token
+                .Replace(" ", string.Empty, StringComparison.Ordinal)
+                .Replace("_", string.Empty, StringComparison.Ordinal)
+                .Replace("-", string.Empty, StringComparison.Ordinal);
+        }
+
+        private static bool TryParseKeyAlias(string token, out Key key)
+        {
+            if (token == "-")
+            {
+                key = Key.Minus;
+                return true;
+            }
+
+            var compact = StripKeySeparators(token).ToLowerInvariant();
+            key = compact switch
+            {
+                "keypad0" or "numpad0" => Key.Kp0,
+                "keypad1" or "numpad1" => Key.Kp1,
+                "keypad2" or "numpad2" => Key.Kp2,
+                "keypad3" or "numpad3" => Key.Kp3,
+                "keypad4" or "numpad4" => Key.Kp4,
+                "keypad5" or "numpad5" => Key.Kp5,
+                "keypad6" or "numpad6" => Key.Kp6,
+                "keypad7" or "numpad7" => Key.Kp7,
+                "keypad8" or "numpad8" => Key.Kp8,
+                "keypad9" or "numpad9" => Key.Kp9,
+                "keypadadd" or "numpadadd" or "keypadplus" or "numpadplus" or "kpplus" => Key.KpAdd,
+                "keypadsubtract" or "numpadsubtract" or "keypadminus" or "numpadminus" or "kpminus" => Key.KpSubtract,
+                "keypadmultiply" or "numpadmultiply" or "keypadstar" or "numpadstar" or "kpstar" => Key.KpMultiply,
+                "keypaddivide" or "numpaddivide" or "keypadslash" or "numpadslash" or "kpslash" => Key.KpDivide,
+                "keypadperiod" or "numpadperiod" or "keypaddecimal" or "numpaddecimal" or "kpdecimal"
+                    or "keypaddot" or "numpaddot" or "kpdot" => Key.KpPeriod,
+                "keypadenter" or "numpadenter" or "keypadreturn" or "numpadreturn" or "kpreturn" => Key.KpEnter,
+                _ => Key.None,
+            };
+            return key != Key.None;
+        }
+
+        private static Dictionary<string, Key> BuildKeycodeLookup()
+        {
+            var map = new Dictionary<string, Key>(StringComparer.OrdinalIgnoreCase);
             foreach (var candidate in Enum.GetValues<Key>())
-                if (string.Equals(OS.GetKeycodeString(candidate), token, StringComparison.OrdinalIgnoreCase))
+            {
+                if (!IsBindableKey(candidate))
+                    continue;
+
+                string keycodeString;
+                try
                 {
-                    key = candidate;
-                    return true;
+                    keycodeString = OS.GetKeycodeString(candidate);
+                }
+                catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+                {
+                    continue;
                 }
 
-            return false;
+                if (string.IsNullOrWhiteSpace(keycodeString))
+                    continue;
+
+                map.TryAdd(keycodeString, candidate);
+                var compact = StripKeySeparators(keycodeString);
+                if (compact.Length > 0)
+                    map.TryAdd(compact, candidate);
+            }
+
+            return map;
         }
 
         private static bool TryParseActionBinding(string text, out RuntimeHotkeyBinding binding, out string normalized)

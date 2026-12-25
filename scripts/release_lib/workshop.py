@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -21,9 +22,16 @@ _REPO_ROOT = Path(__file__).resolve().parents[2]
 _DEFAULT_MARKDOWN_STEAM_BBCODE_PROJECT = (
     _REPO_ROOT / "tools" / "MarkdownSteamBbCode" / "MarkdownSteamBbCode.csproj"
 )
+_SECTION_DIVIDER_RE = re.compile(r"\r?\n---(?:\r?\n|$)")
+_LEADING_ENGLISH_HEADING_RE = re.compile(r"^\s*#{1,6}[ \t]+english[ \t]*#*[ \t]*(?:\r?\n|$)", re.IGNORECASE)
 
 
-def read_workshop_change_note(release_notes: Path | None, *, fallback: str) -> str:
+def read_workshop_change_note(
+    release_notes: Path | None,
+    *,
+    fallback: str,
+    converter_exe: Path | None = None,
+) -> str:
     if release_notes is None or not release_notes.is_file():
         return fallback
 
@@ -31,12 +39,40 @@ def read_workshop_change_note(release_notes: Path | None, *, fallback: str) -> s
     if not text:
         return fallback
 
-    english = text.split("\n---", 1)[0].strip()
-    return _markdown_to_bounded_workshop_change_note(english) if english else fallback
+    english = extract_english_release_notes(text)
+    if not english:
+        return fallback
+
+    return _markdown_to_bounded_workshop_change_note(english, converter_exe=converter_exe)
 
 
-def _markdown_to_bounded_workshop_change_note(markdown: str) -> str:
-    converted = markdown_to_steam_bbcode(markdown)
+def extract_english_release_notes(text: str) -> str:
+    normalized = text.strip()
+    if not normalized:
+        return ""
+
+    english = _SECTION_DIVIDER_RE.split(normalized, maxsplit=1)[0].strip()
+    if not english:
+        return ""
+
+    stripped = _LEADING_ENGLISH_HEADING_RE.sub("", english, count=1).lstrip("\r\n").strip()
+    return stripped
+
+
+def _markdown_to_bounded_workshop_change_note(
+    markdown: str,
+    *,
+    converter_exe: Path | None = None,
+) -> str:
+    resolved_exe = _resolve_markdown_converter_exe(converter_exe)
+    if resolved_exe is not None:
+        return _run_converter_exe_md2bb(
+            resolved_exe,
+            markdown,
+            max_utf8_bytes=WORKSHOP_CHANGE_NOTE_MAX_UTF8_BYTES,
+        )
+
+    converted = markdown_to_steam_bbcode(markdown, converter_exe=None)
     if _utf8_size(converted) <= WORKSHOP_CHANGE_NOTE_MAX_UTF8_BYTES:
         return converted
 
@@ -94,7 +130,16 @@ def _utf8_size(text: str) -> int:
     return len(text.encode("utf-8"))
 
 
-def markdown_to_steam_bbcode(markdown: str) -> str:
+def markdown_to_steam_bbcode(
+    markdown: str,
+    *,
+    converter_exe: Path | None = None,
+    max_utf8_bytes: int | None = None,
+) -> str:
+    resolved_exe = _resolve_markdown_converter_exe(converter_exe)
+    if resolved_exe is not None:
+        return _run_converter_exe_md2bb(resolved_exe, markdown, max_utf8_bytes=max_utf8_bytes)
+
     tool_project = _resolve_markdown_steam_bbcode_project()
     try:
         result = subprocess.run(
@@ -125,6 +170,60 @@ def markdown_to_steam_bbcode(markdown: str) -> str:
     return result.stdout.strip()
 
 
+def _run_converter_exe_md2bb(
+    converter_exe: Path,
+    markdown: str,
+    *,
+    max_utf8_bytes: int | None = None,
+) -> str:
+    if not converter_exe.is_file():
+        msg = f"Workshop Markdown converter executable does not exist: {converter_exe}"
+        raise RuntimeError(msg)
+
+    cmd = [str(converter_exe), "md2bb"]
+    if max_utf8_bytes is not None:
+        cmd.extend(["--max-utf8-bytes", str(max_utf8_bytes)])
+
+    try:
+        result = subprocess.run(
+            cmd,
+            input=markdown,
+            text=True,
+            encoding="utf-8",
+            capture_output=True,
+            check=True,
+        )
+    except FileNotFoundError as e:
+        msg = f"Workshop Markdown converter executable could not be started: {converter_exe}"
+        raise RuntimeError(msg) from e
+    except subprocess.CalledProcessError as e:
+        detail = (e.stderr or e.stdout or "").strip()
+        msg = f"Markdown to Steam BBCode conversion failed ({converter_exe})"
+        if detail:
+            msg += f": {detail}"
+        raise RuntimeError(msg) from e
+
+    warning = (result.stderr or "").strip()
+    if warning:
+        print(warning, file=sys.stderr, flush=True)
+
+    return result.stdout.strip()
+
+
+def _resolve_markdown_converter_exe(explicit: Path | None) -> Path | None:
+    if explicit is not None:
+        return explicit
+
+    for env_name in ("RITSLIB_MARKDOWN_STEAM_BBCODE_EXE", "RITSLIB_WORKSHOP_UPLOADER_EXE"):
+        raw = os.environ.get(env_name, "").strip()
+        if not raw:
+            continue
+        p = Path(raw).expanduser()
+        return p.resolve() if p.is_absolute() else (_REPO_ROOT / p).resolve()
+
+    return None
+
+
 def _resolve_markdown_steam_bbcode_project() -> Path:
     raw = os.environ.get("RITSLIB_MARKDOWN_STEAM_BBCODE_PROJECT", "").strip()
     if raw:
@@ -135,9 +234,9 @@ def _resolve_markdown_steam_bbcode_project() -> Path:
 
     if not project.is_file():
         msg = (
-            "MarkdownSteamBbCode tool project was not found. "
-            "Set RITSLIB_MARKDOWN_STEAM_BBCODE_PROJECT to the tool csproj path. "
-            f"Default path: {project}"
+            "No Markdown-to-Steam-BBCode converter is configured. "
+            "Pass --workshop-uploader-exe (or set RITSLIB_WORKSHOP_UPLOADER_EXE / "
+            "RITSLIB_MARKDOWN_STEAM_BBCODE_EXE) to STS2-WorkshopUploader.Cli.exe."
         )
         raise RuntimeError(msg)
 
@@ -189,12 +288,13 @@ def upload_workshop_workspace(
     allow_create: bool,
 ) -> None:
     if not uploader_exe.is_file():
-        msg = f"ModUploader executable does not exist: {uploader_exe}"
+        msg = f"Workshop uploader executable does not exist: {uploader_exe}"
         raise RuntimeError(msg)
     if not workspace.is_dir():
         msg = f"Workshop workspace does not exist: {workspace}"
         raise RuntimeError(msg)
-    if not allow_create and not item_id and not (workspace / WORKSHOP_MOD_ID_NAME).is_file():
+    has_existing_id = bool(item_id or (workspace / WORKSHOP_MOD_ID_NAME).is_file())
+    if not allow_create and not has_existing_id:
         msg = (
             f"Workshop upload needs --workshop-item-id or {WORKSHOP_MOD_ID_NAME}. "
             "Pass --workshop-create to allow creating a new Steam Workshop item."
@@ -204,13 +304,15 @@ def upload_workshop_workspace(
     cmd = [str(uploader_exe), "upload", "-w", str(workspace)]
     if item_id:
         cmd.extend(["-i", item_id])
+    if allow_create and not has_existing_id:
+        cmd.append("--create")
     try:
         subprocess.run(cmd, cwd=uploader_exe.parent, check=True)
     except FileNotFoundError as e:
-        msg = f"ModUploader executable could not be started: {uploader_exe}"
+        msg = f"Workshop uploader executable could not be started: {uploader_exe}"
         raise RuntimeError(msg) from e
     except subprocess.CalledProcessError as e:
-        msg = f"ModUploader upload failed with exit code {e.returncode}: {uploader_exe}"
+        msg = f"Workshop uploader failed with exit code {e.returncode}: {uploader_exe}"
         raise RuntimeError(msg) from e
 
 

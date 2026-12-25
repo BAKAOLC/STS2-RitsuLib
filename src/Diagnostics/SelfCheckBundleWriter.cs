@@ -8,6 +8,8 @@ using MegaCrit.Sts2.Core.Models;
 using STS2RitsuLib.Compat;
 using STS2RitsuLib.Content;
 using STS2RitsuLib.Keywords;
+using STS2RitsuLib.Models.Capabilities.Patches;
+using STS2RitsuLib.Patching.Compat;
 using STS2RitsuLib.Patching.Inlining;
 using STS2RitsuLib.Scaffolding.Characters;
 using STS2RitsuLib.Utils;
@@ -266,6 +268,12 @@ namespace STS2RitsuLib.Diagnostics
                 sb.AppendLine(line);
             sb.AppendLine();
             foreach (var line in HarmonyInliningProtectionService.BuildSummaryLines())
+                sb.AppendLine(line);
+            sb.AppendLine();
+            foreach (var line in HarmonyGenericPatchCompat.BuildSummaryLines())
+                sb.AppendLine(line);
+            sb.AppendLine();
+            foreach (var line in ModelCapabilityPatchAudit.BuildSummaryLines())
                 sb.AppendLine(line);
             sb.AppendLine();
             sb.AppendLine($"Harmony Dump: {(dumpOk ? "PASS" : "FAIL")} {dumpPath} {dumpErr}");

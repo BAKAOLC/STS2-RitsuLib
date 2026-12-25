@@ -19,6 +19,7 @@ namespace STS2RitsuLib.Utils
     {
         private readonly string? _fallbackLanguage;
         private readonly string? _assetFolder;
+        private readonly bool _useFrameworkLanguage;
         private readonly ResourcePack? _resourcePack;
         private readonly string[] _fsFolders;
         private readonly string _instanceName;
@@ -134,8 +135,9 @@ namespace STS2RitsuLib.Utils
 
         private I18N(string? instanceName, string[]? fsFolders, string[]? resourceFolders,
             string[]? pckFolders, Assembly resourceAssembly, string? fallbackLanguage, string? assetFolder,
-            ResourcePack? resourcePack)
+            ResourcePack? resourcePack, bool useFrameworkLanguage = false)
         {
+            _useFrameworkLanguage = useFrameworkLanguage;
             _assetFolder = assetFolder;
             _resourcePack = resourcePack;
             _instanceName = instanceName ?? "I18N";
@@ -158,7 +160,8 @@ namespace STS2RitsuLib.Utils
 
         internal static I18N CreateForAssets(string instanceName, string folder)
         {
-            return FromResourcePack(RitsuAssetStore.Pack, folder, instanceName);
+            return new(instanceName, null, null, null, typeof(I18N).Assembly, null,
+                ResourcePack.NormalizePath(folder, true), RitsuAssetStore.Pack, useFrameworkLanguage: true);
         }
 
         /// <summary>
@@ -293,6 +296,14 @@ namespace STS2RitsuLib.Utils
         {
             ObjectDisposedException.ThrowIf(IsDisposed, this);
             return GetLoadedTranslations().Translations.GetValueOrDefault(key) ?? fallback;
+        }
+
+        internal string GetPublishedOrFallback(string key, string fallback)
+        {
+            if (IsDisposed)
+                return fallback;
+
+            return Volatile.Read(ref _loaded).Translations.GetValueOrDefault(key) ?? fallback;
         }
 
         /// <summary>
@@ -898,6 +909,12 @@ namespace STS2RitsuLib.Utils
             var path = folder.Length == 0 ? $"{language}.json" : $"{folder}/{language}.json";
             try
             {
+                if (!_resourcePack!.Contains(path))
+                {
+                    RitsuLibFramework.Logger.Debug($"[{_instanceName}] Translation asset not found: '{path}'");
+                    return null;
+                }
+
                 return JsonSerializer.Deserialize<Dictionary<string, string>>(_resourcePack!.ReadAllText(path));
             }
             catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
@@ -928,8 +945,11 @@ namespace STS2RitsuLib.Utils
             return result.Data;
         }
 
-        private static string ResolveLanguage()
+        private string ResolveLanguage()
         {
+            if (_useFrameworkLanguage && RitsuModuleLocalization.LanguageOverride is { } language)
+                return language;
+
             return ResolveCurrentLanguageCode();
         }
 
@@ -940,13 +960,15 @@ namespace STS2RitsuLib.Utils
         /// <remarks>
         ///     <para xml:lang="en">
         ///         Resolution tries <c>LocManager.Instance.Language</c> first, then
-        ///         <see cref="TranslationServer.GetLocale" />. The result is normalized by
-        ///         <see cref="NormalizeLanguageCode" /> and falls back to <c>eng</c> when unavailable or blank.
+        ///         <see cref="TranslationServer.GetLocale" />. Regional locales from Godot (e.g. <c>en_CN</c>,
+        ///         <c>de_AT</c>, <c>zh_Hans_CN</c>) map to their matching RitsuLib language code. Other values follow
+        ///         <see cref="NormalizeLanguageCode" />.
         ///     </para>
         ///     <para xml:lang="zh-CN">
         ///         解析会先尝试 <c>LocManager.Instance.Language</c>，再尝试
-        ///         <see cref="TranslationServer.GetLocale" />。结果由 <see cref="NormalizeLanguageCode" /> 规范化，
-        ///         无法取得或为空白时回退到 <c>eng</c>。
+        ///         <see cref="TranslationServer.GetLocale" />。Godot 返回的带区域后缀语言代码（如 <c>en_CN</c>、
+        ///         <c>de_AT</c>、<c>zh_Hans_CN</c>）会映射到对应的 RitsuLib 语言代码，其他值由
+        ///         <see cref="NormalizeLanguageCode" /> 规范化。
         ///     </para>
         /// </remarks>
         /// <returns>
@@ -978,7 +1000,35 @@ namespace STS2RitsuLib.Utils
                 // Silently ignore TranslationServer access errors
             }
 
-            return NormalizeLanguageCode(language);
+            return ResolveGodotLocaleFallback(language);
+        }
+
+        private static string ResolveGodotLocaleFallback(string? language)
+        {
+            var locale = NormalizeLanguageCode(language);
+            var separatorIndex = locale.IndexOf('_');
+            if (separatorIndex <= 0)
+                return locale;
+
+            if (locale.StartsWith("zh_hant_", StringComparison.Ordinal) ||
+                locale.StartsWith("zh_tw_", StringComparison.Ordinal) ||
+                locale.StartsWith("zh_hk_", StringComparison.Ordinal) ||
+                locale.StartsWith("zh_mo_", StringComparison.Ordinal))
+                return "zht";
+
+            if (locale.StartsWith("zh_hans_", StringComparison.Ordinal) ||
+                locale.StartsWith("zh_cn_", StringComparison.Ordinal) ||
+                locale.StartsWith("zh_sg_", StringComparison.Ordinal))
+                return "zhs";
+
+            if (locale.StartsWith("es_es_", StringComparison.Ordinal))
+                return "spa";
+
+            var primary = locale[..separatorIndex];
+            return primary is "en" or "zh" or "ja" or "ko" or "de" or "es" or "fr" or "id" or "it" or "pl" or "pt"
+                or "ru" or "th" or "tr" or "ar"
+                ? NormalizeLanguageCode(primary)
+                : locale;
         }
 
         /// <summary>

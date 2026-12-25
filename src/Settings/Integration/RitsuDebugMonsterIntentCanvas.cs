@@ -535,6 +535,9 @@ namespace STS2RitsuLib.Settings
 
         private static Font ResolveDisplayFont()
         {
+            if (RitsuModuleLocalization.LanguageOverride != null)
+                return RitsuShellTheme.Current.Font.BodyBold;
+
             var language = LocManager.Instance?.Language;
             if (!string.IsNullOrWhiteSpace(language))
             {

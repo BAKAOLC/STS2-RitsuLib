@@ -113,7 +113,8 @@ namespace STS2RitsuLib.Diagnostics
                 primaryMod?.Name,
                 primaryMod != null ? FormatAssemblyName(primaryMod.Assembly) : null,
                 TargetSignature: FormatMethod(conflicts[0].HarmonyPatchGroup.OriginalMethod),
-                TechnicalDetails: BuildConflictWarning(conflicts)));
+                TechnicalDetails: BuildConflictWarning(conflicts),
+                Ownership: RitsuDiagnosticOwnership.External));
         }
 
         private static IReadOnlyList<RuntimeDetourRiskMod> FindRuntimeDetourRiskMods()

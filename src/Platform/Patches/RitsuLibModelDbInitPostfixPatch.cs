@@ -1,6 +1,9 @@
+using HarmonyLib;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Unlocks;
 using STS2RitsuLib.Interactions.RightClick.Patches;
 using STS2RitsuLib.Lifecycle.Patches;
+using STS2RitsuLib.Patching.Core;
 using STS2RitsuLib.Patching.Models;
 using STS2RitsuLib.Unlocks.Patches;
 
@@ -31,6 +34,31 @@ namespace STS2RitsuLib.Platform.Patches
         public static ModPatchTarget[] GetTargets()
         {
             return [new(typeof(ModelDb), nameof(ModelDb.Init))];
+        }
+
+        internal static void PrepareKnownSafeDeferredTargets()
+        {
+            if (!PatchInliningGuard.IsProtectionRequired || PatchInliningGuard.IsGloballyUnavailable)
+                return;
+
+            // Prepare metadata-safe deferred patch targets before early Harmony wrappers compile so
+            // callers (e.g. NCharacterSelectScreen) do not inline these methods before ModelDb.Init.
+            TryPreparePropertyGetter(typeof(UnlockState), nameof(UnlockState.Characters));
+            TryPreparePropertyGetter(typeof(UnlockState), nameof(UnlockState.SharedAncients));
+        }
+
+        private static void TryPreparePropertyGetter(Type declaringType, string propertyName)
+        {
+            try
+            {
+                if (AccessTools.DeclaredPropertyGetter(declaringType, propertyName) is { } getter)
+                    PatchInliningGuard.Prepare(getter);
+            }
+            catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+            {
+                RitsuLibFramework.Logger.Debug(
+                    $"[ModelDbDefer] Could not pre-prepare deferred target {declaringType.Name}.get_{propertyName}: {ex.Message}");
+            }
         }
 
         public static void Postfix()

@@ -1,6 +1,7 @@
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.HoverTips;
+using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
 using MegaCrit.Sts2.Core.Nodes.HoverTips;
 using MegaCrit.Sts2.Core.Nodes.Screens.MainMenu;
@@ -12,6 +13,7 @@ using STS2RitsuLib.Patching.Inlining;
 using STS2RitsuLib.Patching.Models;
 using STS2RitsuLib.Scaffolding.Godot;
 using STS2RitsuLib.Ui.Shell.Theme;
+using STS2RitsuLib.Ui.Toast;
 
 namespace STS2RitsuLib.Settings.Patches
 {
@@ -76,6 +78,29 @@ namespace STS2RitsuLib.Settings.Patches
 
         public static void Postfix(NMainMenu __instance)
         {
+            if (_failureIndicatorMode || RitsuLibFramework.IsExecutionHalted)
+            {
+                try
+                {
+                    RitsuToastService.EnsureAttachedToReadyHost(NGame.Instance);
+                }
+                catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+                {
+                    RitsuLibFramework.Logger.Warn(
+                        $"[Settings] Failed to attach toast host in failure mode: {ex.Message}");
+                }
+
+                try
+                {
+                    RuntimeDiagnosticAlertCoordinator.EnsureAttachedToReadyHost(NGame.Instance);
+                }
+                catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+                {
+                    RitsuLibFramework.Logger.Warn(
+                        $"[Settings] Failed to attach diagnostic alert pump in failure mode: {ex.Message}");
+                }
+            }
+
             try
             {
                 var group = EnsureEntry(__instance);

@@ -32,6 +32,7 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         private static string? _requestedThemeId;
         private static long _nextSnapshotVersion;
         private static bool _localeHooked;
+        private static int _uiLanguageHooked;
         private static int _fontRefreshQueued;
         private static int _catalogHooked;
 
@@ -495,6 +496,9 @@ namespace STS2RitsuLib.Ui.Shell.Theme
 
         private static void TryHookLocaleChange()
         {
+            if (Interlocked.Exchange(ref _uiLanguageHooked, 1) == 0)
+                RitsuModuleLocalization.LanguageChanged += OnLocaleChanged;
+
             if (Volatile.Read(ref _localeHooked))
                 return;
 

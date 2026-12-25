@@ -2,6 +2,7 @@
 using System.Globalization;
 using System.Reflection;
 using System.Reflection.Emit;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
@@ -13,6 +14,7 @@ using STS2RitsuLib.Diagnostics;
 using STS2RitsuLib.Networking.MessageExtensions;
 using STS2RitsuLib.Patching.Core;
 using STS2RitsuLib.Patching.Diagnostics;
+using STS2RitsuLib.Settings;
 using STS2RitsuLib.Utils.HarmonyIl;
 
 namespace STS2RitsuLib.Patching.Inlining
@@ -32,6 +34,7 @@ namespace STS2RitsuLib.Patching.Inlining
     internal static class HarmonyInliningProtectionService
     {
         private const int AutoProtectMaxIlBytes = 64;
+        private const int AutoProtectLoopMaxIlBytes = 160;
         private const int MaxAutoProtectedPerWrapper = 48;
         private const int MaxTrackedWrappers = 4096;
         private const int MaxAuditEntries = 256;
@@ -82,12 +85,18 @@ namespace STS2RitsuLib.Patching.Inlining
         private static int _repairedWrapperCount;
 
         internal static HarmonyInliningCapabilities Capabilities { get; private set; } = new(
-            false, false, false, false, false, false, false, false, ["Not installed."]);
+            PatchInliningGuard.IsProtectionRequired, false, false, false, false, false, false, false, false,
+            ["Not installed."]);
 
         internal static void RegisterInternalOwner(string ownerId)
         {
             if (!string.IsNullOrWhiteSpace(ownerId))
                 RegisteredInternalOwners.TryAdd(ownerId, 0);
+        }
+
+        internal static bool IsRegisteredInternalOwner(string? ownerId)
+        {
+            return !string.IsNullOrWhiteSpace(ownerId) && RegisteredInternalOwners.ContainsKey(ownerId);
         }
 
         internal static void Install(Harmony harmony, Action<string> warn)
@@ -102,13 +111,38 @@ namespace STS2RitsuLib.Patching.Inlining
                     return;
 
                 var notes = new List<string>();
+                var hookFailureNotes = new List<string>();
+                var jitCompiled = PatchInliningGuard.IsProtectionRequired;
                 var disablerBound = PatchInliningGuard.IsDisablerBound;
                 var runtimeDisableInliningSupported = PatchInliningGuard.IsRuntimeFeatureSupported;
-                var earlyProtectionAvailable = PatchInliningGuard.IsSupported;
-                if (!earlyProtectionAvailable)
+
+                if (!jitCompiled)
+                {
+                    Capabilities = new(
+                        false,
+                        false,
+                        false,
+                        disablerBound,
+                        runtimeDisableInliningSupported,
+                        false,
+                        false,
+                        false,
+                        false,
+                        notes);
+                    _installed = true;
+                    RitsuLibFramework.Logger.Debug(
+                        $"[HarmonyInliningProtection] Skipped JIT inlining protection hooks on non-JIT runtime ({PatchInliningGuard.FormatRuntimeSummary()}).");
+                    return;
+                }
+
+                var effectiveProtection = PatchInliningGuard.IsEffectiveProtectionAvailable;
+                if (!effectiveProtection)
+                {
+                    PatchInliningGuard.ReportGlobalDegradationIfNeeded(
+                        $"{nameof(HarmonyInliningProtectionService)}.{nameof(Install)}");
                     notes.Add(
-                        PatchInliningGuard.UnavailableReason ??
-                        "MonoMod TryDisableInlining is unavailable; automatic pre-compilation protection disabled.");
+                        $"{PatchInliningGuard.UnavailableReason ?? "MonoMod TryDisableInlining is unavailable; automatic pre-compilation protection disabled."} ({PatchInliningGuard.FormatRuntimeSummary()})");
+                }
 
                 var finalIlAvailable = false;
                 var commitTrackingAvailable = false;
@@ -130,10 +164,10 @@ namespace STS2RitsuLib.Patching.Inlining
                             null,
                             nameof(CreateReplacementTranspiler),
                             "MethodCreator.CreateReplacement",
-                            notes,
+                            hookFailureNotes,
                             warn);
                     else
-                        notes.Add(
+                        hookFailureNotes.Add(
                             "Harmony MethodCreator.CreateReplacement or expected MethodCreatorTools.EmitCodes signature not found.");
 
                     var sharedStateType = HarmonyAssembly.GetType("HarmonyLib.HarmonySharedState");
@@ -150,10 +184,10 @@ namespace STS2RitsuLib.Patching.Inlining
                             null,
                             null,
                             "HarmonySharedState.UpdatePatchInfo",
-                            notes,
+                            hookFailureNotes,
                             warn);
                     else
-                        notes.Add("HarmonySharedState.UpdatePatchInfo not found.");
+                        hookFailureNotes.Add("HarmonySharedState.UpdatePatchInfo not found.");
 
                     var patchFunctionsType = HarmonyAssembly.GetType("HarmonyLib.PatchFunctions");
                     var updateWrapper = patchFunctionsType == null
@@ -169,41 +203,46 @@ namespace STS2RitsuLib.Patching.Inlining
                             nameof(UpdateWrapperFinalizer),
                             null,
                             "PatchFunctions.UpdateWrapper",
-                            notes,
+                            hookFailureNotes,
                             warn);
                     else
-                        notes.Add("PatchFunctions.UpdateWrapper not found.");
+                        hookFailureNotes.Add("PatchFunctions.UpdateWrapper not found.");
                 }
                 finally
                 {
                     _installingHooks = false;
                 }
 
+                notes.AddRange(hookFailureNotes);
+                effectiveProtection = PatchInliningGuard.IsEffectiveProtectionAvailable;
                 var structAnalysisAvailable = finalIlAvailable && wrapperTrackingAvailable && commitTrackingAvailable;
                 var controlledRebuildAvailable = wrapperTrackingAvailable && commitTrackingAvailable &&
-                                                 earlyProtectionAvailable;
+                                                 effectiveProtection;
 
                 Capabilities = new(
+                    true,
                     wrapperTrackingAvailable,
                     finalIlAvailable,
                     disablerBound,
                     runtimeDisableInliningSupported,
-                    earlyProtectionAvailable && finalIlAvailable && wrapperTrackingAvailable,
+                    effectiveProtection && finalIlAvailable && wrapperTrackingAvailable,
                     commitTrackingAvailable,
                     structAnalysisAvailable,
                     controlledRebuildAvailable,
                     notes);
                 _installed = true;
+
+                if (hookFailureNotes.Count > 0)
+                    warn("[HarmonyInliningProtection] Installed with partial capabilities: " +
+                         string.Join(" | ", hookFailureNotes));
             }
 
             SeedPreexistingPatchedMethodsBaseline();
-            if (Capabilities.DegradationNotes.Count > 0)
-                warn("[HarmonyInliningProtection] Installed with partial capabilities: " +
-                     string.Join(" | ", Capabilities.DegradationNotes));
         }
 
         internal static InliningAuditSummary GetSummary()
         {
+            var capabilities = GetEffectiveCapabilities();
             lock (StateGate)
             {
                 var preexisting = ActiveWrappers.Values.Count(static wrapper => wrapper.IsPreexisting);
@@ -217,7 +256,7 @@ namespace STS2RitsuLib.Patching.Inlining
                         resolvedRisks++;
 
                 return new(
-                    Capabilities,
+                    capabilities,
                     ActiveWrappers.Count,
                     preexisting,
                     Interlocked.Read(ref _totalAutoProtectedCount),
@@ -342,9 +381,14 @@ namespace STS2RitsuLib.Patching.Inlining
             var lines = new List<string>
             {
                 "Harmony Inlining Protection & Audit:",
-                $"- capabilities: wrapperTracking={summary.Capabilities.WrapperTrackingAvailable}, finalIl={summary.Capabilities.FinalIlInspectionAvailable}, disablerBound={summary.Capabilities.DisablerBound}, runtimeDisableInlining={summary.Capabilities.RuntimeDisableInliningSupported}, earlyProtect={summary.Capabilities.EarlyProtectionAvailable}, commitTracking={summary.Capabilities.PatchCommitTrackingAvailable}, structAnalysis={summary.Capabilities.StructAnalysisAvailable}, controlledRebuild={summary.Capabilities.ControlledRebuildAvailable}",
+                $"- capabilities: jitCompiled={summary.Capabilities.JitCompiled}, wrapperTracking={summary.Capabilities.WrapperTrackingAvailable}, finalIl={summary.Capabilities.FinalIlInspectionAvailable}, disablerBound={summary.Capabilities.DisablerBound}, runtimeDisableInlining={summary.Capabilities.RuntimeDisableInliningSupported}, earlyProtect={summary.Capabilities.EarlyProtectionAvailable}, commitTracking={summary.Capabilities.PatchCommitTrackingAvailable}, structAnalysis={summary.Capabilities.StructAnalysisAvailable}, controlledRebuild={summary.Capabilities.ControlledRebuildAvailable}",
+                $"- guard: {PatchInliningGuard.GetDiagnosticSummary()}",
                 $"- stats: trackedWrappers={summary.TrackedWrapperCount}, preexisting={summary.PreexistingWrapperCount}, autoProtected={summary.TotalAutoProtectedCount}, budgetSkipped={summary.BudgetSkippedCount}, repaired={summary.RepairedWrapperCount}, uncertain={summary.UncertainWrapperCount}, activeRisks={summary.ActiveRiskCount}, resolvedRisks={summary.ResolvedRiskCount}, pendingRepairs={summary.PendingRepairCount}, droppedAudit={summary.DroppedAuditEntryCount}, droppedWrappers={summary.DroppedTrackedWrapperCount}",
             };
+            if (!summary.Capabilities.JitCompiled)
+                lines.Add(
+                    "- mode: non-JIT runtime detected (RuntimeFeature.IsDynamicCodeCompiled=false); JIT inlining protection and wrapper auditing are not required.");
+
             foreach (var note in summary.Capabilities.DegradationNotes)
                 lines.Add($"- degradation: {note}");
 
@@ -361,7 +405,30 @@ namespace STS2RitsuLib.Patching.Inlining
                         $"  - [{entry.Resolution}] [{entry.DispatchKind}] caller={entry.CallerSignature} -> callee={entry.CalleeSignature} (il={entry.CalleeIlSize?.ToString(CultureInfo.InvariantCulture) ?? "?"}, loop={entry.IsInsideLoop}, boundary={entry.BoundaryState})");
             }
 
+            var rebuiltEntries = GetAuditEntriesSnapshot()
+                .Where(static e => e.Resolution == InliningResolution.Rebuilt)
+                .Take(16)
+                .ToArray();
+            if (rebuiltEntries.Length > 0)
+            {
+                lines.Add(
+                    $"- automatically rebuilt entries ({rebuiltEntries.Length} shown; total wrapper rebuilds={summary.RepairedWrapperCount}):");
+                foreach (var entry in rebuiltEntries)
+                    lines.Add(
+                        $"  - [{entry.Resolution}] caller={entry.CallerSignature} -> callee={entry.CalleeSignature} (il={entry.CalleeIlSize?.ToString(CultureInfo.InvariantCulture) ?? "?"}, loop={entry.IsInsideLoop}, owners={FormatOwners(entry.CallerOwners)})");
+            }
+
             return [.. lines];
+        }
+
+        internal static string GetDiagnosticSummary()
+        {
+            var summary = GetSummary();
+            return
+                $"trackedWrappers={summary.TrackedWrapperCount}, autoProtected={summary.TotalAutoProtectedCount}, " +
+                $"budgetSkipped={summary.BudgetSkippedCount}, repaired={summary.RepairedWrapperCount}, " +
+                $"resolvedRisks={summary.ResolvedRiskCount}, activeRisks={summary.ActiveRiskCount}, " +
+                $"uncertain={summary.UncertainWrapperCount}";
         }
 
         internal static bool TryWriteAuditLog(string outputPath, out string? errorMessage)
@@ -376,7 +443,7 @@ namespace STS2RitsuLib.Patching.Inlining
                     $"Generated (UTC): {DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture)}");
                 sb.AppendLine($"RitsuLib Version: {Const.Version}");
                 sb.AppendLine(
-                    $"Runtime: {RuntimeInformation.FrameworkDescription} ({RuntimeInformation.OSDescription}, {RuntimeInformation.ProcessArchitecture})");
+                    $"Runtime: {RuntimeInformation.FrameworkDescription} ({RuntimeInformation.OSDescription}, {RuntimeInformation.ProcessArchitecture}, isDynamicCodeCompiled={RuntimeFeature.IsDynamicCodeCompiled}, isDynamicCodeSupported={RuntimeFeature.IsDynamicCodeSupported})");
                 sb.AppendLine(
                     $"Harmony Assembly: {HarmonyAssembly.FullName} (MVID={HarmonyAssembly.ManifestModule.ModuleVersionId})");
                 sb.AppendLine(
@@ -440,19 +507,60 @@ namespace STS2RitsuLib.Patching.Inlining
         {
             try
             {
-                if (Harmony.GetPatchInfo(target)?.Owners.Contains(harmony.Id) == true)
+                var prefixMethod = ResolveMethod(prefix);
+                var postfixMethod = ResolveMethod(postfix);
+                var finalizerMethod = ResolveMethod(finalizer);
+                var transpilerMethod = ResolveMethod(transpiler);
+
+                var existingInfo = Harmony.GetPatchInfo(target);
+                var missingPrefix = prefixMethod != null &&
+                                    !HasOwnedMethod(existingInfo?.Prefixes, harmony.Id, prefixMethod);
+                var missingPostfix = postfixMethod != null &&
+                                     !HasOwnedMethod(existingInfo?.Postfixes, harmony.Id, postfixMethod);
+                var missingFinalizer = finalizerMethod != null &&
+                                       !HasOwnedMethod(existingInfo?.Finalizers, harmony.Id, finalizerMethod);
+                var missingTranspiler = transpilerMethod != null &&
+                                        !HasOwnedMethod(existingInfo?.Transpilers, harmony.Id, transpilerMethod);
+                if (!missingPrefix && !missingPostfix && !missingFinalizer && !missingTranspiler)
                     return true;
 
                 // Best-effort prepare: observer hooks should still install in audit-only mode when
                 // MonoMod cannot disable inlining on the current runtime.
                 PatchInliningGuard.TryPrepareCandidate(target, InliningProtectionOrigin.Explicit, out _);
-                harmony.Patch(
+                var outcome = HarmonyPatchBatch.TryExecutePatchLocked(
                     target,
-                    prefix: Resolve(prefix),
-                    postfix: Resolve(postfix),
-                    transpiler: Resolve(transpiler),
-                    finalizer: Resolve(finalizer));
-                return true;
+                    harmony.Id,
+                    () => harmony.Patch(
+                        target,
+                        prefix: missingPrefix ? new(prefixMethod!) : null,
+                        postfix: missingPostfix ? new(postfixMethod!) : null,
+                        transpiler: missingTranspiler ? new(transpilerMethod!) : null,
+                        finalizer: missingFinalizer ? new(finalizerMethod!) : null),
+                    out _,
+                    rejectExternalFactories: true);
+                if (outcome.Status != AtomicApplyStatus.Applied)
+                {
+                    var note = $"Skipped hooking {label} for safety: {outcome.Detail ?? outcome.Status.ToString()}";
+                    notes.Add(note);
+                    warn($"[HarmonyInliningProtection] {note}");
+                    return false;
+                }
+
+                var updatedInfo = Harmony.GetPatchInfo(target);
+                var allActive =
+                    (prefixMethod == null || HasOwnedMethod(updatedInfo?.Prefixes, harmony.Id, prefixMethod)) &&
+                    (postfixMethod == null || HasOwnedMethod(updatedInfo?.Postfixes, harmony.Id, postfixMethod)) &&
+                    (finalizerMethod == null || HasOwnedMethod(updatedInfo?.Finalizers, harmony.Id, finalizerMethod)) &&
+                    (transpilerMethod == null ||
+                     HasOwnedMethod(updatedInfo?.Transpilers, harmony.Id, transpilerMethod));
+                if (!allActive)
+                {
+                    var note = $"Expected observer hook(s) on {label} did not remain active after patching.";
+                    notes.Add(note);
+                    warn($"[HarmonyInliningProtection] {note}");
+                }
+
+                return allActive;
             }
             catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
             {
@@ -462,9 +570,35 @@ namespace STS2RitsuLib.Patching.Inlining
                 return false;
             }
 
-            static HarmonyMethod? Resolve(string? name)
+            static MethodInfo? ResolveMethod(string? name)
             {
-                return name == null ? null : new(typeof(HarmonyInliningProtectionService), name);
+                return name == null
+                    ? null
+                    : AccessTools.DeclaredMethod(typeof(HarmonyInliningProtectionService), name)
+                      ?? throw new MissingMethodException(typeof(HarmonyInliningProtectionService).FullName, name);
+            }
+
+            static bool HasOwnedMethod(IReadOnlyCollection<Patch>? patches, string ownerId, MethodInfo expected)
+            {
+                if (patches == null)
+                    return false;
+
+                foreach (var patch in patches)
+                {
+                    if (!string.Equals(patch.owner, ownerId, StringComparison.Ordinal))
+                        continue;
+                    try
+                    {
+                        if (Equals(patch.PatchMethod, expected))
+                            return true;
+                    }
+                    catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+                    {
+                        _ = ex;
+                    }
+                }
+
+                return false;
             }
         }
 
@@ -665,7 +799,9 @@ namespace STS2RitsuLib.Patching.Inlining
                             InlineDispatchKind.ConstrainedStructInterfaceCall,
                             TryGetIlSize(implementation),
                             IsIndexInLoop(i, loopRanges),
-                            InliningBoundaryState.StructImplementationUnverified,
+                            PatchInliningGuard.IsProtectionRequired
+                                ? InliningBoundaryState.StructImplementationUnverified
+                                : InliningBoundaryState.NotRequired,
                             null));
                         i++;
                         continue;
@@ -723,7 +859,7 @@ namespace STS2RitsuLib.Patching.Inlining
                     boundaryState = existingRecord.State;
                     protectionSequence = existingRecord.Sequence;
                 }
-                else if (ShouldAutoProtectCandidate(callee, dispatchKind, ilSize))
+                else if (ShouldAutoProtectCandidate(callee, dispatchKind, ilSize, inLoop))
                 {
                     if (autoProtectedInWrapper < MaxAutoProtectedPerWrapper)
                     {
@@ -760,9 +896,13 @@ namespace STS2RitsuLib.Patching.Inlining
             }
         }
 
-        private static bool ShouldAutoProtectCandidate(MethodInfo callee, InlineDispatchKind dispatchKind, int? ilSize)
+        private static bool ShouldAutoProtectCandidate(
+            MethodInfo callee,
+            InlineDispatchKind dispatchKind,
+            int? ilSize,
+            bool isInsideLoop)
         {
-            if (!Capabilities.EarlyProtectionAvailable)
+            if (!Capabilities.EarlyProtectionAvailable || !PatchInliningGuard.IsEffectiveProtectionAvailable)
                 return false;
 
             if (dispatchKind is not (InlineDispatchKind.StaticCall or InlineDispatchKind.NonVirtualInstanceCall))
@@ -778,7 +918,8 @@ namespace STS2RitsuLib.Patching.Inlining
             if (HasImplFlag(callee, MethodImplAttributes.AggressiveInlining))
                 return true;
 
-            return ilSize is <= AutoProtectMaxIlBytes;
+            return ilSize is <= AutoProtectMaxIlBytes ||
+                   (isInsideLoop && ilSize is <= AutoProtectLoopMaxIlBytes);
         }
 
         private static void SeedPreexistingPatchedMethodsBaseline()
@@ -895,7 +1036,9 @@ namespace STS2RitsuLib.Patching.Inlining
                                 InlineDispatchKind.ConstrainedStructInterfaceCall,
                                 TryGetIlSize(impl),
                                 false,
-                                InliningBoundaryState.StructImplementationUnverified,
+                                PatchInliningGuard.IsProtectionRequired
+                                    ? InliningBoundaryState.StructImplementationUnverified
+                                    : InliningBoundaryState.NotRequired,
                                 null));
                             i++;
                             continue;
@@ -921,7 +1064,9 @@ namespace STS2RitsuLib.Patching.Inlining
                         dispatchKind,
                         TryGetIlSize(callee),
                         false,
-                        InliningBoundaryState.Unknown,
+                        PatchInliningGuard.IsProtectionRequired
+                            ? InliningBoundaryState.Unknown
+                            : InliningBoundaryState.NotRequired,
                         null));
                 }
 
@@ -970,7 +1115,7 @@ namespace STS2RitsuLib.Patching.Inlining
             var currentCallees = new Dictionary<MethodBase, InlineCallSite>();
             foreach (var site in callerSnapshot.CallSites)
                 if (!currentCallees.TryGetValue(site.Callee, out var existing) ||
-                    IsRiskierBoundary(site.BoundaryState, existing.BoundaryState))
+                    IsRiskierCallSite(site, existing))
                     currentCallees[site.Callee] = site;
 
             var resolvedResolution = _rebuildingInService
@@ -1012,7 +1157,7 @@ namespace STS2RitsuLib.Patching.Inlining
             foreach (var site in currentCallees.Values)
             {
                 if (site.DispatchKind != InlineDispatchKind.ConstrainedStructInterfaceCall ||
-                    site.BoundaryState == InliningBoundaryState.GuardedForwarder)
+                    IsBoundarySafeForSite(site))
                     continue;
 
                 if (!PatchedTargets.TryGetValue(site.Callee, out var patchedCallee))
@@ -1052,7 +1197,7 @@ namespace STS2RitsuLib.Patching.Inlining
                     if (!Equals(site.Callee, callee))
                         continue;
 
-                    if (matchingSite == null || IsRiskierBoundary(site.BoundaryState, matchingSite.BoundaryState))
+                    if (matchingSite == null || IsRiskierCallSite(site, matchingSite))
                         matchingSite = site;
                 }
 
@@ -1077,7 +1222,11 @@ namespace STS2RitsuLib.Patching.Inlining
                 }
 
                 var isCandidateRisk = callerSnapshot.IsPreexisting ||
-                                      matchingSite.IsInsideLoop ||
+                                      matchingSite is
+                                      {
+                                          IsInsideLoop: true,
+                                          CalleeIlSize: null or <= AutoProtectLoopMaxIlBytes,
+                                      } ||
                                       matchingSite.CalleeIlSize is null or <= AutoProtectMaxIlBytes ||
                                       HasImplFlag(callee, MethodImplAttributes.AggressiveInlining);
                 if (!isCandidateRisk)
@@ -1088,7 +1237,7 @@ namespace STS2RitsuLib.Patching.Inlining
                     : InliningEvidence.UnprotectedCompilation;
 
                 var pairKey = new MethodPairKey(caller, callee);
-                if (TryEvaluateControlledRebuildEligibilityLocked(caller, pairKey, out var blockedReason))
+                if (TryEvaluateControlledRebuildEligibilityLocked(caller, callee, pairKey, out var blockedReason))
                 {
                     PendingRepairs.Add(caller);
                     UpsertAuditEntryLocked(
@@ -1103,7 +1252,11 @@ namespace STS2RitsuLib.Patching.Inlining
                 }
                 else
                 {
-                    var resolution = matchingSite.BoundaryState == InliningBoundaryState.Unsupported
+                    var calleeUnsupported =
+                        matchingSite.BoundaryState == InliningBoundaryState.Unsupported ||
+                        (PatchInliningGuard.TryGetProtectionRecord(callee, out var calleeRecord) &&
+                         calleeRecord.State == InliningBoundaryState.Unsupported);
+                    var resolution = calleeUnsupported
                         ? InliningResolution.Unsupported
                         : UncertainCallers.Contains(caller)
                             ? InliningResolution.Uncertain
@@ -1125,12 +1278,20 @@ namespace STS2RitsuLib.Patching.Inlining
 
         private static bool TryEvaluateControlledRebuildEligibilityLocked(
             MethodBase caller,
+            MethodBase callee,
             MethodPairKey pairKey,
             out string? blockedReason)
         {
-            if (!Capabilities.ControlledRebuildAvailable)
+            if (!Capabilities.ControlledRebuildAvailable || !PatchInliningGuard.IsEffectiveProtectionAvailable)
             {
                 blockedReason = "Controlled wrapper rebuild is unavailable on this Harmony runtime.";
+                return false;
+            }
+
+            if (!HasVerifiedCalleeInliningBoundary(callee))
+            {
+                blockedReason =
+                    "Callee does not have a verified DisableInlining boundary on this runtime; skipped controlled rebuild.";
                 return false;
             }
 
@@ -1187,6 +1348,12 @@ namespace STS2RitsuLib.Patching.Inlining
             {
                 var owner = patch.owner ?? "<unknown>";
                 var patchMethod = patch.PatchMethod;
+                if (patchMethod == null)
+                {
+                    reason = $"Caller wrapper contains an unresolved {patchKind} patch method (owner: '{owner}').";
+                    return true;
+                }
+
                 if (HarmonyPatchDiagnostics.LooksLikeFactoryPatchMethod(patchMethod))
                 {
                     reason = $"Caller wrapper contains a {patchKind} factory method (owner: '{owner}').";
@@ -1199,7 +1366,7 @@ namespace STS2RitsuLib.Patching.Inlining
                     return true;
                 }
 
-                if (patchMethod == null || patchMethod.DeclaringType?.Assembly != RitsuLibAssembly)
+                if (patchMethod.DeclaringType?.Assembly != RitsuLibAssembly)
                 {
                     reason =
                         $"Caller wrapper contains {patchKind} outside the RitsuLib assembly (owner: '{owner}').";
@@ -1214,6 +1381,7 @@ namespace STS2RitsuLib.Patching.Inlining
         private static void TryRepairSingleCaller(MethodBase caller, string stage)
         {
             List<(string Key, MethodPairKey Pair)> pairKeys;
+            var hasVerifiedProtectedCallee = false;
             lock (StateGate)
             {
                 if (UncertainCallers.Contains(caller))
@@ -1233,7 +1401,29 @@ namespace STS2RitsuLib.Patching.Inlining
                     return;
 
                 foreach (var (_, pair) in pairKeys)
+                {
                     AttemptedRepairs.Add(pair);
+                    if (HasVerifiedCalleeInliningBoundary(pair.Callee))
+                        hasVerifiedProtectedCallee = true;
+                }
+            }
+
+            if (!PatchInliningGuard.IsEffectiveProtectionAvailable || !hasVerifiedProtectedCallee)
+            {
+                const string noBoundaryReason =
+                    "Callee does not have a verified DisableInlining boundary on this runtime; skipped controlled rebuild.";
+                lock (StateGate)
+                {
+                    foreach (var (key, _) in pairKeys)
+                        if (AuditEntries.TryGetValue(key, out var entry) && IsActiveRisk(entry))
+                            AuditEntries[key] = entry with
+                            {
+                                Resolution = InliningResolution.Unsupported,
+                                RepairBlockedReason = noBoundaryReason,
+                            };
+                }
+
+                return;
             }
 
             var enteredMutation = false;
@@ -1245,7 +1435,9 @@ namespace STS2RitsuLib.Patching.Inlining
                 var rebuilt = HarmonyPatchBatch.TryRebuildWrapper(
                     caller,
                     info => CheckPatchInfoEligibleForControlledRebuild(info, out blockedReason),
-                    out enteredMutation);
+                    out enteredMutation,
+                    out var batchBlockedReason);
+                blockedReason ??= batchBlockedReason;
 
                 if (rebuilt)
                 {
@@ -1449,39 +1641,101 @@ namespace STS2RitsuLib.Patching.Inlining
         {
             var callerSig = entry.CallerSignature;
             var calleeSig = entry.CalleeSignature;
+            var callerShortName = FormatShortMethodName(entry.Caller, callerSig);
+            var calleeShortName = entry.CalleeShortName;
             var callerOwners = FormatOwners(entry.CallerOwners);
             var calleeOwners = FormatOwners(entry.CalleeOwners);
+            var calleeAllInternal = entry.CalleeOwners.Count > 0 &&
+                                    entry.CalleeOwners.All(IsRegisteredInternalOwner);
+            var hasExternalCallerOwner = entry.CallerOwners.Any(static owner => !IsRegisteredInternalOwner(owner));
+            var blockedByCoexistingExternalCaller =
+                calleeAllInternal &&
+                hasExternalCallerOwner &&
+                (entry.RepairBlockedReason?.Contains("external ", StringComparison.OrdinalIgnoreCase) == true ||
+                 entry.RepairBlockedReason?.Contains("outside the RitsuLib assembly",
+                     StringComparison.OrdinalIgnoreCase) == true);
 
             var isStructRisk = entry.DispatchKind == InlineDispatchKind.ConstrainedStructInterfaceCall;
             var severity = entry.Resolution == InliningResolution.Uncertain
                 ? RitsuDiagnosticSeverity.Error
                 : RitsuDiagnosticSeverity.Warning;
+            var isLoopInlineCandidate = entry is
+            {
+                IsInsideLoop: true,
+                CalleeIlSize: null or <= AutoProtectLoopMaxIlBytes,
+            };
             var confidence = isStructRisk ||
                              entry.Resolution == InliningResolution.Uncertain ||
                              (entry.Evidence == InliningEvidence.UnprotectedCompilation &&
-                              (entry.IsInsideLoop || entry.CalleeIlSize is <= AutoProtectMaxIlBytes))
+                              (isLoopInlineCandidate || entry.CalleeIlSize is <= AutoProtectMaxIlBytes))
                 ? RitsuDiagnosticConfidence.High
                 : RitsuDiagnosticConfidence.Medium;
 
-            var title = isStructRisk
-                ? $"Struct interface patch may be bypassed ({entry.CalleeShortName})"
-                : $"Mod patch may be bypassed by JIT inlining ({entry.CalleeShortName})";
+            HarmonyPatchDiagnostics.ResolveModAttributionForTargets(
+                entry.Callee,
+                entry.CalleeOwners,
+                entry.Caller,
+                entry.CallerOwners,
+                out var suspectedModId,
+                out var suspectedModName,
+                out var suspectedAssembly,
+                out var resolvedOwner,
+                out var attributionSummary);
 
+            var title = isStructRisk
+                ? SafeFormatLoc(
+                    "ritsulib.diagnostics.inlining.structTitle",
+                    "Struct interface patch may be bypassed ({0})",
+                    calleeShortName)
+                : SafeFormatLoc(
+                    "ritsulib.diagnostics.inlining.jitTitle",
+                    "Patch may be bypassed by JIT inlining ({0})",
+                    calleeShortName);
+
+            var coexistingModDisplay = !string.IsNullOrWhiteSpace(suspectedModName)
+                ? suspectedModName
+                : !string.IsNullOrWhiteSpace(suspectedModId)
+                    ? suspectedModId
+                    : resolvedOwner ?? callerOwners;
             var summary = isStructRisk
-                ? $"Wrapper {callerSig} (owners: {callerOwners}) invokes struct interface implementation {calleeSig} (patched by {calleeOwners}) via constrained callvirt without a non-optimized forwarder. Changing mod load order usually cannot resolve this; share a self-check bundle with the involved mod authors."
-                : $"Wrapper {callerSig} (owners: {callerOwners}) was compiled before {calleeSig} (patched by {calleeOwners}) had inlining disabled ({entry.RepairBlockedReason ?? "not automatically rebuilt"}). If dependency order permits, try loading the callee mod earlier or share a self-check bundle with the involved mod authors.";
+                ? SafeFormatLoc(
+                    "ritsulib.diagnostics.inlining.structSummary",
+                    "{0} invokes patched struct method {1} without a guarded forwarder. Share a self-check bundle with the involved mod authors.",
+                    callerShortName,
+                    calleeShortName)
+                : blockedByCoexistingExternalCaller
+                    ? SafeFormatLoc(
+                        "ritsulib.diagnostics.inlining.jitSummaryShared",
+                        "{0} was compiled before RitsuLib disabled inlining on {1}. Automatic wrapper rebuild was skipped because {2} also patches {0}.",
+                        callerShortName,
+                        calleeShortName,
+                        coexistingModDisplay)
+                    : SafeFormatLoc(
+                        "ritsulib.diagnostics.inlining.jitSummaryExternal",
+                        "{0} was compiled before {1} disabled inlining ({2}). Try loading the target mod earlier or share a self-check bundle with the mod authors.",
+                        callerShortName,
+                        calleeShortName,
+                        entry.RepairBlockedReason ?? "not automatically rebuilt");
 
             var details = new StringBuilder(512)
-                .AppendLine(
-                    $"Evidence: {entry.Evidence} | Resolution: {entry.Resolution} | Boundary: {entry.BoundaryState}")
-                .AppendLine(
-                    $"Caller: {callerSig} (gen={entry.CallerGeneration}, seq={entry.CallerBuildSequence}, owners={callerOwners})")
-                .AppendLine(
-                    $"Callee: {calleeSig} (seq={entry.CalleePatchSequence}, ilBytes={entry.CalleeIlSize?.ToString(CultureInfo.InvariantCulture) ?? "?"}, inLoop={entry.IsInsideLoop}, owners={calleeOwners})");
+                .Append(
+                    $"Evidence: {entry.Evidence} | Resolution: {entry.Resolution} | Boundary: {entry.BoundaryState}\n")
+                .Append(
+                    $"Caller: {callerSig} (gen={entry.CallerGeneration}, seq={entry.CallerBuildSequence}, owners={callerOwners})\n")
+                .Append(
+                    $"Callee: {calleeSig} (seq={entry.CalleePatchSequence}, ilBytes={entry.CalleeIlSize?.ToString(CultureInfo.InvariantCulture) ?? "?"}, inLoop={entry.IsInsideLoop}, owners={calleeOwners})\n");
             if (!string.IsNullOrWhiteSpace(entry.InterfaceSignature))
-                details.AppendLine($"Interface: {entry.InterfaceSignature}");
+                details.Append($"Interface: {entry.InterfaceSignature}\n");
             if (!string.IsNullOrWhiteSpace(entry.RepairBlockedReason))
-                details.AppendLine($"Repair: {entry.RepairBlockedReason}");
+                details.Append($"Repair: {entry.RepairBlockedReason}\n");
+            if (!string.IsNullOrWhiteSpace(attributionSummary))
+                details.Append($"Attribution: {attributionSummary}\n");
+
+            // When the affected callee patch belongs exclusively to RitsuLib and an external mod merely
+            // shares the caller wrapper (blocking automatic rebuild), do not attribute the issue as an
+            // external-mod fault; keep full attribution details in TechnicalDetails instead.
+            var reportSuspectedModId = calleeAllInternal && !isStructRisk ? null : suspectedModId;
+            var reportSuspectedModName = calleeAllInternal && !isStructRisk ? null : suspectedModName;
 
             return new(
                 severity,
@@ -1492,9 +1746,86 @@ namespace STS2RitsuLib.Patching.Inlining
                 "HarmonyInliningAudit",
                 title,
                 summary,
-                HarmonyOwner: calleeOwners,
+                reportSuspectedModId,
+                reportSuspectedModName,
+                suspectedAssembly,
+                resolvedOwner ?? calleeOwners,
                 TargetSignature: calleeSig,
-                TechnicalDetails: details.ToString());
+                TechnicalDetails: details.ToString().TrimEnd('\n'),
+                Ownership: calleeAllInternal && !isStructRisk
+                    ? RitsuDiagnosticOwnership.Framework
+                    : RitsuDiagnosticOwnership.Auto);
+
+            static string FormatShortMethodName(MethodBase? method, string fallbackSignature)
+            {
+                if (method != null)
+                    return method.DeclaringType != null
+                        ? $"{method.DeclaringType.Name}.{method.Name}"
+                        : method.Name;
+
+                var openParen = fallbackSignature.IndexOf('(');
+                var head = openParen >= 0 ? fallbackSignature[..openParen] : fallbackSignature;
+                var lastSpace = FindLastTopLevelChar(head, ' ');
+                var qualified = lastSpace >= 0 ? head[(lastSpace + 1)..] : head;
+                var memberDot = FindLastTopLevelChar(qualified, '.');
+                if (memberDot <= 0)
+                    return CompactGenericSegments(qualified);
+
+                var methodPart = CompactGenericSegments(qualified[(memberDot + 1)..]);
+                var typePart = qualified[..memberDot];
+                var typeDot = FindLastTopLevelChar(typePart, '.');
+                var shortType = CompactGenericSegments(typeDot >= 0 ? typePart[(typeDot + 1)..] : typePart);
+                return $"{shortType}.{methodPart}";
+
+                static int FindLastTopLevelChar(string text, char target)
+                {
+                    var depth = 0;
+                    var lastIndex = -1;
+                    for (var i = 0; i < text.Length; i++)
+                    {
+                        var ch = text[i];
+                        depth = ch switch
+                        {
+                            '<' => depth + 1,
+                            '>' when depth > 0 => depth - 1,
+                            _ => depth,
+                        };
+                        if (depth == 0 && ch == target)
+                            lastIndex = i;
+                    }
+
+                    return lastIndex;
+                }
+
+                static string CompactGenericSegments(string segment)
+                {
+                    var genericStart = segment.IndexOf('<');
+                    return genericStart >= 0 ? $"{segment[..genericStart]}<…>" : segment;
+                }
+            }
+
+            static string SafeFormatLoc(string key, string fallbackFormat, params object[] args)
+            {
+                string template;
+                try
+                {
+                    template = ModSettingsLocalization.GetPublishedOrFallback(key, fallbackFormat);
+                }
+                catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+                {
+                    _ = ex;
+                    template = fallbackFormat;
+                }
+
+                try
+                {
+                    return string.Format(CultureInfo.CurrentCulture, template, args);
+                }
+                catch (FormatException)
+                {
+                    return string.Format(CultureInfo.InvariantCulture, fallbackFormat, args);
+                }
+            }
         }
 
         private static bool ShouldSurfaceToDiagnosticStore(InliningAuditEntry entry)
@@ -1521,6 +1852,9 @@ namespace STS2RitsuLib.Patching.Inlining
 
         private static bool IsBoundarySafeForSite(InlineCallSite site)
         {
+            if (!Capabilities.JitCompiled || site.BoundaryState == InliningBoundaryState.NotRequired)
+                return true;
+
             return site.DispatchKind == InlineDispatchKind.ConstrainedStructInterfaceCall
                 ? site.BoundaryState == InliningBoundaryState.GuardedForwarder
                 : site.BoundaryState is InliningBoundaryState.NoInliningMetadata
@@ -1528,9 +1862,55 @@ namespace STS2RitsuLib.Patching.Inlining
                     or InliningBoundaryState.GuardedForwarder;
         }
 
-        private static bool IsRiskierBoundary(InliningBoundaryState candidate, InliningBoundaryState existing)
+        private static bool HasVerifiedCalleeInliningBoundary(MethodBase callee)
         {
-            return RankBoundaryRisk(candidate) > RankBoundaryRisk(existing);
+            return PatchInliningGuard.TryGetProtectionRecord(callee, out var record) &&
+                   record.State is InliningBoundaryState.DisabledBeforeCompilation
+                       or InliningBoundaryState.NoInliningMetadata;
+        }
+
+        private static HarmonyInliningCapabilities GetEffectiveCapabilities()
+        {
+            var cap = Capabilities;
+            if (!cap.JitCompiled ||
+                PatchInliningGuard.IsEffectiveProtectionAvailable ||
+                cap is { EarlyProtectionAvailable: false, ControlledRebuildAvailable: false })
+                return cap;
+
+            var notes = new List<string>(cap.DegradationNotes);
+            const string runtimeShimNote =
+                "MonoMod TryDisableInlining shim rejected protection at runtime; automatic pre-compilation protection and controlled rebuild disabled.";
+            if (!notes.Contains(runtimeShimNote, StringComparer.Ordinal))
+                notes.Add(runtimeShimNote);
+            return cap with
+            {
+                EarlyProtectionAvailable = false,
+                ControlledRebuildAvailable = false,
+                DegradationNotes = notes,
+            };
+        }
+
+        private static bool IsRiskierCallSite(InlineCallSite candidate, InlineCallSite existing)
+        {
+            var boundaryDelta = RankBoundaryRisk(candidate.BoundaryState) - RankBoundaryRisk(existing.BoundaryState);
+            if (boundaryDelta != 0)
+                return boundaryDelta > 0;
+
+            var dispatchDelta = RankDispatchRisk(candidate.DispatchKind) - RankDispatchRisk(existing.DispatchKind);
+            if (dispatchDelta != 0)
+                return dispatchDelta > 0;
+
+            return candidate.IsInsideLoop && !existing.IsInsideLoop;
+
+            static int RankDispatchRisk(InlineDispatchKind dispatchKind)
+            {
+                return dispatchKind switch
+                {
+                    InlineDispatchKind.ConstrainedStructInterfaceCall => 2,
+                    InlineDispatchKind.VirtualOrInterfaceCall => 0,
+                    _ => 1,
+                };
+            }
 
             static int RankBoundaryRisk(InliningBoundaryState state)
             {
@@ -1543,6 +1923,7 @@ namespace STS2RitsuLib.Patching.Inlining
                     InliningBoundaryState.DisabledBeforeCompilation => 1,
                     InliningBoundaryState.NoInliningMetadata => 0,
                     InliningBoundaryState.GuardedForwarder => 0,
+                    InliningBoundaryState.NotRequired => 0,
                     _ => 2,
                 };
             }

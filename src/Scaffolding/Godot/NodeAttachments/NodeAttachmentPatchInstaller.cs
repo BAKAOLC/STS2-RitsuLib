@@ -53,7 +53,8 @@ namespace STS2RitsuLib.Scaffolding.Godot.NodeAttachments
                     $"Attach registered RitsuLib child nodes after {readyMethod.DeclaringType?.FullName}.{readyMethod.Name}");
 
                 HarmonyInliningProtectionService.RegisterInternalOwner(Patcher.PatcherId);
-                if (!Patcher.ApplyDynamicPatches([patch]))
+                if (!Patcher.ApplyDynamicPatches([patch]) ||
+                    Patcher.GetPatchApplyState(new(PatchRegistrationKind.Dynamic, patchId)) != PatchApplyState.Applied)
                     throw new InvalidOperationException(
                         $"Failed to install node attachment ready patch for {parentType.FullName} via {readyMethod.DeclaringType?.FullName}.{readyMethod.Name}.");
 

@@ -176,6 +176,9 @@
   "ritsulib.section.general.description": "Temel RitsuLib davranışı ve menü entegrasyonu.",
   "ritsulib.section.appearance.title": "Görünüm",
   "ritsulib.section.appearance.description": "RitsuLib pencereleri, iletişim kutuları ve bildirimler için görsel tema.",
+  "ritsulib.uiLanguage.label": "RitsuLib arayüz dili",
+  "ritsulib.uiLanguage.game": "Oyun dilini kullan",
+  "ritsulib.uiLanguage.description": "RitsuLib menülerinin, bildirimlerinin ve tanılama ekranlarının dilini değiştirir. Oyunun ve diğer modların dili değişmez.",
   "ritsulib.uiShellTheme.label": "Arayüz teması",
   "ritsulib.uiShellTheme.description": "RitsuLib pencereleri için bir renk paleti ve köşe stili (köşeli veya yuvarlatılmış) seçin. Ayrıca themes klasöründen özel .theme.json dosyalarını da yükler.",
   "ritsulib.uiShellTheme.option.default": "Varsayılan (Köşeli)",
@@ -1817,5 +1820,15 @@
   "ritsulib.diagnostics.panel.tag.modLoadFailure": "[Mod Load Error]",
   "ritsulib.diagnostics.panel.tag.compatibility": "[Compatibility]",
   "ritsulib.diagnostics.panel.tag.error": "[Error]",
-  "ritsulib.diagnostics.panel.tag.warning": "[Warning]"
+  "ritsulib.diagnostics.panel.tag.warning": "[Warning]",
+  "ritsulib.diagnostics.panel.action.copiedShort": "Kopyalandı",
+  "ritsulib.diagnostics.panel.issue.showDetails": "Teknik ayrıntıları göster",
+  "ritsulib.diagnostics.panel.issue.hideDetails": "Teknik ayrıntıları gizle",
+  "ritsulib.diagnostics.toast.failedTitle": "RitsuLib başlatılamadı",
+  "ritsulib.diagnostics.toast.failedBody": "Kritik çerçeve yamaları uygulanamadı. Tanılama bilgilerini görüntülemek ve rapor kopyalamak için tıklayın.",
+  "ritsulib.diagnostics.inlining.structTitle": "Struct arayüz yaması atlanabilir ({0})",
+  "ritsulib.diagnostics.inlining.structSummary": "{0}, korumalı yönlendirici olmadan yamalanmış struct yöntemi {1} çağırıyor. İlgili mod yazarlarıyla bir öz-kontrol paketi paylaşın.",
+  "ritsulib.diagnostics.inlining.jitTitle": "Yama JIT inlining nedeniyle atlanabilir ({0})",
+  "ritsulib.diagnostics.inlining.jitSummaryExternal": "{0}, {1} için inlining devre dışı bırakılmadan önce derlendi ({2}). Mümkünse hedef modu daha önce yükleyin veya öz-kontrol paketini paylaşın.",
+  "ritsulib.diagnostics.inlining.jitSummaryShared": "{0}, RitsuLib {1} için inlining'i devre dışı bırakmadan önce derlendi. {2} de {0} yöntemini yamaladığı için otomatik yeniden oluşturma atlandı."
 }

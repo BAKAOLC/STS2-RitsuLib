@@ -2,7 +2,6 @@
 using System.Text.Json.Nodes;
 using System.Threading.Channels;
 using MegaCrit.Sts2.Core.Nodes;
-using STS2RitsuLib.Diagnostics;
 using STS2RitsuLib.Diagnostics.Logging;
 using STS2RitsuLib.Utils;
 
@@ -65,8 +64,6 @@ namespace STS2RitsuLib.Telemetry.Diagnostics
 
         private static void OnEngineError(RitsuDebugLogRecord record)
         {
-            RuntimeExceptionDiagnostics.ObserveGodotEngineError(record);
-
             if (TelemetryDiagnosticsScope.IsActive || EngineToken.IsCancellationRequested)
                 return;
             using var scope = new TelemetryDiagnosticsScope();

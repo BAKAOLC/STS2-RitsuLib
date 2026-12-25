@@ -176,6 +176,9 @@
   "ritsulib.section.general.description": "Comportamiento principal de RitsuLib e integración en los menús.",
   "ritsulib.section.appearance.title": "Apariencia",
   "ritsulib.section.appearance.description": "Tema visual para ventanas, cuadros de diálogo y notificaciones de RitsuLib.",
+  "ritsulib.uiLanguage.label": "Idioma de la interfaz de RitsuLib",
+  "ritsulib.uiLanguage.game": "Usar el idioma del juego",
+  "ritsulib.uiLanguage.description": "Cambia el idioma de los menús, las notificaciones y los diagnósticos de RitsuLib. El juego y los demás mods mantienen su idioma.",
   "ritsulib.uiShellTheme.label": "Tema de la interfaz",
   "ritsulib.uiShellTheme.description": "Selecciona una paleta de colores y un estilo de esquinas (rectas o redondeadas) para las ventanas de RitsuLib. También carga archivos .theme.json personalizados desde la carpeta de temas.",
   "ritsulib.uiShellTheme.option.default": "Predeterminado (cuadrado)",
@@ -1817,5 +1820,15 @@
   "ritsulib.diagnostics.panel.tag.modLoadFailure": "[Mod Load Error]",
   "ritsulib.diagnostics.panel.tag.compatibility": "[Compatibility]",
   "ritsulib.diagnostics.panel.tag.error": "[Error]",
-  "ritsulib.diagnostics.panel.tag.warning": "[Warning]"
+  "ritsulib.diagnostics.panel.tag.warning": "[Warning]",
+  "ritsulib.diagnostics.panel.action.copiedShort": "Copiado",
+  "ritsulib.diagnostics.panel.issue.showDetails": "Mostrar detalles técnicos",
+  "ritsulib.diagnostics.panel.issue.hideDetails": "Ocultar detalles técnicos",
+  "ritsulib.diagnostics.toast.failedTitle": "Error al inicializar RitsuLib",
+  "ritsulib.diagnostics.toast.failedBody": "No se pudieron aplicar parches críticos del framework. Haz clic para ver el diagnóstico y copiar un informe.",
+  "ritsulib.diagnostics.inlining.structTitle": "Un parche de interfaz de struct puede omitirse ({0})",
+  "ritsulib.diagnostics.inlining.structSummary": "{0} invoca el método de struct parcheado {1} sin reenviador protegido. Comparte un paquete de autodiagnóstico con los autores de los mods implicados.",
+  "ritsulib.diagnostics.inlining.jitTitle": "El parche puede omitirse por inlining JIT ({0})",
+  "ritsulib.diagnostics.inlining.jitSummaryExternal": "{0} se compiló antes de desactivar el inlining en {1} ({2}). Intenta cargar el mod objetivo antes o comparte un paquete de autodiagnóstico.",
+  "ritsulib.diagnostics.inlining.jitSummaryShared": "{0} se compiló antes de que RitsuLib desactivara el inlining en {1}. Se omitió la reconstrucción automática porque {2} también parchea {0}."
 }

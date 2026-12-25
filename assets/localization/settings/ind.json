@@ -176,6 +176,9 @@
   "ritsulib.section.general.description": "Perilaku inti RitsuLib dan integrasi menu.",
   "ritsulib.section.appearance.title": "Tampilan",
   "ritsulib.section.appearance.description": "Tema visual untuk jendela, dialog, dan notifikasi RitsuLib.",
+  "ritsulib.uiLanguage.label": "Bahasa antarmuka RitsuLib",
+  "ritsulib.uiLanguage.game": "Ikuti bahasa gim",
+  "ritsulib.uiLanguage.description": "Mengubah bahasa menu, notifikasi, dan diagnostik RitsuLib. Bahasa gim dan mod lain tetap sama.",
   "ritsulib.uiShellTheme.label": "Tema antarmuka",
   "ritsulib.uiShellTheme.description": "Pilih palet warna dan gaya sudut (kotak atau membulat) untuk jendela RitsuLib. Juga memuat file .theme.json kustom dari folder tema.",
   "ritsulib.uiShellTheme.option.default": "Bawaan (Kotak)",
@@ -1817,5 +1820,15 @@
   "ritsulib.diagnostics.panel.tag.modLoadFailure": "[Mod Load Error]",
   "ritsulib.diagnostics.panel.tag.compatibility": "[Compatibility]",
   "ritsulib.diagnostics.panel.tag.error": "[Error]",
-  "ritsulib.diagnostics.panel.tag.warning": "[Warning]"
+  "ritsulib.diagnostics.panel.tag.warning": "[Warning]",
+  "ritsulib.diagnostics.panel.action.copiedShort": "Disalin",
+  "ritsulib.diagnostics.panel.issue.showDetails": "Tampilkan detail teknis",
+  "ritsulib.diagnostics.panel.issue.hideDetails": "Sembunyikan detail teknis",
+  "ritsulib.diagnostics.toast.failedTitle": "Inisialisasi RitsuLib gagal",
+  "ritsulib.diagnostics.toast.failedBody": "Patch kerangka kerja penting tidak dapat diterapkan. Klik untuk melihat diagnostik dan menyalin laporan.",
+  "ritsulib.diagnostics.inlining.structTitle": "Patch antarmuka struct mungkin terlewati ({0})",
+  "ritsulib.diagnostics.inlining.structSummary": "{0} memanggil metode struct yang dipatch {1} tanpa penerus terlindungi. Bagikan paket pemeriksaan mandiri kepada pembuat mod terkait.",
+  "ritsulib.diagnostics.inlining.jitTitle": "Patch mungkin terlewati oleh JIT inlining ({0})",
+  "ritsulib.diagnostics.inlining.jitSummaryExternal": "{0} dikompilasi sebelum {1} menonaktifkan inlining ({2}). Coba muat mod target lebih awal atau bagikan paket pemeriksaan mandiri kepada pembuat mod.",
+  "ritsulib.diagnostics.inlining.jitSummaryShared": "{0} dikompilasi sebelum RitsuLib menonaktifkan inlining pada {1}. Pembuatan ulang otomatis dilewati karena {2} juga mempatch {0}."
 }

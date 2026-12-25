@@ -917,16 +917,15 @@ namespace STS2RitsuLib.Utils.Persistence.Interop
                         entry.ModifyMethodName,
                         entry.SaveMethodName,
                         RegisterStorage,
-                        out var patched))
+                        out var patched,
+                        out var failureReason))
                     throw new InvalidOperationException(
+                        failureReason ??
                         $"ModData stub routing failed for '{modId}'::{entry.Key} on {providerType.FullName}.");
 
-                if (patched == 0)
-                    RitsuLibFramework.Logger.Warn(
-                        $"[RuntimeModDataInteropSource] No ModData stub methods were patched for '{modId}'::{entry.Key} on {providerType.FullName}.");
-                else
-                    RitsuLibFramework.Logger.Debug(
-                        $"[RuntimeModDataInteropSource] Patched {patched} ModData stub method(s) for '{modId}'::{entry.Key} on {providerType.FullName}.");
+                RitsuLibFramework.Logger.Debug(patched == 0
+                    ? $"[RuntimeModDataInteropSource] Registered typed entry without stub patches for '{modId}'::{entry.Key} on {providerType.FullName}."
+                    : $"[RuntimeModDataInteropSource] Patched {patched} ModData stub method(s) for '{modId}'::{entry.Key} on {providerType.FullName}.");
             }
             else
             {

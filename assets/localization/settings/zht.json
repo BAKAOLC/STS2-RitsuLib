@@ -176,6 +176,9 @@
   "ritsulib.section.general.description": "RitsuLib 核心行為與主選單整合設定。",
   "ritsulib.section.appearance.title": "外觀",
   "ritsulib.section.appearance.description": "RitsuLib 視窗、對話框與通知的視覺主題。",
+  "ritsulib.uiLanguage.label": "RitsuLib 介面語言",
+  "ritsulib.uiLanguage.game": "跟隨遊戲",
+  "ritsulib.uiLanguage.description": "切換 RitsuLib 選單、通知及診斷介面的語言。遊戲本體和其他模組的文字沿用各自的語言。",
   "ritsulib.uiShellTheme.label": "介面主題",
   "ritsulib.uiShellTheme.description": "選擇 RitsuLib 視窗的配色與邊角風格（直角或圓角），同時支援從主題資料夾載入自訂 .theme.json 檔案。",
   "ritsulib.uiShellTheme.option.default": "預設（直角）",
@@ -1817,5 +1820,15 @@
   "ritsulib.diagnostics.panel.tag.modLoadFailure": "[模組載入失敗]",
   "ritsulib.diagnostics.panel.tag.compatibility": "[相容提醒]",
   "ritsulib.diagnostics.panel.tag.error": "[錯誤]",
-  "ritsulib.diagnostics.panel.tag.warning": "[警告]"
+  "ritsulib.diagnostics.panel.tag.warning": "[警告]",
+  "ritsulib.diagnostics.panel.action.copiedShort": "已複製",
+  "ritsulib.diagnostics.panel.issue.showDetails": "檢視技術詳情",
+  "ritsulib.diagnostics.panel.issue.hideDetails": "收合技術詳情",
+  "ritsulib.diagnostics.toast.failedTitle": "RitsuLib 初始化失敗",
+  "ritsulib.diagnostics.toast.failedBody": "關鍵框架補丁未能生效，RitsuLib 已進入安全停用模式。點擊檢視診斷詳情或複製報告。",
+  "ritsulib.diagnostics.inlining.structTitle": "值類型介面補丁可能被內聯繞過（{0}）",
+  "ritsulib.diagnostics.inlining.structSummary": "{0} 直接透過受限介面呼叫已打補丁的值類型方法 {1}，缺少防內聯轉發器。調整載入順序通常無法解決，請將自檢包提供給相關模組作者。",
+  "ritsulib.diagnostics.inlining.jitTitle": "補丁可能被 JIT 內聯繞過（{0}）",
+  "ritsulib.diagnostics.inlining.jitSummaryExternal": "{0} 在 {1} 停用內聯之前就已完成編譯，且無法自動重建（{2}）。若依賴允許，可嘗試調整模組載入順序，或將自檢包提供給相關作者。",
+  "ritsulib.diagnostics.inlining.jitSummaryShared": "{0} 在 RitsuLib 為 {1} 停用內聯之前就已完成編譯；因 {2} 同時修改了 {0}，為避免干擾第三方補丁已略過自動重建。"
 }

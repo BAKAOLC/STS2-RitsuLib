@@ -36,6 +36,7 @@ using STS2RitsuLib.Localization;
 using STS2RitsuLib.Localization.SmartFormat;
 using STS2RitsuLib.Models;
 using STS2RitsuLib.Models.Capabilities;
+using STS2RitsuLib.Models.Capabilities.Patches;
 using STS2RitsuLib.Networking.Checksums;
 using STS2RitsuLib.Networking.MessageExtensions;
 using STS2RitsuLib.Patching.Compat;
@@ -530,6 +531,7 @@ namespace STS2RitsuLib
                 RitsuLibStartupAudit.Measure("harmonyPatchAllTypeLoadGuard",
                     () => HarmonyPatchAllTypeLoadGuard.Install(message => Logger.Warn(message)));
                 HarmonyInliningProtectionService.RegisterInternalOwner(HarmonyPatchAllTypeLoadGuard.HarmonyId);
+                RitsuLibStartupAudit.Measure("harmonyGenericPatchCompat", HarmonyGenericPatchCompat.Install);
                 RitsuLibStartupAudit.Measure("harmonyInitSetterCompat", HarmonyInitSetterCompat.Install);
                 RitsuLibStartupAudit.Measure("harmonyRuntimeCompat",
                     () => HarmonyRuntimeCompat.Install(message => Logger.Warn(message)));
@@ -540,6 +542,9 @@ namespace STS2RitsuLib
                 RitsuLibStartupAudit.Measure("debugLogViewer",
                     () => RitsuDebugLogPipeline.Initialize(RitsuLibSettingsStore.GetDebugLogViewerOptions()));
                 RitsuLibStartupAudit.Measure("modSettingsBootstrap", RitsuLibModSettingsBootstrap.Initialize);
+                RitsuLibStartupAudit.Measure("toastService", RitsuToastService.Initialize);
+                RitsuLibStartupAudit.Measure("diagnosticAlertCoordinator",
+                    RuntimeDiagnosticAlertCoordinator.Initialize);
                 RitsuLibStartupAudit.Measure("telemetryBootstrap", RitsuLibTelemetryBootstrap.Initialize);
                 RitsuLibStartupAudit.Measure("frameworkBuiltIns", () =>
                 {
@@ -604,8 +609,6 @@ namespace STS2RitsuLib
                     SecondaryResourcePersistence.Initialize();
                     RuntimeHotkeyService.Initialize();
                     RitsuOverlayHostService.Initialize();
-                    RitsuToastService.Initialize();
-                    RuntimeDiagnosticAlertCoordinator.Initialize();
                     RitsuCanvasTextureFilterService.Initialize();
                     RuntimeDetourCompatibilityScanner.Initialize();
                     SteamWorkshopUpdateCoordinator.Initialize();
@@ -618,7 +621,17 @@ namespace STS2RitsuLib
                     HarmonyInliningProtectionService.DrainPendingRepairs("modelDbInit"));
                 SubscribeLifecycleOnce<MainMenuReadyEvent>(_ =>
                 {
+                    try
+                    {
+                        ModSettingsLocalization.Instance.EnsureLoaded();
+                    }
+                    catch (Exception locEx) when (RitsuLibExceptionPolicy.IsRecoverable(locEx))
+                    {
+                        Logger.Debug($"Skipped main-menu localization preload: {locEx.Message}");
+                    }
+
                     HarmonyInliningProtectionService.DrainPendingRepairs("mainMenuReady");
+                    HarmonyInliningProtectionService.PublishActiveAuditDiagnostics();
                     RuntimeExceptionDiagnostics.RefreshModAttributionSnapshot();
                     RitsuLibStartupAudit.LogReport("launch to main menu");
                     Callable.From(PrewarmModSettingsMirrorsForMainMenu).CallDeferred();
@@ -675,6 +688,7 @@ namespace STS2RitsuLib
                 RitsuNetMessageBusTailPatches.ClearActiveRegistrationsOnHalt();
                 RunSavedDataSyncCapabilityAudit.ClearOnHalt();
                 NetChecksumSyncCapabilityAudit.ClearOnHalt();
+                ModelCapabilityPatchAudit.ClearOnHalt();
                 RunSavedDataLobbyBeginRunMessageState.ClearAllTransientPayloads();
             }
             catch (Exception cleanupEx) when (RitsuLibExceptionPolicy.IsRecoverable(cleanupEx))
@@ -721,7 +735,7 @@ namespace STS2RitsuLib
 
         private static void RollbackFailedInitialization(Exception ex)
         {
-            var rollbackSummary = RollbackFrameworkPatchers();
+            var rollbackSummary = RollbackFrameworkPatchers(out var failureDiagnostics);
             lock (SyncRoot)
             {
                 IsInitialized = false;
@@ -737,6 +751,42 @@ namespace STS2RitsuLib
                     ex.GetBaseException().Message,
                     rollbackSummary,
                     ex.ToString());
+
+                const int maxCriticalPatchIssues = 16;
+                var prioritizedCriticalFailures = failureDiagnostics
+                    .Where(static failure => failure.IsCritical)
+                    .OrderByDescending(static failure =>
+                        !string.IsNullOrWhiteSpace(failure.Report.SuspectedModId) ||
+                        !string.IsNullOrWhiteSpace(failure.Report.SuspectedModName) ||
+                        !string.IsNullOrWhiteSpace(failure.Report.HarmonyOwner))
+                    .ThenByDescending(static failure => failure.Report.Confidence)
+                    .Take(maxCriticalPatchIssues);
+
+                foreach (var (_, _, area, patchId, report) in prioritizedCriticalFailures)
+                {
+                    RitsuDiagnosticStore.RecordIssue(new(
+                        RitsuDiagnosticSeverity.Error,
+                        RitsuDiagnosticCategory.PatchConflict,
+                        report.Confidence,
+                        false,
+                        $"critical_framework_patch_failure|{area}|{patchId}",
+                        "FrameworkInit.PatchFailure",
+                        $"Critical framework patch '{patchId}' failed",
+                        report.Summary,
+                        report.SuspectedModId,
+                        report.SuspectedModName,
+                        report.AssemblyName,
+                        report.HarmonyOwner,
+                        report.TargetSignature,
+                        report.FormattedLog));
+                }
+
+                RitsuDiagnosticStore.TryEnqueueFrameworkFailureToastOnce(
+                    "ritsulib|framework_load_failed_once",
+                    ModSettingsLocalization.Get("ritsulib.diagnostics.toast.failedTitle",
+                        "RitsuLib initialization failed"),
+                    ModSettingsLocalization.Get("ritsulib.diagnostics.toast.failedBody",
+                        "Critical framework patches could not be applied. Click to view diagnostics and copy a report."));
             }
             catch (Exception diagEx) when (RitsuLibExceptionPolicy.IsRecoverable(diagEx))
             {

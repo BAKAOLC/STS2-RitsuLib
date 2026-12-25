@@ -176,6 +176,9 @@
   "ritsulib.section.general.description": "Grundlegendes Verhalten und Menü-Integration von RitsuLib.",
   "ritsulib.section.appearance.title": "Erscheinungsbild",
   "ritsulib.section.appearance.description": "Visuelles Design für RitsuLib-Fenster, Dialoge und Benachrichtigungen.",
+  "ritsulib.uiLanguage.label": "Sprache der RitsuLib-Oberfläche",
+  "ritsulib.uiLanguage.game": "Wie im Spiel",
+  "ritsulib.uiLanguage.description": "Ändert die Sprache von RitsuLib, einschließlich Einstellungen, Benachrichtigungen und Diagnose. Spiel und andere Mods behalten ihre Sprache.",
   "ritsulib.uiShellTheme.label": "Oberflächen-Design",
   "ritsulib.uiShellTheme.description": "Wähle eine Farbpalette und einen Eckenstil (eckig oder abgerundet) für RitsuLib-Fenster. Lädt auch eigene .theme.json-Dateien aus dem Themes-Ordner.",
   "ritsulib.uiShellTheme.option.default": "Standard (Eckig)",
@@ -1817,5 +1820,15 @@
   "ritsulib.diagnostics.panel.tag.modLoadFailure": "[Mod Load Error]",
   "ritsulib.diagnostics.panel.tag.compatibility": "[Compatibility]",
   "ritsulib.diagnostics.panel.tag.error": "[Error]",
-  "ritsulib.diagnostics.panel.tag.warning": "[Warning]"
+  "ritsulib.diagnostics.panel.tag.warning": "[Warning]",
+  "ritsulib.diagnostics.panel.action.copiedShort": "Kopiert",
+  "ritsulib.diagnostics.panel.issue.showDetails": "Technische Details anzeigen",
+  "ritsulib.diagnostics.panel.issue.hideDetails": "Technische Details ausblenden",
+  "ritsulib.diagnostics.toast.failedTitle": "RitsuLib-Initialisierung fehlgeschlagen",
+  "ritsulib.diagnostics.toast.failedBody": "Kritische Framework-Patches konnten nicht angewendet werden. Klicken, um die Diagnose anzuzeigen und einen Bericht zu kopieren.",
+  "ritsulib.diagnostics.inlining.structTitle": "Struct-Interface-Patch könnte umgangen werden ({0})",
+  "ritsulib.diagnostics.inlining.structSummary": "{0} ruft die gepatchte Struct-Methode {1} ohne geschützten Forwarder auf. Teilen Sie ein Selbstprüfungs-Paket mit den beteiligten Mod-Autoren.",
+  "ritsulib.diagnostics.inlining.jitTitle": "Patch könnte durch JIT-Inlining umgangen werden ({0})",
+  "ritsulib.diagnostics.inlining.jitSummaryExternal": "{0} wurde kompiliert, bevor das Inlining für {1} deaktiviert wurde ({2}). Laden Sie die Ziel-Mod nach Möglichkeit früher oder teilen Sie ein Selbstprüfungs-Paket.",
+  "ritsulib.diagnostics.inlining.jitSummaryShared": "{0} wurde kompiliert, bevor RitsuLib das Inlining für {1} deaktivierte. Der automatische Wrapper-Neuaufbau wurde übersprungen, da {2} ebenfalls {0} patcht."
 }
