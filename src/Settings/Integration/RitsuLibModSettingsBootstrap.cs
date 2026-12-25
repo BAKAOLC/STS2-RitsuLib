@@ -14,6 +14,7 @@ namespace STS2RitsuLib.Settings
         ];
 
         private static bool _initialized;
+        private static int _uiLanguageCacheHooked;
 
         internal static void Initialize()
         {
@@ -22,6 +23,7 @@ namespace STS2RitsuLib.Settings
                 if (_initialized)
                     return;
 
+                EnsureUiLanguageCacheHooked();
                 var ui = RitsuLibModSettingsUiBindings.Create();
                 RegisterMainSettingsPage(ui);
                 RegisterCategorySettingsPages(ui);
@@ -50,6 +52,7 @@ namespace STS2RitsuLib.Settings
                 if (ModSettingsRegistry.TryGetPage(Const.ModId, Const.ModId, out _))
                     return;
 
+                EnsureUiLanguageCacheHooked();
                 var ui = RitsuLibModSettingsUiBindings.Create();
                 RegisterMainSettingsPage(ui);
                 RegisterCategorySettingsPages(ui);
@@ -84,6 +87,18 @@ namespace STS2RitsuLib.Settings
         private static string L(string key, string fallback)
         {
             return ModSettingsLocalization.Get(key, fallback);
+        }
+
+        private static void EnsureUiLanguageCacheHooked()
+        {
+            if (Interlocked.Exchange(ref _uiLanguageCacheHooked, 1) == 0)
+                RitsuModuleLocalization.LanguageChanged += OnUiLanguageChanged;
+        }
+
+        private static void OnUiLanguageChanged()
+        {
+            ModSettingsSearchIndex.InvalidateCache();
+            ModSettingsRegistry.InvalidateOrderingCache();
         }
     }
 }
