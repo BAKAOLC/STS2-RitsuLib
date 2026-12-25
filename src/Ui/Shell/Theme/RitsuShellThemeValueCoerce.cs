@@ -38,6 +38,7 @@ namespace STS2RitsuLib.Ui.Shell.Theme
 
         private static readonly string[] GameFallbackFontPaths =
         [
+            "res://themes/fonts/ara/alyamama_regular_shared.tres",
             "res://themes/fonts/zhs/noto_sans_mono_cjksc_regular_shared.tres",
             "res://themes/fonts/jpn/noto_sans_cjkjp_regular_shared.tres",
             "res://themes/fonts/kor/gyeonggi_cheonnyeon_batang_bold_shared.tres",
@@ -136,10 +137,20 @@ namespace STS2RitsuLib.Ui.Shell.Theme
 
         public static Font AsFont(object? raw, FontType fontType = FontType.Regular)
         {
-            if (TryGetExternalFontSubstitution(fontType, out var externalFont))
-                return externalFont;
+            if (!TryGetActiveSubstitute(GetCurrentLanguage(), fontType, out var font) || font == null)
+                return TryLoadFont(raw as string);
 
-            return TryLoadFont(raw as string);
+            if (RitsuModuleLocalization.LanguageOverride != null)
+            {
+                var fallback = TryLoadFont(raw as string);
+                if (ReferenceEquals(font, fallback))
+                    return font;
+
+                return new FontVariation { BaseFont = font, Fallbacks = [fallback] };
+            }
+
+            ApplyGameFallbacks(font);
+            return font;
         }
 
         internal static void InvalidateFontCache()
@@ -153,7 +164,7 @@ namespace STS2RitsuLib.Ui.Shell.Theme
 
         internal static string? GetCurrentLanguage()
         {
-            return LocManager.Instance?.Language;
+            return RitsuModuleLocalization.LanguageOverride ?? LocManager.Instance?.Language;
         }
 
         internal static bool AreFontTokensCurrent(FontTokens fonts)
@@ -163,10 +174,10 @@ namespace STS2RitsuLib.Ui.Shell.Theme
 
         internal static FontSubstitutionState CaptureFontSubstitutionState()
         {
-            var language = LocManager.Instance?.Language;
+            var language = GetCurrentLanguage();
             return new(
-                TryGetActiveExternalSubstitute(language, FontType.Regular, out _),
-                TryGetActiveExternalSubstitute(language, FontType.Bold, out _));
+                TryGetActiveSubstitute(language, FontType.Regular, out _),
+                TryGetActiveSubstitute(language, FontType.Bold, out _));
         }
 
         internal static bool IsFontValid(Font? font)
@@ -204,13 +215,13 @@ namespace STS2RitsuLib.Ui.Shell.Theme
             if (!AreFontInstancesValid(fonts))
                 return false;
 
-            var language = LocManager.Instance?.Language;
+            var language = GetCurrentLanguage();
             return IsFontSlotCurrent(fonts.Body, language, FontType.Regular,
-                       substitutionState.RegularUsedExternal) &&
+                       substitutionState.RegularSubstituted) &&
                    IsFontSlotCurrent(fonts.BodyBold, language, FontType.Bold,
-                       substitutionState.BoldUsedExternal) &&
+                       substitutionState.BoldSubstituted) &&
                    IsFontSlotCurrent(fonts.Button, language, FontType.Bold,
-                       substitutionState.BoldUsedExternal);
+                       substitutionState.BoldSubstituted);
         }
 
         public static bool TryParseHexColor(string raw, out Color color)
@@ -284,51 +295,47 @@ namespace STS2RitsuLib.Ui.Shell.Theme
             }
         }
 
-        private static bool TryGetExternalFontSubstitution(FontType fontType, out Font font)
-        {
-            font = null!;
-            var language = LocManager.Instance?.Language;
-            if (!TryGetActiveExternalSubstitute(language, fontType, out var substitute) || substitute == null)
-                return false;
-
-            ApplyGameFallbacks(substitute);
-            font = substitute;
-            return true;
-        }
-
-        private static bool TryGetActiveExternalSubstitute(
+        private static bool TryGetActiveSubstitute(
             string? language,
             FontType fontType,
             out Font? substitute)
         {
             substitute = null;
-            if (!HasExternalFontSubstitutionPatch())
+            var useLocaleFont = RitsuModuleLocalization.LanguageOverride != null;
+            if (!useLocaleFont && !HasExternalFontSubstitutionPatch())
                 return false;
 
             if (string.IsNullOrWhiteSpace(language) || !FontManager.NeedsFontSubstitution(language))
                 return false;
 
-            var candidate = FontManager.GetSubstituteFont(language, fontType);
-            if (!IsFontValid(candidate))
-                return false;
-            if (IsGameLocaleFontResource(candidate!))
-                return false;
+            try
+            {
+                var candidate = FontManager.GetSubstituteFont(language, fontType);
+                if (!IsFontValid(candidate) || (!useLocaleFont && IsGameLocaleFontResource(candidate!)))
+                    return false;
 
-            substitute = candidate;
-            return true;
+                substitute = candidate;
+                return true;
+            }
+            catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
+            {
+                RitsuLibFramework.Logger.Warn($"[ShellTheme] Cannot load {language} {fontType} font: {ex.Message}");
+                return false;
+            }
         }
 
         private static bool IsFontSlotCurrent(
             Font font,
             string? language,
             FontType fontType,
-            bool snapshotUsedExternal)
+            bool snapshotSubstituted)
         {
-            var hasExternalNow = TryGetActiveExternalSubstitute(language, fontType, out var externalNow);
-            if (hasExternalNow != snapshotUsedExternal)
+            var substituted = TryGetActiveSubstitute(language, fontType, out var candidate);
+            if (substituted != snapshotSubstituted)
                 return false;
 
-            return !hasExternalNow || ReferenceEquals(externalNow, font);
+            return !substituted || ReferenceEquals(candidate, font) ||
+                   (font is FontVariation variation && ReferenceEquals(candidate, variation.BaseFont));
         }
 
         private static bool HasExternalFontSubstitutionPatch()
@@ -537,5 +544,5 @@ namespace STS2RitsuLib.Ui.Shell.Theme
         }
     }
 
-    internal readonly record struct FontSubstitutionState(bool RegularUsedExternal, bool BoldUsedExternal);
+    internal readonly record struct FontSubstitutionState(bool RegularSubstituted, bool BoldSubstituted);
 }

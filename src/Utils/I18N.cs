@@ -19,6 +19,7 @@ namespace STS2RitsuLib.Utils
     {
         private readonly string? _fallbackLanguage;
         private readonly string? _assetFolder;
+        private readonly bool _useFrameworkLanguage;
         private readonly ResourcePack? _resourcePack;
         private readonly string[] _fsFolders;
         private readonly string _instanceName;
@@ -134,8 +135,9 @@ namespace STS2RitsuLib.Utils
 
         private I18N(string? instanceName, string[]? fsFolders, string[]? resourceFolders,
             string[]? pckFolders, Assembly resourceAssembly, string? fallbackLanguage, string? assetFolder,
-            ResourcePack? resourcePack)
+            ResourcePack? resourcePack, bool useFrameworkLanguage = false)
         {
+            _useFrameworkLanguage = useFrameworkLanguage;
             _assetFolder = assetFolder;
             _resourcePack = resourcePack;
             _instanceName = instanceName ?? "I18N";
@@ -158,7 +160,8 @@ namespace STS2RitsuLib.Utils
 
         internal static I18N CreateForAssets(string instanceName, string folder)
         {
-            return FromResourcePack(RitsuAssetStore.Pack, folder, instanceName);
+            return new(instanceName, null, null, null, typeof(I18N).Assembly, null,
+                ResourcePack.NormalizePath(folder, true), RitsuAssetStore.Pack, useFrameworkLanguage: true);
         }
 
         /// <summary>
@@ -942,8 +945,11 @@ namespace STS2RitsuLib.Utils
             return result.Data;
         }
 
-        private static string ResolveLanguage()
+        private string ResolveLanguage()
         {
+            if (_useFrameworkLanguage && RitsuModuleLocalization.LanguageOverride is { } language)
+                return language;
+
             return ResolveCurrentLanguageCode();
         }
 
