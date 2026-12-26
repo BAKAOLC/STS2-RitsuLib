@@ -85,7 +85,7 @@ namespace STS2RitsuLib.Performance.Patches
             if (contentsChanged == null)
                 return true;
 
-            foreach (var d in contentsChanged.GetInvocationList())
+            foreach (var d in Delegate.EnumerateInvocationList(contentsChanged))
             {
                 if (d is { Target: CombatStateTracker, Method.Name: "OnCardPileContentsChanged" })
                     continue;
@@ -104,7 +104,7 @@ namespace STS2RitsuLib.Performance.Patches
             if (cardRemoveFinished == null)
                 return true;
 
-            foreach (var d in cardRemoveFinished.GetInvocationList())
+            foreach (var d in Delegate.EnumerateInvocationList(cardRemoveFinished))
                 if (d.Target is not NCombatCardPile || d.Method.Name != "RemoveCard")
                     return false;
 
@@ -116,7 +116,7 @@ namespace STS2RitsuLib.Performance.Patches
             if (cardAddFinished == null)
                 return true;
 
-            foreach (var d in cardAddFinished.GetInvocationList())
+            foreach (var d in Delegate.EnumerateInvocationList(cardAddFinished))
                 if (d.Target is not NCombatCardPile || d.Method.Name != "AddCard")
                     return false;
 
