@@ -27,14 +27,14 @@ namespace STS2RitsuLib.Settings
 
         internal static void NotifyValueWritten(IModSettingsBinding binding)
         {
-            var handlers = ValueWritten?.GetInvocationList();
+            var handlers = ValueWritten;
             if (handlers == null)
                 return;
 
-            foreach (var handler in handlers)
+            foreach (var handler in Delegate.EnumerateInvocationList(handlers))
                 try
                 {
-                    ((Action<IModSettingsBinding>)handler).Invoke(binding);
+                    handler(binding);
                 }
                 catch (Exception ex)
                 {

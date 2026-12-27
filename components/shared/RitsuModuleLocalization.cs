@@ -47,14 +47,14 @@ namespace STS2RitsuLib
 
         private static void NotifyLanguageChanged()
         {
-            var handlers = LanguageChanged?.GetInvocationList();
+            var handlers = LanguageChanged;
             if (handlers == null)
                 return;
 
-            foreach (var handler in handlers)
+            foreach (var handler in Delegate.EnumerateInvocationList(handlers))
                 try
                 {
-                    ((Action)handler).Invoke();
+                    handler();
                 }
                 catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
                 {

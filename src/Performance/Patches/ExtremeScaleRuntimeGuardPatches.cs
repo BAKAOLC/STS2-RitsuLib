@@ -462,7 +462,7 @@ namespace STS2RitsuLib.Performance.Patches
                 return;
 
             var pileCount = pile.Cards.Count;
-            foreach (var d in handlers.GetInvocationList())
+            foreach (var d in Delegate.EnumerateInvocationList(handlers))
             {
                 if (d.Target is not NCombatCardPile uiPile)
                     continue;
@@ -599,7 +599,7 @@ namespace STS2RitsuLib.Performance.Patches
             if (del == null)
                 return true;
 
-            foreach (var d in del.GetInvocationList())
+            foreach (var d in Delegate.EnumerateInvocationList(del))
                 if (d.Target is not CombatReplayWriter || d.Method.Name != "RecordChecksum")
                     return false;
 

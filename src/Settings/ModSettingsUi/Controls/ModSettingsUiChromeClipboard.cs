@@ -532,9 +532,8 @@ namespace STS2RitsuLib.Settings
             var args = new ModSettingsPagePasteEventArgs(context, payload);
             var h = PagePasteRequested;
             if (h == null) return TryApplyDefaultPageDataPasteDetailed(context, payload);
-            foreach (var @delegate in h.GetInvocationList())
+            foreach (var d in Delegate.EnumerateInvocationList(h))
             {
-                var d = (Action<ModSettingsPagePasteEventArgs>)@delegate;
                 d(args);
                 if (args.Handled)
                     return new(true, args.Success, 0, 0, 0);
@@ -735,9 +734,8 @@ namespace STS2RitsuLib.Settings
             var args = new ModSettingsSectionPasteEventArgs(context, payload);
             var h = SectionPasteRequested;
             if (h == null) return TryApplyDefaultSectionDataPasteDetailed(context, payload);
-            foreach (var @delegate in h.GetInvocationList())
+            foreach (var d in Delegate.EnumerateInvocationList(h))
             {
-                var d = (Action<ModSettingsSectionPasteEventArgs>)@delegate;
                 d(args);
                 if (args.Handled)
                     return new(true, args.Success, 0, 0, 0);

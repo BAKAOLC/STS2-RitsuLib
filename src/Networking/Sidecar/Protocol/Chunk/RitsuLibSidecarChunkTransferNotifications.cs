@@ -27,10 +27,8 @@ namespace STS2RitsuLib.Networking.Sidecar
             if (subscribers == null)
                 return;
 
-            // Event invocation lists contain delegates of the event's declared type.
-            foreach (var rawSubscriber in subscribers.GetInvocationList())
+            foreach (var subscriber in Delegate.EnumerateInvocationList(subscribers))
             {
-                var subscriber = (Action<RitsuLibSidecarChunkReceiveProgress>)rawSubscriber;
                 try
                 {
                     subscriber(progress);

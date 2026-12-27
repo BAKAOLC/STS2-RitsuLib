@@ -110,8 +110,7 @@
             TryScheduleCallback(
                 () =>
                 {
-                    foreach (var handler in handlers.GetInvocationList()
-                                 .Cast<Action<RitsuLibSidecarEndpointParticipantsChangedEvent>>())
+                    foreach (var handler in Delegate.EnumerateInvocationList(handlers))
                         InvokeSafely(() => handler(changed), "participant-change");
                 },
                 0);

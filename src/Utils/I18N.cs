@@ -597,14 +597,14 @@ namespace STS2RitsuLib.Utils
             if (handlers == null)
                 return;
 
-            foreach (var entry in handlers.GetInvocationList())
+            foreach (var entry in Delegate.EnumerateInvocationList(handlers))
             {
                 if (IsDisposed)
                     return;
 
                 try
                 {
-                    ((Action)entry).Invoke();
+                    entry();
                 }
                 catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
                 {
@@ -620,10 +620,10 @@ namespace STS2RitsuLib.Utils
             if (handlers == null)
                 return;
 
-            foreach (var entry in handlers.GetInvocationList())
+            foreach (var entry in Delegate.EnumerateInvocationList(handlers))
                 try
                 {
-                    ((Action<I18N>)entry).Invoke(this);
+                    entry(this);
                 }
                 catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
                 {

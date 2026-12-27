@@ -250,17 +250,17 @@ namespace STS2RitsuLib.Performance.Patches
             BulkClearCards(pile, cards, isCombatPile);
 
             if (contentsChanged != null)
-                foreach (var d in contentsChanged.GetInvocationList())
+                foreach (var d in Delegate.EnumerateInvocationList(contentsChanged))
                     if (d.Target is CombatStateTracker)
-                        ((Action)d).Invoke();
+                        d();
 
             if (cardRemoveFinished != null)
-                foreach (var d in cardRemoveFinished.GetInvocationList())
+                foreach (var d in Delegate.EnumerateInvocationList(cardRemoveFinished))
                 {
                     if (d.Target is NCombatCardPile uiPile)
                         BatchCardPatchHelpers.CombatPileCurrentCountRef(uiPile) = 0;
 
-                    ((Action)d).Invoke();
+                    d();
                 }
 
             return true;
