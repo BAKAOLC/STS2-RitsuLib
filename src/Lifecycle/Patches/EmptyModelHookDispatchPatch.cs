@@ -53,6 +53,15 @@ namespace STS2RitsuLib.Lifecycle.Patches
             AccessTools.DeclaredMethod(HarmonyAssembly.GetType("HarmonyLib.PatchTools", true)!, "DetourMethod",
                 [typeof(MethodBase), typeof(MethodBase)]);
 
+        private static readonly Type? PatchInfoType = HarmonyAssembly.GetType("HarmonyLib.PatchInfo", false);
+
+        internal static readonly MethodInfo? UpdatePatchInfoMethod =
+            PatchInfoType == null
+                ? null
+                : AccessTools.DeclaredMethod(
+                    HarmonyAssembly.GetType("HarmonyLib.HarmonySharedState", false), "UpdatePatchInfo",
+                    [typeof(MethodBase), typeof(MethodInfo), PatchInfoType]);
+
         private static readonly Dictionary<MethodInfo, HookPlan> Hooks =
             EmptyHooks.ToDictionary(hook => hook, hook => new HookPlan(hook));
 
@@ -62,6 +71,8 @@ namespace STS2RitsuLib.Lifecycle.Patches
         private static int _hasForeignHarmony;
         private static int _observerState;
         private static int _hasTaskDetours;
+
+        internal static bool IsDetourObserverActive => Volatile.Read(ref _observerState) == 1;
 
         static EmptyModelHookDispatchPatch()
         {

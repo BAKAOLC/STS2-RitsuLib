@@ -34,6 +34,9 @@ namespace STS2RitsuLib.Performance.Patches
         private static readonly MethodInfo PlayerCombatStateAllCardsGetter =
             AccessTools.PropertyGetter(typeof(PlayerCombatState), nameof(PlayerCombatState.AllCards));
 
+        private static readonly BatchCardPatchHelpers.ForeignHarmonyPatchProbe PlayerCombatStateAllCardsProbe =
+            new(PlayerCombatStateAllCardsGetter);
+
         private static readonly MethodInfo GetCardsForHookIterationMethod =
             AccessTools.DeclaredMethod(typeof(ModelHookIndex), nameof(ModelHookIndex.GetCardsForHookIteration))!;
 
@@ -567,7 +570,7 @@ namespace STS2RitsuLib.Performance.Patches
         private static IEnumerable<CardModel> GetRecalculableCards(PlayerCombatState combatState)
         {
             if (!ModelHookIndex.CanUseFastRecalculateCardValues ||
-                BatchCardPatchHelpers.HasForeignHarmonyPatches(PlayerCombatStateAllCardsGetter))
+                PlayerCombatStateAllCardsProbe.HasForeignPatches())
                 return combatState.AllCards;
 
             List<CardModel>? snapshot = null;

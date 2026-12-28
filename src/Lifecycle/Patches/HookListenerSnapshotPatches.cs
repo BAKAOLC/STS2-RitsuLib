@@ -21,10 +21,13 @@ namespace STS2RitsuLib.Lifecycle.Patches
         private const int MaxRetainedSnapshots = 8;
         private const int MaxRetainedCapacity = 32768;
         private const int MaxTotalRetainedCapacity = 65536;
+        private const int MaxThreadSpareCapacity = 512;
         private static readonly Lock Gate = new();
         private static readonly Stack<List<AbstractModel>> Available = new(MaxRetainedSnapshots);
         private static readonly ConditionalWeakTable<object, List<AbstractModel>> Active = new();
         private static int _totalRetainedCapacity;
+
+        [ThreadStatic] private static List<AbstractModel>? _threadSpare;
 
         private static readonly ConstructorInfo SnapshotConstructor =
             AccessTools.Constructor(typeof(List<AbstractModel>), [typeof(int)]);
@@ -34,36 +37,52 @@ namespace STS2RitsuLib.Lifecycle.Patches
 
         private static List<AbstractModel> Rent(int capacity, object iterator)
         {
-            lock (Gate)
+            List<AbstractModel> snapshot;
+            var spare = _threadSpare;
+            if (spare != null)
             {
-                List<AbstractModel> snapshot;
-                if (Available.Count > 0)
-                {
-                    snapshot = Available.Pop();
-                    _totalRetainedCapacity = Math.Max(0, _totalRetainedCapacity - snapshot.Capacity);
-                }
-                else
-                {
-                    snapshot = new(capacity);
-                }
-
-                snapshot.EnsureCapacity(capacity);
-                Active.Add(iterator, snapshot);
-                return snapshot;
+                _threadSpare = null;
+                snapshot = spare;
             }
+            else
+            {
+                lock (Gate)
+                {
+                    if (Available.Count > 0)
+                    {
+                        snapshot = Available.Pop();
+                        _totalRetainedCapacity = Math.Max(0, _totalRetainedCapacity - snapshot.Capacity);
+                    }
+                    else
+                    {
+                        snapshot = new(capacity);
+                    }
+                }
+            }
+
+            snapshot.EnsureCapacity(capacity);
+            Active.AddOrUpdate(iterator, snapshot);
+            return snapshot;
         }
 
         private static void Release(object iterator)
         {
+            if (!Active.TryGetValue(iterator, out var snapshot) || !Active.Remove(iterator))
+                return;
+
+            snapshot.Clear();
+            if (_threadSpare == null && snapshot.Capacity <= MaxThreadSpareCapacity)
+            {
+                _threadSpare = snapshot;
+                return;
+            }
+
+            if (snapshot.Capacity > MaxRetainedCapacity)
+                return;
+
             lock (Gate)
             {
-                if (!Active.TryGetValue(iterator, out var snapshot))
-                    return;
-
-                Active.Remove(iterator);
-                snapshot.Clear();
-                if (snapshot.Capacity <= MaxRetainedCapacity &&
-                    Available.Count < MaxRetainedSnapshots &&
+                if (Available.Count < MaxRetainedSnapshots &&
                     _totalRetainedCapacity + snapshot.Capacity <= MaxTotalRetainedCapacity)
                 {
                     Available.Push(snapshot);
@@ -74,6 +93,7 @@ namespace STS2RitsuLib.Lifecycle.Patches
 
         internal static void TrimIdlePool()
         {
+            _threadSpare = null;
             lock (Gate)
             {
                 Available.Clear();

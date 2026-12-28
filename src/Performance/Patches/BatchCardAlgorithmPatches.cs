@@ -57,12 +57,47 @@ namespace STS2RitsuLib.Performance.Patches
 
         internal static bool HasForeignHarmonyPatches(MethodBase? method, bool allowRitsuLibTranspilers = false)
         {
+            return HasForeignHarmonyPatchesCore(method, allowRitsuLibTranspilers, allowAnyRitsuLibPatchKind: false);
+        }
+
+        internal static bool HasForeignHarmonyPatchAnyKind(MethodBase? method)
+        {
+            return HasForeignHarmonyPatchesCore(method, allowRitsuLibTranspilers: true,
+                allowAnyRitsuLibPatchKind: true);
+        }
+
+        private static bool HasForeignHarmonyPatchesCore(
+            MethodBase? method,
+            bool allowRitsuLibTranspilers,
+            bool allowAnyRitsuLibPatchKind)
+        {
             if (method == null)
-                return true;
+                return !allowAnyRitsuLibPatchKind;
 
             var patchInfo = Harmony.GetPatchInfo(method);
             if (patchInfo == null)
                 return false;
+
+            if (allowAnyRitsuLibPatchKind)
+            {
+                foreach (var p in patchInfo.Prefixes)
+                    if (p.PatchMethod?.DeclaringType?.Assembly != RitsuLibAssembly)
+                        return true;
+
+                foreach (var p in patchInfo.Postfixes)
+                    if (p.PatchMethod?.DeclaringType?.Assembly != RitsuLibAssembly)
+                        return true;
+
+                foreach (var p in patchInfo.Finalizers)
+                    if (p.PatchMethod?.DeclaringType?.Assembly != RitsuLibAssembly)
+                        return true;
+
+                foreach (var p in patchInfo.Transpilers)
+                    if (p.PatchMethod?.DeclaringType?.Assembly != RitsuLibAssembly)
+                        return true;
+
+                return false;
+            }
 
             if (patchInfo.Prefixes.Count > 0 || patchInfo.Postfixes.Count > 0 || patchInfo.Finalizers.Count > 0)
                 return true;
@@ -78,6 +113,36 @@ namespace STS2RitsuLib.Performance.Patches
                     return true;
 
             return false;
+        }
+
+        internal sealed class ForeignHarmonyPatchProbe(
+            MethodBase? method,
+            bool allowRitsuLibTranspilers = false,
+            bool allowAnyRitsuLibPatchKind = false)
+        {
+            private long _cachedState = -1;
+
+            internal bool HasForeignPatches()
+            {
+                if (method == null)
+                    return !allowAnyRitsuLibPatchKind;
+
+                if (!ModelHookIndex.CanTrustPatchInfoObserver)
+                    return HasForeignHarmonyPatchesCore(method, allowRitsuLibTranspilers, allowAnyRitsuLibPatchKind);
+
+                var version = ModelHookIndex.PatchInfoVersion;
+                var cached = Volatile.Read(ref _cachedState);
+                if (cached >= 0 && (int)(cached >> 1) == version)
+                    return (cached & 1L) != 0L;
+
+                var computed =
+                    HasForeignHarmonyPatchesCore(method, allowRitsuLibTranspilers, allowAnyRitsuLibPatchKind);
+                if (!ModelHookIndex.IsCurrentThreadHoldingHarmonyPatchLock() &&
+                    ModelHookIndex.PatchInfoVersion == version)
+                    Volatile.Write(ref _cachedState, ((long)(uint)version << 1) | (computed ? 1L : 0L));
+
+                return computed;
+            }
         }
 
         internal static bool AreAllContentsChangedSubscribersAudited(Action? contentsChanged)
@@ -186,6 +251,12 @@ namespace STS2RitsuLib.Performance.Patches
             AccessTools.Method(typeof(CombatStateTracker), nameof(CombatStateTracker.Unsubscribe),
                 [typeof(CardModel)]);
 
+        private static readonly BatchCardPatchHelpers.ForeignHarmonyPatchProbe RemoveInternalProbe =
+            new(RemoveInternalMethod, allowRitsuLibTranspilers: true);
+
+        private static readonly BatchCardPatchHelpers.ForeignHarmonyPatchProbe StateTrackerUnsubscribeCardProbe =
+            new(StateTrackerUnsubscribeCardMethod);
+
         private static readonly MethodInfo TryBulkClearMethod =
             AccessTools.DeclaredMethod(typeof(CardPileClearBulkPatch), nameof(TryBulkClear))!;
 
@@ -216,11 +287,11 @@ namespace STS2RitsuLib.Performance.Patches
             if (cards.Count == 0)
                 return true;
 
-            if (BatchCardPatchHelpers.HasForeignHarmonyPatches(RemoveInternalMethod, allowRitsuLibTranspilers: true))
+            if (RemoveInternalProbe.HasForeignPatches())
                 return false;
 
             var isCombatPile = pile.IsCombatPile;
-            if (isCombatPile && BatchCardPatchHelpers.HasForeignHarmonyPatches(StateTrackerUnsubscribeCardMethod))
+            if (isCombatPile && StateTrackerUnsubscribeCardProbe.HasForeignPatches())
                 return false;
 
             if (silent)
@@ -643,8 +714,8 @@ namespace STS2RitsuLib.Performance.Patches
         private static readonly HookQueryFilter TryModifyKeywordsQuery =
             TryModifyKeywordsMask.IsZero ? default : new(TryModifyKeywordsMask, null, false);
 
-        private static readonly int TryModifyKeywordsQueryId =
-            TryModifyKeywordsMask.IsZero ? -1 : ModelHookIndex.RegisterQuery(TryModifyKeywordsMask, false);
+        private static readonly BatchCardPatchHelpers.ForeignHarmonyPatchProbe HookModifyKeywordsProbe =
+            new(HookModifyKeywordsMethod, allowRitsuLibTranspilers: true);
 
         private static readonly MethodInfo TryGetFastKeywordsMethod =
             AccessTools.DeclaredMethod(typeof(CardModelKeywordsFastPathPatch), nameof(TryGetFastKeywords))!;
@@ -688,14 +759,14 @@ namespace STS2RitsuLib.Performance.Patches
             if (combatState == null)
                 return false;
 
-            if (TryModifyKeywordsQueryId < 0 ||
+            if (TryModifyKeywordsMask.IsZero ||
                 !ModelHookIndex.CanFilterQuery(TryModifyKeywordsQuery) ||
-                BatchCardPatchHelpers.HasForeignHarmonyPatches(HookModifyKeywordsMethod,
-                    allowRitsuLibTranspilers: true))
+                HookModifyKeywordsProbe.HasForeignPatches())
                 return true;
 
-            foreach (var listener in ModelHookIndex.ScopeByQueryId(combatState.IterateHookListeners(),
-                         TryModifyKeywordsQueryId))
+            var listeners = combatState.IterateHookListeners();
+            using var _ = new ModelHookIndex.QueryScope(TryModifyKeywordsQuery);
+            foreach (var listener in listeners)
                 if (ModelHookIndex.GetTypeInfo(listener.GetType()).OverriddenHooks.Intersects(TryModifyKeywordsMask))
                     return true;
 
@@ -786,6 +857,18 @@ namespace STS2RitsuLib.Performance.Patches
         private static readonly MethodInfo? CardModelGetKeywordsWithSourcesMethod =
             AccessTools.Method(typeof(CardModel), nameof(CardModel.GetKeywordsWithSources), [typeof(KeywordSources)]);
 
+        private static readonly BatchCardPatchHelpers.ForeignHarmonyPatchProbe MoveToBottomProbe =
+            new(MoveToBottomMethod, allowRitsuLibTranspilers: true);
+
+        private static readonly BatchCardPatchHelpers.ForeignHarmonyPatchProbe MoveToTopProbe =
+            new(MoveToTopMethod, allowRitsuLibTranspilers: true);
+
+        private static readonly BatchCardPatchHelpers.ForeignHarmonyPatchProbe CardModelKeywordsProbe =
+            new(CardModelKeywordsGetter);
+
+        private static readonly BatchCardPatchHelpers.ForeignHarmonyPatchProbe CardModelGetKeywordsWithSourcesProbe =
+            new(CardModelGetKeywordsWithSourcesMethod, allowRitsuLibTranspilers: true);
+
         private static readonly MethodInfo? DecimalImplicitIntMethod =
             AccessTools.Method(typeof(decimal), "op_Implicit", [typeof(int)]);
 
@@ -873,8 +956,8 @@ namespace STS2RitsuLib.Performance.Patches
                 return [];
 
             var hasForeignMovePatch =
-                BatchCardPatchHelpers.HasForeignHarmonyPatches(MoveToBottomMethod, allowRitsuLibTranspilers: true) ||
-                BatchCardPatchHelpers.HasForeignHarmonyPatches(MoveToTopMethod, allowRitsuLibTranspilers: true);
+                MoveToBottomProbe.HasForeignPatches() ||
+                MoveToTopProbe.HasForeignPatches();
 
             // Phase 1: move Bottom cards first, preserving vanilla's two-phase semantics before Innate evaluation.
             HashSet<CardModel>? bottomSet = null;
@@ -918,9 +1001,8 @@ namespace STS2RitsuLib.Performance.Patches
             // Phase 2: evaluate Innate after Bottom reordering has completed.
             var combatState = cards[0].CombatState;
             var useDirectLocalKeywords = !CardModelKeywordsFastPathPatch.HasActiveKeywordModifiers(combatState) &&
-                                         !BatchCardPatchHelpers.HasForeignHarmonyPatches(CardModelKeywordsGetter) &&
-                                         !BatchCardPatchHelpers.HasForeignHarmonyPatches(
-                                             CardModelGetKeywordsWithSourcesMethod, allowRitsuLibTranspilers: true);
+                                         !CardModelKeywordsProbe.HasForeignPatches() &&
+                                         !CardModelGetKeywordsWithSourcesProbe.HasForeignPatches();
 
             List<CardModel>? innateList = null;
             HashSet<CardModel>? innateSet = null;
@@ -1147,6 +1229,9 @@ namespace STS2RitsuLib.Performance.Patches
         private static readonly MethodInfo? SendMessageToClientInternalOpenMethod =
             AccessTools.Method(typeof(NetHostGameService), "SendMessageToClientInternal");
 
+        private static readonly BatchCardPatchHelpers.ForeignHarmonyPatchProbe SendMessageToClientInternalProbe =
+            new(SendMessageToClientInternalOpenMethod);
+
         private static readonly MethodInfo BroadcastHelperMethod =
             AccessTools.DeclaredMethod(typeof(NetHostGameServiceBroadcastSingleSerializePatch),
                 nameof(BroadcastMessageSingleSerialize))!;
@@ -1205,7 +1290,7 @@ namespace STS2RitsuLib.Performance.Patches
                 return;
 
             if (SendMessageToClientInternalOpenMethod != null &&
-                BatchCardPatchHelpers.HasForeignHarmonyPatches(SendMessageToClientInternalOpenMethod))
+                SendMessageToClientInternalProbe.HasForeignPatches())
             {
                 var closed = SendMessageToClientInternalOpenMethod.MakeGenericMethod(typeof(INetMessage));
                 foreach (var peer in peers)
