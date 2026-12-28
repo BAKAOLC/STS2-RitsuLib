@@ -112,8 +112,33 @@ namespace STS2RitsuLib.Performance.Patches
         private static readonly HookQueryFilter AfterCardChangedPilesQuery =
             AfterCardChangedPilesMask.IsZero ? default : new(AfterCardChangedPilesMask, null, true);
 
-        private static readonly int AfterCardChangedPilesQueryId =
-            AfterCardChangedPilesMask.IsZero ? -1 : ModelHookIndex.RegisterQuery(AfterCardChangedPilesMask, true);
+        private static readonly BatchCardPatchHelpers.ForeignHarmonyPatchProbe CardPileAddInternalProbe =
+            new(CardPileAddInternalMethod, allowRitsuLibTranspilers: true);
+
+        private static readonly BatchCardPatchHelpers.ForeignHarmonyPatchProbe CardPileRemoveInternalProbe =
+            new(CardPileRemoveInternalMethod, allowRitsuLibTranspilers: true);
+
+        private static readonly BatchCardPatchHelpers.ForeignHarmonyPatchProbe CardPileCmdBatchAddProbe =
+            new(CardPileCmdBatchAddMethod, allowRitsuLibTranspilers: true);
+
+        private static readonly BatchCardPatchHelpers.ForeignHarmonyPatchProbe CardPileCmdBatchAddMoveNextProbe =
+            new(CardPileCmdBatchAddMoveNextMethod, allowRitsuLibTranspilers: true);
+
+        private static readonly BatchCardPatchHelpers.ForeignHarmonyPatchProbe CardModelRemoveFromCurrentPileProbe =
+            new(CardModelRemoveFromCurrentPileMethod, allowRitsuLibTranspilers: true);
+
+        private static readonly BatchCardPatchHelpers.ForeignHarmonyPatchProbe StateTrackerSubscribeCardProbe =
+            new(StateTrackerSubscribeCardMethod, allowRitsuLibTranspilers: true);
+
+        private static readonly BatchCardPatchHelpers.ForeignHarmonyPatchProbe StateTrackerUnsubscribeCardProbe =
+            new(StateTrackerUnsubscribeCardMethod, allowRitsuLibTranspilers: true);
+
+        private static readonly BatchCardPatchHelpers.ForeignHarmonyPatchProbe HookAfterCardChangedPilesProbe =
+            new(HookAfterCardChangedPilesMethod, allowRitsuLibTranspilers: true, allowAnyRitsuLibPatchKind: true);
+
+        private static readonly BatchCardPatchHelpers.ForeignHarmonyPatchProbe HookAfterCardChangedPilesMoveNextProbe =
+            new(HookAfterCardChangedPilesMoveNextMethod, allowRitsuLibTranspilers: true,
+                allowAnyRitsuLibPatchKind: true);
 
         public static string PatchId => "perf_card_pile_cmd_shuffle_bulk_and_vfx_guard";
 
@@ -169,20 +194,13 @@ namespace STS2RitsuLib.Performance.Patches
 
         private static bool CanUseBulkShuffle(CardPile drawPile, CardPile discardPile)
         {
-            if (BatchCardPatchHelpers.HasForeignHarmonyPatches(CardPileAddInternalMethod,
-                    allowRitsuLibTranspilers: true) ||
-                BatchCardPatchHelpers.HasForeignHarmonyPatches(CardPileRemoveInternalMethod,
-                    allowRitsuLibTranspilers: true) ||
-                BatchCardPatchHelpers.HasForeignHarmonyPatches(CardPileCmdBatchAddMethod,
-                    allowRitsuLibTranspilers: true) ||
-                BatchCardPatchHelpers.HasForeignHarmonyPatches(CardPileCmdBatchAddMoveNextMethod,
-                    allowRitsuLibTranspilers: true) ||
-                BatchCardPatchHelpers.HasForeignHarmonyPatches(CardModelRemoveFromCurrentPileMethod,
-                    allowRitsuLibTranspilers: true) ||
-                BatchCardPatchHelpers.HasForeignHarmonyPatches(StateTrackerSubscribeCardMethod,
-                    allowRitsuLibTranspilers: true) ||
-                BatchCardPatchHelpers.HasForeignHarmonyPatches(StateTrackerUnsubscribeCardMethod,
-                    allowRitsuLibTranspilers: true))
+            if (CardPileAddInternalProbe.HasForeignPatches() ||
+                CardPileRemoveInternalProbe.HasForeignPatches() ||
+                CardPileCmdBatchAddProbe.HasForeignPatches() ||
+                CardPileCmdBatchAddMoveNextProbe.HasForeignPatches() ||
+                CardModelRemoveFromCurrentPileProbe.HasForeignPatches() ||
+                StateTrackerSubscribeCardProbe.HasForeignPatches() ||
+                StateTrackerUnsubscribeCardProbe.HasForeignPatches())
                 return false;
 
             if (BatchCardPatchHelpers.PileCardAddedRef(drawPile) != null ||
@@ -200,45 +218,17 @@ namespace STS2RitsuLib.Performance.Patches
             if (RitsuLibFramework.HasLifecycleListeners<CardMovedBetweenPilesEvent>())
                 return true;
 
-            if (AfterCardChangedPilesQueryId < 0 || !ModelHookIndex.CanFilterQuery(AfterCardChangedPilesQuery))
+            if (AfterCardChangedPilesMask.IsZero || !ModelHookIndex.CanFilterQuery(AfterCardChangedPilesQuery))
                 return true;
 
-            if (HasForeignHarmonyPatchAnyKind(HookAfterCardChangedPilesMethod) ||
-                HasForeignHarmonyPatchAnyKind(HookAfterCardChangedPilesMoveNextMethod))
+            if (HookAfterCardChangedPilesProbe.HasForeignPatches() ||
+                HookAfterCardChangedPilesMoveNextProbe.HasForeignPatches())
                 return true;
 
-            foreach (var model in ModelHookIndex.ScopeByQueryId(runState.IterateHookListeners(combatState),
-                         AfterCardChangedPilesQueryId))
+            var listeners = runState.IterateHookListeners(combatState);
+            using var _ = new ModelHookIndex.QueryScope(AfterCardChangedPilesQuery);
+            foreach (var model in listeners)
                 if (ModelHookIndex.GetTypeInfo(model.GetType()).OverriddenHooks.Intersects(AfterCardChangedPilesMask))
-                    return true;
-
-            return false;
-        }
-
-        private static bool HasForeignHarmonyPatchAnyKind(MethodBase? method)
-        {
-            if (method == null)
-                return false;
-
-            var patchInfo = Harmony.GetPatchInfo(method);
-            if (patchInfo == null)
-                return false;
-
-            var ritsuAsm = typeof(CardPileCmdShuffleBulkAndVfxGuardPatch).Assembly;
-            foreach (var p in patchInfo.Prefixes)
-                if (p.PatchMethod?.DeclaringType?.Assembly != ritsuAsm)
-                    return true;
-
-            foreach (var p in patchInfo.Postfixes)
-                if (p.PatchMethod?.DeclaringType?.Assembly != ritsuAsm)
-                    return true;
-
-            foreach (var p in patchInfo.Finalizers)
-                if (p.PatchMethod?.DeclaringType?.Assembly != ritsuAsm)
-                    return true;
-
-            foreach (var p in patchInfo.Transpilers)
-                if (p.PatchMethod?.DeclaringType?.Assembly != ritsuAsm)
                     return true;
 
             return false;
@@ -462,7 +452,7 @@ namespace STS2RitsuLib.Performance.Patches
                 return;
 
             var pileCount = pile.Cards.Count;
-            foreach (var d in handlers.GetInvocationList())
+            foreach (var d in Delegate.EnumerateInvocationList(handlers))
             {
                 if (d.Target is not NCombatCardPile uiPile)
                     continue;
@@ -599,7 +589,7 @@ namespace STS2RitsuLib.Performance.Patches
             if (del == null)
                 return true;
 
-            foreach (var d in del.GetInvocationList())
+            foreach (var d in Delegate.EnumerateInvocationList(del))
                 if (d.Target is not CombatReplayWriter || d.Method.Name != "RecordChecksum")
                     return false;
 

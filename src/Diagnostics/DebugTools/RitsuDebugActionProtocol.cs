@@ -626,7 +626,7 @@ namespace STS2RitsuLib.Diagnostics.DebugTools
                 envelope.PayloadJson,
                 success,
                 feedback);
-            foreach (var handler in handlers.GetInvocationList().OfType<Action<RitsuDebugActionExecutionResult>>())
+            foreach (var handler in Delegate.EnumerateInvocationList(handlers))
                 try
                 {
                     handler(result);

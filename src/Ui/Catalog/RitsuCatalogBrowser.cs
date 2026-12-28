@@ -967,8 +967,7 @@ namespace STS2RitsuLib.Ui.Catalog
                 return;
 
             var eventArgs = new RitsuCatalogSelectionChangedEventArgs(SelectedItem);
-            foreach (var handler in handlers.GetInvocationList()
-                         .OfType<EventHandler<RitsuCatalogSelectionChangedEventArgs>>())
+            foreach (var handler in Delegate.EnumerateInvocationList(handlers))
                 try
                 {
                     handler(this, eventArgs);

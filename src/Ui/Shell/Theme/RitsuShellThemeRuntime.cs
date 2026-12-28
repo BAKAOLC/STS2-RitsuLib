@@ -561,12 +561,12 @@ namespace STS2RitsuLib.Ui.Shell.Theme
                 modSnapshot = [.. ModRegistrations.Values];
             }
 
-            var handlers = ThemeChanged?.GetInvocationList();
+            var handlers = ThemeChanged;
             if (handlers != null)
-                foreach (var handler in handlers)
+                foreach (var handler in Delegate.EnumerateInvocationList(handlers))
                     try
                     {
-                        ((Action)handler).Invoke();
+                        handler();
                     }
                     catch (Exception ex)
                     {

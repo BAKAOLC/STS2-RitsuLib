@@ -455,8 +455,7 @@ namespace STS2RitsuLib.Performance
                         return false;
                     }
 
-                    var bucket = GetMaterializedRecalculableEnchanted(cards);
-                    enchantedCards = bucket.Count == 0 ? [] : [.. bucket];
+                    enchantedCards = GetMaterializedRecalculableEnchanted(cards).GetSnapshot();
                     return true;
                 }
             }
@@ -470,16 +469,21 @@ namespace STS2RitsuLib.Performance
                     if (query.InterfaceType != null)
                     {
                         var interfaceType = query.InterfaceType;
-                        var anyDirectTypeMatches = _presentModelTypes.Any(modelType =>
-                            ModelHookIndex.ImplementsInterface(modelType, interfaceType));
+                        var anyDirectTypeMatches = false;
+                        // ReSharper disable once ForeachCanBeConvertedToQueryUsingAnotherGetEnumerator
+                        foreach (var modelType in _presentModelTypes)
+                            if (ModelHookIndex.ImplementsInterface(modelType, interfaceType))
+                            {
+                                anyDirectTypeMatches = true;
+                                break;
+                            }
 
                         if (!anyDirectTypeMatches)
                         {
                             if (!_hasSpecialHookCards)
                                 return [];
 
-                            var specialOnly = GetMaterializedSpecialHookCards(cards);
-                            return specialOnly.Count == 0 ? [] : [.. specialOnly];
+                            return GetMaterializedSpecialHookCards(cards).GetSnapshot();
                         }
 
                         List<CardModel>? matched = null;
@@ -498,21 +502,23 @@ namespace STS2RitsuLib.Performance
                     if (!_hasSpecialHookCards && !query.HookMask.IntersectsWords(_hookUnionWords))
                         return [];
 
-                    var specialCards = _hasSpecialHookCards
+                    var specialBucket = _hasSpecialHookCards
                         ? GetMaterializedSpecialHookCards(cards)
-                        : [];
+                        : null;
+                    var specialCards = specialBucket?.Cards;
 
                     if (query.HookMask.TryGetSingleSlot(out var singleSlot))
                     {
-                        var slotCards = _cardsByHookSlot.TryGetValue(singleSlot, out var singleBucket)
+                        var slotBucket = _cardsByHookSlot.TryGetValue(singleSlot, out var singleBucket)
                             ? GetMaterializedSlotCards(cards, singleSlot, singleBucket)
-                            : [];
+                            : null;
+                        var slotCards = slotBucket?.Cards;
 
-                        if (specialCards.Count == 0)
-                            return slotCards.Count == 0 ? [] : [.. slotCards];
+                        if (specialCards == null || specialCards.Count == 0)
+                            return slotBucket != null ? slotBucket.GetSnapshot() : [];
 
-                        if (slotCards.Count == 0)
-                            return [.. specialCards];
+                        if (slotCards == null || slotCards.Count == 0)
+                            return specialBucket!.GetSnapshot();
 
                         if (slotCards.Count >= cards.Count || specialCards.Count >= cards.Count)
                             return [.. cards];
@@ -520,7 +526,7 @@ namespace STS2RitsuLib.Performance
                         return MergeInPileOrder(cards, slotCards, specialCards);
                     }
 
-                    var singleResult = specialCards.Count > 0 ? specialCards : null;
+                    var singleResultBucket = specialCards is { Count: > 0 } ? specialBucket : null;
                     HashSet<CardModel>? mergedCandidates = null;
 
                     foreach (var slot in query.HookMask.EnumerateSlots())
@@ -528,23 +534,24 @@ namespace STS2RitsuLib.Performance
                         if (!_cardsByHookSlot.TryGetValue(slot, out var bucket))
                             continue;
 
-                        var slotCards = GetMaterializedSlotCards(cards, slot, bucket);
+                        var materializedBucket = GetMaterializedSlotCards(cards, slot, bucket);
+                        var slotCards = materializedBucket.Cards;
                         if (slotCards.Count == 0)
                             continue;
 
                         if (slotCards.Count >= cards.Count)
                             return [.. cards];
 
-                        if (singleResult == null)
+                        if (singleResultBucket == null)
                         {
-                            singleResult = slotCards;
+                            singleResultBucket = materializedBucket;
                             continue;
                         }
 
                         if (mergedCandidates == null)
                         {
                             mergedCandidates = new(ReferenceEqualityComparer.Instance);
-                            foreach (var existing in singleResult)
+                            foreach (var existing in singleResultBucket.Cards)
                                 mergedCandidates.Add(existing);
                         }
 
@@ -553,7 +560,7 @@ namespace STS2RitsuLib.Performance
                     }
 
                     if (mergedCandidates == null)
-                        return singleResult == null || singleResult.Count == 0 ? [] : [.. singleResult];
+                        return singleResultBucket != null ? singleResultBucket.GetSnapshot() : [];
 
                     return CollectInPileOrder(cards, mergedCandidates);
                 }
@@ -599,8 +606,20 @@ namespace STS2RitsuLib.Performance
                 if (candidates.Count == 0)
                     return [];
 
-                if (candidates.Count >= cards.Count && cards.All(candidates.Contains))
-                    return [.. cards];
+                if (candidates.Count >= cards.Count)
+                {
+                    var allMatched = true;
+                    // ReSharper disable once ForeachCanBeConvertedToQueryUsingAnotherGetEnumerator
+                    foreach (var card in cards)
+                        if (!candidates.Contains(card))
+                        {
+                            allMatched = false;
+                            break;
+                        }
+
+                    if (allMatched)
+                        return [.. cards];
+                }
 
                 var ordered = new List<CardModel>(Math.Min(cards.Count, candidates.Count));
                 // ReSharper disable once ForeachCanBeConvertedToQueryUsingAnotherGetEnumerator
@@ -625,12 +644,11 @@ namespace STS2RitsuLib.Performance
             {
                 if (!appendedAtEnd || bucket.NeedsFullRebuild || bucket.RemoveOnlyDirty)
                 {
-                    bucket.NeedsFullRebuild = true;
-                    bucket.RemoveOnlyDirty = false;
+                    bucket.MarkFullRebuild();
                     return;
                 }
 
-                bucket.Cards.Add(card);
+                bucket.AddCard(card);
             }
 
             private static void RemoveOrMarkBucket(SlotBucket bucket, CardModel card, bool hasDuplicates)
@@ -640,21 +658,20 @@ namespace STS2RitsuLib.Performance
 
                 if (hasDuplicates)
                 {
-                    bucket.NeedsFullRebuild = true;
-                    bucket.RemoveOnlyDirty = false;
+                    bucket.MarkFullRebuild();
                     return;
                 }
 
                 if (bucket is { RemoveOnlyDirty: false, Cards.Count: <= SmallBucketDirectRemoveThreshold })
                 {
-                    bucket.Cards.Remove(card);
+                    bucket.RemoveCard(card);
                     return;
                 }
 
-                bucket.RemoveOnlyDirty = true;
+                bucket.MarkRemoveOnlyDirty();
             }
 
-            private IReadOnlyList<CardModel> GetMaterializedRecalculableEnchanted(List<CardModel> cards)
+            private SlotBucket GetMaterializedRecalculableEnchanted(List<CardModel> cards)
             {
                 if (_recalculableEnchantedBucket.NeedsFullRebuild)
                 {
@@ -664,18 +681,17 @@ namespace STS2RitsuLib.Performance
                             ModelHookIndex.RecalculateValuesState.SafeActive)
                             _recalculableEnchantedBucket.Cards.Add(card);
 
-                    _recalculableEnchantedBucket.NeedsFullRebuild = false;
-                    _recalculableEnchantedBucket.RemoveOnlyDirty = false;
+                    _recalculableEnchantedBucket.FinishMutation();
                 }
                 else if (_recalculableEnchantedBucket.RemoveOnlyDirty)
                 {
                     CompactBucketInPlace(_recalculableEnchantedBucket);
                 }
 
-                return _recalculableEnchantedBucket.Cards;
+                return _recalculableEnchantedBucket;
             }
 
-            private IReadOnlyList<CardModel> GetMaterializedSpecialHookCards(List<CardModel> cards)
+            private SlotBucket GetMaterializedSpecialHookCards(List<CardModel> cards)
             {
                 if (_specialHookBucket.NeedsFullRebuild)
                 {
@@ -684,8 +700,7 @@ namespace STS2RitsuLib.Performance
                         if (ModelHookIndex.IsCardHookCandidate(card, out _, out var isSpecial) && isSpecial)
                             _specialHookBucket.Cards.Add(card);
 
-                    _specialHookBucket.NeedsFullRebuild = false;
-                    _specialHookBucket.RemoveOnlyDirty = false;
+                    _specialHookBucket.FinishMutation();
                 }
                 else if (_specialHookBucket.RemoveOnlyDirty)
                 {
@@ -695,10 +710,10 @@ namespace STS2RitsuLib.Performance
                 if (_specialHookBucket.Cards.Count == 0)
                     _hasSpecialHookCards = false;
 
-                return _specialHookBucket.Cards;
+                return _specialHookBucket;
             }
 
-            private IReadOnlyList<CardModel> GetMaterializedSlotCards(List<CardModel> cards, int slot,
+            private SlotBucket GetMaterializedSlotCards(List<CardModel> cards, int slot,
                 SlotBucket bucket)
             {
                 if (bucket.NeedsFullRebuild)
@@ -709,8 +724,7 @@ namespace STS2RitsuLib.Performance
                             effectiveMask.ContainsSlot(slot))
                             bucket.Cards.Add(card);
 
-                    bucket.NeedsFullRebuild = false;
-                    bucket.RemoveOnlyDirty = false;
+                    bucket.FinishMutation();
                 }
                 else if (bucket.RemoveOnlyDirty)
                 {
@@ -720,7 +734,7 @@ namespace STS2RitsuLib.Performance
                 if (bucket.Cards.Count == 0)
                     _hookUnionWords[slot >> 6] &= ~(1UL << (slot & 63));
 
-                return bucket.Cards;
+                return bucket;
             }
 
             private void CompactBucketInPlace(SlotBucket bucket)
@@ -737,7 +751,7 @@ namespace STS2RitsuLib.Performance
                 if (writeIndex < list.Count)
                     list.RemoveRange(writeIndex, list.Count - writeIndex);
 
-                bucket.RemoveOnlyDirty = false;
+                bucket.FinishMutation();
             }
 
             private void ClearDerivedBuckets()
@@ -752,16 +766,58 @@ namespace STS2RitsuLib.Performance
             private sealed class SlotBucket
             {
                 internal readonly List<CardModel> Cards = [];
+                private CardModel[]? _cachedSnapshot;
                 internal bool NeedsFullRebuild;
                 internal bool RemoveOnlyDirty;
 
                 internal bool IsCleanAndEmpty => !NeedsFullRebuild && !RemoveOnlyDirty && Cards.Count == 0;
+
+                internal void AddCard(CardModel card)
+                {
+                    Cards.Add(card);
+                    _cachedSnapshot = null;
+                }
+
+                internal void RemoveCard(CardModel card)
+                {
+                    if (Cards.Remove(card))
+                        _cachedSnapshot = null;
+                }
+
+                internal void MarkFullRebuild()
+                {
+                    NeedsFullRebuild = true;
+                    RemoveOnlyDirty = false;
+                    _cachedSnapshot = null;
+                }
+
+                internal void MarkRemoveOnlyDirty()
+                {
+                    RemoveOnlyDirty = true;
+                    _cachedSnapshot = null;
+                }
+
+                internal void FinishMutation()
+                {
+                    NeedsFullRebuild = false;
+                    RemoveOnlyDirty = false;
+                    _cachedSnapshot = null;
+                }
+
+                internal CardModel[] GetSnapshot()
+                {
+                    if (Cards.Count == 0)
+                        return [];
+
+                    return _cachedSnapshot ??= [.. Cards];
+                }
 
                 internal void Clear()
                 {
                     Cards.Clear();
                     NeedsFullRebuild = false;
                     RemoveOnlyDirty = false;
+                    _cachedSnapshot = null;
                 }
             }
 

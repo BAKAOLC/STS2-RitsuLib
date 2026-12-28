@@ -14,6 +14,7 @@ using STS2RitsuLib.Diagnostics;
 using STS2RitsuLib.Networking.MessageExtensions;
 using STS2RitsuLib.Patching.Core;
 using STS2RitsuLib.Patching.Diagnostics;
+using STS2RitsuLib.Performance;
 using STS2RitsuLib.Settings;
 using STS2RitsuLib.Utils.HarmonyIl;
 
@@ -58,6 +59,8 @@ namespace STS2RitsuLib.Patching.Inlining
         private static readonly HashSet<MethodBase> UncertainCallers = [];
         private static readonly Dictionary<MethodBase, long> WrapperGenerations = [];
         private static readonly HashSet<string> RetiredDiagnosticDedupKeys = new(StringComparer.Ordinal);
+        private static readonly ConditionalWeakTable<MethodBase, object> IlSizeCache = new();
+        private static readonly object MissingIlSizeMarker = new();
         private static HashSet<MethodBase>? _baselineObservedCommitTargets;
 
         private static readonly MethodInfo ObserveFinalInstructionsMethod =
@@ -118,6 +121,31 @@ namespace STS2RitsuLib.Patching.Inlining
 
                 if (!jitCompiled)
                 {
+                    _installingHooks = true;
+                    try
+                    {
+                        var sharedStateType = HarmonyAssembly.GetType("HarmonyLib.HarmonySharedState");
+                        var updatePatchInfo = sharedStateType == null
+                            ? null
+                            : AccessTools.DeclaredMethod(sharedStateType, "UpdatePatchInfo",
+                                [typeof(MethodBase), typeof(MethodInfo), typeof(PatchInfo)]);
+                        if (updatePatchInfo != null)
+                            TryInstallHook(
+                                harmony,
+                                updatePatchInfo,
+                                null,
+                                nameof(UpdatePatchInfoPostfix),
+                                null,
+                                null,
+                                "HarmonySharedState.UpdatePatchInfo",
+                                hookFailureNotes,
+                                warn);
+                    }
+                    finally
+                    {
+                        _installingHooks = false;
+                    }
+
                     Capabilities = new(
                         false,
                         false,
@@ -663,9 +691,13 @@ namespace STS2RitsuLib.Patching.Inlining
                 _lastCompletedFrame = null;
         }
 
+        [HarmonyPriority(Priority.Last)]
         private static void UpdatePatchInfoPostfix(MethodBase? original, PatchInfo? patchInfo)
         {
-            if (_installingHooks || original == null || IsIgnoredTarget(original))
+            ModelHookIndex.ObservePatchInfoUpdated();
+
+            if (!PatchInliningGuard.IsProtectionRequired || _installingHooks || original == null ||
+                IsIgnoredTarget(original))
                 return;
 
             try
@@ -2163,14 +2195,21 @@ namespace STS2RitsuLib.Patching.Inlining
 
         private static int? TryGetIlSize(MethodBase method)
         {
+            if (IlSizeCache.TryGetValue(method, out var cached))
+                return cached is int size ? size : null;
+
+            int? computed;
             try
             {
-                return method.GetMethodBody()?.GetILAsByteArray()?.Length;
+                computed = method.GetMethodBody()?.GetILAsByteArray()?.Length;
             }
             catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
             {
-                return null;
+                computed = null;
             }
+
+            IlSizeCache.AddOrUpdate(method, (object?)computed ?? MissingIlSizeMarker);
+            return computed;
         }
 
         private sealed class WrapperBuildFrame(MethodBase original, long buildSequence)

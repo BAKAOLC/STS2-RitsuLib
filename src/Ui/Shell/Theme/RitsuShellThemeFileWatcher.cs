@@ -229,14 +229,14 @@ namespace STS2RitsuLib.Ui.Shell.Theme
 
         private static void NotifyDiskThemesReloaded()
         {
-            var handlers = DiskThemesReloaded?.GetInvocationList();
+            var handlers = DiskThemesReloaded;
             if (handlers == null)
                 return;
 
-            foreach (var handler in handlers)
+            foreach (var handler in Delegate.EnumerateInvocationList(handlers))
                 try
                 {
-                    ((Action)handler).Invoke();
+                    handler();
                 }
                 catch (Exception ex)
                 {

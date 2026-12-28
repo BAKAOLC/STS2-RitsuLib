@@ -908,7 +908,7 @@ namespace STS2RitsuLib.Ui.Windows
         {
             if (handlers == null)
                 return;
-            foreach (var handler in handlers.GetInvocationList().OfType<EventHandler>())
+            foreach (var handler in Delegate.EnumerateInvocationList(handlers))
                 try
                 {
                     handler(this, EventArgs.Empty);

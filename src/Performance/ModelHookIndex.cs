@@ -1,9 +1,11 @@
-﻿using System.Collections;
+﻿using System.Buffers.Binary;
+using System.Collections;
 using System.Collections.Concurrent;
 using System.Numerics;
 using System.Reflection;
 using System.Reflection.Emit;
 using System.Runtime.CompilerServices;
+using System.Runtime.Loader;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Models;
@@ -212,6 +214,30 @@ namespace STS2RitsuLib.Performance
             return false;
         }
 
+        internal bool IntersectsWordsVolatile(ulong[] words)
+        {
+            if (IsZero)
+                return false;
+
+            if (_encodedSingleSlot > 0)
+            {
+                var slot = _encodedSingleSlot - 1;
+                var wordIndex = slot >> 6;
+                return (uint)wordIndex < (uint)words.Length &&
+                       (Volatile.Read(ref words[wordIndex]) & (1UL << (slot & 63))) != 0UL;
+            }
+
+            if (_words == null)
+                return false;
+
+            var length = Math.Min(_words.Length, words.Length);
+            for (var i = 0; i < length; i++)
+                if ((_words[i] & Volatile.Read(ref words[i])) != 0UL)
+                    return true;
+
+            return false;
+        }
+
         private int RequiredWordCount()
         {
             if (_encodedSingleSlot > 0)
@@ -320,6 +346,13 @@ namespace STS2RitsuLib.Performance
 
         private static readonly Assembly Sts2CoreAssembly = typeof(AbstractModel).Assembly;
         private static readonly Assembly RitsuLibAssembly = typeof(ModelHookIndex).Assembly;
+        private static readonly Assembly CapabilityContractAssembly = typeof(IModelCapability).Assembly;
+        private static readonly Assembly HarmonyAssembly = typeof(Harmony).Assembly;
+
+        private static readonly string CapabilityContractAssemblyName =
+            CapabilityContractAssembly.GetName().Name ?? "STS2-RitsuLib.Runtime";
+
+        private const string RitsuLibFacadeAssemblyName = "STS2-RitsuLib";
 
         private static readonly MethodInfo? EnchantmentRecalculateValuesMethod =
             AccessTools.Method(typeof(EnchantmentModel), nameof(EnchantmentModel.RecalculateValues), Type.EmptyTypes);
@@ -340,19 +373,34 @@ namespace STS2RitsuLib.Performance
             ExecutionFinishedSubscriptions = [];
 
         private static readonly Lock DetourGate = new();
-        private static readonly ulong[] DetouredHookWords;
-        private static readonly ulong[] DynamicCapabilityHookWords;
+        private const int StaticAssemblyIndexPruneInterval = 64;
+
+        private static readonly object? HarmonyPatchLock =
+            typeof(PatchProcessor).GetField("locker", BindingFlags.Static | BindingFlags.NonPublic)?.GetValue(null);
+
+        private static readonly ulong[] BlockedHookWords;
         private static readonly HashSet<Type> ConcreteCapabilityTypes = [];
         private static readonly HashSet<Assembly> PartialLoadAssemblies = [];
-        private static Assembly[] _dynamicAssemblies = [];
+
+        private static readonly Dictionary<string, List<WeakReference<Assembly>>> LoadedStaticAssembliesByName =
+            new(StringComparer.OrdinalIgnoreCase);
+
+        private static readonly ConditionalWeakTable<Assembly, object> IgnoredStaticAssemblies = new();
+        private static readonly object IgnoredStaticAssemblyMarker = new();
+        private static WeakReference<Assembly>[] _dynamicAssemblies = [];
         private static Dictionary<Type, bool> _dynamicCapabilityInterfaceCache = [];
+        private static int _staticAssemblyIndexAdditionsSincePrune;
         private static int _hasForeignHarmony;
         private static int _detourObserverBroken;
-        private static int _hasUninspectedCapabilityAssembly;
-        private static bool _hasFatalCapabilityScanFailure;
+        private static int _staticPartialLoadCount;
+        private static int _dynamicPartialLoadCount;
+        private static int _hasFatalCapabilityScanFailure;
+        private static int _hasStaticOrFatalCapabilityFailure;
         private static int _enchantmentRecalculateBaseDetoured;
         private static int _invokeExecutionFinishedDetoured;
         private static int _globalEpoch = 1;
+        private static int _patchInfoVersion = 1;
+        private static int _patchInfoObserverActive;
         private static int _activeExecutionFinishedCount;
 
         private static readonly Lock QueryGate = new();
@@ -364,13 +412,17 @@ namespace STS2RitsuLib.Performance
             SlotMethods = slotMethods;
             SlotParameterTypes = BuildSlotParameterTypes(slotMethods);
             MaskWordCount = Math.Max(1, (slotMethods.Length + 63) >> 6);
-            DetouredHookWords = new ulong[MaskWordCount];
-            DynamicCapabilityHookWords = new ulong[MaskWordCount];
+            BlockedHookWords = new ulong[MaskWordCount];
 
             var harmonyAssembly = typeof(Harmony).Assembly;
             AppDomain.CurrentDomain.AssemblyLoad +=
                 (_, args) => ObserveLoadedAssembly(args.LoadedAssembly, harmonyAssembly);
-            foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
+            var initialAssemblies = AppDomain.CurrentDomain.GetAssemblies();
+            foreach (var assembly in initialAssemblies)
+                if (!assembly.IsDynamic)
+                    IndexLoadedStaticAssembly(assembly);
+
+            foreach (var assembly in initialAssemblies)
                 ObserveLoadedAssembly(assembly, harmonyAssembly);
 
             SeedExistingDetours(harmonyAssembly);
@@ -379,6 +431,20 @@ namespace STS2RitsuLib.Performance
         internal static int MaskWordCount { get; }
 
         internal static int GlobalEpoch => Volatile.Read(ref _globalEpoch);
+
+        internal static int PatchInfoVersion => Volatile.Read(ref _patchInfoVersion);
+
+        internal static bool CanTrustPatchInfoObserver =>
+            HarmonyPatchLock != null &&
+            Volatile.Read(ref _hasForeignHarmony) == 0 &&
+            Volatile.Read(ref _detourObserverBroken) == 0 &&
+            Volatile.Read(ref _patchInfoObserverActive) != 0 &&
+            EmptyModelHookDispatchPatch.IsDetourObserverActive;
+
+        internal static bool IsCurrentThreadHoldingHarmonyPatchLock()
+        {
+            return HarmonyPatchLock == null || Monitor.IsEntered(HarmonyPatchLock);
+        }
 
         internal static bool HasActiveExecutionFinishedSubscribers =>
             Volatile.Read(ref _activeExecutionFinishedCount) > 0;
@@ -403,6 +469,22 @@ namespace STS2RitsuLib.Performance
         {
             if (previous.IsActive)
                 CurrentQuery = previous;
+        }
+
+        internal readonly ref struct QueryScope : IDisposable
+        {
+            private readonly HookQueryFilter _previous;
+
+            internal QueryScope(HookQueryFilter query)
+            {
+                _previous = CurrentQuery;
+                CurrentQuery = query;
+            }
+
+            public void Dispose()
+            {
+                CurrentQuery = _previous;
+            }
         }
 
         internal static bool TryGetHookSlot(MethodInfo method, out int slot)
@@ -443,11 +525,9 @@ namespace STS2RitsuLib.Performance
             if (!query.IsActive)
                 return false;
 
-            RefreshDynamicAssemblies();
-
             if (Volatile.Read(ref _hasForeignHarmony) != 0 ||
                 Volatile.Read(ref _detourObserverBroken) != 0 ||
-                Volatile.Read(ref _hasUninspectedCapabilityAssembly) != 0 ||
+                Volatile.Read(ref _hasStaticOrFatalCapabilityFailure) != 0 ||
                 ModelCapabilityDefaults.HasAnyModifiers)
                 return false;
 
@@ -455,21 +535,28 @@ namespace STS2RitsuLib.Performance
                 (HasActiveExecutionFinishedSubscribers || Volatile.Read(ref _invokeExecutionFinishedDetoured) != 0))
                 return false;
 
-            if (query.InterfaceType == null)
+            var hasInterfaceQuery = query.InterfaceType != null;
+            if (!hasInterfaceQuery && query.HookMask.IntersectsWordsVolatile(BlockedHookWords))
+                return false;
+
+            if (Volatile.Read(ref _dynamicAssemblies).Length != 0)
             {
-                lock (DetourGate)
-                {
-                    if (query.HookMask.IntersectsWords(DetouredHookWords) ||
-                        query.HookMask.IntersectsWords(DynamicCapabilityHookWords))
-                        return false;
-                }
+                RefreshDynamicAssemblies();
+
+                if (Volatile.Read(ref _hasStaticOrFatalCapabilityFailure) != 0 ||
+                    Volatile.Read(ref _dynamicPartialLoadCount) != 0)
+                    return false;
+
+                if (!hasInterfaceQuery &&
+                    query.HookMask.IntersectsWordsVolatile(BlockedHookWords))
+                    return false;
             }
-            else if (HasConcreteCapabilityImplementing(query.InterfaceType))
+            else if (Volatile.Read(ref _dynamicPartialLoadCount) != 0)
             {
                 return false;
             }
 
-            return true;
+            return !hasInterfaceQuery || !HasConcreteCapabilityImplementing(query.InterfaceType!);
         }
 
         internal static IReadOnlyList<CardModel> GetCardsForHookIteration(CardPile pile)
@@ -679,10 +766,16 @@ namespace STS2RitsuLib.Performance
             if (method == EmptyModelHookDispatchPatch.DetourMethod)
             {
                 Volatile.Write(ref _detourObserverBroken, 1);
+                Interlocked.Increment(ref _patchInfoVersion);
                 RecalculateValuesStateCache.Clear();
                 InvalidateGlobal();
                 return;
             }
+
+            if (method == EmptyModelHookDispatchPatch.UpdatePatchInfoMethod)
+                Volatile.Write(ref _patchInfoObserverActive, 0);
+
+            Interlocked.Increment(ref _patchInfoVersion);
 
             if (method is not MethodInfo methodInfo)
                 return;
@@ -711,8 +804,23 @@ namespace STS2RitsuLib.Performance
             if (methodInfo.IsVirtual && HookSlots.TryGetValue(methodInfo.GetBaseDefinition(), out var slot))
                 lock (DetourGate)
                 {
-                    DetouredHookWords[slot >> 6] |= 1UL << (slot & 63);
+                    MarkBlockedHookSlotLocked(slot);
                 }
+        }
+
+        internal static void ObservePatchInfoUpdated()
+        {
+            if (EmptyModelHookDispatchPatch.IsDetourObserverActive)
+                Volatile.Write(ref _patchInfoObserverActive, 1);
+
+            Interlocked.Increment(ref _patchInfoVersion);
+        }
+
+        private static void MarkBlockedHookSlotLocked(int slot)
+        {
+            var wordIndex = slot >> 6;
+            var bit = 1UL << (slot & 63);
+            Volatile.Write(ref BlockedHookWords[wordIndex], BlockedHookWords[wordIndex] | bit);
         }
 
         private static void ObserveLoadedAssembly(Assembly assembly, Assembly harmonyAssembly)
@@ -725,23 +833,260 @@ namespace STS2RitsuLib.Performance
                 }
 
             if (assembly.IsDynamic)
+            {
+                if (!ShouldTrackDynamicAssembly(assembly))
+                    return;
+
                 TrackDynamicAssembly(assembly);
+            }
+            else
+            {
+                IndexLoadedStaticAssembly(assembly);
+            }
 
             ScanAssemblyForCapabilities(assembly);
             RescanPartialLoadAssemblies();
+        }
+
+        private static bool ShouldTrackDynamicAssembly(Assembly assembly)
+        {
+            var name = assembly.GetName().Name;
+            if (string.IsNullOrWhiteSpace(name))
+                return true;
+
+            return !name.Equals("Anonymously Hosted DynamicMethods Assembly", StringComparison.Ordinal) &&
+                   !name.Equals("HarmonySharedState", StringComparison.Ordinal) &&
+                   !name.StartsWith("DMDASM.", StringComparison.Ordinal) &&
+                   !name.StartsWith("STS2RitsuLib.Placeholders.", StringComparison.Ordinal) &&
+                   !name.Contains(".HarmonyIlPayloadFactory.", StringComparison.Ordinal) &&
+                   !name.Equals("STS2RitsuLib.ManagedNetAction.Runtime", StringComparison.Ordinal);
+        }
+
+        private static bool IsExcludedIdentityAssembly(Assembly assembly)
+        {
+            return assembly == Sts2CoreAssembly ||
+                   assembly == RitsuLibAssembly ||
+                   assembly == CapabilityContractAssembly ||
+                   assembly == HarmonyAssembly;
+        }
+
+        private static bool IsMicrosoftFrameworkReference(AssemblyName reference)
+        {
+            var token = reference.GetPublicKeyToken();
+            if (token is not { Length: 8 })
+                return false;
+
+            return BinaryPrimitives.ReadUInt64BigEndian(token) is
+                0xb03f5f7f11d50a3aUL or
+                0xb77a5c561934e089UL or
+                0xcc7b13ffcd2ddd51UL or
+                0x7cec85d7bea7798eUL or
+                0xadb9793829ddae60UL;
+        }
+
+        private static bool CouldStaticAssemblyDefineCapability(Assembly assembly)
+        {
+            if (IsExcludedIdentityAssembly(assembly))
+                return false;
+
+            if (IgnoredStaticAssemblies.TryGetValue(assembly, out _))
+                return false;
+
+            var visited = new HashSet<Assembly> { assembly };
+            var resolvedBuffer = new List<Assembly>(2);
+            var pending = new Queue<Assembly>();
+            pending.Enqueue(assembly);
+
+            try
+            {
+                while (pending.Count > 0)
+                {
+                    var current = pending.Dequeue();
+                    var currentContext = AssemblyLoadContext.GetLoadContext(current);
+                    if (currentContext == null)
+                        return true;
+
+                    foreach (var reference in current.GetReferencedAssemblies())
+                    {
+                        var refName = reference.Name;
+                        if (string.IsNullOrWhiteSpace(refName))
+                            return true;
+
+                        if (refName.Equals(CapabilityContractAssemblyName, StringComparison.OrdinalIgnoreCase) ||
+                            refName.Equals(RitsuLibFacadeAssemblyName, StringComparison.OrdinalIgnoreCase))
+                            return true;
+
+                        if (IsMicrosoftFrameworkReference(reference))
+                            continue;
+
+                        if (!TryGetLoadedStaticAssemblies(currentContext, reference, resolvedBuffer))
+                            return true;
+
+                        foreach (var resolved in resolvedBuffer)
+                        {
+                            if (IsExcludedIdentityAssembly(resolved) ||
+                                IgnoredStaticAssemblies.TryGetValue(resolved, out _))
+                                continue;
+
+                            if (visited.Add(resolved))
+                                pending.Enqueue(resolved);
+                        }
+                    }
+                }
+            }
+            catch
+            {
+                return true;
+            }
+
+            IgnoredStaticAssemblies.AddOrUpdate(assembly, IgnoredStaticAssemblyMarker);
+
+            return false;
+        }
+
+        private static void IndexLoadedStaticAssembly(Assembly assembly)
+        {
+            var name = assembly.GetName().Name;
+            if (string.IsNullOrWhiteSpace(name))
+                return;
+
+            lock (DetourGate)
+            {
+                if (!LoadedStaticAssembliesByName.TryGetValue(name, out var bucket))
+                {
+                    bucket = [];
+                    LoadedStaticAssembliesByName[name] = bucket;
+                }
+
+                for (var i = bucket.Count - 1; i >= 0; i--)
+                    if (!bucket[i].TryGetTarget(out var existing))
+                        bucket.RemoveAt(i);
+                    else if (ReferenceEquals(existing, assembly))
+                        return;
+
+                bucket.Add(new(assembly));
+                if (++_staticAssemblyIndexAdditionsSincePrune >= StaticAssemblyIndexPruneInterval)
+                {
+                    _staticAssemblyIndexAdditionsSincePrune = 0;
+                    PruneDeadStaticAssembliesLocked();
+                }
+            }
+        }
+
+        private static void PruneDeadStaticAssembliesLocked()
+        {
+            List<string>? emptyNames = null;
+            foreach (var (name, bucket) in LoadedStaticAssembliesByName)
+            {
+                for (var i = bucket.Count - 1; i >= 0; i--)
+                    if (!bucket[i].TryGetTarget(out _))
+                        bucket.RemoveAt(i);
+
+                if (bucket.Count != 0)
+                    continue;
+
+                emptyNames ??= [];
+                emptyNames.Add(name);
+            }
+
+            if (emptyNames == null)
+                return;
+
+            foreach (var name in emptyNames)
+                LoadedStaticAssembliesByName.Remove(name);
+        }
+
+        private static bool TryGetLoadedStaticAssemblies(
+            AssemblyLoadContext loadContext,
+            AssemblyName reference,
+            List<Assembly> results)
+        {
+            results.Clear();
+            var name = reference.Name;
+            if (string.IsNullOrWhiteSpace(name))
+                return false;
+
+            lock (DetourGate)
+            {
+                if (!LoadedStaticAssembliesByName.TryGetValue(name, out var bucket))
+                    return false;
+
+                for (var i = bucket.Count - 1; i >= 0; i--)
+                    if (bucket[i].TryGetTarget(out var target))
+                    {
+                        if (ReferenceEquals(AssemblyLoadContext.GetLoadContext(target), loadContext) &&
+                            MatchesAssemblyReference(reference, target.GetName()))
+                            results.Add(target);
+                    }
+                    else
+                    {
+                        bucket.RemoveAt(i);
+                    }
+
+                if (bucket.Count == 0)
+                    LoadedStaticAssembliesByName.Remove(name);
+            }
+
+            return results.Count > 0;
+        }
+
+        private static bool MatchesAssemblyReference(AssemblyName reference, AssemblyName candidate)
+        {
+            if (!string.Equals(reference.CultureName ?? string.Empty, candidate.CultureName ?? string.Empty,
+                    StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            var referenceToken = reference.GetPublicKeyToken();
+            var candidateToken = candidate.GetPublicKeyToken();
+            return referenceToken.AsSpan().SequenceEqual(candidateToken.AsSpan());
         }
 
         private static void TrackDynamicAssembly(Assembly assembly)
         {
             lock (DetourGate)
             {
-                if (_dynamicAssemblies.Contains(assembly))
-                    return;
+                var current = _dynamicAssemblies;
+                var alive = new List<WeakReference<Assembly>>(current.Length + 1);
+                foreach (var entry in current)
+                {
+                    if (!entry.TryGetTarget(out var existing))
+                        continue;
 
-                var next = new Assembly[_dynamicAssemblies.Length + 1];
-                Array.Copy(_dynamicAssemblies, next, _dynamicAssemblies.Length);
-                next[^1] = assembly;
-                Volatile.Write(ref _dynamicAssemblies, next);
+                    if (ReferenceEquals(existing, assembly))
+                        return;
+
+                    alive.Add(entry);
+                }
+
+                alive.Add(new(assembly));
+                Volatile.Write(ref _dynamicAssemblies, [.. alive]);
+            }
+        }
+
+        private static void PruneDeadDynamicAssemblies()
+        {
+            lock (DetourGate)
+            {
+                var current = _dynamicAssemblies;
+                List<WeakReference<Assembly>>? alive = null;
+                for (var i = 0; i < current.Length; i++)
+                {
+                    if (current[i].TryGetTarget(out _))
+                    {
+                        alive?.Add(current[i]);
+                        continue;
+                    }
+
+                    if (alive != null)
+                        continue;
+
+                    alive = new(current.Length - 1);
+                    for (var j = 0; j < i; j++)
+                        alive.Add(current[j]);
+                }
+
+                if (alive != null)
+                    Volatile.Write(ref _dynamicAssemblies, [.. alive]);
             }
         }
 
@@ -751,8 +1096,15 @@ namespace STS2RitsuLib.Performance
             if (dynamicAssemblies.Length == 0)
                 return;
 
-            foreach (var assembly in dynamicAssemblies)
-                ScanAssemblyForCapabilities(assembly);
+            var hasDeadReference = false;
+            foreach (var entry in dynamicAssemblies)
+                if (entry.TryGetTarget(out var assembly))
+                    ScanAssemblyForCapabilities(assembly);
+                else
+                    hasDeadReference = true;
+
+            if (hasDeadReference)
+                PruneDeadDynamicAssemblies();
         }
 
         private static void RescanPartialLoadAssemblies()
@@ -770,16 +1122,32 @@ namespace STS2RitsuLib.Performance
                 ScanAssemblyForCapabilities(assembly);
         }
 
-        private static void UpdateUninspectedFlagLocked()
+        private static void UpdatePartialLoadFlagsLocked()
         {
-            Volatile.Write(ref _hasUninspectedCapabilityAssembly,
-                _hasFatalCapabilityScanFailure || PartialLoadAssemblies.Count > 0 ? 1 : 0);
+            var staticCount = 0;
+            var dynamicCount = 0;
+            foreach (var pending in PartialLoadAssemblies)
+                if (pending.IsDynamic)
+                    dynamicCount++;
+                else
+                    staticCount++;
+
+            Volatile.Write(ref _staticPartialLoadCount, staticCount);
+            Volatile.Write(ref _dynamicPartialLoadCount, dynamicCount);
+            Volatile.Write(ref _hasStaticOrFatalCapabilityFailure,
+                Volatile.Read(ref _hasFatalCapabilityScanFailure) != 0 || staticCount > 0 ? 1 : 0);
         }
 
         private static void ScanAssemblyForCapabilities(Assembly assembly)
         {
-            if (assembly == Sts2CoreAssembly || assembly == RitsuLibAssembly)
+            if (assembly == Sts2CoreAssembly || assembly == RitsuLibAssembly || assembly == CapabilityContractAssembly)
                 return;
+
+            if (!assembly.IsDynamic && !CouldStaticAssemblyDefineCapability(assembly))
+            {
+                RemovePartialLoadAssemblyIfTracked(assembly);
+                return;
+            }
 
             Type?[] types;
             var isPartial = false;
@@ -796,8 +1164,8 @@ namespace STS2RitsuLib.Performance
             {
                 lock (DetourGate)
                 {
-                    _hasFatalCapabilityScanFailure = true;
-                    UpdateUninspectedFlagLocked();
+                    Volatile.Write(ref _hasFatalCapabilityScanFailure, 1);
+                    UpdatePartialLoadFlagsLocked();
                 }
 
                 return;
@@ -806,15 +1174,11 @@ namespace STS2RitsuLib.Performance
             if (isPartial)
                 lock (DetourGate)
                 {
-                    PartialLoadAssemblies.Add(assembly);
-                    UpdateUninspectedFlagLocked();
+                    if (PartialLoadAssemblies.Add(assembly))
+                        UpdatePartialLoadFlagsLocked();
                 }
-            else if (Volatile.Read(ref _hasUninspectedCapabilityAssembly) != 0)
-                lock (DetourGate)
-                {
-                    if (PartialLoadAssemblies.Remove(assembly))
-                        UpdateUninspectedFlagLocked();
-                }
+            else
+                RemovePartialLoadAssemblyIfTracked(assembly);
 
             foreach (var type in types)
             {
@@ -823,6 +1187,20 @@ namespace STS2RitsuLib.Performance
                     continue;
 
                 RegisterDynamicCapabilityType(type);
+            }
+        }
+
+        private static void RemovePartialLoadAssemblyIfTracked(Assembly assembly)
+        {
+            if ((assembly.IsDynamic
+                    ? Volatile.Read(ref _dynamicPartialLoadCount)
+                    : Volatile.Read(ref _staticPartialLoadCount)) == 0)
+                return;
+
+            lock (DetourGate)
+            {
+                if (PartialLoadAssemblies.Remove(assembly))
+                    UpdatePartialLoadFlagsLocked();
             }
         }
 
@@ -844,19 +1222,19 @@ namespace STS2RitsuLib.Performance
                 if (!ConcreteCapabilityTypes.Add(capabilityType))
                     return;
 
-                Volatile.Write(ref _dynamicCapabilityInterfaceCache, []);
-
-                if (!typeof(IModelCapabilityHookListener).IsAssignableFrom(capabilityType) ||
-                    !typeof(AbstractModel).IsAssignableFrom(capabilityType))
-                    return;
-
-                var info = GetTypeInfo(capabilityType);
-                var slots = info.OverriddenHooks.EnumerateSlots();
-                while (slots.MoveNext())
+                if (typeof(IModelCapabilityHookListener).IsAssignableFrom(capabilityType) &&
+                    typeof(AbstractModel).IsAssignableFrom(capabilityType))
                 {
-                    var slot = slots.Current;
-                    DynamicCapabilityHookWords[slot >> 6] |= 1UL << (slot & 63);
+                    var info = GetTypeInfo(capabilityType);
+                    var slots = info.OverriddenHooks.EnumerateSlots();
+                    while (slots.MoveNext())
+                    {
+                        var slot = slots.Current;
+                        MarkBlockedHookSlotLocked(slot);
+                    }
                 }
+
+                Volatile.Write(ref _dynamicCapabilityInterfaceCache, []);
             }
         }
 
@@ -941,7 +1319,7 @@ namespace STS2RitsuLib.Performance
 
                             var baseDef = mi.GetBaseDefinition();
                             if (HookSlots.TryGetValue(baseDef, out var slot))
-                                DetouredHookWords[slot >> 6] |= 1UL << (slot & 63);
+                                MarkBlockedHookSlotLocked(slot);
 
                             if (EnchantmentRecalculateValuesMethod != null &&
                                 baseDef == EnchantmentRecalculateValuesMethod)

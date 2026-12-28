@@ -470,12 +470,12 @@ namespace STS2RitsuLib.Settings
 
             var args = new ModSettingsCopyActionEventArgs(binding, typeof(TValue), value, scope);
             if (BindingValueCopyRequested is { } handlers)
-                foreach (var @delegate in handlers.GetInvocationList())
+                foreach (var handler in Delegate.EnumerateInvocationList(handlers))
                 {
                     var suppressDefaultBeforeHandler = args.SuppressDefaultClipboardWrite;
                     try
                     {
-                        ((Action<ModSettingsCopyActionEventArgs>)@delegate)(args);
+                        handler(args);
                     }
                     catch (Exception ex)
                     {

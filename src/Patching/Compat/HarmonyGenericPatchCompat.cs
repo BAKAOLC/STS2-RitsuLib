@@ -32,6 +32,8 @@ namespace STS2RitsuLib.Patching.Compat
 
         private static readonly Lock InstallLock = new();
         private static readonly ConditionalWeakTable<byte[], GenericPatchSnapshot> Snapshots = new();
+        private static readonly ConditionalWeakTable<byte[], object> CleanHistoricalBytes = new();
+        private static readonly object CleanHistoricalMarker = new();
 
         private static readonly ConcurrentDictionary<DiagnosticHintKey, string> DiagnosticHints = new();
 
@@ -67,6 +69,7 @@ namespace STS2RitsuLib.Patching.Compat
 
         private static bool _installed;
         private static string? _lastInstallError;
+        private static int _hasAnySnapshots;
         private static long _capturedSnapshotCount;
         private static long _restoredExactCount;
         private static long _recoveredHistoricalCount;
@@ -450,6 +453,7 @@ namespace STS2RitsuLib.Patching.Compat
                 if (snapshot != null)
                 {
                     Snapshots.AddOrUpdate(bytes, snapshot);
+                    Volatile.Write(ref _hasAnySnapshots, 1);
                     Interlocked.Increment(ref _capturedSnapshotCount);
                 }
             }
@@ -476,7 +480,7 @@ namespace STS2RitsuLib.Patching.Compat
                 return info;
 
             var restoredExact = false;
-            if (!_inExactSnapshot)
+            if (!_inExactSnapshot && Volatile.Read(ref _hasAnySnapshots) != 0)
             {
                 _inExactSnapshot = true;
                 try
@@ -494,12 +498,14 @@ namespace STS2RitsuLib.Patching.Compat
                 }
             }
 
-            if (!_inHistoricalRecovery && original != null && !original.ContainsGenericParameters)
+            if (!_inHistoricalRecovery && original != null && !original.ContainsGenericParameters &&
+                !CleanHistoricalBytes.TryGetValue(bytes, out _))
             {
                 _inHistoricalRecovery = true;
                 try
                 {
-                    TryRecoverHistoricalOpenGenerics(info, original, restoredExact);
+                    if (TryRecoverHistoricalOpenGenerics(info, original, restoredExact))
+                        CleanHistoricalBytes.AddOrUpdate(bytes, CleanHistoricalMarker);
                 }
                 catch (Exception ex) when (RitsuLibExceptionPolicy.IsRecoverable(ex))
                 {
@@ -629,26 +635,34 @@ namespace STS2RitsuLib.Patching.Compat
             return restoredAny;
         }
 
-        private static void TryRecoverHistoricalOpenGenerics(
+        private static bool TryRecoverHistoricalOpenGenerics(
             PatchInfo info,
             MethodBase original,
             bool hadExactSnapshot)
         {
             if (PatchMethodField == null)
-                return;
+                return false;
 
-            RecoverHistoricalCollection(HarmonyPatchKind.Prefix, info.prefixes, original, hadExactSnapshot);
-            RecoverHistoricalCollection(HarmonyPatchKind.Postfix, info.postfixes, original, hadExactSnapshot);
+            var prefixesClean =
+                RecoverHistoricalCollection(HarmonyPatchKind.Prefix, info.prefixes, original, hadExactSnapshot);
+            var postfixesClean =
+                RecoverHistoricalCollection(HarmonyPatchKind.Postfix, info.postfixes, original, hadExactSnapshot);
+            return prefixesClean && postfixesClean;
         }
 
-        private static void RecoverHistoricalCollection(
+        private static bool RecoverHistoricalCollection(
             HarmonyPatchKind kind,
             Patch[]? patches,
             MethodBase original,
             bool hadExactSnapshot)
         {
-            if (patches == null || patches.Length == 0 || PatchMethodField == null)
-                return;
+            if (patches == null || patches.Length == 0)
+                return true;
+
+            if (PatchMethodField == null)
+                return false;
+
+            var allClean = true;
 
             foreach (var patch in patches)
             {
@@ -665,12 +679,16 @@ namespace STS2RitsuLib.Patching.Compat
 
                 var resolved = patch.PatchMethod;
                 if (resolved == null)
+                {
+                    allClean = false;
                     continue;
+                }
 
                 var declaringIsOpen = resolved.DeclaringType?.ContainsGenericParameters == true;
                 if (!resolved.ContainsGenericParameters && !declaringIsOpen)
                     continue;
 
+                allClean = false;
                 var hintKey = new DiagnosticHintKey(
                     original,
                     kind,
@@ -708,6 +726,8 @@ namespace STS2RitsuLib.Patching.Compat
                         Interlocked.Increment(ref _ambiguousHistoricalCount);
                 }
             }
+
+            return allClean;
         }
 
         private static bool TryProveUniqueMethodClosure(

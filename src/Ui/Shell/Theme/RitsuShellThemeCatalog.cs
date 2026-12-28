@@ -1798,26 +1798,26 @@ namespace STS2RitsuLib.Ui.Shell.Theme
 
         private static void NotifyCatalogChanged(bool isDiskReload = false)
         {
-            var internalHandlers = InternalCatalogChanged?.GetInvocationList();
+            var internalHandlers = InternalCatalogChanged;
             if (internalHandlers != null)
-                foreach (var handler in internalHandlers)
+                foreach (var handler in Delegate.EnumerateInvocationList(internalHandlers))
                     try
                     {
-                        ((Action<bool>)handler).Invoke(isDiskReload);
+                        handler(isDiskReload);
                     }
                     catch (Exception ex)
                     {
                         RitsuLibFramework.Logger.Warn($"[ShellTheme] InternalCatalogChanged callback failed: {ex}");
                     }
 
-            var handlers = CatalogChanged?.GetInvocationList();
+            var handlers = CatalogChanged;
             if (handlers == null)
                 return;
 
-            foreach (var handler in handlers)
+            foreach (var handler in Delegate.EnumerateInvocationList(handlers))
                 try
                 {
-                    ((Action)handler).Invoke();
+                    handler();
                 }
                 catch (Exception ex)
                 {
