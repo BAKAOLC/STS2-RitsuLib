@@ -654,12 +654,20 @@ namespace STS2RitsuLib.Patching.Core
             MethodBase original,
             Func<PatchInfo, bool> eligibilityCheck,
             out bool enteredMutation,
+            out bool noActivePatches,
             out string? blockedDetail)
         {
             ArgumentNullException.ThrowIfNull(original);
             ArgumentNullException.ThrowIfNull(eligibilityCheck);
             enteredMutation = false;
+            noActivePatches = false;
             blockedDetail = null;
+
+            if (original.GetMethodBody() == null)
+            {
+                blockedDetail = "Caller has no managed IL method body.";
+                return false;
+            }
 
             NativeAccess access;
             try
@@ -669,13 +677,33 @@ namespace STS2RitsuLib.Patching.Core
             catch (Exception ex) when (ex is MissingMethodException or MissingFieldException or TypeLoadException or
                                            InvalidOperationException or ArgumentException)
             {
+                blockedDetail =
+                    $"Harmony internal rebuild API unavailable: {HarmonyPatchDiagnostics.SafeFormatExceptionSummary(ex)}";
                 return false;
             }
 
             lock (access.Gate)
             {
                 if (access.GetPatchInfo(original) is not { } info)
+                {
+                    noActivePatches = true;
+                    blockedDetail = "Caller no longer has active Harmony patches.";
                     return false;
+                }
+
+                var hasAnyPatches =
+                    (info.prefixes?.Length ?? 0) > 0 ||
+                    (info.postfixes?.Length ?? 0) > 0 ||
+                    (info.transpilers?.Length ?? 0) > 0 ||
+                    (info.finalizers?.Length ?? 0) > 0 ||
+                    (info.innerprefixes?.Length ?? 0) > 0 ||
+                    (info.innerpostfixes?.Length ?? 0) > 0;
+                if (!hasAnyPatches)
+                {
+                    noActivePatches = true;
+                    blockedDetail = "Caller has no active patches.";
+                    return false;
+                }
 
                 var (checkStatus, checkDetail) = InspectOpenGenericBlockerLocked(info, null,
                     rejectExternalFactories: true);

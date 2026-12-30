@@ -185,6 +185,8 @@ namespace STS2RitsuLib.Patching.Core
         {
             ArgumentNullException.ThrowIfNull(target);
             invocationError = null;
+            bool reportGlobalDegradation;
+            bool disabled;
 
             lock (Gate)
             {
@@ -232,7 +234,6 @@ namespace STS2RitsuLib.Patching.Core
 
                 // Always attempt the bound TryDisableInlining delegate even when SupportedFeatures
                 // reflection did not advertise DisableInlining (for example, mobile port shims).
-                bool disabled;
                 try
                 {
                     disabled = disabler(target);
@@ -263,8 +264,13 @@ namespace STS2RitsuLib.Patching.Core
                     disabled ? InliningBoundaryState.DisabledBeforeCompilation : InliningBoundaryState.Unsupported,
                     disabled ? null : invocationError);
                 PreparedTargets.AddOrUpdate(target, record);
-                return disabled;
+                reportGlobalDegradation = !disabled && IsGloballyUnavailable;
             }
+
+            if (reportGlobalDegradation)
+                ReportGlobalDegradationIfNeeded(HarmonyPatchDiagnostics.FormatMethodSignature(target), invocationError);
+
+            return disabled;
         }
 
         internal static bool TryGetProtectionRecord(MethodBase target, out InliningProtectionRecord record)
