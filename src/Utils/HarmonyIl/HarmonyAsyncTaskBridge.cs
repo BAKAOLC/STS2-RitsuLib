@@ -1,3 +1,4 @@
+using STS2RitsuLib.Patching.Diagnostics;
 using STS2RitsuLib.Telemetry.Diagnostics;
 
 namespace STS2RitsuLib.Utils.HarmonyIl
@@ -28,7 +29,7 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         /// </returns>
         public static async Task Before(Task originalTask, Func<Task> continuation)
         {
-            ArgumentNullException.ThrowIfNull(originalTask);
+            HarmonyNullTaskResultDiagnostics.ThrowIfNull(originalTask);
             ArgumentNullException.ThrowIfNull(continuation);
 
             await InvokeContinuation(continuation);
@@ -63,7 +64,7 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         /// </returns>
         public static async Task<T> Before<T>(Task<T> originalTask, Func<Task> continuation)
         {
-            ArgumentNullException.ThrowIfNull(originalTask);
+            HarmonyNullTaskResultDiagnostics.ThrowIfNull(originalTask);
             ArgumentNullException.ThrowIfNull(continuation);
 
             await InvokeContinuation(continuation);
@@ -88,7 +89,7 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         /// </returns>
         public static async Task After(Task originalTask, Action continuation)
         {
-            ArgumentNullException.ThrowIfNull(originalTask);
+            HarmonyNullTaskResultDiagnostics.ThrowIfNull(originalTask);
             ArgumentNullException.ThrowIfNull(continuation);
 
             await originalTask;
@@ -113,7 +114,7 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         /// </returns>
         public static async Task After(Task originalTask, Func<Task> continuation)
         {
-            ArgumentNullException.ThrowIfNull(originalTask);
+            HarmonyNullTaskResultDiagnostics.ThrowIfNull(originalTask);
             ArgumentNullException.ThrowIfNull(continuation);
 
             await originalTask;
@@ -148,7 +149,7 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         /// </returns>
         public static async Task<T> After<T>(Task<T> originalTask, Action<T> continuation)
         {
-            ArgumentNullException.ThrowIfNull(originalTask);
+            HarmonyNullTaskResultDiagnostics.ThrowIfNull(originalTask);
             ArgumentNullException.ThrowIfNull(continuation);
 
             var result = await originalTask;
@@ -184,7 +185,7 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         /// </returns>
         public static async Task<T> After<T>(Task<T> originalTask, Func<T, Task> continuation)
         {
-            ArgumentNullException.ThrowIfNull(originalTask);
+            HarmonyNullTaskResultDiagnostics.ThrowIfNull(originalTask);
             ArgumentNullException.ThrowIfNull(continuation);
 
             var result = await originalTask;
@@ -210,7 +211,7 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         /// </returns>
         public static async Task Replace(Task originalTask, Func<Task, Task> replacement)
         {
-            ArgumentNullException.ThrowIfNull(originalTask);
+            HarmonyNullTaskResultDiagnostics.ThrowIfNull(originalTask);
             ArgumentNullException.ThrowIfNull(replacement);
 
             await InvokeContinuation(() => replacement(originalTask));
@@ -238,7 +239,7 @@ namespace STS2RitsuLib.Utils.HarmonyIl
         /// </returns>
         public static async Task<T> Replace<T>(Task<T> originalTask, Func<Task<T>, Task<T>> replacement)
         {
-            ArgumentNullException.ThrowIfNull(originalTask);
+            HarmonyNullTaskResultDiagnostics.ThrowIfNull(originalTask);
             ArgumentNullException.ThrowIfNull(replacement);
 
             return await InvokeContinuation(() => replacement(originalTask));

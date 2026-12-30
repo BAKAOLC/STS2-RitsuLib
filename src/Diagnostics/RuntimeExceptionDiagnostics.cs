@@ -92,6 +92,11 @@ namespace STS2RitsuLib.Diagnostics
             Volatile.Write(ref _modAttributionSnapshot, snapshot ?? Sts2ModAttributionSnapshot.Empty);
         }
 
+        internal static Sts2ModAttributionSnapshot GetModAttributionSnapshot()
+        {
+            return Volatile.Read(ref _modAttributionSnapshot);
+        }
+
         internal static IReadOnlyList<RuntimeExceptionAttributionReport> AnalyzeExceptionForContribution(
             Exception exception)
         {
@@ -103,11 +108,14 @@ namespace STS2RitsuLib.Diagnostics
             [
                 .. roots.Select(root =>
                 {
+                    if (root is HarmonyNullTaskResultException nullTaskEx)
+                        return nullTaskEx.AttributionReport;
+
                     var isPriorityRoot = IsPriorityBinaryOrLoadException(root);
                     var analysis = AnalyzeStackAndWrappers(root, modSnapshot);
                     var confidence = DetermineConfidence(isPriorityRoot, analysis);
                     var primaryTarget = analysis.PrimaryOriginalSignature ?? analysis.PrimaryFrameSignature;
-                    return new RuntimeExceptionAttributionReport(
+                    return new(
                         root.GetType().FullName ?? root.GetType().Name,
                         string.IsNullOrWhiteSpace(root.Message) ? root.GetType().Name : root.Message.Trim(),
                         confidence,
@@ -256,6 +264,12 @@ namespace STS2RitsuLib.Diagnostics
 
             foreach (var root in roots)
             {
+                if (root is HarmonyNullTaskResultException nullTaskEx)
+                {
+                    HandleAttributedNullTaskException(nullTaskEx, source, observedUtc);
+                    continue;
+                }
+
                 var isPriorityRoot = IsPriorityBinaryOrLoadException(root);
                 var stackAnalysis = AnalyzeStackAndWrappers(root, modSnapshot);
                 var exceptionTypeName = root.GetType().FullName ?? root.GetType().Name;
@@ -317,6 +331,46 @@ namespace STS2RitsuLib.Diagnostics
 
                 LogAttributedExceptionDiagnostic(dedupKey, root, source, stackAnalysis, correlationHint);
             }
+        }
+
+        private static void HandleAttributedNullTaskException(
+            HarmonyNullTaskResultException nullTaskEx,
+            string source,
+            DateTimeOffset observedUtc)
+        {
+            var report = nullTaskEx.AttributionReport;
+            FindAndRecordCorrelationHint(
+                observedUtc,
+                report.IsPriorityRootError,
+                report.ExceptionType,
+                report.SuspectedModId,
+                report.SuspectedAssemblyName,
+                report.PrimaryTarget);
+
+            if (nullTaskEx.AlreadyRecordedInDiagnostics)
+                return;
+
+            var dedupKey = BuildCrossSourceDedupKey(report.ExceptionType, report.Message, report.PrimaryTarget);
+            RitsuDiagnosticStore.RecordIssue(new(
+                RitsuDiagnosticSeverity.Error,
+                RitsuDiagnosticCategory.PatchConflict,
+                report.Confidence,
+                false,
+                dedupKey,
+                source,
+                "Patched async method returned null Task",
+                report.Message,
+                report.SuspectedModId,
+                report.SuspectedModName,
+                report.SuspectedAssemblyName,
+                report.SuspectedHarmonyOwner,
+                report.PrimaryTarget,
+                nullTaskEx.ToString(),
+                Ownership: string.IsNullOrWhiteSpace(report.SuspectedModId) &&
+                           string.IsNullOrWhiteSpace(report.SuspectedAssemblyName) &&
+                           string.IsNullOrWhiteSpace(report.SuspectedHarmonyOwner)
+                    ? RitsuDiagnosticOwnership.Auto
+                    : RitsuDiagnosticOwnership.External));
         }
 
         private static void RecordFailedModsFromSnapshot(Sts2ModAttributionSnapshot snapshot)

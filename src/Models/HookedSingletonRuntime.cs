@@ -7,6 +7,7 @@ using STS2RitsuLib.Patching.Models;
 #if !STS2_AT_LEAST_0_113_0
 using System.Runtime.CompilerServices;
 using MegaCrit.Sts2.Core.Modding;
+using STS2RitsuLib.Patching.Diagnostics;
 #endif
 
 namespace STS2RitsuLib.Models
@@ -189,6 +190,7 @@ namespace STS2RitsuLib.Models
         }
         private static async Task Complete(Task task, RunState? state)
         {
+            HarmonyNullTaskResultDiagnostics.ThrowIfNull(task);
             await task;
             HookedSingletonRuntime.ClearCombat(state);
         }

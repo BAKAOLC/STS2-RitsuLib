@@ -8,6 +8,7 @@ using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Hooks;
 using MegaCrit.Sts2.Core.Models;
 using STS2RitsuLib.Cards.FreePlay;
+using STS2RitsuLib.Patching.Diagnostics;
 using STS2RitsuLib.Patching.Models;
 
 namespace STS2RitsuLib.Combat.SecondaryResources.Patches
@@ -87,6 +88,7 @@ namespace STS2RitsuLib.Combat.SecondaryResources.Patches
             SecondaryResourcePaymentPlan plan,
             Task<(int, int)> original)
         {
+            HarmonyNullTaskResultDiagnostics.ThrowIfNull(original);
             var resources = await original;
             await SecondaryResourcePaymentResolver.Commit(plan, card);
             return resources;
@@ -145,6 +147,7 @@ namespace STS2RitsuLib.Combat.SecondaryResources.Patches
         {
             try
             {
+                HarmonyNullTaskResultDiagnostics.ThrowIfNull(original);
                 await original;
                 card.ClearSecondaryCostsUntilPlayed();
             }
@@ -206,6 +209,7 @@ namespace STS2RitsuLib.Combat.SecondaryResources.Patches
         {
             try
             {
+                HarmonyNullTaskResultDiagnostics.ThrowIfNull(original);
                 await original;
             }
             finally
@@ -285,6 +289,7 @@ namespace STS2RitsuLib.Combat.SecondaryResources.Patches
 
         private static async Task After(Task original, IReadOnlyList<Player> players)
         {
+            HarmonyNullTaskResultDiagnostics.ThrowIfNull(original);
             await original;
             foreach (var player in players)
                 await SecondaryResourceCmd.ApplyTurnStartPolicies(player);

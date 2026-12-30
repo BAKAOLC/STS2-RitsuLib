@@ -3,6 +3,7 @@ using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Cards;
+using STS2RitsuLib.Patching.Diagnostics;
 using STS2RitsuLib.Patching.Models;
 
 namespace STS2RitsuLib.Cards.FreePlay.Patches
@@ -83,6 +84,7 @@ namespace STS2RitsuLib.Cards.FreePlay.Patches
         {
             try
             {
+                HarmonyNullTaskResultDiagnostics.ThrowIfNull(original);
                 await original;
             }
             finally

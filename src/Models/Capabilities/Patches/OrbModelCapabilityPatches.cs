@@ -7,6 +7,7 @@ using MegaCrit.Sts2.Core.Entities.Orbs;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Hooks;
 using MegaCrit.Sts2.Core.Models;
+using STS2RitsuLib.Patching.Diagnostics;
 using STS2RitsuLib.Patching.Models;
 using STS2RitsuLib.Utils.HarmonyIl;
 
@@ -48,6 +49,7 @@ namespace STS2RitsuLib.Models.Capabilities.Patches
             PlayerChoiceContext choiceContext,
             IEnumerable<Creature> targets)
         {
+            HarmonyNullTaskResultDiagnostics.ThrowIfNull(originalTask);
             await originalTask;
             await ModelCapabilityHost.AfterOwnerOrbEvoked(orb, choiceContext, targets);
         }
